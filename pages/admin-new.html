@@ -165,7 +165,7 @@
 
         // Inicializar
         document.addEventListener('DOMContentLoaded', async () => {
-            if (!isAdminAuthenticated()) {
+            if (!(await isAdminAuthenticated())) {
                 window.location.href = '../index.html';
                 return;
             }

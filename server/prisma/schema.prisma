@@ -1,0 +1,285 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Enums ───────────────────────────
+
+enum Role {
+  PLAYER
+  DM
+  ADMIN
+}
+
+enum CharacterMode {
+  CRIPTA   // West Marches: economía y progresión controladas
+  LIBRE    // autogestionado, nunca entra al West Marches sin conversión auditada
+  CAMPANA  // pertenece a una campaña concreta
+}
+
+enum CharacterStatus {
+  BORRADOR
+  PENDIENTE
+  APROBADO
+  SUSPENDIDO
+  ARCHIVADO
+  SIN_APROBAR // copias: nacen así y no heredan aprobación
+}
+
+enum ActionSource {
+  WEB
+  BOT
+  VTT
+  SYSTEM
+}
+
+enum ItemOrigin {
+  SHOP
+  REWARD
+  LOOT
+  ADMIN
+  MIGRATION
+  FREE // solo personajes LIBRE
+}
+
+enum TransactionType {
+  PURCHASE
+  SALE
+  REWARD
+  LOOT
+  TRANSFER
+  ADMIN_ADJUST
+  MIGRATION
+}
+
+// ─────────────────────────── Usuarios ───────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  discordId    String?  @unique
+  email        String?  @unique
+  password     String?
+  username     String
+  avatar       String?
+  role         Role     @default(PLAYER)
+  // Se incrementa al cerrar sesión: invalida todos los JWT emitidos antes.
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  settings      UserSettings?
+  searches      MatchmakingSearch[]
+  notifications Notification[]
+  characters    Character[]         @relation("CharacterOwner")
+  approvals     Character[]         @relation("CharacterApprover")
+  auditLogs     AuditLog[]
+  transactions  Transaction[]
+}
+
+model UserSettings {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  language             String   @default("es")
+  theme                String   @default("dark")
+  notificationsEnabled Boolean  @default(true)
+  autoMatch            Boolean  @default(false)
+  preferredTimezones   String[] @default([])
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+// ─────────────────────────── Personajes ───────────────────────────
+
+model Character {
+  id         String          @id @default(cuid())
+  // "DNI Cripta": identificador corto legible, ej. CR-7K3P9Q
+  shortId    String          @unique
+  ownerId    String
+  owner      User            @relation("CharacterOwner", fields: [ownerId], references: [id])
+  mode       CharacterMode
+  status     CharacterStatus @default(BORRADOR)
+  // Se vincula a Campaign en la Fase 4.
+  campaignId String?
+
+  name       String
+  race       String?
+  class      String?
+  background String?
+  level      Int             @default(1)
+  xp         Int             @default(0)
+  portrait   String?
+  // Ficha completa (atributos, competencias, rasgos, conjuros, narrativa).
+  sheet      Json            @default("{}")
+
+  // Procedencia de copias
+  copiedFromId String?
+  copiedFrom   Character?  @relation("CharacterCopies", fields: [copiedFromId], references: [id])
+  copies       Character[] @relation("CharacterCopies")
+
+  approvedById String?
+  approvedBy   User?     @relation("CharacterApprover", fields: [approvedById], references: [id])
+  approvedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  versions  CharacterVersion[]
+  inventory InventoryEntry[]
+  wallet    Wallet?
+
+  @@index([ownerId])
+  @@index([status])
+  @@index([mode])
+}
+
+model CharacterVersion {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  version     Int
+  snapshot    Json
+  reason      String?
+  createdById String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([characterId, version])
+}
+
+// ─────────────────────────── Objetos e inventario ───────────────────────────
+
+model Item {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  type         String
+  rarity       String   @default("comun")
+  description  String?
+  weight       Decimal  @default(0) @db.Decimal(8, 2)
+  slots        Int      @default(0)
+  value        Int      @default(0) // en blines
+  // Capacidad si el objeto es un contenedor (mochila, bolsa…)
+  capacitySlots  Int?
+  capacityWeight Decimal? @db.Decimal(8, 2)
+  properties   Json     @default("{}")
+  requirements Json     @default("{}")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  entries InventoryEntry[]
+}
+
+model InventoryEntry {
+  id          String     @id @default(cuid())
+  characterId String
+  character   Character  @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  itemId      String
+  item        Item       @relation(fields: [itemId], references: [id])
+  quantity    Int        @default(1)
+  equipped    Boolean    @default(false)
+  equipSlot   String?
+  // Contenedores anidados
+  containerId String?
+  container   InventoryEntry?  @relation("Container", fields: [containerId], references: [id])
+  contents    InventoryEntry[] @relation("Container")
+  origin      ItemOrigin
+  // Sesión/expedición que originó la entrega (Fase 2)
+  sessionRef  String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([characterId])
+}
+
+// ─────────────────────────── Economía (blines) ───────────────────────────
+
+model Wallet {
+  id          String        @id @default(cuid())
+  characterId String        @unique
+  character   Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  balance     Int           @default(0)
+  updatedAt   DateTime      @updatedAt
+  transactions Transaction[]
+}
+
+model Transaction {
+  id             String          @id @default(cuid())
+  walletId       String
+  wallet         Wallet          @relation(fields: [walletId], references: [id])
+  amount         Int             // con signo: + ingreso, - gasto
+  balanceAfter   Int
+  type           TransactionType
+  reason         String?
+  actorId        String?
+  actor          User?           @relation(fields: [actorId], references: [id])
+  sessionRef     String?
+  // Evita doble compra / doble recompensa ante reintentos
+  idempotencyKey String?         @unique
+  createdAt      DateTime        @default(now())
+
+  @@index([walletId])
+}
+
+// ─────────────────────────── Auditoría ───────────────────────────
+
+// Solo anexado: la app nunca actualiza ni borra filas de esta tabla.
+model AuditLog {
+  id          String       @id @default(cuid())
+  actorId     String?
+  actor       User?        @relation(fields: [actorId], references: [id])
+  action      String       // ej. character.approve, wallet.adjust
+  entityType  String
+  entityId    String
+  before      Json?
+  after       Json?
+  reason      String?
+  source      ActionSource
+  sessionRef  String?
+  campaignRef String?
+  result      String       @default("OK")
+  createdAt   DateTime     @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+}
+
+// ─────────────────────────── Matchmaking y notificaciones ───────────────────────────
+
+model MatchmakingSearch {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityType String
+  level        String?
+  timezone     String?
+  language     String   @default("es")
+  isActive     Boolean  @default(true)
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@index([isActive])
+  @@index([activityType])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+}
