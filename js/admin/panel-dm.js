@@ -167,7 +167,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    $('loginBtn').addEventListener('click', () => apiClient.loginWithDiscord());
+    $('loginBtn').addEventListener('click', () => apiClient.goToLogin());
     me = await CriptaUI.getMe();
     if (!me) return deny('Entrá con tu cuenta de Discord para ver el panel.', { login: true });
     if (me.role === 'PLAYER') return deny('Este panel es para DMs y administración.');

@@ -217,7 +217,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    $('loginBtn').addEventListener('click', () => apiClient.loginWithDiscord());
+    $('loginBtn').addEventListener('click', () => apiClient.goToLogin());
     if (!apiClient.isLoggedIn()) return showLoggedOut();
     $('app').classList.remove('hidden');
 

@@ -10,7 +10,8 @@
     "prisma:push": "prisma db push",
     "prisma:migrate": "prisma migrate dev",
     "prisma:validate": "prisma validate",
-    "test": "node --test"
+    "test": "node --test",
+    "db:local": "node scripts/local-db.mjs"
   },
   "keywords": [
     "dnd",
@@ -21,19 +22,20 @@
   "author": "Admin",
   "license": "MIT",
   "dependencies": {
-    "express": "^4.18.2",
-    "socket.io": "^4.7.2",
+    "@prisma/client": "^5.7.0",
+    "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
-    "jsonwebtoken": "^9.0.2",
-    "bcryptjs": "^2.4.3",
-    "@prisma/client": "^5.7.0",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.4.0",
     "helmet": "^8.0.0",
-    "express-rate-limit": "^7.4.0"
+    "jsonwebtoken": "^9.0.2",
+    "socket.io": "^4.7.2"
   },
   "devDependencies": {
-    "prisma": "^5.7.0",
-    "nodemon": "^3.0.2"
+    "embedded-postgres": "^19.0.0-beta.20",
+    "nodemon": "^3.0.2",
+    "prisma": "^5.7.0"
   },
   "engines": {
     "node": ">=18"

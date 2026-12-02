@@ -1,0 +1,64 @@
+/* Cuenta: un folio angosto con el formulario */
+.account { min-height: 100vh; display: grid; place-items: start center; padding: 9rem 1.25rem 4rem; }
+.account-folio {
+  width: 100%; max-width: 30rem;
+  border: 1px solid var(--rule-2); border-radius: 4px;
+  padding: 2.25rem 2.25rem 2rem;
+  box-shadow: 0 24px 40px -24px rgba(0, 0, 0, 0.8);
+}
+.account-title { font-size: clamp(1.9rem, 5vw, 2.4rem); line-height: 1.15; color: var(--ink); margin: 0 0 0.75rem; outline: none; }
+.account-lede { color: var(--ink-2); margin: 0 0 1.5rem; }
+.account-lede strong { color: var(--ink); word-break: break-all; }
+.account-note { color: var(--ink-3); font-size: 0.95rem; margin: 0.75rem 0 0; }
+.account-folio .seal { --size: 3rem; margin-bottom: 1rem; }
+
+/* Pestañas como separadores de un libro */
+.tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--rule-2); margin: -0.25rem 0 1.75rem; }
+.tabs [role="tab"] {
+  font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.05em; text-transform: lowercase;
+  font-size: 1.05rem; color: var(--ink-3);
+  padding: 0 0 0.6rem; margin-bottom: -1px; border-bottom: 2px solid transparent;
+  background: none; cursor: pointer;
+}
+.tabs [role="tab"]:hover { color: var(--ink-2); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--ink); border-bottom-color: var(--seal-hi); }
+
+.form { display: grid; gap: 1.1rem; }
+.field { display: grid; gap: 0.35rem; }
+.field label { font-family: var(--font-ui); font-weight: 500; font-size: 0.95rem; color: var(--ink-2); }
+.field input {
+  width: 100%;
+  background: var(--leather-2); color: var(--ink);
+  border: 1px solid var(--rule-2); border-radius: 3px;
+  padding: 0.7rem 0.85rem; font-size: 1.05rem; line-height: 1.4;
+  transition: border-color 0.15s;
+}
+.field input:hover { border-color: rgba(185, 163, 255, 0.38); }
+.field input:focus { outline: none; border-color: var(--seal-ink); box-shadow: 0 0 0 3px rgba(126, 91, 239, 0.25); }
+.field input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 40px var(--leather-2) inset; }
+.field-hint { font-size: 0.88rem; color: var(--ink-3); margin: 0; }
+
+.pw { position: relative; }
+.pw input { padding-right: 4.75rem; }
+.pw-toggle {
+  position: absolute; right: 0.4rem; top: 50%; transform: translateY(-50%);
+  font-family: var(--font-ui-sc); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.05em;
+  color: var(--seal-ink); background: none; padding: 0.35rem 0.5rem; border-radius: 3px; cursor: pointer;
+}
+.pw-toggle:hover { background: var(--folio-2); }
+
+.form-error { margin: 0; color: var(--blood); font-size: 0.95rem; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 0.4rem; }
+.form-actions .btn-primary, .form-actions .btn-secondary { padding: 0.75rem 1.35rem !important; }
+.link-quiet, .link-inline { color: var(--seal-ink); background: none; text-decoration: underline; cursor: pointer; font-family: var(--font-text); }
+.link-quiet { font-style: italic; }
+.link-inline { padding: 0; font-size: inherit; }
+
+.divider { display: flex; align-items: center; gap: 0.85rem; margin: 1.75rem 0 1.25rem; color: var(--ink-3); font-style: italic; }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--rule-2); }
+.discord-btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.75rem 1rem !important; }
+
+@media (max-width: 480px) {
+  .account { padding-top: 12rem; }
+  .account-folio { padding: 1.75rem 1.25rem; }
+}

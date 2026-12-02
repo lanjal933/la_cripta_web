@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirmar correo · La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/cuenta.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"IM Fell English"', 'Georgia', 'serif'],
+                        'body': ['"Alegreya"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">✦ LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="mapa.html" class="nav-link text-sm uppercase tracking-wider">Mapa</a>
+                    <a href="facciones.html" class="nav-link text-sm uppercase tracking-wider">Facciones</a>
+                    <a href="ciudades.html" class="nav-link text-sm uppercase tracking-wider">Ciudades</a>
+                    <a href="lore.html" class="nav-link text-sm uppercase tracking-wider">Lore</a>
+                    <a href="aventuras.html" class="nav-link text-sm uppercase tracking-wider">Juegos</a>
+                    <a href="market.html" class="nav-link text-sm uppercase tracking-wider">Market</a>
+                    <a href="guide.html" class="nav-link text-sm uppercase tracking-wider">Guía</a>
+                    <a href="creacion-personaje.html" class="nav-link text-sm uppercase tracking-wider">Creación</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+        <main class="account">
+        <div class="account-folio ruled" aria-live="polite">
+            <section id="vLoading">
+                <h1 class="account-title">Confirmando tu correo…</h1>
+            </section>
+            <section id="vOk" hidden>
+                <span class="seal stamp" data-state="approved" role="img" aria-label="Correo confirmado"></span>
+                <h1 class="account-title">Correo confirmado</h1>
+                <p class="account-lede">Bienvenido al registro, <strong id="vName"></strong>. Tu cuenta ya está activa.</p>
+                <div class="form-actions">
+                    <a href="creacion-personaje.html" class="btn-primary">Crear mi personaje</a>
+                    <a href="../index.html" class="link-quiet">Ir al inicio</a>
+                </div>
+            </section>
+            <section id="vFail" hidden>
+                <h1 class="account-title">El enlace no sirve</h1>
+                <p class="account-lede" id="vFailMsg"></p>
+                <form id="vResendForm" class="form" novalidate>
+                    <div class="field">
+                        <label for="vEmail">Tu correo, para mandarte otro</label>
+                        <input id="vEmail" type="email" autocomplete="email" inputmode="email" required>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Enviar otro enlace</button>
+                    </div>
+                    <p class="account-note" id="vResendNote" aria-live="polite"></p>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/auth/cuenta.js" data-page="verificar"></script>
+</body>
+</html>

@@ -142,8 +142,8 @@
 
     const me = await getMe();
     if (!me) {
-      slot.innerHTML = `<button type="button" class="nav-link text-sm uppercase tracking-wider text-violet-bright">Entrar con Discord</button>`;
-      slot.querySelector('button').addEventListener('click', () => apiClient.loginWithDiscord());
+      slot.innerHTML = `<button type="button" class="nav-link text-sm uppercase tracking-wider text-violet-bright">Entrar</button>`;
+      slot.querySelector('button').addEventListener('click', () => apiClient.goToLogin());
       return;
     }
     slot.innerHTML = `

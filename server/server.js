@@ -51,7 +51,8 @@ app.use('/api', rateLimit({
   skip: (req) => validBotKey(req.header('X-Bot-Key'))
 }));
 app.use(
-  ['/api/auth/login-email', '/api/auth/register-email', '/api/auth/discord'],
+  ['/api/auth/login-email', '/api/auth/register-email', '/api/auth/discord', '/api/auth/verify-email',
+   '/api/auth/resend-verification', '/api/auth/forgot-password', '/api/auth/reset-password'],
   rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false })
 );
 

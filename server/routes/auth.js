@@ -5,6 +5,7 @@ const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
 const { signUserToken } = require('../lib/tokens');
 const { auth } = require('../middleware/auth');
+const { sendVerification, sendPasswordReset } = require('../lib/mailer');
 
 const router = express.Router();
 
@@ -148,38 +149,122 @@ router.get('/discord/callback', async (req, res) => {
   }
 });
 
-// ─────────────── Email (opcional) ───────────────
+// ─────────────── Cuentas por correo ───────────────
+// Registro con nombre, correo y contraseña. La cuenta no da sesión hasta que la
+// persona confirma el correo con el enlace que le llega (Brevo).
+// Las respuestas de registro / reenvío / olvido son siempre iguales: no revelan
+// si un correo está registrado.
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+const RESET_TTL_MS = 60 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 60 * 1000;
+// Hash de relleno para que "no existe ese correo" tarde lo mismo que "contraseña incorrecta"
+const DUMMY_HASH = bcrypt.hashSync('relleno-para-tiempo-constante', 12);
+
+const hashToken = (raw) => crypto.createHash('sha256').update(raw).digest('hex');
+const frontBase = () => (process.env.FRONTEND_URL || 'http://localhost:8080').split(',')[0].trim().replace(/\/$/, '');
+const normEmail = (e) => String(e).trim().toLowerCase();
+
+function validateSignup({ name, email, password }) {
+  if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 32) return 'El nombre tiene que tener entre 2 y 32 caracteres';
+  if (typeof email !== 'string' || email.length > 254 || !EMAIL_RE.test(email.trim())) return 'Ese correo no parece válido';
+  return validatePassword(password, email);
+}
+function validatePassword(password, email) {
+  if (typeof password !== 'string' || password.length < 10) return 'La contraseña tiene que tener al menos 10 caracteres';
+  // bcrypt solo usa los primeros 72 bytes
+  if (Buffer.byteLength(password) > 72) return 'La contraseña es demasiado larga (máximo 72 caracteres)';
+  if (email && password.toLowerCase() === normEmail(email)) return 'La contraseña no puede ser igual al correo';
+  return null;
+}
+
+/** Crea un token nuevo (anula los anteriores del mismo tipo) y devuelve el token en claro. */
+async function issueToken(tx, userId, purpose, ttlMs) {
+  await tx.emailToken.updateMany({ where: { userId, purpose, usedAt: null }, data: { usedAt: new Date() } });
+  const raw = crypto.randomBytes(32).toString('base64url');
+  await tx.emailToken.create({ data: { userId, purpose, tokenHash: hashToken(raw), expiresAt: new Date(Date.now() + ttlMs) } });
+  return raw;
+}
+
+async function recentlySent(userId, purpose) {
+  const last = await prisma.emailToken.findFirst({ where: { userId, purpose }, orderBy: { createdAt: 'desc' } });
+  return last && Date.now() - last.createdAt.getTime() < RESEND_COOLDOWN_MS;
+}
+
+async function sendVerificationTo(user) {
+  const raw = await prisma.$transaction((tx) => issueToken(tx, user.id, 'VERIFY', VERIFY_TTL_MS));
+  try {
+    await sendVerification({ to: user.email, name: user.username, url: `${frontBase()}/pages/verificar.html?token=${raw}` });
+  } catch (e) {
+    console.error('No se pudo enviar el correo de verificación:', e.message);
+  }
+}
+
+const GENERIC_SIGNUP = { message: 'Si el correo es válido, te llega un enlace para confirmar la cuenta. Revisá también la carpeta de spam.' };
 
 router.post('/register-email', async (req, res, next) => {
   try {
-    const { email, password, username } = req.body || {};
-    if (typeof email !== 'string' || !EMAIL_RE.test(email)) {
-      return res.status(400).json({ error: 'Invalid email' });
-    }
-    if (typeof password !== 'string' || password.length < 10) {
-      return res.status(400).json({ error: 'Password must be at least 10 characters' });
-    }
-    if (typeof username !== 'string' || username.trim().length < 2 || username.length > 32) {
-      return res.status(400).json({ error: 'Invalid username' });
-    }
-    const normalized = email.toLowerCase().trim();
-    if (await prisma.user.findUnique({ where: { email: normalized } })) {
-      return res.status(400).json({ error: 'Email already registered' });
+    const { name, email, password } = req.body || {};
+    const problem = validateSignup({ name, email, password });
+    if (problem) return res.status(400).json({ error: problem });
+    const normalized = normEmail(email);
+
+    const existing = await prisma.user.findUnique({ where: { email: normalized } });
+    if (existing) {
+      // Ya existe: si no confirmó, se reenvía el enlace (sin tocar nombre ni contraseña).
+      if (!existing.emailVerifiedAt && !(await recentlySent(existing.id, 'VERIFY'))) await sendVerificationTo(existing);
+      return res.status(202).json(GENERIC_SIGNUP);
     }
 
     const user = await prisma.user.create({
       data: {
         email: normalized,
         password: await bcrypt.hash(password, 12),
-        username: username.trim(),
+        username: name.trim(),
         settings: { create: {} }
       }
     });
-    await audit({ actorId: user.id, action: 'user.create', entityType: 'User', entityId: user.id, source: 'WEB' });
+    await audit({ actorId: user.id, action: 'user.create', entityType: 'User', entityId: user.id, source: 'WEB', after: { via: 'email' } });
+    await sendVerificationTo(user);
+    res.status(202).json(GENERIC_SIGNUP);
+  } catch (error) {
+    if (error?.code === 'P2002') return res.status(202).json(GENERIC_SIGNUP);
+    next(error);
+  }
+});
 
-    res.json({ token: signUserToken(user) });
+// Confirma el correo con el token del enlace y abre la sesión.
+router.post('/verify-email', async (req, res, next) => {
+  try {
+    const { token } = req.body || {};
+    if (typeof token !== 'string' || token.length < 20 || token.length > 100) {
+      return res.status(400).json({ error: 'El enlace no es válido.' });
+    }
+    const user = await prisma.$transaction(async (tx) => {
+      const t = await tx.emailToken.findUnique({ where: { tokenHash: hashToken(token) } });
+      if (!t || t.purpose !== 'VERIFY' || t.usedAt || t.expiresAt < new Date()) return null;
+      const used = await tx.emailToken.updateMany({ where: { id: t.id, usedAt: null }, data: { usedAt: new Date() } });
+      if (used.count === 0) return null;
+      const u = await tx.user.update({ where: { id: t.userId }, data: { emailVerifiedAt: new Date() } });
+      await audit({ actorId: u.id, action: 'user.email.verify', entityType: 'User', entityId: u.id, source: 'WEB' }, tx);
+      return u;
+    });
+    if (!user) return res.status(400).json({ error: 'El enlace no es válido, ya se usó o venció. Pedí uno nuevo.' });
+    res.json({ token: signUserToken(user), username: user.username });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/resend-verification', async (req, res, next) => {
+  try {
+    const { email } = req.body || {};
+    if (typeof email === 'string' && EMAIL_RE.test(email.trim())) {
+      const user = await prisma.user.findUnique({ where: { email: normEmail(email) } });
+      if (user && !user.emailVerifiedAt && !(await recentlySent(user.id, 'VERIFY'))) await sendVerificationTo(user);
+    }
+    res.status(202).json(GENERIC_SIGNUP);
   } catch (error) {
     next(error);
   }
@@ -189,12 +274,64 @@ router.post('/login-email', async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
     if (typeof email !== 'string' || typeof password !== 'string') {
-      return res.status(400).json({ error: 'Invalid credentials' });
+      return res.status(400).json({ error: 'Correo o contraseña incorrectos' });
     }
-    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
-    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
-      return res.status(401).json({ error: 'Invalid credentials' });
+    const user = await prisma.user.findUnique({ where: { email: normEmail(email) } });
+    const ok = await bcrypt.compare(password, user?.password || DUMMY_HASH);
+    if (!user || !user.password || !ok) return res.status(401).json({ error: 'Correo o contraseña incorrectos' });
+    if (!user.emailVerifiedAt) {
+      return res.status(403).json({ error: 'Todavía no confirmaste tu correo. Revisá tu bandeja (y spam) o pedí otro enlace.', needsVerification: true });
     }
+    res.json({ token: signUserToken(user) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Olvidé mi contraseña: manda un enlace de 1 hora.
+router.post('/forgot-password', async (req, res, next) => {
+  try {
+    const { email } = req.body || {};
+    if (typeof email === 'string' && EMAIL_RE.test(email.trim())) {
+      const user = await prisma.user.findUnique({ where: { email: normEmail(email) } });
+      if (user && user.password && !(await recentlySent(user.id, 'RESET'))) {
+        const raw = await prisma.$transaction((tx) => issueToken(tx, user.id, 'RESET', RESET_TTL_MS));
+        try {
+          await sendPasswordReset({ to: user.email, name: user.username, url: `${frontBase()}/pages/restablecer.html?token=${raw}` });
+        } catch (e) {
+          console.error('No se pudo enviar el correo de restablecimiento:', e.message);
+        }
+      }
+    }
+    res.status(202).json({ message: 'Si hay una cuenta con ese correo, te llega un enlace para elegir una contraseña nueva.' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/reset-password', async (req, res, next) => {
+  try {
+    const { token, password } = req.body || {};
+    if (typeof token !== 'string' || token.length < 20 || token.length > 100) return res.status(400).json({ error: 'El enlace no es válido.' });
+    const user0 = await prisma.emailToken.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: true } });
+    const problem = validatePassword(password, user0?.user?.email);
+    if (problem) return res.status(400).json({ error: problem });
+    const hash = await bcrypt.hash(password, 12);
+
+    const user = await prisma.$transaction(async (tx) => {
+      const t = await tx.emailToken.findUnique({ where: { tokenHash: hashToken(token) } });
+      if (!t || t.purpose !== 'RESET' || t.usedAt || t.expiresAt < new Date()) return null;
+      const used = await tx.emailToken.updateMany({ where: { id: t.id, usedAt: null }, data: { usedAt: new Date() } });
+      if (used.count === 0) return null;
+      const u = await tx.user.update({
+        where: { id: t.userId },
+        // Cierra todas las sesiones abiertas y, como probó tener el correo, lo da por confirmado.
+        data: { password: hash, tokenVersion: { increment: 1 }, emailVerifiedAt: new Date() }
+      });
+      await audit({ actorId: u.id, action: 'user.password.reset', entityType: 'User', entityId: u.id, source: 'WEB' }, tx);
+      return u;
+    });
+    if (!user) return res.status(400).json({ error: 'El enlace no es válido, ya se usó o venció. Pedí uno nuevo.' });
     res.json({ token: signUserToken(user) });
   } catch (error) {
     next(error);

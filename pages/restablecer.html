@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restablecer contraseña · La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/cuenta.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"IM Fell English"', 'Georgia', 'serif'],
+                        'body': ['"Alegreya"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">✦ LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="mapa.html" class="nav-link text-sm uppercase tracking-wider">Mapa</a>
+                    <a href="facciones.html" class="nav-link text-sm uppercase tracking-wider">Facciones</a>
+                    <a href="ciudades.html" class="nav-link text-sm uppercase tracking-wider">Ciudades</a>
+                    <a href="lore.html" class="nav-link text-sm uppercase tracking-wider">Lore</a>
+                    <a href="aventuras.html" class="nav-link text-sm uppercase tracking-wider">Juegos</a>
+                    <a href="market.html" class="nav-link text-sm uppercase tracking-wider">Market</a>
+                    <a href="guide.html" class="nav-link text-sm uppercase tracking-wider">Guía</a>
+                    <a href="creacion-personaje.html" class="nav-link text-sm uppercase tracking-wider">Creación</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+        <main class="account">
+        <div class="account-folio ruled">
+            <section id="rAsk">
+                <h1 class="account-title">Olvidé mi contraseña</h1>
+                <p class="account-lede">Escribí tu correo y te mandamos un enlace para elegir una nueva.</p>
+                <form id="rAskForm" class="form" novalidate>
+                    <div class="field">
+                        <label for="rEmail">Correo</label>
+                        <input id="rEmail" type="email" autocomplete="email" inputmode="email" required>
+                    </div>
+                    <p class="form-error" id="rAskError" role="alert" hidden></p>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Enviar enlace</button>
+                        <a href="cuenta.html#entrar" class="link-quiet">Volver a entrar</a>
+                    </div>
+                    <p class="account-note" id="rAskNote" aria-live="polite"></p>
+                </form>
+            </section>
+            <section id="rSet" hidden>
+                <h1 class="account-title">Elegí una contraseña nueva</h1>
+                <form id="rSetForm" class="form" novalidate>
+                    <div class="field">
+                        <label for="rPassword">Contraseña nueva</label>
+                        <div class="pw">
+                            <input id="rPassword" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="72" aria-describedby="rPasswordHint">
+                            <button type="button" class="pw-toggle" data-for="rPassword" aria-label="Mostrar contraseña" aria-pressed="false">ver</button>
+                        </div>
+                        <p class="field-hint" id="rPasswordHint">Al menos 10 caracteres. Se cierran las sesiones abiertas.</p>
+                    </div>
+                    <p class="form-error" id="rSetError" role="alert" hidden></p>
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Guardar contraseña</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/auth/cuenta.js" data-page="restablecer"></script>
+</body>
+</html>

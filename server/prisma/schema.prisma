@@ -93,6 +93,8 @@ model User {
   discordId    String?  @unique
   email        String?  @unique
   password     String?
+  // Cuentas por correo: null hasta que la persona confirma el enlace
+  emailVerifiedAt DateTime?
   username     String
   avatar       String?
   role         Role     @default(PLAYER)
@@ -110,6 +112,7 @@ model User {
   transactions  Transaction[]
   expeditionsDm Expedition[]
   signups       ExpeditionSignup[]
+  emailTokens   EmailToken[]
 }
 
 model UserSettings {
@@ -334,6 +337,27 @@ model LootRoll {
   createdAt  DateTime   @default(now())
 
   @@index([actorId, status])
+}
+
+// ─────────────────────────── Tokens por correo ───────────────────────────
+
+enum EmailTokenPurpose {
+  VERIFY  // confirmar el correo al registrarse
+  RESET   // restablecer contraseña
+}
+
+// Se guarda solo el hash SHA-256 del token: el token en sí viaja únicamente en el correo.
+model EmailToken {
+  id        String            @id @default(cuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String            @unique
+  purpose   EmailTokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime          @default(now())
+
+  @@index([userId, purpose])
 }
 
 // ─────────────────────────── Idempotencia ───────────────────────────

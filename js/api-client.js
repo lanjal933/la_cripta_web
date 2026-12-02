@@ -142,20 +142,38 @@ class APIClient {
   }
 
   // Auth methods (Discord: usar loginWithDiscord)
-  async registerEmail(email, password, username) {
-    const response = await this.post('/auth/register-email', { email, password, username });
-    if (response.token) {
-      this.setToken(response.token);
-    }
-    return response;
+  // ─── Cuenta por correo ───
+  // El registro no abre sesión: la cuenta queda pendiente hasta confirmar el correo.
+  registerEmail(name, email, password) {
+    return this.post('/auth/register-email', { name, email, password });
+  }
+
+  async verifyEmail(token) {
+    const r = await this.post('/auth/verify-email', { token });
+    if (r.token) this.setToken(r.token);
+    return r;
+  }
+
+  resendVerification(email) { return this.post('/auth/resend-verification', { email }); }
+  forgotPassword(email) { return this.post('/auth/forgot-password', { email }); }
+
+  async resetPassword(token, password) {
+    const r = await this.post('/auth/reset-password', { token, password });
+    if (r.token) this.setToken(r.token);
+    return r;
   }
 
   async loginEmail(email, password) {
-    const response = await this.post('/auth/login-email', { email, password });
-    if (response.token) {
-      this.setToken(response.token);
-    }
-    return response;
+    const r = await this.post('/auth/login-email', { email, password });
+    if (r.token) this.setToken(r.token);
+    return r;
+  }
+
+  // Lleva a la página de cuenta y, al entrar, vuelve a donde estaba.
+  goToLogin(tab = 'entrar') {
+    sessionStorage.setItem('postLoginReturn', window.location.href);
+    const inPages = window.location.pathname.includes('/pages/');
+    window.location.href = `${inPages ? '' : 'pages/'}cuenta.html#${tab}`;
   }
 
   async getCurrentUser() {

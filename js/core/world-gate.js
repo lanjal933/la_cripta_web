@@ -53,17 +53,14 @@
           '<a class="btn-primary" href="' + href('creacion-personaje.html') + '">Crear mi personaje</a>' +
           (loggedIn
             ? '<a class="btn-secondary" href="' + href('mis-personajes.html') + '">Ver mis personajes</a>'
-            : '<button type="button" class="btn-secondary" id="worldLockLogin">Ya tengo uno: entrar con Discord</button>') +
+            : '<a class="btn-secondary" href="' + href('cuenta.html') + '#entrar" id="worldLockLogin">Ya tengo uno: entrar</a>') +
         '</div>' +
       '</div>';
     // Va como hijo directo de <body>, después de la navegación
     var nav = document.querySelector('body > nav');
     document.body.insertBefore(box, nav ? nav.nextSibling : document.body.firstChild);
     var login = document.getElementById('worldLockLogin');
-    if (login) login.addEventListener('click', function () {
-      sessionStorage.setItem('postLoginReturn', location.href);
-      location.href = API + '/auth/discord';
-    });
+    if (login) login.addEventListener('click', function () { sessionStorage.setItem('postLoginReturn', location.href); });
   }
 
   // "VTT · próximamente" en la navegación (no es un link: todavía no existe)

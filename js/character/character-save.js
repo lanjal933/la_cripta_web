@@ -84,7 +84,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    $('saveLoginBtn').addEventListener('click', () => apiClient.loginWithDiscord());
+    $('saveLoginBtn').addEventListener('click', () => apiClient.goToLogin());
     $('saveForm').addEventListener('submit', save);
     $('saveForm').addEventListener('change', syncButtons);
     $('charName').addEventListener('input', () => showNameError(''));
