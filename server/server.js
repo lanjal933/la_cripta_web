@@ -44,7 +44,12 @@ app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '100kb' }));
 
 // Límite general y uno más estricto para autenticación
-app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false }));
+// El bot (clave válida) no cuenta para el límite: concentra el tráfico de todo el server de Discord.
+const { validBotKey } = require('./middleware/auth');
+app.use('/api', rateLimit({
+  windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
+  skip: (req) => validBotKey(req.header('X-Bot-Key'))
+}));
 app.use(
   ['/api/auth/login-email', '/api/auth/register-email', '/api/auth/discord'],
   rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false })
@@ -58,6 +63,7 @@ app.use('/api/users', require('./routes/users'));
 app.use('/api/matchmaking', require('./routes/matchmaking'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/characters', require('./routes/characters'));
+app.use('/api/expeditions', require('./routes/expeditions'));
 
 // Socket.IO connection handling
 io.on('connection', (socket) => {

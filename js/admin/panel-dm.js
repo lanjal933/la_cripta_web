@@ -16,8 +16,10 @@
       t.className = `panel-tab px-4 py-2 rounded-md text-sm font-semibold transition-colors ${on ? 'bg-violet-primary/25 text-violet-bright' : 'text-silver-soft hover:text-white-warm'} ${t.dataset.tab === 'users' && me.role !== 'ADMIN' ? 'hidden' : ''}`;
     });
     $('panel-review').classList.toggle('hidden', name !== 'review');
+    $('panel-expeditions').classList.toggle('hidden', name !== 'expeditions');
     $('panel-users').classList.toggle('hidden', name !== 'users');
     if (name === 'users' && !$('userRows').dataset.loaded) loadUsers('');
+    if (name === 'expeditions') DMExpeditions.open(me);
   }
 
   // ─────────────── Aprobaciones ───────────────
@@ -176,7 +178,8 @@
     $('userRows').addEventListener('change', (e) => { if (e.target.matches('select[data-user]')) changeRole(e.target); });
     $('userSearch').addEventListener('submit', (e) => { e.preventDefault(); loadUsers($('userQuery').value.trim()); });
 
-    selectTab('review');
+    // #exp-<id> (desde el tablón) abre directo la pestaña de expediciones
+    selectTab(location.hash.startsWith('#exp-') ? 'expeditions' : 'review');
     loadPending();
   });
 })();

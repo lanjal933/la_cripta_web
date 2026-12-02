@@ -63,7 +63,7 @@
         <div class="max-w-6xl mx-auto">
             <header class="text-center py-10 fade-in">
                 <h1 class="header-epic-1 mb-4">Panel del DM</h1>
-                <p class="text-lg text-silver-soft max-w-2xl mx-auto">Revisión de personajes del West Marches y gestión de roles.</p>
+                <p class="text-lg text-silver-soft max-w-2xl mx-auto">Revisión de personajes, cierres de expediciones y gestión de roles.</p>
                 <div class="decorator-line mt-8"></div>
             </header>
 
@@ -80,11 +80,22 @@
                     <button role="tab" id="tab-review" aria-controls="panel-review" aria-selected="true" data-tab="review" class="panel-tab px-4 py-2 rounded-md text-sm font-semibold">
                         Aprobaciones <span id="pendingCount" class="ml-1 inline-block min-w-[1.5rem] rounded-full bg-amber-400/20 text-amber-200 text-xs px-1.5"></span>
                     </button>
+                    <button role="tab" id="tab-expeditions" aria-controls="panel-expeditions" aria-selected="false" data-tab="expeditions" class="panel-tab px-4 py-2 rounded-md text-sm font-semibold">Cierres detallados</button>
                     <button role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" data-tab="users" class="panel-tab px-4 py-2 rounded-md text-sm font-semibold hidden">Usuarios y roles</button>
                 </div>
 
                 <div id="panel-review" role="tabpanel" aria-labelledby="tab-review">
                     <div id="pendingList" class="grid gap-6" aria-live="polite"></div>
+                </div>
+
+                <div id="panel-expeditions" role="tabpanel" aria-labelledby="tab-expeditions" class="hidden">
+                    <p class="text-silver-soft mb-6 max-w-3xl">Las expediciones se publican y se gestionan en Discord con <code class="text-violet-bright">/expedicion_crear</code>. Usá esta pestaña cuando necesites repartir XP o blines <strong class="text-white-warm">distintos para cada jugador</strong> al cerrar.</p>
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                        <label id="allExpWrap" class="hidden items-center gap-2 text-sm text-silver-soft cursor-pointer">
+                            <input type="checkbox" id="allExp" class="accent-violet-500"> Ver las de todos los DMs
+                        </label>
+                    </div>
+                    <div id="expList" class="grid gap-6" aria-live="polite"></div>
                 </div>
 
                 <div id="panel-users" role="tabpanel" aria-labelledby="tab-users" class="hidden">
@@ -114,6 +125,7 @@
     <script src="../js/api-config.js"></script>
     <script src="../js/api-client.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/admin/panel-dm-expeditions.js"></script>
     <script src="../js/admin/panel-dm.js"></script>
 </body>
 </html>

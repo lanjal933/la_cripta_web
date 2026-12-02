@@ -19,6 +19,35 @@
     CAMPANA: { label: 'Campaña', hint: 'Campaña privada' }
   };
 
+  const EXP_STATUS = {
+    BORRADOR:   { label: 'Borrador',   icon: '✎', cls: 'border-silver-muted/40 text-silver-soft bg-white/5' },
+    ABIERTA:    { label: 'Inscripción abierta', icon: '◉', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
+    CERRADA:    { label: 'Inscripción cerrada', icon: '◎', cls: 'border-amber-400/40 text-amber-200 bg-amber-400/10' },
+    EN_CURSO:   { label: 'En curso',   icon: '⚔', cls: 'border-violet-soft/50 text-violet-bright bg-violet-primary/15' },
+    FINALIZADA: { label: 'Finalizada', icon: '✦', cls: 'border-silver-muted/30 text-silver-soft bg-white/5' },
+    CANCELADA:  { label: 'Cancelada',  icon: '✕', cls: 'border-red-400/40 text-red-200 bg-red-400/10' }
+  };
+  const SIGNUP_STATUS = {
+    PENDIENTE:  { label: 'Esperando al DM', icon: '⌛', cls: 'border-amber-400/40 text-amber-200 bg-amber-400/10' },
+    CONFIRMADO: { label: 'Confirmado',      icon: '✓', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
+    ESPERA:     { label: 'Lista de espera', icon: '⋯', cls: 'border-violet-primary/40 text-violet-bright bg-violet-primary/10' },
+    RETIRADO:   { label: 'Retirado',        icon: '↩', cls: 'border-silver-muted/30 text-silver-muted bg-white/5' },
+    RECHAZADO:  { label: 'Rechazado',       icon: '✕', cls: 'border-red-400/40 text-red-200 bg-red-400/10' },
+    ASISTIO:    { label: 'Asistió',         icon: '✦', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
+    AUSENTE:    { label: 'Ausente',         icon: '—', cls: 'border-silver-muted/30 text-silver-muted bg-white/5' }
+  };
+
+  const pill = (map) => (s) => {
+    const st = map[s] || { label: s, icon: '•', cls: '' };
+    return `<span class="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border ${st.cls}"><span aria-hidden="true">${st.icon}</span>${esc(st.label)}</span>`;
+  };
+  const expStatusBadge = pill(EXP_STATUS);
+  const signupBadge = pill(SIGNUP_STATUS);
+
+  // Fecha y hora en la zona del navegador, con su abreviatura (ej. "sáb 5 dic, 19:00 GMT-3")
+  const fmtDateTime = (d) =>
+    new Date(d).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+
   const statusBadge = (s) => {
     const st = STATUS[s] || { label: s, icon: '•', cls: '' };
     return `<span class="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border ${st.cls}"><span aria-hidden="true">${st.icon}</span>${esc(st.label)}</span>`;
@@ -107,15 +136,16 @@
     slot.className = 'flex items-center gap-4';
     links.appendChild(slot);
 
+    const here = location.pathname.split('/').pop();
+    const link = (file, label) =>
+      `<a href="${p(file)}" class="nav-link text-sm uppercase tracking-wider ${here === file ? 'active' : ''}">${label}</a>`;
+
     const me = await getMe();
     if (!me) {
       slot.innerHTML = `<button type="button" class="nav-link text-sm uppercase tracking-wider text-violet-bright">Entrar con Discord</button>`;
       slot.querySelector('button').addEventListener('click', () => apiClient.loginWithDiscord());
       return;
     }
-    const here = location.pathname.split('/').pop();
-    const link = (file, label) =>
-      `<a href="${p(file)}" class="nav-link text-sm uppercase tracking-wider ${here === file ? 'active' : ''}">${label}</a>`;
     slot.innerHTML = `
       ${link('mis-personajes.html', 'Mis personajes')}
       ${me.role !== 'PLAYER' ? link('panel-dm.html', 'Panel DM') : ''}
@@ -143,5 +173,8 @@
     mountAuthNav();
   });
 
-  window.CriptaUI = { esc, statusBadge, modeBadge, toast, confirm: confirmDialog, getMe, STATUS, MODE };
+  window.CriptaUI = {
+    esc, statusBadge, modeBadge, expStatusBadge, signupBadge, fmtDateTime, toast,
+    confirm: confirmDialog, getMe, STATUS, MODE, EXP_STATUS, SIGNUP_STATUS
+  };
 })();

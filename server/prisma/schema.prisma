@@ -46,6 +46,30 @@ enum ItemOrigin {
   FREE // solo personajes LIBRE
 }
 
+enum ExpeditionStatus {
+  BORRADOR   // solo la ve el DM
+  ABIERTA    // publicada, inscripción abierta
+  CERRADA    // publicada, inscripción cerrada (llena o por decisión del DM)
+  EN_CURSO
+  FINALIZADA
+  CANCELADA
+}
+
+enum SelectionMode {
+  AUTO    // por orden de llegada; al llenarse, lista de espera
+  MANUAL  // el DM acepta o rechaza cada inscripción
+}
+
+enum SignupStatus {
+  PENDIENTE  // modo manual: esperando al DM
+  CONFIRMADO
+  ESPERA     // lista de espera
+  RETIRADO
+  RECHAZADO
+  ASISTIO
+  AUSENTE
+}
+
 enum TransactionType {
   PURCHASE
   SALE
@@ -78,6 +102,8 @@ model User {
   approvals     Character[]         @relation("CharacterApprover")
   auditLogs     AuditLog[]
   transactions  Transaction[]
+  expeditionsDm Expedition[]
+  signups       ExpeditionSignup[]
 }
 
 model UserSettings {
@@ -131,6 +157,7 @@ model Character {
   versions  CharacterVersion[]
   inventory InventoryEntry[]
   wallet    Wallet?
+  signups   ExpeditionSignup[]
 
   @@index([ownerId])
   @@index([status])
@@ -223,6 +250,65 @@ model Transaction {
   createdAt      DateTime        @default(now())
 
   @@index([walletId])
+}
+
+// ─────────────────────────── Expediciones (West Marches) ───────────────────────────
+
+model Expedition {
+  id            String           @id @default(cuid())
+  title         String
+  description   String
+  objective     String?
+  region        String?
+  style         String?          // combate, exploración, social…
+  requirements  String?
+  startsAt      DateTime         // UTC
+  durationMin   Int
+  slots         Int
+  minLevel      Int              @default(1)
+  maxLevel      Int              @default(20)
+  selectionMode SelectionMode    @default(AUTO)
+  status        ExpeditionStatus @default(BORRADOR)
+  dmId          String
+  dm            User             @relation(fields: [dmId], references: [id])
+  // Publicación en Discord (mensaje con botones + evento nativo del server)
+  discordChannelId String?
+  discordMessageId String?
+  discordEventId   String?
+  // Cierre
+  summary       String?
+  worldChanges  String?
+  cancelReason  String?
+  finishedAt    DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  signups ExpeditionSignup[]
+
+  @@index([status, startsAt])
+  @@index([dmId])
+}
+
+model ExpeditionSignup {
+  id           String       @id @default(cuid())
+  expeditionId String
+  expedition   Expedition   @relation(fields: [expeditionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User         @relation(fields: [userId], references: [id])
+  characterId  String
+  character    Character    @relation(fields: [characterId], references: [id])
+  status       SignupStatus
+  note         String?
+  // Recompensas otorgadas al cierre (registro; el movimiento real está en Transaction / AuditLog)
+  xpAwarded     Int?
+  blinesAwarded Int?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  // Una inscripción por usuario y expedición (re-inscribirse reutiliza la fila)
+  @@unique([expeditionId, userId])
+  @@index([characterId])
+  @@index([userId])
 }
 
 // ─────────────────────────── Idempotencia ───────────────────────────

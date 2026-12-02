@@ -107,6 +107,13 @@ class APIClient {
   characterVersions(ref) { return this.get(`/characters/${encodeURIComponent(ref)}/versions`); }
   pendingCharacters() { return this.get('/characters/review/pending'); }
 
+  // ─── Expediciones (se gestionan en Discord; la web solo hace cierres detallados) ───
+  listExpeditions(params = {}) {
+    const qs = new URLSearchParams(params).toString();
+    return this.get(`/expeditions${qs ? `?${qs}` : ''}`);
+  }
+  finishExpedition(id, data) { return this.post(`/expeditions/${encodeURIComponent(id)}/finish`, data); }
+
   // ─── Admin ───
   adminUsers(q = '') { return this.get(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`); }
   adminSetRole(id, role, reason) { return this.put(`/admin/users/${encodeURIComponent(id)}/role`, { role, reason }); }

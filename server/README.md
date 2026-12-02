@@ -25,6 +25,7 @@ Servidor en `http://localhost:3000`.
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET` | Developer Portal → tu app → OAuth2. |
 | `DISCORD_REDIRECT_URI` | Debe estar registrada en el Developer Portal. Local: `http://localhost:3000/api/auth/discord/callback`. |
 | `ADMIN_DISCORD_IDS` | IDs de Discord que reciben rol `ADMIN` al iniciar sesión. |
+| `BOT_API_KEY` | Clave compartida con el bot de Discord (≥ 32 caracteres, la misma en ambos). |
 
 ### Configurar Discord OAuth2
 
@@ -37,6 +38,24 @@ Servidor en `http://localhost:3000`.
 - **Web Service**: Root `server`, Build `npm install && npx prisma generate && npx prisma db push`, Start `node server.js`.
 - **PostgreSQL**: crear instancia y usar su URL en `DATABASE_URL`.
 - Cargar el resto de variables de la tabla anterior con `NODE_ENV=production`.
+
+## Bot de Discord
+
+El bot (`Bot_Cat`) usa esta API con la cabecera `X-Bot-Key: <BOT_API_KEY>` y actúa en nombre de quien
+tocó el botón con `X-Discord-User: <id>` (y `X-Discord-Username`). Si ese usuario no existe se crea como
+`PLAYER`. **Los permisos salen siempre del rol en la base**, nunca de los roles de Discord: para que un Guía
+pueda publicar expediciones, un admin tiene que darle rol `DM` en el Panel DM → Usuarios y roles.
+Las peticiones del bot no cuentan para el límite de pedidos.
+
+### Importar los personajes del bot
+
+```bash
+node scripts/import-bot-characters.js ../../Bot_Cat/data/users.json          # simulación
+node scripts/import-bot-characters.js ../../Bot_Cat/data/users.json --apply  # importa
+```
+
+Idempotente (se puede correr varias veces). Cada personaje entra como Cripta **aprobado** con su XP y blines.
+Saldos anómalos (> 1.000.000 blines) entran en 0 y quedan en `sheet.legacy.blinesOriginal` para revisión.
 
 ## Seguridad incluida
 
@@ -83,6 +102,23 @@ Servidor en `http://localhost:3000`.
 | CRIPTA aprobado | Solo retrato y `sheet.narrative` |
 
 Reglas en `lib/characterRules.js`, cubiertas por `npm test`.
+
+### Expediciones (West Marches)
+Estados: `BORRADOR → ABIERTA ⇄ CERRADA → EN_CURSO → FINALIZADA`, o `CANCELADA` (con motivo).
+Inscripción: `PENDIENTE` (selección manual), `CONFIRMADO`, `ESPERA`, `RETIRADO`, `RECHAZADO`, `ASISTIO`, `AUSENTE`.
+
+- `GET  /api/expeditions?scope=upcoming|past|dm|discord&region=&level=` — público salvo `dm` (DM+; admin con `&all=1` ve todas) y `discord` (solo bot)
+- `PUT  /api/expeditions/:id/discord` (bot, como DM) — `{ channelId?, messageId?, eventId? }`
+- `GET  /api/expeditions/:id` · `GET /api/expeditions/mine/signups`
+- `POST /api/expeditions` (DM+) — `{ title, description, startsAt, durationMin, slots, minLevel?, maxLevel?, region?, style?, objective?, requirements?, selectionMode? }` → borrador
+- `PATCH /api/expeditions/:id` — no se bajan cupos por debajo de los confirmados; cambio de horario avisa a los anotados
+- `POST /api/expeditions/:id/{publish|close|reopen|start|cancel}` — `cancel` exige `reason`
+- `POST /api/expeditions/:id/signup` — `{ characterId, note? }`; solo Cripta aprobados en rango de nivel
+- `POST /api/expeditions/:id/withdraw` — libera el lugar y sube al primero de la lista de espera
+- `POST /api/expeditions/:id/signups/:signupId/{accept|reject}` (DM de la expedición o admin)
+- `POST /api/expeditions/:id/finish` — `{ summary, worldChanges?, attendees: [{ signupId, attended, xp?, blines? }] }`
+
+Garantías: la fila de la expedición se bloquea (`SELECT … FOR UPDATE`) en inscripciones, retiros y cierre, así que no hay sobrecupo ni doble cierre; un usuario no puede tener dos inscripciones activas que se superpongan en horario; las recompensas en blines llevan `idempotencyKey` por inscripción. Socket.IO emite `expedition:update` con `{ id }` en cada cambio.
 
 ### Matchmaking
 - `POST /api/matchmaking/search`, `DELETE /api/matchmaking/search`

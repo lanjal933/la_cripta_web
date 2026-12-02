@@ -49,7 +49,7 @@ router.put('/users/:id/role', async (req, res, next) => {
       });
       await audit({
         actorId: req.user.id, action: 'user.role.change', entityType: 'User', entityId: target.id,
-        source: 'WEB', before: { role: target.role }, after: { role }, reason: reason.trim()
+        source: req.source || 'WEB', before: { role: target.role }, after: { role }, reason: reason.trim()
       }, tx);
       return user;
     });

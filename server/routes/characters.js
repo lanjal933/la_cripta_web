@@ -130,7 +130,7 @@ router.post('/', async (req, res, next) => {
         await saveVersion(tx, c, 'Creación', req.user.id);
         await audit({
           actorId: req.user.id, action: 'character.create', entityType: 'Character', entityId: c.id,
-          source: 'WEB', after: rules.snapshotOf(c)
+          source: req.source || 'WEB', after: rules.snapshotOf(c)
         }, tx);
         return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
       })
@@ -198,7 +198,7 @@ router.patch('/:ref', async (req, res, next) => {
       await audit({
         actorId: req.user.id,
         action: adminOverride ? 'character.admin_edit' : 'character.edit',
-        entityType: 'Character', entityId: c.id, source: 'WEB',
+        entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
         before: Object.fromEntries(Object.keys(data).map((k) => [k, current[k]])),
         after: data,
         reason: adminOverride ? reason.trim() : null
@@ -253,7 +253,7 @@ router.post('/:ref/:action(submit|withdraw|approve|reject|suspend|reactivate|arc
       await saveVersion(tx, c, `Estado: ${current.status} → ${check.to}`, req.user.id);
       await audit({
         actorId: req.user.id, action: ACTION_LOG[action], entityType: 'Character', entityId: c.id,
-        source: 'WEB', before: { status: current.status }, after: { status: check.to },
+        source: req.source || 'WEB', before: { status: current.status }, after: { status: check.to },
         reason: typeof reason === 'string' ? reason.trim() : null
       }, tx);
       if (['approve', 'reject', 'suspend', 'reactivate'].includes(action) && c.ownerId !== req.user.id) {
@@ -311,7 +311,7 @@ router.post('/:ref/copy', async (req, res, next) => {
         await saveVersion(tx, c, `Copia de ${src.shortId}`, req.user.id);
         await audit({
           actorId: req.user.id, action: 'character.copy', entityType: 'Character', entityId: c.id,
-          source: 'WEB', after: { copiedFrom: src.shortId, shortId: c.shortId }
+          source: req.source || 'WEB', after: { copiedFrom: src.shortId, shortId: c.shortId }
         }, tx);
         return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
       })
@@ -365,7 +365,7 @@ router.post('/:ref/versions/:version/restore', async (req, res, next) => {
       await saveVersion(tx, c, `Restaurada versión ${version}`, req.user.id);
       await audit({
         actorId: req.user.id, action: 'character.restore', entityType: 'Character', entityId: c.id,
-        source: 'WEB', before: rules.snapshotOf(current), after: rules.snapshotOf(c), reason: `v${version}`
+        source: req.source || 'WEB', before: rules.snapshotOf(current), after: rules.snapshotOf(c), reason: `v${version}`
       }, tx);
       return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
     });
@@ -408,7 +408,7 @@ router.post('/:ref/xp', requireRole('DM'), async (req, res, next) => {
       await saveVersion(tx, c, `XP ${amount > 0 ? '+' : ''}${amount}: ${reason.trim()}`, req.user.id);
       await audit({
         actorId: req.user.id, action: 'character.xp', entityType: 'Character', entityId: c.id,
-        source: 'WEB', before: { xp: fresh.xp, level: fresh.level }, after: { xp, level },
+        source: req.source || 'WEB', before: { xp: fresh.xp, level: fresh.level }, after: { xp, level },
         reason: reason.trim(), sessionRef: typeof sessionRef === 'string' ? sessionRef : null
       }, tx);
       return { character: c, levelBefore: fresh.level };
