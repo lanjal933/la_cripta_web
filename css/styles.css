@@ -42,8 +42,8 @@
     --info: #4A7DE8;
 
     /* Typography */
-    --font-title: 'Cinzel', 'Cormorant Garamond', serif;
-    --font-body: 'Inter', 'Manrope', sans-serif;
+    --font-title: 'IM Fell English', Georgia, serif;
+    --font-body: 'Alegreya', Georgia, serif;
 
     /* Spacing */
     --spacing-xs: 0.5rem;
@@ -1519,3 +1519,19 @@ tr:hover td {
         padding: 0 var(--spacing-md);
     }
 }
+
+/* ═══════════════ Acceso al mundo (js/core/world-gate.js) ═══════════════ */
+/* Sin personaje aprobado: se ocultan los enlaces al mundo… */
+html:not(.cripta-world) a[href*="mapa.html"],
+html:not(.cripta-world) a[href*="facciones.html"],
+html:not(.cripta-world) a[href*="ciudades.html"],
+html:not(.cripta-world) a[href*="ciudades-new.html"],
+html:not(.cripta-world) a[href*="lore.html"],
+html:not(.cripta-world) a[href*="aventuras.html"],
+html:not(.cripta-world) a[href*="market.html"],
+html:not(.cripta-world) a[href*="guide.html"],
+html:not(.cripta-world) a[href*="eventos.html"],
+html:not(.cripta-world) [data-world-only] { display: none !important; }
+html.cripta-world [data-locked-only] { display: none !important; }
+/* …y el contenido de las páginas del mundo (hasta confirmar el acceso, para que no parpadee) */
+html[data-gate="world"]:not(.cripta-world) body > *:not(nav):not(.world-lock):not(script):not(.premium-bg):not(#criptaToasts) { display: none !important; }

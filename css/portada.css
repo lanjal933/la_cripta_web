@@ -1,0 +1,21 @@
+/* Portada: el folio abierto */
+.spread { max-width: 76rem; margin: 0 auto; padding: 8.5rem 1.25rem 4rem; display: grid; gap: 0; grid-template-columns: 1fr; }
+@media (min-width: 960px) { .spread { grid-template-columns: 1fr 1fr; } .spread .folio + .folio { border-left: 1px dashed var(--rule-2); } }
+.folio { background: var(--folio); border: 1px solid var(--rule-2); padding: 2.75rem 2.5rem; box-shadow: 0 24px 40px -24px rgba(0,0,0,.8); }
+.spread-title { font-size: clamp(3.2rem, 7vw, 5.75rem); line-height: 1; color: var(--ink); margin-bottom: 1.5rem; }
+.spread-mark { color: var(--seal-hi); font-size: .6em; vertical-align: .35em; }
+.spread-lede { font-size: 1.35rem; line-height: 1.5; font-style: italic; color: var(--ink); margin-bottom: 1rem; max-width: 32rem; }
+.folio p { color: var(--ink-2); max-width: 34rem; }
+.tally { margin-top: 1.25rem; font-family: var(--font-ui-sc); letter-spacing: .05em; color: var(--brass) !important; font-variant-numeric: lining-nums tabular-nums; }
+.signature { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid var(--rule-2); display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.signature .btn-primary { padding: .85rem 1.5rem !important; }
+.signature-alt { color: var(--seal-ink); font-style: italic; text-decoration: underline; }
+.folio-title { font-size: 1.9rem; margin-bottom: 1.25rem; }
+.entries { list-style: none; padding: 0; margin: 0; }
+.entry { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: 1rem; align-items: center; padding: .9rem 0; border-bottom: 1px solid var(--rule-2); }
+.entry-num { font-family: var(--font-display); font-size: 1.4rem; color: var(--ink-3); }
+.entry h3 { font-size: 1.3rem; color: var(--ink); }
+.entry p { font-size: 1rem; line-height: 1.5; }
+.plate { margin: 1.75rem 0 0; border: 1px solid var(--rule-2); padding: .4rem; background: var(--leather-2); }
+.plate img { display: block; width: 100%; height: 13rem; object-fit: cover; }
+@media (max-width: 640px) { .folio { padding: 2rem 1.25rem; } .spread { padding-top: 11rem; } }

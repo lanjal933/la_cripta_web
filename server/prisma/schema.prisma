@@ -70,6 +70,12 @@ enum SignupStatus {
   AUSENTE
 }
 
+enum LootStatus {
+  PREVIEW    // tirada generada, esperando confirmación del DM
+  APPLIED    // entregada
+  DISCARDED  // descartada o reemplazada por otra tirada
+}
+
 enum TransactionType {
   PURCHASE
   SALE
@@ -309,6 +315,25 @@ model ExpeditionSignup {
   @@unique([expeditionId, userId])
   @@index([characterId])
   @@index([userId])
+}
+
+// ─────────────────────────── Cofres / loot ───────────────────────────
+
+// Cada tirada de cofre queda guardada: primero como vista previa y, si el DM
+// confirma, se aplica una sola vez (blines + objetos) con auditoría.
+model LootRoll {
+  id         String     @id @default(cuid())
+  chestType  String
+  actorId    String
+  status     LootStatus @default(PREVIEW)
+  // [{ characterId, shortId, name, blines, items: [{ slug, name, category }] }]
+  results    Json
+  sessionRef String?
+  expiresAt  DateTime
+  appliedAt  DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([actorId, status])
 }
 
 // ─────────────────────────── Idempotencia ───────────────────────────

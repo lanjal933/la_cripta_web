@@ -19,6 +19,10 @@ require('dotenv').config();
 const fs = require('fs');
 const prisma = require('../lib/prisma');
 const { generateShortId, levelForXp, XP_THRESHOLDS, snapshotOf } = require('../lib/characterRules');
+const { CATALOG, slugify } = require('../lib/loot');
+
+// Categoría del catálogo de cofres para un nombre de objeto (o 'legado' si no está)
+const categoryOf = (name) => Object.entries(CATALOG).find(([, names]) => names.includes(name))?.[0] || 'legado';
 
 const DISCORD_ID_RE = /^\d{15,21}$/;
 // Saldos por encima de esto no se importan: quedan en sheet.legacy para revisión de un admin.
@@ -58,13 +62,16 @@ function planFrom(data) {
               estatura: pj.estatura ?? null,
               frase: pj.frase ?? null,
               link: pj.link ?? null,
-              inventario: Array.isArray(pj.inventario) ? pj.inventario : [],
               anadidos: addedKey && Array.isArray(pj[addedKey]) ? pj[addedKey] : [],
               ...(suspicious ? { blinesOriginal: String(rawBlines), revisar: 'Saldo de blines anómalo en el bot' } : {})
             }
           }
         },
-        blines: suspicious ? 0 : rawBlines
+        blines: suspicious ? 0 : rawBlines,
+        // Los objetos del bot pasan a ser objetos reales del inventario
+        inventory: (Array.isArray(pj.inventario) ? pj.inventario : [])
+          .filter((i) => typeof i === 'string' && i.trim())
+          .map((i) => i.trim().slice(0, 100))
       });
     }
   }
@@ -104,13 +111,23 @@ async function importOne(item) {
             }
           });
         }
+        for (const name of item.inventory) {
+          const slug = slugify(name) || `objeto-${Date.now()}`;
+          const it = await tx.item.upsert({
+            where: { slug }, update: {},
+            create: { slug, name, type: categoryOf(name) === 'legado' ? 'legado' : categoryOf(name).replace(/s$/, '') }
+          });
+          const existing = await tx.inventoryEntry.findFirst({ where: { characterId: c.id, itemId: it.id } });
+          if (existing) await tx.inventoryEntry.update({ where: { id: existing.id }, data: { quantity: { increment: 1 } } });
+          else await tx.inventoryEntry.create({ data: { characterId: c.id, itemId: it.id, quantity: 1, origin: 'MIGRATION' } });
+        }
         await tx.characterVersion.create({
           data: { characterId: c.id, version: 1, snapshot: snapshotOf(c), reason: 'Importado del bot de Discord' }
         });
         await tx.auditLog.create({
           data: {
             action: 'character.import', entityType: 'Character', entityId: c.id, source: 'SYSTEM',
-            after: { shortId: c.shortId, discordId: item.discordId, nick: item.character.sheet.legacy.nick, blines: item.blines },
+            after: { shortId: c.shortId, discordId: item.discordId, nick: item.character.sheet.legacy.nick, blines: item.blines, items: item.inventory.length },
             reason: 'Migración desde Bot_Cat'
           }
         });
@@ -145,7 +162,9 @@ async function main() {
   }
 
   if (!apply) {
-    plan.slice(0, 10).forEach((p) => console.log(`  ${p.character.name} · Nv ${p.character.level} (${p.character.xp} XP) · ${p.blines} blines`));
+    plan.slice(0, 10).forEach((p) => console.log(`  ${p.character.name} · Nv ${p.character.level} (${p.character.xp} XP) · ${p.blines} blines · ${p.inventory.length} objetos`));
+    const withItems = plan.filter((p) => p.inventory.length);
+    if (withItems.length) console.log(`  Con inventario: ${withItems.map((p) => `${p.character.name} (${p.inventory.length})`).join(', ')}`);
     if (plan.length > 10) console.log(`  … y ${plan.length - 10} más`);
     console.log('\nSimulación: no se escribió nada. Agregá --apply para importar.');
     return;

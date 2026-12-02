@@ -1,0 +1,225 @@
+{
+ "title": "Elegí el mundo visual de La Cripta",
+ "question": "La tirada asignó «El Registro de la Cripta». Quedátela, tomá una alternativa o pedí otra tirada.",
+ "options": [
+  {
+   "id": "assigned",
+   "kind": "assigned",
+   "label": "El Registro de la Cripta",
+   "kicker": "THE ROLL",
+   "lineage": "Libros de registro de gremios y archivos parroquiales: folios rayados, columnas de cifras, sellos de lacre y anotaciones al margen",
+   "thesis": "La web es el libro donde la Cripta asienta todo lo que pasa: cada aventurero tiene su folio con DNI, cada expedición su asiento, y aprobar un personaje es estampar el sello.",
+   "palette": [
+    "#141019",
+    "#1E1828",
+    "#E8E0CF",
+    "#8B6CF0",
+    "#C9A45C"
+   ],
+   "materials": [
+    "cuero violeta casi negro",
+    "vitela oscura rayada a mano",
+    "tinta hueso",
+    "sello de lacre violeta",
+    "latón para los blines"
+   ],
+   "viewport": "Portada: un folio abierto sobre el cuero. A la izquierda, el título «La Cripta» en letra de imprenta antigua y la frase del mundo; a la derecha, el asiento vivo del registro (aventureros inscriptos, último sello) y el botón para entrar al Discord como firma al pie. La ilustración de inicio queda enmarcada como lámina pegada al libro.",
+   "risk": "Si se exagera la textura de papel puede verse disfrazado; la vitela tiene que ser casi plana y el rayado sutil.",
+   "raised": [
+    {
+     "from": "challenger-binding",
+     "raise": "La única ornamentación es la estructura: líneas de rayado, márgenes y costura del lomo. Nada de brillos ni degradados."
+    },
+    {
+     "from": "challenger-cards",
+     "raise": "Cada personaje es un asiento con cifras tabulares alineadas (nivel, XP, blines), legible de un vistazo."
+    },
+    {
+     "from": "challenger-oscilloscope",
+     "raise": "Todo se alinea a una sola retícula de renglones: tipografía, márgenes y separaciones caen en el mismo pautado."
+    },
+    {
+     "from": "challenger-depot-blind",
+     "raise": "El estado se muestra con la marca física: sello completo = aprobado, sello a medio estampar = en revisión, tachado = archivado."
+    }
+   ]
+  },
+  {
+   "id": "model-pick",
+   "kind": "pick",
+   "label": "La Mesa del Explorador",
+   "kicker": "IMPECCABLE’S PICK",
+   "lineage": "El mapa hexagonal del West Marches clavado en la mesa, con alfileres y niebla que se despeja al explorar",
+   "thesis": "La web es el mapa compartido: lo explorado se revela, lo demás queda en niebla.",
+   "palette": [
+    "#0F0D14",
+    "#2A2236",
+    "#D9CFBF",
+    "#8B6CF0"
+   ],
+   "materials": [
+    "papel de mapa",
+    "tinta sepia",
+    "alfileres",
+    "niebla"
+   ],
+   "viewport": "El mapa ocupa toda la portada con la niebla sobre las regiones no exploradas y el botón de Discord como alfiler.",
+   "risk": "Es la lectura más obvia de un West Marches y depende de tener un mapa propio de alta calidad para no verse genérica."
+  },
+  {
+   "id": "challenger-binding",
+   "kind": "challenger",
+   "catalogId": "craft-making-coptic-exposed-binding",
+   "label": "Encuadernación copta",
+   "verdict": "competitive",
+   "lineage": "Libros cosidos con la costura a la vista",
+   "palette": [
+    "#3B2F26",
+    "#E9E1D2",
+    "#B8A88A"
+   ],
+   "materials": [
+    "hilo de lino",
+    "tapas de madera",
+    "papel trapo"
+   ],
+   "case": "Funciona como grimorio y los jugadores lo reconocen, pero explica peor el registro de personajes y el acceso.",
+   "risk": "Claro y cálido: choca con el tono oscuro comprometido.",
+   "kept": "La estructura visible como único adorno.",
+   "hero": "https://impeccable.style/worlds/cards/craft-making-coptic-exposed-binding-hero.webp",
+   "viewport": null,
+   "thesis": "Funciona como grimorio y los jugadores lo reconocen, pero explica peor el registro de personajes y el acceso."
+  },
+  {
+   "id": "challenger-cards",
+   "kind": "challenger",
+   "catalogId": "pop-culture-shelf-wax-pack-card",
+   "label": "Sobre de cartas coleccionables",
+   "verdict": "competitive",
+   "lineage": "Cartas con retrato al frente y tabla de estadísticas al dorso",
+   "palette": [
+    "#1E3A8A",
+    "#F5F5F4",
+    "#B91C1C",
+    "#D4AF37"
+   ],
+   "materials": [
+    "cartulina",
+    "bordes de color",
+    "tablas de estadísticas"
+   ],
+   "case": "Los jugadores se identifican con su personaje como carta, pero para un recién llegado no explica qué es La Cripta.",
+   "kept": "Cifras en tabla legibles de un vistazo.",
+   "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-wax-pack-card-hero.webp",
+   "viewport": null,
+   "risk": "Ajeno al tono de la comunidad.",
+   "thesis": "Los jugadores se identifican con su personaje como carta, pero para un recién llegado no explica qué es La Cripta."
+  },
+  {
+   "id": "challenger-oscilloscope",
+   "kind": "challenger",
+   "catalogId": "scientific-notation-oscilloscope-signal-bench",
+   "label": "Osciloscopio",
+   "verdict": "declined",
+   "lineage": "Instrumental de laboratorio",
+   "palette": [
+    "#050805",
+    "#39FF6A"
+   ],
+   "materials": [
+    "fósforo verde",
+    "vidrio"
+   ],
+   "case": "Nadie de la comunidad se identifica con un banco de señales.",
+   "kept": "Una sola retícula que mide todo.",
+   "viewport": null,
+   "risk": "Ajeno al tono de la comunidad.",
+   "thesis": "Nadie de la comunidad se identifica con un banco de señales."
+  },
+  {
+   "id": "challenger-depot-blind",
+   "kind": "challenger",
+   "catalogId": "operate-c-depot-blind-courses",
+   "label": "Persiana de destinos",
+   "verdict": "declined",
+   "lineage": "Carteles de tela de colectivos",
+   "palette": [
+    "#1F4D2C",
+    "#F2C400"
+   ],
+   "materials": [
+    "lona teñida"
+   ],
+   "case": "Ajeno al mundo de fantasía.",
+   "kept": "El estado mostrado como marca física.",
+   "viewport": null,
+   "risk": "Ajeno al tono de la comunidad.",
+   "thesis": "Ajeno al mundo de fantasía."
+  },
+  {
+   "id": "challenger-sun",
+   "kind": "challenger",
+   "catalogId": "light-shadow-caustics-indoor-weather-sun",
+   "label": "Sol de interior",
+   "verdict": "declined",
+   "lineage": "Instalación de luz ámbar",
+   "palette": [
+    "#E8A33C",
+    "#111111"
+   ],
+   "materials": [
+    "niebla ámbar"
+   ],
+   "case": "El ámbar monocromo borra el violeta de la marca.",
+   "kept": "Una sola fuente de luz.",
+   "viewport": null,
+   "risk": "Ajeno al tono de la comunidad.",
+   "thesis": "El ámbar monocromo borra el violeta de la marca."
+  },
+  {
+   "id": "challenger-annual",
+   "kind": "challenger",
+   "catalogId": "design-annual-s-plate-section",
+   "label": "Anuario de diseño",
+   "verdict": "declined",
+   "lineage": "Láminas impresas con marcas de registro",
+   "palette": [
+    "#F5F4F6",
+    "#16181A"
+   ],
+   "materials": [
+    "papel estucado"
+   ],
+   "case": "Fondo claro: contradice el tono oscuro.",
+   "kept": "Rigor de una sola familia tipográfica.",
+   "viewport": null,
+   "risk": "Ajeno al tono de la comunidad.",
+   "thesis": "Fondo claro: contradice el tono oscuro."
+  }
+ ],
+ "reroll": {
+  "registers": [
+   "safer",
+   "bolder"
+  ]
+ },
+ "canon": true,
+ "canonCard": {
+  "kind": "canon",
+  "label": "El estándar de la categoría",
+  "thesis": "Una web de comunidad de fantasía oscura bien hecha: portada con ilustración, navegación clara y tarjetas de secciones.",
+  "palette": [
+   "#0B0A10",
+   "#7B5CE8",
+   "#F0F1F3"
+  ],
+  "materials": [
+   "ilustración a sangre",
+   "grilla limpia"
+  ]
+ },
+ "buildPath": {
+  "value": "code"
+ },
+ "steer": true
+}

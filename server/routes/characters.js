@@ -3,6 +3,8 @@ const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
 const { auth, requireRole } = require('../middleware/auth');
 const rules = require('../lib/characterRules');
+const { HttpError } = require('../lib/httpError');
+const { changeBlines, validBlinesAmount, MAX_BLINES_CHANGE } = require('../lib/economy');
 
 const router = express.Router();
 router.use(auth);
@@ -28,6 +30,26 @@ const whereRef = (ref) =>
 
 // El dueño y los DM+ pueden ver una ficha; al resto le respondemos 404.
 const canView = (user, c) => c.ownerId === user.id || rules.atLeast(user, 'DM');
+// Ver (solo lectura): además, cualquier usuario puede ver un personaje Cripta aprobado.
+const canSee = (user, c) => canView(user, c) || (c.mode === 'CRIPTA' && c.status === 'APROBADO');
+
+const hasReason = (r) => typeof r === 'string' && r.trim().length >= 3;
+
+// Envuelve handlers async: HttpError → respuesta; P2002 → 409; el resto al manejador global.
+const handle = (fn) => async (req, res, next) => {
+  try {
+    await fn(req, res);
+  } catch (e) {
+    if (e instanceof HttpError) return res.status(e.status).json({ error: e.message, ...e.extra });
+    if (isUniqueViolation(e)) return res.status(409).json({ error: 'Esta operación ya se aplicó', duplicate: true });
+    next(e);
+  }
+};
+
+const INVENTORY_SELECT = {
+  id: true, quantity: true, equipped: true, equipSlot: true, origin: true, sessionRef: true, createdAt: true,
+  item: { select: { id: true, slug: true, name: true, type: true, rarity: true, weight: true, value: true } }
+};
 
 async function nextVersion(tx, characterId) {
   const agg = await tx.characterVersion.aggregate({ where: { characterId }, _max: { version: true } });
@@ -93,6 +115,21 @@ router.get('/review/pending', requireRole('DM'), async (req, res, next) => {
   }
 });
 
+// Personajes de un usuario de Discord (para el bot y para ver perfiles).
+// El dueño y los DM+ ven todos (menos archivados); el resto solo los Cripta aprobados.
+router.get('/by-discord/:discordId', handle(async (req, res) => {
+  if (!/^\d{15,21}$/.test(req.params.discordId)) throw new HttpError(400, 'Discord ID inválido');
+  const owner = await prisma.user.findUnique({ where: { discordId: req.params.discordId }, select: { id: true } });
+  if (!owner) return res.json([]);
+  const full = owner.id === req.user.id || rules.atLeast(req.user, 'DM');
+  const list = await prisma.character.findMany({
+    where: { ownerId: owner.id, ...(full ? { status: { not: 'ARCHIVADO' } } : { mode: 'CRIPTA', status: 'APROBADO' }) },
+    select: CHARACTER_SELECT,
+    orderBy: { updatedAt: 'desc' }
+  });
+  res.json(list);
+}));
+
 // ─────────────── Crear ───────────────
 
 router.post('/', async (req, res, next) => {
@@ -147,7 +184,7 @@ router.post('/', async (req, res, next) => {
 router.get('/:ref', async (req, res, next) => {
   try {
     const c = await prisma.character.findUnique({ where: whereRef(req.params.ref), select: CHARACTER_SELECT });
-    if (!c || !canView(req.user, c)) return res.status(404).json({ error: 'Personaje no encontrado' });
+    if (!c || !canSee(req.user, c)) return res.status(404).json({ error: 'Personaje no encontrado' });
     res.json({ ...c, editable: rules.editableFields(c, req.user) });
   } catch (error) {
     next(error);
@@ -427,5 +464,69 @@ router.post('/:ref/xp', requireRole('DM'), async (req, res, next) => {
     next(error);
   }
 });
+
+// ─────────────── Blines (DM+) ───────────────
+// body: { amount (con signo), reason, sessionRef?, idempotencyKey? }
+router.post('/:ref/blines', requireRole('DM'), handle(async (req, res) => {
+  const { amount, reason, sessionRef, idempotencyKey } = req.body || {};
+  if (!validBlinesAmount(amount)) {
+    throw new HttpError(400, `amount debe ser un entero distinto de 0 (máx. ±${MAX_BLINES_CHANGE.toLocaleString('es-AR')})`);
+  }
+  if (!hasReason(reason)) throw new HttpError(400, 'El motivo es obligatorio');
+  if (idempotencyKey !== undefined && !(typeof idempotencyKey === 'string' && idempotencyKey.length <= 128)) {
+    throw new HttpError(400, 'idempotencyKey inválida');
+  }
+  const c = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!c) throw new HttpError(404, 'Personaje no encontrado');
+  if (c.mode !== 'CRIPTA' || c.status !== 'APROBADO') throw new HttpError(409, 'Solo personajes Cripta aprobados manejan blines');
+
+  const r = await prisma.$transaction((tx) => changeBlines(tx, {
+    characterId: c.id, amount, type: amount > 0 ? 'REWARD' : 'ADMIN_ADJUST', reason: reason.trim(),
+    actorId: req.user.id, sessionRef: typeof sessionRef === 'string' ? sessionRef : null,
+    idempotencyKey: idempotencyKey ? `blines:${idempotencyKey}` : null, source: req.source || 'WEB'
+  }));
+  res.json({ shortId: c.shortId, name: c.name, balance: r.balance });
+}));
+
+// ─────────────── Inventario ───────────────
+
+router.get('/:ref/inventory', handle(async (req, res) => {
+  const c = await prisma.character.findUnique({ where: whereRef(req.params.ref), include: { wallet: true } });
+  if (!c || !canSee(req.user, c)) throw new HttpError(404, 'Personaje no encontrado');
+  const entries = await prisma.inventoryEntry.findMany({
+    where: { characterId: c.id }, select: INVENTORY_SELECT, orderBy: { createdAt: 'asc' }
+  });
+  res.json({
+    character: { id: c.id, shortId: c.shortId, name: c.name, mode: c.mode, status: c.status },
+    balance: c.wallet?.balance ?? 0,
+    entries,
+    // Objetos sueltos que venían del bot y todavía no tienen ficha de objeto
+    legacy: c.sheet?.legacy?.inventario || []
+  });
+}));
+
+// Quitar objetos (DM+). body: { quantity?, reason }
+router.post('/:ref/inventory/:entryId/remove', requireRole('DM'), handle(async (req, res) => {
+  const { reason } = req.body || {};
+  const quantity = req.body?.quantity ?? 1;
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000) throw new HttpError(400, 'Cantidad inválida');
+  if (!hasReason(reason)) throw new HttpError(400, 'El motivo es obligatorio');
+  const c = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!c) throw new HttpError(404, 'Personaje no encontrado');
+
+  const result = await prisma.$transaction(async (tx) => {
+    const e = await tx.inventoryEntry.findFirst({ where: { id: req.params.entryId, characterId: c.id }, include: { item: true } });
+    if (!e) throw new HttpError(404, 'Ese objeto no está en el inventario');
+    if (quantity > e.quantity) throw new HttpError(409, `Solo tiene ${e.quantity}`);
+    if (quantity === e.quantity) await tx.inventoryEntry.delete({ where: { id: e.id } });
+    else await tx.inventoryEntry.update({ where: { id: e.id }, data: { quantity: { decrement: quantity } } });
+    await audit({
+      actorId: req.user.id, action: 'inventory.remove', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
+      before: { item: e.item.slug, quantity: e.quantity }, after: { quantity: e.quantity - quantity }, reason: reason.trim()
+    }, tx);
+    return { item: e.item.name, removed: quantity, left: e.quantity - quantity };
+  });
+  res.json(result);
+}));
 
 module.exports = router;

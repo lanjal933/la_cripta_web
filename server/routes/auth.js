@@ -205,8 +205,12 @@ router.post('/login-email', async (req, res, next) => {
 
 router.get('/me', auth, async (req, res, next) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: PUBLIC_USER_SELECT });
-    res.json(user);
+    const [user, approved] = await Promise.all([
+      prisma.user.findUnique({ where: { id: req.user.id }, select: PUBLIC_USER_SELECT }),
+      prisma.character.count({ where: { ownerId: req.user.id, mode: 'CRIPTA', status: 'APROBADO' } })
+    ]);
+    // La web desbloquea el mundo (mapa, facciones, ciudades, lore…) solo con un personaje aprobado.
+    res.json({ ...user, hasApprovedCharacter: approved > 0 });
   } catch (error) {
     next(error);
   }
