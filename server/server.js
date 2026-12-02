@@ -57,6 +57,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/matchmaking', require('./routes/matchmaking'));
 app.use('/api/admin', require('./routes/admin'));
+app.use('/api/characters', require('./routes/characters'));
 
 // Socket.IO connection handling
 io.on('connection', (socket) => {

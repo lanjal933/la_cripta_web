@@ -1,0 +1,150 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const r = require('../lib/characterRules');
+
+const player = { id: 'u1', role: 'PLAYER' };
+const other = { id: 'u2', role: 'PLAYER' };
+const dm = { id: 'dm', role: 'DM' };
+const admin = { id: 'adm', role: 'ADMIN' };
+const char = (over = {}) => ({ ownerId: 'u1', mode: 'CRIPTA', status: 'BORRADOR', sheet: {}, ...over });
+
+// ─── DNI ───
+test('DNI Cripta: formato CR-XXXXXX sin caracteres ambiguos', () => {
+  for (let i = 0; i < 2000; i++) {
+    const id = r.generateShortId();
+    assert.match(id, r.SHORT_ID_RE);
+    assert.doesNotMatch(id.slice(3), /[01OIL]/);
+  }
+});
+
+// ─── XP ───
+test('nivel según XP (5e 2014)', () => {
+  assert.equal(r.levelForXp(0), 1);
+  assert.equal(r.levelForXp(299), 1);
+  assert.equal(r.levelForXp(300), 2);
+  assert.equal(r.levelForXp(6500), 5);
+  assert.equal(r.levelForXp(354999), 19);
+  assert.equal(r.levelForXp(355000), 20);
+  assert.equal(r.levelForXp(9_999_999), 20);
+});
+
+// ─── Transiciones ───
+test('el dueño envía a aprobación un borrador Cripta', () => {
+  assert.deepEqual(r.checkTransition('submit', char(), player), { ok: true, to: 'PENDIENTE' });
+});
+
+test('una copia SIN_APROBAR también puede enviarse', () => {
+  assert.equal(r.checkTransition('submit', char({ status: 'SIN_APROBAR' }), player).ok, true);
+});
+
+test('otro jugador no puede enviar mi personaje', () => {
+  assert.equal(r.checkTransition('submit', char(), other).status, 403);
+});
+
+test('personaje LIBRE no pasa por aprobación', () => {
+  assert.equal(r.checkTransition('submit', char({ mode: 'LIBRE' }), player).status, 400);
+});
+
+test('un jugador no puede aprobar', () => {
+  assert.equal(r.checkTransition('approve', char({ status: 'PENDIENTE' }), player).status, 403);
+});
+
+test('un DM aprueba un pendiente ajeno', () => {
+  assert.deepEqual(r.checkTransition('approve', char({ status: 'PENDIENTE' }), dm), { ok: true, to: 'APROBADO' });
+});
+
+test('un DM no aprueba su propio personaje; un admin sí', () => {
+  assert.equal(r.checkTransition('approve', char({ ownerId: 'dm', status: 'PENDIENTE' }), dm).status, 403);
+  assert.equal(r.checkTransition('approve', char({ ownerId: 'adm', status: 'PENDIENTE' }), admin).ok, true);
+});
+
+test('no se aprueba algo que no está pendiente (doble aprobación)', () => {
+  assert.equal(r.checkTransition('approve', char({ status: 'APROBADO' }), dm).status, 409);
+  assert.equal(r.checkTransition('approve', char({ status: 'BORRADOR' }), dm).status, 409);
+});
+
+test('rechazar exige motivo', () => {
+  const c = char({ status: 'PENDIENTE' });
+  assert.equal(r.checkTransition('reject', c, dm).status, 400);
+  assert.equal(r.checkTransition('reject', c, dm, 'ok').status, 400);
+  assert.deepEqual(r.checkTransition('reject', c, dm, 'Falta trasfondo'), { ok: true, to: 'BORRADOR' });
+});
+
+test('suspender: solo admin y con motivo', () => {
+  const c = char({ status: 'APROBADO' });
+  assert.equal(r.checkTransition('suspend', c, dm, 'Trampa').status, 403);
+  assert.equal(r.checkTransition('suspend', c, admin).status, 400);
+  assert.deepEqual(r.checkTransition('suspend', c, admin, 'Trampa en mercado'), { ok: true, to: 'SUSPENDIDO' });
+});
+
+test('archivar: dueño o admin, no un DM cualquiera', () => {
+  const c = char({ status: 'APROBADO' });
+  assert.equal(r.checkTransition('archive', c, player).ok, true);
+  assert.equal(r.checkTransition('archive', c, admin).ok, true);
+  assert.equal(r.checkTransition('archive', c, dm).status, 403);
+});
+
+test('desarchivar vuelve a BORRADOR, no recupera la aprobación', () => {
+  assert.deepEqual(r.checkTransition('unarchive', char({ status: 'ARCHIVADO' }), player), { ok: true, to: 'BORRADOR' });
+});
+
+test('acción desconocida', () => {
+  assert.equal(r.checkTransition('hack', char(), admin).status, 400);
+});
+
+// ─── Edición ───
+test('Cripta en borrador: el dueño edita la ficha pero no nivel ni XP', () => {
+  const { fields } = r.editableFields(char(), player);
+  assert.ok(fields.includes('sheet'));
+  assert.ok(!fields.includes('xp'));
+  assert.ok(!fields.includes('level'));
+});
+
+test('Cripta pendiente o suspendido: bloqueado para el dueño', () => {
+  assert.deepEqual(r.editableFields(char({ status: 'PENDIENTE' }), player).fields, []);
+  assert.deepEqual(r.editableFields(char({ status: 'SUSPENDIDO' }), player).fields, []);
+});
+
+test('Cripta aprobado: solo retrato y narrativa', () => {
+  const e = r.editableFields(char({ status: 'APROBADO' }), player);
+  assert.deepEqual(e.fields, ['portrait', 'sheet']);
+  assert.equal(e.narrativeOnly, true);
+});
+
+test('LIBRE: el dueño edita todo, incluida la progresión', () => {
+  const { fields } = r.editableFields(char({ mode: 'LIBRE', status: 'SIN_APROBAR' }), player);
+  assert.ok(fields.includes('xp') && fields.includes('level'));
+});
+
+test('nadie edita una ficha ajena salvo admin', () => {
+  assert.deepEqual(r.editableFields(char(), other).fields, []);
+  assert.deepEqual(r.editableFields(char(), dm).fields, []);
+  assert.ok(r.editableFields(char({ status: 'APROBADO' }), admin).fields.includes('xp'));
+});
+
+test('archivado: ni el admin edita', () => {
+  assert.deepEqual(r.editableFields(char({ status: 'ARCHIVADO' }), admin).fields, []);
+});
+
+// ─── Validación ───
+test('pickValid rechaza campos no permitidos (oro/XP en Cripta)', () => {
+  const res = r.pickValid({ name: 'Aria', xp: 99999 }, ['name', 'sheet']);
+  assert.equal(res.ok, false);
+  assert.match(res.error, /xp/);
+});
+
+test('pickValid ignora campos desconocidos y recorta texto', () => {
+  const res = r.pickValid({ name: '  Aria  ', ownerId: 'hack', status: 'APROBADO' }, ['name']);
+  assert.deepEqual(res, { ok: true, data: { name: 'Aria' } });
+});
+
+test('pickValid valida tipos y límites', () => {
+  assert.equal(r.pickValid({ level: 21 }, ['level']).ok, false);
+  assert.equal(r.pickValid({ level: 2.5 }, ['level']).ok, false);
+  assert.equal(r.pickValid({ name: '' }, ['name']).ok, false);
+  assert.equal(r.pickValid({ sheet: [] }, ['sheet']).ok, false);
+  assert.equal(r.pickValid({ portrait: 'javascript:alert(1)' }, ['portrait']).ok, false);
+  assert.equal(r.pickValid({ portrait: 'https://cdn.example/a.png' }, ['portrait']).ok, true);
+  assert.equal(r.pickValid({ sheet: { x: 'a'.repeat(70000) } }, ['sheet']).ok, false);
+  assert.equal(r.pickValid(null, ['name']).ok, false);
+});

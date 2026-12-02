@@ -225,6 +225,16 @@ model Transaction {
   @@index([walletId])
 }
 
+// ─────────────────────────── Idempotencia ───────────────────────────
+
+// Una fila por operación ya ejecutada (XP, recompensas…). Si el bot o la web
+// reintentan con la misma clave, la segunda vez choca con la PK y no se duplica.
+model IdempotencyKey {
+  key       String   @id
+  scope     String   // ej. character.xp
+  createdAt DateTime @default(now())
+}
+
 // ─────────────────────────── Auditoría ───────────────────────────
 
 // Solo anexado: la app nunca actualiza ni borra filas de esta tabla.

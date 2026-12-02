@@ -62,6 +62,28 @@ Servidor en `http://localhost:3000`.
 - `PUT /api/admin/users/:id/role` — `{ role, reason }` (motivo obligatorio, auditado)
 - `GET /api/admin/audit?entityType=&entityId=&actorId=&action=&limit=`
 
+### Personajes
+`:ref` acepta el id interno o el DNI Cripta (`CR-XXXXXX`).
+
+- `GET  /api/characters` — mis personajes (`?mode=&status=`; oculta archivados por defecto)
+- `POST /api/characters` — crear `{ mode: CRIPTA|LIBRE, name, race, class, background, portrait, sheet }`. CRIPTA arranca en nivel 1 con billetera en 0.
+- `GET  /api/characters/:ref` — ver (dueño o DM+); incluye `editable` con los campos permitidos
+- `PATCH /api/characters/:ref` — editar según reglas; un admin corrigiendo ficha ajena manda `reason`
+- `POST /api/characters/:ref/{submit|withdraw|approve|reject|suspend|reactivate|archive|unarchive}` — `{ reason }` cuando aplica
+- `POST /api/characters/:ref/copy` — copia SIN_APROBAR, sin inventario ni blines
+- `GET  /api/characters/:ref/versions` · `POST /api/characters/:ref/versions/:n/restore`
+- `POST /api/characters/:ref/xp` (DM+) — `{ amount, reason, sessionRef?, idempotencyKey? }`
+- `GET  /api/characters/review/pending` (DM+) — cola de aprobación
+
+| Modo / estado | Qué puede editar el dueño |
+|---|---|
+| LIBRE | Todo, incluidos nivel y XP |
+| CRIPTA borrador / sin aprobar | Ficha completa, nunca nivel ni XP |
+| CRIPTA pendiente / suspendido | Nada |
+| CRIPTA aprobado | Solo retrato y `sheet.narrative` |
+
+Reglas en `lib/characterRules.js`, cubiertas por `npm test`.
+
 ### Matchmaking
 - `POST /api/matchmaking/search`, `DELETE /api/matchmaking/search`
 - `GET /api/matchmaking/my-search`, `GET /api/matchmaking/active`
