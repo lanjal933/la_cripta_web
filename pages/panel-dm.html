@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel DM - La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#050408',
+                        'bg-violet': '#0A0812',
+                        'bg-panel': '#0F0D18',
+                        'bg-card': '#151322',
+                        'bg-hover': '#1C1928',
+                        'violet-primary': '#7B5CE8',
+                        'violet-soft': '#9B7FF0',
+                        'violet-bright': '#B89DFF',
+                        'violet-deep': '#5B3CD8',
+                        'violet-glow': '#8B6CF0',
+                        'arcane-blue': '#4A7DE8',
+                        'silver-soft': '#B8BECB',
+                        'silver-muted': '#989EAB',
+                        'white-warm': '#F0F1F3',
+                    },
+                    fontFamily: {
+                        'title': ['"Cinzel"', '"Cormorant Garamond"', 'serif'],
+                        'body': ['"Inter"', '"Manrope"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+    <div class="premium-bg"></div>
+    <div id="flashOverlay" class="flash-overlay"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">✦ LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="mapa.html" class="nav-link text-sm uppercase tracking-wider">Mapa</a>
+                    <a href="facciones.html" class="nav-link text-sm uppercase tracking-wider">Facciones</a>
+                    <a href="ciudades.html" class="nav-link text-sm uppercase tracking-wider">Ciudades</a>
+                    <a href="lore.html" class="nav-link text-sm uppercase tracking-wider">Lore</a>
+                    <a href="aventuras.html" class="nav-link text-sm uppercase tracking-wider">Juegos</a>
+                    <a href="market.html" class="nav-link text-sm uppercase tracking-wider">Market</a>
+                    <a href="guide.html" class="nav-link text-sm uppercase tracking-wider">Guía</a>
+                    <a href="creacion-personaje.html" class="nav-link text-sm uppercase tracking-wider">Creación</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-32 md:pt-28 pb-16 px-4">
+        <div class="max-w-6xl mx-auto">
+            <header class="text-center py-10 fade-in">
+                <h1 class="header-epic-1 mb-4">Panel del DM</h1>
+                <p class="text-lg text-silver-soft max-w-2xl mx-auto">Revisión de personajes del West Marches y gestión de roles.</p>
+                <div class="decorator-line mt-8"></div>
+            </header>
+
+            <section id="denied" class="hidden card text-center max-w-xl mx-auto">
+                <div class="text-5xl mb-4" aria-hidden="true">⛨</div>
+                <h2 class="font-title text-2xl text-violet-bright mb-2">Acceso restringido</h2>
+                <p id="deniedMsg" class="text-silver-soft mb-6"></p>
+                <button type="button" id="loginBtn" class="btn-primary hidden">Entrar con Discord</button>
+                <a href="../index.html" id="homeLink" class="btn-secondary inline-block hidden">Volver al inicio</a>
+            </section>
+
+            <section id="app" class="hidden">
+                <div role="tablist" aria-label="Secciones del panel" class="inline-flex rounded-lg border border-violet-primary/30 bg-bg-panel p-1 mb-8">
+                    <button role="tab" id="tab-review" aria-controls="panel-review" aria-selected="true" data-tab="review" class="panel-tab px-4 py-2 rounded-md text-sm font-semibold">
+                        Aprobaciones <span id="pendingCount" class="ml-1 inline-block min-w-[1.5rem] rounded-full bg-amber-400/20 text-amber-200 text-xs px-1.5"></span>
+                    </button>
+                    <button role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" data-tab="users" class="panel-tab px-4 py-2 rounded-md text-sm font-semibold hidden">Usuarios y roles</button>
+                </div>
+
+                <div id="panel-review" role="tabpanel" aria-labelledby="tab-review">
+                    <div id="pendingList" class="grid gap-6" aria-live="polite"></div>
+                </div>
+
+                <div id="panel-users" role="tabpanel" aria-labelledby="tab-users" class="hidden">
+                    <form id="userSearch" class="flex gap-3 mb-6" role="search">
+                        <label for="userQuery" class="sr-only">Buscar usuario</label>
+                        <input id="userQuery" type="search" placeholder="Nombre o Discord ID" autocomplete="off"
+                            class="flex-1 bg-bg-panel border border-violet-primary/30 rounded-lg px-4 py-3 text-white-warm placeholder-silver-muted focus:outline-none focus:border-violet-soft focus:ring-2 focus:ring-violet-primary/40">
+                        <button class="btn-secondary !py-3">Buscar</button>
+                    </form>
+                    <div class="card !p-0 overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="text-left text-silver-muted uppercase text-xs tracking-wider">
+                                <tr class="border-b border-violet-primary/20">
+                                    <th scope="col" class="px-5 py-3">Usuario</th>
+                                    <th scope="col" class="px-5 py-3">Discord ID</th>
+                                    <th scope="col" class="px-5 py-3">Rol</th>
+                                </tr>
+                            </thead>
+                            <tbody id="userRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/admin/panel-dm.js"></script>
+</body>
+</html>

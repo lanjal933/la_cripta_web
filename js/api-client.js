@@ -15,10 +15,24 @@ class APIClient {
     if (token) {
       this.setToken(token);
       history.replaceState(null, '', window.location.pathname + window.location.search);
+      // Volver a la página desde la que se pidió el login (solo mismo origen).
+      const back = sessionStorage.getItem('postLoginReturn');
+      sessionStorage.removeItem('postLoginReturn');
+      if (back) {
+        try {
+          const u = new URL(back);
+          if (u.origin === window.location.origin && u.href !== window.location.href) window.location.replace(u.href);
+        } catch { /* URL inválida: nos quedamos acá */ }
+      }
     }
   }
 
+  isLoggedIn() {
+    return Boolean(this.token);
+  }
+
   loginWithDiscord() {
+    sessionStorage.setItem('postLoginReturn', window.location.href);
     window.location.href = `${this.baseURL}/auth/discord`;
   }
 
@@ -53,20 +67,49 @@ class APIClient {
       }
     };
 
+    let response;
     try {
-      const response = await fetch(url, config);
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Request failed');
-      }
-
-      return data;
-    } catch (error) {
-      console.error('API Error:', error);
-      throw error;
+      response = await fetch(url, config);
+    } catch {
+      const err = new Error('No se pudo conectar con el servidor. Revisá tu conexión.');
+      err.status = 0;
+      throw err;
     }
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      // Token vencido o revocado: lo descartamos para pedir login de nuevo.
+      if (response.status === 401) this.setToken(null);
+      const err = new Error(data.error || 'Error inesperado');
+      err.status = response.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
   }
+
+  async patch(endpoint, data) {
+    return this.request(endpoint, { method: 'PATCH', body: JSON.stringify(data) });
+  }
+
+  // ─── Personajes ───
+  listCharacters(params = {}) {
+    const qs = new URLSearchParams(params).toString();
+    return this.get(`/characters${qs ? `?${qs}` : ''}`);
+  }
+  getCharacter(ref) { return this.get(`/characters/${encodeURIComponent(ref)}`); }
+  createCharacter(data) { return this.post('/characters', data); }
+  updateCharacter(ref, data) { return this.patch(`/characters/${encodeURIComponent(ref)}`, data); }
+  characterAction(ref, action, reason) {
+    return this.post(`/characters/${encodeURIComponent(ref)}/${action}`, reason ? { reason } : {});
+  }
+  copyCharacter(ref) { return this.post(`/characters/${encodeURIComponent(ref)}/copy`, {}); }
+  characterVersions(ref) { return this.get(`/characters/${encodeURIComponent(ref)}/versions`); }
+  pendingCharacters() { return this.get('/characters/review/pending'); }
+
+  // ─── Admin ───
+  adminUsers(q = '') { return this.get(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`); }
+  adminSetRole(id, role, reason) { return this.put(`/admin/users/${encodeURIComponent(id)}/role`, { role, reason }); }
 
   async get(endpoint) {
     return this.request(endpoint, { method: 'GET' });

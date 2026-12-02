@@ -237,6 +237,52 @@
                             <!-- Final summary will be populated here -->
                         </div>
 
+                        <!-- Guardar en Cripta20 -->
+                        <div id="saveCripta" class="rounded-xl border border-violet-primary/40 bg-violet-primary/5 p-6 mb-6">
+                            <h3 class="font-title text-2xl text-violet-bright mb-1">Guardar en La Cripta</h3>
+                            <p class="text-silver-soft mb-5 text-sm">Tu personaje queda guardado en tu cuenta. Los personajes Cripta pasan por la revisión de un DM antes de entrar al West Marches.</p>
+
+                            <div id="saveLoggedOut" class="hidden">
+                                <p class="text-silver-soft mb-4">Para guardarlo necesitás entrar con tu cuenta de Discord. Tu progreso en el asistente no se pierde.</p>
+                                <button type="button" id="saveLoginBtn" class="btn-primary">Entrar con Discord</button>
+                            </div>
+
+                            <form id="saveForm" class="hidden space-y-5" novalidate>
+                                <div>
+                                    <label for="charName" class="block font-title text-violet-soft mb-2">Nombre del personaje</label>
+                                    <input id="charName" name="name" type="text" maxlength="60" required autocomplete="off"
+                                        class="w-full bg-bg-panel border border-violet-primary/30 rounded-lg px-4 py-3 text-white-warm placeholder-silver-muted focus:outline-none focus:border-violet-soft focus:ring-2 focus:ring-violet-primary/40"
+                                        placeholder="Ej.: Aria de Vilmoor">
+                                    <p id="charNameError" class="hidden text-red-300 text-sm mt-1" role="alert"></p>
+                                </div>
+
+                                <fieldset>
+                                    <legend class="block font-title text-violet-soft mb-2">Tipo de personaje</legend>
+                                    <div class="grid sm:grid-cols-2 gap-3">
+                                        <label class="mode-option flex gap-3 items-start cursor-pointer rounded-lg border border-violet-primary/30 bg-bg-panel p-4 has-[:checked]:border-violet-soft has-[:checked]:bg-violet-primary/10">
+                                            <input type="radio" name="mode" value="CRIPTA" checked class="mt-1 accent-violet-500">
+                                            <span>
+                                                <span class="block font-semibold text-white-warm">Cripta</span>
+                                                <span class="block text-sm text-silver-soft">Para el West Marches. Empieza en nivel 1 y lo revisa un DM.</span>
+                                            </span>
+                                        </label>
+                                        <label class="mode-option flex gap-3 items-start cursor-pointer rounded-lg border border-violet-primary/30 bg-bg-panel p-4 has-[:checked]:border-violet-soft has-[:checked]:bg-violet-primary/10">
+                                            <input type="radio" name="mode" value="LIBRE" class="mt-1 accent-violet-500">
+                                            <span>
+                                                <span class="block font-semibold text-white-warm">Libre</span>
+                                                <span class="block text-sm text-silver-soft">Para partidas externas. Lo manejás vos, sin revisión.</span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                </fieldset>
+
+                                <div class="flex flex-wrap gap-3">
+                                    <button type="submit" id="saveSubmitBtn" data-intent="submit" class="btn-primary">Guardar y enviar a revisión</button>
+                                    <button type="submit" id="saveDraftBtn" data-intent="draft" class="btn-secondary">Guardar como borrador</button>
+                                </div>
+                            </form>
+                        </div>
+
                         <!-- Nivel20 Link -->
                         <div class="bg-bg-panel rounded-lg p-6 mb-6">
                             <h3 class="font-title text-xl text-violet-soft mb-4">IMPORTANTE PARA NIVEL20</h3>
@@ -299,6 +345,10 @@
         </div>
     </footer>
 
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
     <script src="../js/character/character-creation.js"></script>
+    <script src="../js/character/character-save.js"></script>
 </body>
 </html>

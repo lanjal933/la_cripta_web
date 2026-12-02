@@ -1,0 +1,252 @@
+// Página "Mis personajes"
+(function () {
+  const { esc, statusBadge, modeBadge, toast } = CriptaUI;
+  const $ = (id) => document.getElementById(id);
+  let view = 'active';
+  let characters = [];
+
+  // ─────────────── Render ───────────────
+
+  const skeleton = () =>
+    Array.from({ length: 2 }, () => `
+      <div class="card animate-pulse" aria-hidden="true">
+        <div class="h-6 w-2/3 bg-white/10 rounded mb-3"></div>
+        <div class="h-4 w-1/3 bg-white/10 rounded mb-6"></div>
+        <div class="h-4 w-full bg-white/5 rounded"></div>
+      </div>`).join('');
+
+  function emptyState() {
+    if (view === 'archived') {
+      return `<p class="md:col-span-2 text-center text-silver-soft py-12">No tenés personajes archivados.</p>`;
+    }
+    return `
+      <div class="md:col-span-2 card text-center py-12">
+        <div class="text-5xl mb-4" aria-hidden="true">✦</div>
+        <h2 class="font-title text-2xl text-violet-bright mb-2">Todavía no tenés personajes</h2>
+        <p class="text-silver-soft mb-6">Creá el primero con el asistente: raza, clase, trasfondo, idiomas y equipo, paso a paso.</p>
+        <a href="creacion-personaje.html" class="btn-primary inline-block">Crear mi primer personaje</a>
+      </div>`;
+  }
+
+  // Qué puede hacer el dueño según modo y estado (espejo de las reglas del backend)
+  function actionsFor(c) {
+    const a = [];
+    if (c.mode === 'CRIPTA' && ['BORRADOR', 'SIN_APROBAR'].includes(c.status)) a.push(['submit', 'Enviar a revisión', 'primary']);
+    if (c.status === 'PENDIENTE') a.push(['withdraw', 'Retirar de revisión', 'secondary']);
+    if (c.status === 'ARCHIVADO') a.push(['unarchive', 'Restaurar', 'secondary']);
+    if (c.status !== 'ARCHIVADO' && c.mode !== 'CAMPANA') a.push(['copy', 'Duplicar', 'ghost']);
+    if (c.status !== 'ARCHIVADO') a.push(['archive', 'Archivar', 'ghost']);
+    return a;
+  }
+
+  const STATUS_HINT = {
+    BORRADOR: 'Cuando esté listo, envialo a revisión para jugar en el West Marches.',
+    PENDIENTE: 'Un DM lo está revisando. Mientras tanto no se puede editar.',
+    SIN_APROBAR: 'Es una copia: necesita su propia aprobación.',
+    SUSPENDIDO: 'Está suspendido. Hablá con la administración.'
+  };
+
+  function sheetDetails(c) {
+    const s = c.sheet || {};
+    const langs = (s.languages || []).map((l) => `<li class="bg-bg-panel rounded px-2 py-1">${esc(l)}</li>`).join('');
+    const equip = (s.equipment || []).map((e) => `<li>${esc(e.item)}</li>`).join('');
+    return `
+      <details class="group mt-5 border-t border-violet-primary/20 pt-4" data-ref="${esc(c.shortId)}">
+        <summary class="cursor-pointer text-sm text-violet-soft hover:text-violet-bright select-none list-none flex items-center gap-2">
+          <span class="transition-transform group-open:rotate-90" aria-hidden="true">›</span> Ver ficha e historial
+        </summary>
+        <div class="mt-4 space-y-4 text-sm">
+          ${s.race?.bonuses ? `<p class="text-silver-soft"><span class="text-violet-soft">Bonos raciales:</span> ${esc(s.race.bonuses)}</p>` : ''}
+          ${s.class?.hitDie ? `<p class="text-silver-soft"><span class="text-violet-soft">Dado de golpe:</span> ${esc(s.class.hitDie)}</p>` : ''}
+          ${langs ? `<div><p class="text-violet-soft mb-2">Idiomas</p><ul class="flex flex-wrap gap-2 text-silver-soft">${langs}</ul></div>` : ''}
+          ${equip ? `<div><p class="text-violet-soft mb-2">Equipo inicial</p><ul class="list-disc list-inside text-silver-soft space-y-1">${equip}</ul></div>` : ''}
+          <div>
+            <p class="text-violet-soft mb-2">Historial</p>
+            <ol class="history space-y-1 text-silver-muted"><li>Cargando…</li></ol>
+          </div>
+        </div>
+      </details>`;
+  }
+
+  function card(c) {
+    const isNew = new URLSearchParams(location.search).get('nuevo') === c.shortId;
+    const btnClass = { primary: 'btn-primary', secondary: 'btn-secondary', ghost: 'text-silver-soft hover:text-violet-bright px-3' };
+    const actions = actionsFor(c)
+      .map(([act, label, kind]) => `<button type="button" data-act="${act}" data-ref="${esc(c.shortId)}" class="${btnClass[kind]} !py-2 !px-4 text-sm">${label}</button>`)
+      .join('');
+    const meta = [c.race, c.class, c.background].filter(Boolean).map(esc).join(' · ');
+    const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
+
+    return `
+      <article class="card ${isNew ? 'ring-2 ring-violet-soft/60' : ''}" aria-labelledby="n-${esc(c.shortId)}">
+        <div class="flex gap-4 items-start">
+          ${c.portrait
+            ? `<img src="${esc(c.portrait)}" alt="" class="w-16 h-16 rounded-full object-cover border border-violet-primary/40 shrink-0">`
+            : `<div class="w-16 h-16 rounded-full shrink-0 grid place-items-center font-title text-2xl text-violet-bright bg-violet-primary/10 border border-violet-primary/40" aria-hidden="true">${initial}</div>`}
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2 mb-1">${statusBadge(c.status)} ${modeBadge(c.mode)}</div>
+            <h2 id="n-${esc(c.shortId)}" class="font-title text-2xl text-white-warm truncate">${esc(c.name)}</h2>
+            <p class="text-silver-soft text-sm">Nivel ${c.level}${meta ? ` · ${meta}` : ''}</p>
+          </div>
+        </div>
+
+        <dl class="grid grid-cols-2 gap-3 mt-5 text-sm">
+          <div class="rounded-lg bg-bg-panel/70 px-3 py-2">
+            <dt class="text-silver-muted text-xs uppercase tracking-wider">DNI Cripta</dt>
+            <dd class="flex items-center gap-2 font-mono text-violet-bright">
+              ${esc(c.shortId)}
+              <button type="button" data-copy="${esc(c.shortId)}" class="text-xs text-silver-muted hover:text-violet-soft" aria-label="Copiar DNI ${esc(c.shortId)}">Copiar</button>
+            </dd>
+          </div>
+          ${c.mode === 'CRIPTA'
+            ? `<div class="rounded-lg bg-bg-panel/70 px-3 py-2">
+                 <dt class="text-silver-muted text-xs uppercase tracking-wider">Blines</dt>
+                 <dd class="text-amber-200">◈ ${(c.wallet?.balance ?? 0).toLocaleString('es-AR')}</dd>
+               </div>`
+            : `<div class="rounded-lg bg-bg-panel/70 px-3 py-2">
+                 <dt class="text-silver-muted text-xs uppercase tracking-wider">XP</dt>
+                 <dd class="text-silver-soft">${c.xp.toLocaleString('es-AR')}</dd>
+               </div>`}
+        </dl>
+
+        ${c.copiedFrom ? `<p class="text-xs text-silver-muted mt-3">Copia de ${esc(c.copiedFrom.name)} (${esc(c.copiedFrom.shortId)})</p>` : ''}
+        ${STATUS_HINT[c.status] && c.mode === 'CRIPTA' ? `<p class="text-sm text-silver-soft mt-4">${STATUS_HINT[c.status]}</p>` : ''}
+
+        <div class="flex flex-wrap items-center gap-2 mt-5">${actions}</div>
+        ${sheetDetails(c)}
+      </article>`;
+  }
+
+  function render() {
+    $('list').innerHTML = characters.length ? characters.map(card).join('') : emptyState();
+  }
+
+  function renderTabs() {
+    document.querySelectorAll('.view-tab').forEach((t) => {
+      const on = t.dataset.view === view;
+      t.setAttribute('aria-selected', String(on));
+      t.className = `view-tab px-4 py-2 rounded-md text-sm font-semibold transition-colors ${on ? 'bg-violet-primary/25 text-violet-bright' : 'text-silver-soft hover:text-white-warm'}`;
+    });
+  }
+
+  // ─────────────── Datos ───────────────
+
+  async function load() {
+    renderTabs();
+    $('list').innerHTML = skeleton();
+    try {
+      characters = await apiClient.listCharacters(view === 'archived' ? { status: 'ARCHIVADO' } : {});
+      render();
+    } catch (e) {
+      if (e.status === 401) return showLoggedOut();
+      $('list').innerHTML = `
+        <div class="md:col-span-2 card text-center">
+          <p class="text-red-200 mb-4">${esc(e.message)}</p>
+          <button type="button" id="retryBtn" class="btn-secondary">Reintentar</button>
+        </div>`;
+      $('retryBtn').addEventListener('click', load);
+    }
+  }
+
+  async function loadHistory(details) {
+    const ol = details.querySelector('.history');
+    if (ol.dataset.loaded) return;
+    try {
+      const versions = await apiClient.characterVersions(details.dataset.ref);
+      ol.innerHTML = versions.map((v) => `
+        <li class="flex gap-3"><time class="shrink-0 tabular-nums" datetime="${esc(v.createdAt)}">${new Date(v.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })}</time>
+        <span class="text-silver-soft">${esc(v.reason || `Versión ${v.version}`)}</span></li>`).join('') || '<li>Sin cambios registrados.</li>';
+      ol.dataset.loaded = '1';
+    } catch (e) {
+      ol.innerHTML = `<li class="text-red-200">${esc(e.message)}</li>`;
+    }
+  }
+
+  async function loadNotices() {
+    try {
+      const all = await apiClient.getNotifications();
+      const unread = all.filter((n) => !n.isRead && n.type.startsWith('character.')).slice(0, 5);
+      $('notices').innerHTML = unread.map((n) => `
+        <div class="flex items-start gap-4 rounded-xl border px-5 py-4 ${n.type.includes('approve') || n.type.includes('reactivate') ? 'border-emerald-400/40 bg-emerald-400/5' : 'border-amber-400/40 bg-amber-400/5'}">
+          <div class="flex-1">
+            <p class="font-semibold text-white-warm">${esc(n.title)}</p>
+            <p class="text-sm text-silver-soft">${esc(n.message)}</p>
+          </div>
+          <button type="button" data-notice="${esc(n.id)}" class="text-sm text-silver-muted hover:text-violet-soft">Entendido</button>
+        </div>`).join('');
+    } catch { /* las notificaciones no son críticas */ }
+  }
+
+  // ─────────────── Acciones ───────────────
+
+  const CONFIRM = {
+    archive: { title: 'Archivar personaje', body: 'Deja de aparecer en tu lista y no puede jugar. Podés restaurarlo después, pero vuelve a borrador y tendrá que revisarse de nuevo.', confirmLabel: 'Archivar', danger: true },
+    copy: { title: 'Duplicar personaje', body: 'Se crea una copia con DNI nuevo, sin aprobar y sin inventario ni blines.', confirmLabel: 'Duplicar' },
+    withdraw: { title: 'Retirar de revisión', body: 'Vuelve a borrador para que puedas editarlo.', confirmLabel: 'Retirar' },
+    unarchive: { title: 'Restaurar personaje', body: 'Vuelve como borrador. Si era Cripta, tendrá que pasar otra revisión.', confirmLabel: 'Restaurar' }
+  };
+  const DONE = {
+    submit: 'Enviado a revisión. Te avisamos cuando un DM lo revise.',
+    withdraw: 'Retirado de revisión.',
+    archive: 'Personaje archivado.',
+    unarchive: 'Personaje restaurado como borrador.',
+    copy: 'Copia creada.'
+  };
+
+  async function runAction(btn) {
+    const { act, ref } = btn.dataset;
+    if (CONFIRM[act] && !(await CriptaUI.confirm(CONFIRM[act])).ok) return;
+    btn.disabled = true;
+    const label = btn.textContent;
+    btn.textContent = '…';
+    try {
+      if (act === 'copy') await apiClient.copyCharacter(ref);
+      else await apiClient.characterAction(ref, act);
+      toast(DONE[act]);
+      await load();
+    } catch (e) {
+      toast(e.message, 'error');
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  }
+
+  function showLoggedOut() {
+    $('app').classList.add('hidden');
+    $('loggedOut').classList.remove('hidden');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    $('loginBtn').addEventListener('click', () => apiClient.loginWithDiscord());
+    if (!apiClient.isLoggedIn()) return showLoggedOut();
+    $('app').classList.remove('hidden');
+
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('nuevo')) {
+      toast(qs.get('enviado') ? '¡Personaje guardado y enviado a revisión!' : '¡Personaje guardado!');
+    }
+
+    document.querySelectorAll('.view-tab').forEach((t) =>
+      t.addEventListener('click', () => { view = t.dataset.view; load(); }));
+
+    $('list').addEventListener('click', async (e) => {
+      const act = e.target.closest('[data-act]');
+      if (act) return runAction(act);
+      const copy = e.target.closest('[data-copy]');
+      if (copy) {
+        try { await navigator.clipboard.writeText(copy.dataset.copy); toast(`DNI ${copy.dataset.copy} copiado`); }
+        catch { toast('No se pudo copiar', 'error'); }
+      }
+    });
+    $('list').addEventListener('toggle', (e) => { if (e.target.open) loadHistory(e.target); }, true);
+    $('notices').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-notice]');
+      if (!b) return;
+      b.closest('div.flex').remove();
+      try { await apiClient.markNotificationAsRead(b.dataset.notice); } catch { /* no crítico */ }
+    });
+
+    load();
+    loadNotices();
+  });
+})();

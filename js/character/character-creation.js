@@ -826,18 +826,10 @@ function handleEquipmentChoice(e) {
     characterState.equipmentChoices[choiceIndex] = optionIndex;
 }
 
-// Render final summary
-function renderFinalSummary() {
-    const summary = document.getElementById('finalSummary');
-    
-    // Combine all languages
-    const allLanguagesList = [...characterState.languages, ...characterState.additionalLanguages];
-    
-    // Get selected equipment
+// Equipo fijo + elecciones hechas en la fase 5
+function buildFinalEquipment() {
     const { equipment, choices } = parseEquipment();
-    let finalEquipment = [...equipment];
-    
-    // Add chosen equipment
+    const finalEquipment = [...equipment];
     choices.forEach((choice, index) => {
         const selectedOption = characterState.equipmentChoices[index];
         if (selectedOption !== undefined) {
@@ -847,7 +839,30 @@ function renderFinalSummary() {
             });
         }
     });
-    
+    return finalEquipment;
+}
+
+// Ficha lista para guardar en Cripta20
+function buildCharacterSheet() {
+    return {
+        wizardVersion: 1,
+        race: characterState.race,
+        class: characterState.class ? { name: characterState.class.name, hitDie: characterState.class.hitDie } : null,
+        background: characterState.background ? { name: characterState.background.name } : null,
+        languages: [...characterState.languages, ...characterState.additionalLanguages],
+        equipment: buildFinalEquipment()
+    };
+}
+
+// Render final summary
+function renderFinalSummary() {
+    const summary = document.getElementById('finalSummary');
+
+    // Combine all languages
+    const allLanguagesList = [...characterState.languages, ...characterState.additionalLanguages];
+
+    const finalEquipment = buildFinalEquipment();
+
     let html = `
         <div class="bg-bg-card rounded-lg p-6">
             <h3 class="font-title text-xl text-violet-soft mb-4">Raza</h3>

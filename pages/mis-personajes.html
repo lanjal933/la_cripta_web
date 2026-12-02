@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis personajes - La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:wght@400;600;700&family=Inter:wght@300;400;500;600;700&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#050408',
+                        'bg-violet': '#0A0812',
+                        'bg-panel': '#0F0D18',
+                        'bg-card': '#151322',
+                        'bg-hover': '#1C1928',
+                        'violet-primary': '#7B5CE8',
+                        'violet-soft': '#9B7FF0',
+                        'violet-bright': '#B89DFF',
+                        'violet-deep': '#5B3CD8',
+                        'violet-glow': '#8B6CF0',
+                        'arcane-blue': '#4A7DE8',
+                        'silver-soft': '#B8BECB',
+                        'silver-muted': '#989EAB',
+                        'white-warm': '#F0F1F3',
+                    },
+                    fontFamily: {
+                        'title': ['"Cinzel"', '"Cormorant Garamond"', 'serif'],
+                        'body': ['"Inter"', '"Manrope"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+    <div class="premium-bg"></div>
+    <div id="flashOverlay" class="flash-overlay"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">✦ LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="mapa.html" class="nav-link text-sm uppercase tracking-wider">Mapa</a>
+                    <a href="facciones.html" class="nav-link text-sm uppercase tracking-wider">Facciones</a>
+                    <a href="ciudades.html" class="nav-link text-sm uppercase tracking-wider">Ciudades</a>
+                    <a href="lore.html" class="nav-link text-sm uppercase tracking-wider">Lore</a>
+                    <a href="aventuras.html" class="nav-link text-sm uppercase tracking-wider">Juegos</a>
+                    <a href="market.html" class="nav-link text-sm uppercase tracking-wider">Market</a>
+                    <a href="guide.html" class="nav-link text-sm uppercase tracking-wider">Guía</a>
+                    <a href="creacion-personaje.html" class="nav-link text-sm uppercase tracking-wider">Creación</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-32 md:pt-28 pb-16 px-4">
+        <div class="max-w-6xl mx-auto">
+            <header class="text-center py-10 fade-in">
+                <h1 class="header-epic-1 mb-4">Mis personajes</h1>
+                <p class="text-lg text-silver-soft max-w-2xl mx-auto">Tus fichas de La Cripta. Los personajes Cripta aprobados pueden anotarse a las expediciones del West Marches.</p>
+                <div class="decorator-line mt-8"></div>
+            </header>
+
+            <!-- Sin sesión -->
+            <section id="loggedOut" class="hidden card text-center max-w-xl mx-auto">
+                <div class="text-5xl mb-4" aria-hidden="true">⚔</div>
+                <h2 class="font-title text-2xl text-violet-bright mb-2">Entrá con tu cuenta</h2>
+                <p class="text-silver-soft mb-6">Usamos tu cuenta de Discord para identificarte. No te pedimos contraseña.</p>
+                <button type="button" id="loginBtn" class="btn-primary">Entrar con Discord</button>
+            </section>
+
+            <section id="app" class="hidden">
+                <!-- Notificaciones sin leer -->
+                <div id="notices" class="space-y-3 mb-8"></div>
+
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+                    <div role="tablist" aria-label="Filtrar personajes" class="inline-flex rounded-lg border border-violet-primary/30 bg-bg-panel p-1">
+                        <button role="tab" aria-selected="true" data-view="active" class="view-tab px-4 py-2 rounded-md text-sm font-semibold">Activos</button>
+                        <button role="tab" aria-selected="false" data-view="archived" class="view-tab px-4 py-2 rounded-md text-sm font-semibold">Archivados</button>
+                    </div>
+                    <a href="creacion-personaje.html" class="btn-primary !py-3 !px-6">＋ Crear personaje</a>
+                </div>
+
+                <div id="list" class="grid gap-6 md:grid-cols-2 items-start" aria-live="polite"></div>
+            </section>
+        </div>
+    </main>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/character/my-characters.js"></script>
+</body>
+</html>
