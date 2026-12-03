@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cripta · La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/cripta.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"IM Fell English"', 'Georgia', 'serif'],
+                        'body': ['"Alegreya"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">✦ LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="aventuras.html" class="nav-link text-sm uppercase tracking-wider">Juegos</a>
+                    <a href="market.html" class="nav-link text-sm uppercase tracking-wider">Market</a>
+                    <a href="guide.html" class="nav-link text-sm uppercase tracking-wider">Guía</a>
+                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider">Cripta</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+        <main class="cripta">
+        <header class="cripta-head">
+            <h1 class="cripta-title">Cripta</h1>
+            <p class="cripta-lede">Tus personajes y el mundo de Expencior. Lo que se descubre en las expediciones queda acá.</p>
+        </header>
+
+        <!-- Sin personaje aprobado -->
+        <section class="cripta-banner" data-locked-only aria-labelledby="bannerTitle">
+            <span class="seal" data-state="pending" aria-hidden="true"></span>
+            <div class="cripta-banner-body">
+                <h2 id="bannerTitle" class="cripta-banner-title">Para obtener Cripta20 completo gratis, registrá un PJ en nuestro server</h2>
+                <p>Creá tu personaje acá, unite al Discord y pedí que lo verifiquen: un verificador usa <code>/verificar_personaje</code> con su DNI y se abren el lore, el mapa y las ubicaciones.</p>
+                <div class="cripta-banner-actions">
+                    <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener" class="btn-primary">Ir al server de Discord</a>
+                    <a href="creacion-personaje.html" class="btn-secondary">Crear personaje</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Personajes (antes "Mis personajes") -->
+        <section class="cripta-block" aria-labelledby="pjTitle">
+            <div class="block-head">
+                <h2 id="pjTitle" class="block-title">Tus personajes</h2>
+                <a href="creacion-personaje.html" class="btn-primary block-cta">Crear personaje</a>
+            </div>
+
+            <div id="loggedOut" class="hidden cripta-empty">
+                <p>Entrá con tu cuenta para ver y crear tus personajes.</p>
+                <button type="button" id="loginBtn" class="btn-secondary">Entrar o crear cuenta</button>
+            </div>
+
+            <div id="app" class="hidden">
+                <div id="notices" class="space-y-3 mb-6"></div>
+                <div role="tablist" aria-label="Filtrar personajes" class="pj-tabs">
+                    <button role="tab" aria-selected="true" data-view="active" class="view-tab">Activos</button>
+                    <button role="tab" aria-selected="false" data-view="archived" class="view-tab">Archivados</button>
+                </div>
+                <div id="list" class="grid gap-6 md:grid-cols-2 items-start" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <!-- Con personaje aprobado: el mundo -->
+        <nav class="world-nav" data-world-only aria-label="Secciones del mundo">
+            <a href="#lore">Lore</a><a href="#mapa">Mapa</a><a href="#ubicaciones">Ubicaciones</a>
+        </nav>
+
+        <section id="lore" class="cripta-block" data-world-only aria-labelledby="loreTitle">
+            <h2 id="loreTitle" class="block-title">Crónica de Expencior</h2>
+            <p class="block-note">Las eras del mundo, de la más antigua a la más reciente.</p>
+            <ol class="chronicle" id="chronicle"><li class="loading">Cargando la crónica…</li></ol>
+        </section>
+
+        <section id="mapa" class="cripta-block" data-world-only aria-labelledby="mapaTitle">
+            <h2 id="mapaTitle" class="block-title">Mapa</h2>
+            <figure class="map-plate">
+                <button type="button" class="map-open" id="mapOpen" aria-label="Ver el mapa en grande">
+                    <img src="../images/mapa_2v_isla_comienzo.jfif" alt="Mapa de la isla de comienzo de Expencior" loading="lazy">
+                </button>
+                <figcaption>La isla de comienzo. Tocá el mapa para verlo en grande.</figcaption>
+            </figure>
+        </section>
+
+        <section id="ubicaciones" class="cripta-block" data-world-only aria-labelledby="ubTitle">
+            <h2 id="ubTitle" class="block-title">Ubicaciones</h2>
+            <p class="block-note">Las ciudades conocidas de Expencior.</p>
+            <div class="places" id="places"><p class="loading">Cargando ubicaciones…</p></div>
+        </section>
+    </main>
+
+    <dialog id="reader" class="reader" aria-labelledby="readerTitle">
+        <div class="reader-bar">
+            <p class="reader-kind" id="readerKind"></p>
+            <button type="button" class="reader-close" id="readerClose" aria-label="Cerrar">cerrar</button>
+        </div>
+        <article class="reader-body">
+            <h2 id="readerTitle" class="reader-title"></h2>
+            <div id="readerContent" class="prose-cripta"></div>
+        </article>
+    </dialog>
+
+    <dialog id="mapDialog" class="map-dialog" aria-label="Mapa en grande">
+        <button type="button" class="reader-close" id="mapClose">cerrar</button>
+        <img src="../images/mapa_2v_isla_comienzo.jfif" alt="Mapa de la isla de comienzo de Expencior">
+    </dialog>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/character/my-characters.js"></script>
+    <script src="../js/cripta/cripta.js"></script>
+</body>
+</html>
