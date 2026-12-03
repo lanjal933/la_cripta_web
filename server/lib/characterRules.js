@@ -1,5 +1,6 @@
 // Reglas de negocio de personajes. Funciones puras: sin DB, fáciles de testear.
 const crypto = require('crypto');
+const sheetRules = require('./sheet/rules');
 
 const ROLE_RANK = { PLAYER: 0, DM: 1, ADMIN: 2 };
 const atLeast = (user, role) => ROLE_RANK[user.role] >= ROLE_RANK[role];
@@ -144,6 +145,20 @@ function pickValid(body, allowedFields) {
   return { ok: true, data };
 }
 
+// ─────────────── Ficha legal de entrada (modo Cripta) ───────────────
+/**
+ * Una ficha Cripta tiene que salir legal del asistente: compra de puntos o arreglo estándar,
+ * bonos raciales bien repartidos, competencias y conjuros dentro de los límites de nivel 1.
+ * `fields` trae race/class/background del personaje para comprobar que coincidan.
+ * @returns {{ ok: true } | { ok: false, error: string, errors: string[] }}
+ */
+function validateCriptaSheet(sheet, fields = {}) {
+  const errors = sheetRules.validateBuild(sheet, { mode: 'CRIPTA', ...fields });
+  return errors.length
+    ? { ok: false, error: `Ficha Cripta no válida: ${errors[0]}`, errors }
+    : { ok: true };
+}
+
 // Snapshot que se guarda en CharacterVersion.
 const snapshotOf = (c) => ({
   name: c.name, race: c.race, class: c.class, background: c.background,
@@ -160,6 +175,7 @@ module.exports = {
   checkTransition,
   editableFields,
   pickValid,
+  validateCriptaSheet,
   snapshotOf,
   atLeast
 };

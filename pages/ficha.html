@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ficha de personaje - La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/ficha.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"IM Fell English"', 'Georgia', 'serif'],
+                        'body': ['"Alegreya"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+    <div class="premium-bg"></div>
+    <div id="flashOverlay" class="flash-overlay"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">✦ LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="mapa.html" class="nav-link text-sm uppercase tracking-wider">Mapa</a>
+                    <a href="facciones.html" class="nav-link text-sm uppercase tracking-wider">Facciones</a>
+                    <a href="ciudades.html" class="nav-link text-sm uppercase tracking-wider">Ciudades</a>
+                    <a href="lore.html" class="nav-link text-sm uppercase tracking-wider">Lore</a>
+                    <a href="aventuras.html" class="nav-link text-sm uppercase tracking-wider">Juegos</a>
+                    <a href="market.html" class="nav-link text-sm uppercase tracking-wider">Market</a>
+                    <a href="guide.html" class="nav-link text-sm uppercase tracking-wider">Guía</a>
+                    <a href="creacion-personaje.html" class="nav-link text-sm uppercase tracking-wider">Creación</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-32 md:pt-28 pb-24 px-4">
+        <div class="ficha">
+            <p class="mb-4 text-sm"><a href="mis-personajes.html" class="text-violet-soft hover:text-violet-bright">← Mis personajes</a></p>
+
+            <!-- Sin sesión -->
+            <section id="loggedOut" class="hidden card text-center max-w-xl mx-auto">
+                <h1 class="font-title text-2xl text-violet-bright mb-2">Entrá con tu cuenta</h1>
+                <p class="text-silver-soft mb-6">Las fichas se ven con tu cuenta de La Cripta (correo o Discord).</p>
+                <button type="button" id="loginBtn" class="btn-primary">Entrar o crear cuenta</button>
+            </section>
+
+            <!-- Estado: cargando / error -->
+            <section id="status" class="card text-center" aria-live="polite">
+                <p class="text-silver-soft">Abriendo el registro…</p>
+            </section>
+
+            <!-- La ficha -->
+            <article id="sheet" class="hidden" aria-labelledby="charName">
+                <header class="ficha-head ruled" id="sheetHead"></header>
+
+                <div class="ficha-tabs" role="tablist" aria-label="Secciones de la ficha" id="tabs">
+                    <button class="ficha-tab" role="tab" id="tab-estadisticas" aria-controls="panel-estadisticas" data-tab="estadisticas">Estadísticas</button>
+                    <button class="ficha-tab" role="tab" id="tab-rasgos" aria-controls="panel-rasgos" data-tab="rasgos">Rasgos</button>
+                    <button class="ficha-tab" role="tab" id="tab-hechizos" aria-controls="panel-hechizos" data-tab="hechizos">Hechizos</button>
+                    <button class="ficha-tab" role="tab" id="tab-equipo" aria-controls="panel-equipo" data-tab="equipo">Equipo</button>
+                    <button class="ficha-tab" role="tab" id="tab-companeros" aria-controls="panel-companeros" data-tab="companeros">Compañeros</button>
+                    <button class="ficha-tab" role="tab" id="tab-acciones" aria-controls="panel-acciones" data-tab="acciones">Acciones</button>
+                </div>
+
+                <section class="ficha-panel" role="tabpanel" id="panel-estadisticas" aria-labelledby="tab-estadisticas" tabindex="0"></section>
+                <section class="ficha-panel" role="tabpanel" id="panel-rasgos" aria-labelledby="tab-rasgos" tabindex="0" hidden></section>
+                <section class="ficha-panel" role="tabpanel" id="panel-hechizos" aria-labelledby="tab-hechizos" tabindex="0" hidden></section>
+                <section class="ficha-panel" role="tabpanel" id="panel-equipo" aria-labelledby="tab-equipo" tabindex="0" hidden></section>
+                <section class="ficha-panel" role="tabpanel" id="panel-companeros" aria-labelledby="tab-companeros" tabindex="0" hidden></section>
+                <section class="ficha-panel" role="tabpanel" id="panel-acciones" aria-labelledby="tab-acciones" tabindex="0" hidden></section>
+
+                <p class="ficha-attrib" id="attribution"></p>
+            </article>
+        </div>
+    </main>
+
+    <!-- Registro de tiradas -->
+    <aside class="ficha-rolllog" id="rollLog" data-empty="true" aria-label="Tiradas">
+        <div class="flex items-center justify-between mb-1">
+            <span class="col-label">tiradas</span>
+            <button type="button" id="rollClear" class="text-xs text-silver-muted hover:text-violet-soft px-2 py-1">Limpiar</button>
+        </div>
+        <ol id="rollList" aria-live="polite"></ol>
+    </aside>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/character/sheet/catalog.js"></script>
+    <script src="../js/character/sheet/spells.js"></script>
+    <script src="../js/character/sheet/rules.js"></script>
+    <script src="../js/character/sheet-view.js"></script>
+</body>
+</html>

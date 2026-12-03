@@ -1,5 +1,6 @@
 // Fase 6 del asistente: guardar el personaje en Cripta20.
-// Depende de character-creation.js (characterState, buildCharacterSheet) y cripta-ui.js.
+// Depende de character-creation.js (characterState, buildCharacterSheet, criptaErrors) y cripta-ui.js.
+  // En modo Cripta no se guarda una ficha ilegal: el backend la rechazaría igual.
 (function () {
   const $ = (id) => document.getElementById(id);
 
@@ -11,10 +12,16 @@
   }
 
   // En modo Libre no hay revisión: un solo botón "Guardar".
+  // En Cripta, con la ficha ilegal no se puede guardar (el resumen muestra por qué).
   function syncButtons() {
-    const mode = new FormData($('saveForm')).get('mode');
+    const mode = characterState.mode;
+    const illegal = mode === 'CRIPTA' && criptaErrors().length > 0;
     $('saveSubmitBtn').textContent = mode === 'CRIPTA' ? 'Guardar y enviar a revisión' : 'Guardar personaje';
     $('saveDraftBtn').classList.toggle('hidden', mode !== 'CRIPTA');
+    [$('saveSubmitBtn'), $('saveDraftBtn')].forEach((b) => {
+      b.disabled = illegal;
+      b.title = illegal ? 'Corregí la ficha antes de guardarla' : '';
+    });
   }
 
   function showNameError(msg) {
@@ -29,7 +36,7 @@
     const intent = event.submitter?.dataset.intent || 'submit';
     const form = new FormData($('saveForm'));
     const name = String(form.get('name') || '').trim();
-    const mode = form.get('mode');
+    const mode = characterState.mode;
 
     if (!name) {
       showNameError('Poné un nombre para tu personaje.');
@@ -38,6 +45,10 @@
     }
     if (!characterState.race || !characterState.class || !characterState.background) {
       CriptaUI.toast('Te falta elegir raza, clase o trasfondo.', 'error');
+      return;
+    }
+    if (mode === 'CRIPTA' && criptaErrors().length) {
+      CriptaUI.toast('La ficha todavía no es legal para la Cripta: revisá el resumen.', 'error');
       return;
     }
     showNameError('');
@@ -51,9 +62,9 @@
       const created = await apiClient.createCharacter({
         mode,
         name,
-        race: characterState.race.name,
-        class: characterState.class.name,
-        background: characterState.background.name,
+        race: characterState.race,
+        class: characterState.class,
+        background: characterState.background,
         sheet: buildCharacterSheet()
       });
 
@@ -68,7 +79,7 @@
         }
       }
 
-      localStorage.removeItem('characterCreationState');
+      localStorage.removeItem(STORAGE_KEY);
       const params = new URLSearchParams({ nuevo: created.shortId, ...(sent ? { enviado: '1' } : {}) });
       window.location.href = `mis-personajes.html?${params}`;
     } catch (e) {
@@ -76,7 +87,8 @@
         CriptaUI.toast('Tu sesión venció. Entrá de nuevo para guardar.', 'error');
         refreshSaveBlock();
       } else {
-        CriptaUI.toast(e.message, 'error');
+        const detail = e.data?.errors?.length > 1 ? ` (y ${e.data.errors.length - 1} más)` : '';
+        CriptaUI.toast(`${e.message}${detail}`, 'error');
       }
       buttons.forEach((b) => (b.disabled = false));
       if (event.submitter) event.submitter.textContent = original;
@@ -86,7 +98,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     $('saveLoginBtn').addEventListener('click', () => apiClient.goToLogin());
     $('saveForm').addEventListener('submit', save);
-    $('saveForm').addEventListener('change', syncButtons);
+    document.addEventListener('cripta:summary', syncButtons);
     $('charName').addEventListener('input', () => showNameError(''));
     refreshSaveBlock();
   });

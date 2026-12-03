@@ -1,0 +1,521 @@
+// Catálogo de La Cripta para fichas de personaje: razas, trasfondos y clases del asistente,
+// habilidades, armas y armaduras. Módulo compartido: lo usan el backend (require) y el
+// navegador (window.CriptaCatalog). La copia de js/character/sheet/ se genera con
+// `node server/scripts/sync-sheet.js`; no la edites a mano.
+//
+// Las reglas de clase, habilidades, armas y armaduras son mecánicas del SRD 5.1
+// (Wizards of the Coast LLC, CC-BY-4.0), resumidas y traducidas por La Cripta.
+// Razas, trasfondos, Artífice y Pugilista son contenido propio del servidor.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CriptaCatalog = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const ABILITIES = ['FUE', 'DES', 'CON', 'INT', 'SAB', 'CAR'];
+  const ABILITY_NAMES = { FUE: 'Fuerza', DES: 'Destreza', CON: 'Constitución', INT: 'Inteligencia', SAB: 'Sabiduría', CAR: 'Carisma' };
+
+  const SKILLS = {
+    acrobacias: { name: 'Acrobacias', ability: 'DES' },
+    arcanos: { name: 'Arcanos', ability: 'INT' },
+    atletismo: { name: 'Atletismo', ability: 'FUE' },
+    engano: { name: 'Engaño', ability: 'CAR' },
+    historia: { name: 'Historia', ability: 'INT' },
+    interpretacion: { name: 'Interpretación', ability: 'CAR' },
+    intimidacion: { name: 'Intimidación', ability: 'CAR' },
+    investigacion: { name: 'Investigación', ability: 'INT' },
+    juegoDeManos: { name: 'Juego de manos', ability: 'DES' },
+    medicina: { name: 'Medicina', ability: 'SAB' },
+    naturaleza: { name: 'Naturaleza', ability: 'INT' },
+    percepcion: { name: 'Percepción', ability: 'SAB' },
+    perspicacia: { name: 'Perspicacia', ability: 'SAB' },
+    persuasion: { name: 'Persuasión', ability: 'CAR' },
+    religion: { name: 'Religión', ability: 'INT' },
+    sigilo: { name: 'Sigilo', ability: 'DES' },
+    supervivencia: { name: 'Supervivencia', ability: 'SAB' },
+    tratoConAnimales: { name: 'Trato con animales', ability: 'SAB' }
+  };
+  const ALL_SKILLS = Object.keys(SKILLS);
+
+  // Abreviaturas y erratas que aparecen en los textos de razas y trasfondos.
+  const SKILL_ALIASES = {
+    acro: 'acrobacias', acrobacias: 'acrobacias',
+    arc: 'arcanos', arca: 'arcanos', arcanos: 'arcanos',
+    atle: 'atletismo', atletismo: 'atletismo',
+    eng: 'engano', engano: 'engano', enganar: 'engano',
+    his: 'historia', historia: 'historia', historiar: 'historia',
+    inter: 'interpretacion', interpretacion: 'interpretacion',
+    inti: 'intimidacion', intimidar: 'intimidacion', intimidacion: 'intimidacion',
+    inv: 'investigacion', inve: 'investigacion', investigacion: 'investigacion',
+    juem: 'juegoDeManos', 'juego de manos': 'juegoDeManos',
+    med: 'medicina', medicina: 'medicina',
+    nat: 'naturaleza', naturaleza: 'naturaleza', naturalesa: 'naturaleza',
+    perce: 'percepcion', percep: 'percepcion', percepcion: 'percepcion',
+    pers: 'perspicacia', perspi: 'perspicacia', perspicacia: 'perspicacia', perpicacia: 'perspicacia', perpicacis: 'perspicacia',
+    persu: 'persuasion', persua: 'persuasion', persuasion: 'persuasion', persuacion: 'persuasion',
+    rel: 'religion', religion: 'religion',
+    sigilo: 'sigilo',
+    super: 'supervivencia', supervivencia: 'supervivencia',
+    trata: 'tratoConAnimales', 'trato con animales': 'tratoConAnimales'
+  };
+
+  // ─────────────── Razas y trasfondos del asistente (contenido propio) ───────────────
+  const RACES = [
+    { name: "Aarakocra", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Rafaga de viento Niv-3 int/car/sab", extras: "Garras" },
+    { name: "Aasimar", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Luz Niv-1 car", extras: "" },
+    { name: "Alto Elfo", bonuses: "+2Des/+1Int", languages: "Común/Élfico", skills: "Percepción", tools: "", spells: "Truco de mago a elección", extras: "" },
+    { name: "Anómalo", bonuses: "+2/+1/+1", languages: "Común/+2", skills: "Intimidar", tools: "", spells: "", extras: "" },
+    { name: "Arakne Carmina", bonuses: "+2/+1", languages: "Común/Infra Común", skills: "", tools: "", spells: "Truco de mago a elección car/sab/int, Fuego Feérico Niv-3 car/sab/int, Telaraña Niv-3 car/sab/int", extras: "" },
+    { name: "Arakne Manus", bonuses: "+2/+1", languages: "Común/Infra Común", skills: "", tools: "", spells: "Telaraña Niv-3 car/sab/int", extras: "" },
+    { name: "Arakne Morsus", bonuses: "+2/+1", languages: "Común/Infra Común", skills: "", tools: "", spells: "Telaraña Niv-3 car/sab/int", extras: "" },
+    { name: "Arakne Vultus", bonuses: "+2/+1", languages: "Común/Infra Común", skills: "Percepción", tools: "", spells: "Telaraña Niv-3 car/sab/int", extras: "" },
+    { name: "Autognomo", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "+2 Competencias con herramientas a eleccion", spells: "", extras: "" },
+    { name: "Aven (Cabeza de Búho)", bonuses: "+2/", languages: "Común/+1", skills: "Sigilo", tools: "", spells: "", extras: "" },
+    { name: "Aven (Cabeza de Halcón)", bonuses: "+2/", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
+    { name: "Aven (Cabeza de Serpentario)", bonuses: "+2/", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Cambiante", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Acro/Atle/Inti/Super", tools: "", spells: "", extras: "" },
+    { name: "Canido Juguete", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "Dientes afilados" },
+    { name: "Canido Pastor", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "Dientes afilados" },
+    { name: "Cazador Cerúleo", bonuses: "+2/+1", languages: "Común/Silvano", skills: "", tools: "", spells: "Shillelagh int/car/sab, Enmarañar Niv-3 int/car/sab, Piel Robliza Niv-5 int/car/sab", extras: "" },
+    { name: "Centauro", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Med/Nat/Super/TratA", tools: "", spells: "", extras: "Cascos" },
+    { name: "Decapitado", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Dhampiro", bonuses: "+2/+1", languages: "Común/+1", skills: "+2 a escojer", tools: "", spells: "", extras: "Mordisco Vampírico" },
+    { name: "Dracónido", bonuses: "+2Fue/+1Car", languages: "Común/Dracónido", skills: "", tools: "", spells: "", extras: "Aliento de Dragón" },
+    { name: "Dracónido Cromático", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Ataque de Aliento" },
+    { name: "Dracónido Gema", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Ataque de Aliento" },
+    { name: "Dracónido Metálico", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Ataque de Aliento, Ataque de Aliento Metálico Niv-5" },
+    { name: "Duergar", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Agrandar/Reducir Niv-3 car/sab/int, Invisibilidad Niv-5 car/sab int", extras: "" },
+    { name: "Eladrin", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
+    { name: "Elfo Astral", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "Luces danzantes, luz o llama sagrada car/int/sab", extras: "" },
+    { name: "Elfo de los bosques", bonuses: "+2Des/+1Sab", languages: "Común/Élfico", skills: "Percepción", tools: "", spells: "", extras: "" },
+    { name: "Elfo Drow (oscuro)", bonuses: "+2Des/+1Car", languages: "Común/Élfico", skills: "Percepción", tools: "", spells: "Luces danzantes car/int/sab, Fuego Feérico Niv-3 car/int/sab", extras: "" },
+    { name: "Elfo Marino", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
+    { name: "Enano de las colinas", bonuses: "+2Con/+1Sab", languages: "Común/Enano", skills: "", tools: "Escoger: H. Armero/H. Cervecero/H. Albañil", spells: "", extras: "" },
+    { name: "Enano de las Montañas", bonuses: "+2Con/+2Fue", languages: "Común/Enano", skills: "", tools: "Escoger: H. Armero/H. Cervecero/H. Albañil", spells: "", extras: "" },
+    { name: "Enanos grises (Duergar)", bonuses: "+2Con/+1Fue", languages: "Común/Enano/infra común", skills: "", tools: "Escoger: H. Armero/H. Cervecero/H. Albañil", spells: "", extras: "" },
+    { name: "Firbolg", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Detectar Magia int/car/sab, Disfrazarse int/char/int", extras: "" },
+    { name: "Genasi de agua", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Salpicadura ácida int/car/sab, Crear o Destruir agua Niv-3 Int/car/sab, Caminar sobre el agua Niv-5 int/car/sab", extras: "" },
+    { name: "Genasi de aire", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Agarre electrizante int/car/sab, Caída de Pluma agua Niv-3 Int/car/sab, Levitar Niv-5 int/car/sab", extras: "" },
+    { name: "Genasi de fuego", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Crear llamas int/car/sab, Manos ardientes Niv-3 Int/car/sab, Hoja de fuego Niv-5 int/car/sab", extras: "" },
+    { name: "Genasi de tierra", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Guardia de Cuchillas int/car/sab, Pasar sin rastro Niv-5 int/car/sab", extras: "" },
+    { name: "Giff", bonuses: "+2/+1", languages: "Común/+1", skills: "Atletismo", tools: "", spells: "", extras: "" },
+    { name: "Githyanki", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Mano de mago int/car/sab, Salto Niv-3 Int/car/sab, Paso brumoso Niv-5 int/car/sab", extras: "" },
+    { name: "Githzerai", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Mano de mag int/car/sab, Escudo Niv-3 Int/car/sab, Detectar Pensamientos Niv-5 int/car/sab", extras: "" },
+    { name: "Gnomo de las Profundidades( Svirfneblins)", bonuses: "+2Int/+1Des", languages: "Común/Gnomo/Infra Común", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Gnomo de las Profundidades", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Disfrazarse Niv-3 int/car/sab, Indetectable Niv-5 int/car/sab", extras: "" },
+    { name: "Gnomo de las Rocas", bonuses: "+2Int/+1Con", languages: "Común/Gnomo", skills: "", tools: "H. Artesano", spells: "", extras: "" },
+    { name: "Gnomo de los Bosques", bonuses: "+2Int/+1Des", languages: "Común/Gnomo", skills: "", tools: "", spells: "Ilusion menor int", extras: "" },
+    { name: "Goblin", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Goliat", bonuses: "+2/+1", languages: "Común/+1", skills: "Atletismo", tools: "", spells: "", extras: "" },
+    { name: "Hada", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Saber Druidico int/car/sab, Fuego Feerico Niv-3 Int/car/sab, Agradar/Reducir Niv-5 int/car/sab", extras: "" },
+    { name: "Hadozee", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Hobgoblin", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Don Feerico Niv-3" },
+    { name: "Hombre lagarto", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "CA 13+Des sin armadura" },
+    { name: "Humano", bonuses: "+1 en todo", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Humano (Alternativo)", bonuses: "+1 en dos caracteristicas", languages: "Común/+1", skills: "+1 Escojer: Entre todos", tools: "", spells: "", extras: "Dote adicional" },
+    { name: "Kenku", bonuses: "+2/+1", languages: "Común/+1", skills: "+2 Escojer: Entre todos", tools: "", spells: "", extras: "" },
+    { name: "Kitsune Ártico o Blanco", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Eng/Inter/Inti/Perce/Perspi/Persu", tools: "", spells: "Congelar int/car/sab, Fuego Feérico Niv-3 Int/car/sab, Hielo inmovilizador Niv-5 int/car/sab", extras: "" },
+    { name: "Kitsune Común o Rojo", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Eng/Inter/Inti/Perce/Pers/Persu", tools: "", spells: "Luces danzantes int/car/sab, Hechizar persona Niv-3 Int/car/sab, Sugestión Niv-5 int/car/sab", extras: "" },
+    { name: "Kitsune Fennec o Amarillo", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Eng/Inter/Inti/Perce/Pers/Persu", tools: "", spells: "Prestidigitación int/car/sab, Retirada Expeditiva Niv-3 Int/car/sab, Pasar sin rastro Niv-5 int/car/sab", extras: "" },
+    { name: "Kobold", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Dote adicional Niv-1" },
+    { name: "Liebren", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
+    { name: "Mediano Fornido", bonuses: "+2Dez/+1Car", languages: "Común/Mediano", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Mediano Pies Ligeros", bonuses: "+2Dez/+1Con", languages: "Común/Mediano", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Medianos Fantasagaces", bonuses: "+2Dez/+1Sab", languages: "Común/Mediano", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Minotauro", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Cuernos" },
+    { name: "Orco", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Osgo", bonuses: "+2/+1", languages: "Común/+1", skills: "Sigilo", tools: "", spells: "", extras: "" },
+    { name: "Plasmoide", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Pseudo-Salamander Herencia de mar de llamas", bonuses: "+2/+1", languages: "Común/+1", skills: "Atletismo +1 escoger", tools: "H. Herrero", spells: "", extras: "Cola de Obsidiana" },
+    { name: "Pseudo-Salamander Herencia de Rafaga", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "H. Herrero/S. Pintor", spells: "", extras: "Cola de Obsidiana" },
+    { name: "Pseudo-Salamander Herencia de Robustez", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "H. Herrero/H. Joyero", spells: "", extras: "Cola de Obsidiana" },
+    { name: "Pseudo-Salamander Herencia de Torrente", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "H. Herrero", spells: "Modear Agua", extras: "Cola de Obsidiana" },
+    { name: "Rakkun", bonuses: "+2/+1", languages: "Común/+1", skills: "Juego de manos", tools: "Escoger: entre todos", spells: "", extras: "" },
+    { name: "Renacido", bonuses: "+2/+1", languages: "Común/+1", skills: "+2 a escojer", tools: "", spells: "", extras: "" },
+    { name: "Replicante", bonuses: "+2/+1", languages: "Común/+1", skills: "+2 a escojer: Eng/Inter/Inti/Perspi/Persua", tools: "", spells: "", extras: "" },
+    { name: "Sangre Maléfica", bonuses: "+2/+1", languages: "Común/+1", skills: "+2 a escojer", tools: "", spells: "Disfrazarse int/sab/car, Maleficio int/sab/car", extras: "" },
+    { name: "Sátiro", bonuses: "+2/+1", languages: "Común/+1", skills: "Interpretación/Persuasión", tools: "", spells: "", extras: "Embestir" },
+    { name: "Semielfo", bonuses: "+2Car/+1", languages: "Común/elfico/+1", skills: "+2 a escoger", tools: "", spells: "", extras: "" },
+    { name: "Semielfo (zafa)", bonuses: "+2/+1/+1", languages: "Común/elfico/+1", skills: "+2 a escoger", tools: "", spells: "", extras: "" },
+    { name: "Semi Elfo de bosque (Máscara de la naturaleza)", bonuses: "+2Car/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Semi Elfo del bosque (entrenamiento de armas élficas)", bonuses: "+2Car/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Semi Elfo del bosque (Pies veloces)", bonuses: "+2Car/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Semielfo del bosque (zafa)", bonuses: "+2/+1/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "", extras: "Dote adicional" },
+    { name: "Semi Elfo Drow (costa de la espada)", bonuses: "+2Car/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "Luces Danzantes int/car/sab, Fuego Feérico Niv-3 Int/car/sab, Oscuridad Niv-5 int/car/sab", extras: "" },
+    { name: "Semi Elfo Drow (zafa)", bonuses: "+2/+1/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "Luces Danzantes int/car/sab, Fuego Feérico Niv-3 Int/car/sab, Oscuridad Niv-5 int/car/sab", extras: "" },
+    { name: "Semielfo Lunar (zafa)", bonuses: "+2/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Semielfo Marino (costa de la espada)", bonuses: "+2Car/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Semielfo Marino (zafa)", bonuses: "+2/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Semielfo Solar (zafa)", bonuses: "+2/+1/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Semielfo Solar/Lunar (Entrenamiento con armas élficas)", bonuses: "+2Car/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Semielfo Solar/Lunar (Truco)", bonuses: "+2Car/+1", languages: "Común/elfico/+1", skills: "", tools: "", spells: "Truco de mago a elección int", extras: "" },
+    { name: "Semiorco", bonuses: "+2Fue/+1Con", languages: "Común/Orco", skills: "intimidar", tools: "", spells: "", extras: "" },
+    { name: "Shadar-Kai", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
+    { name: "Tabaxi", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción/ Sigilo", tools: "", spells: "", extras: "Garras de gato" },
+    { name: "Thyn'kora", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Dote adicional Niv-1, Dote adicional Niv-2, Dote adicional Niv-3" },
+    { name: "Tiefling", bonuses: "+2Car/+1Int", languages: "Común/Infernal", skills: "", tools: "", spells: "Taumaturgia int/car/sab, Represión Infernal Niv-3 Int/car/sab, Oscuridad Niv-5 int/car/sab", extras: "" },
+    { name: "Tiefling Asmodeus", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Taumaturgia int/car/sab, Represión Infernal Niv-3 Int/car/sab, Oscuridad Niv-5 int/car/sab", extras: "" },
+    { name: "Tiefling Baalzebul", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Taumaturgia int/car/sab, Rayo Debilitador Niv-3 Int/car/sab, Corona de la Lectura Niv-5 int/car/sab", extras: "" },
+    { name: "Tiefling Dispater", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Taumaturgia int/car/sab, Disfrazarse Niv-3 Int/car/sab, Detectar pensamientos Niv-5 int/car/sab", extras: "" },
+    { name: "Tiefling Fierna", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Amistad int/car/sab, Hechizar Persona Niv-3 Int/car/sab, Sugestión Niv-5 int/car/sab", extras: "" },
+    { name: "Tiefling Glasya", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Ilusion Menor int/car/sab, Disfrazarse Niv-3 Int/car/sab, Invisibilidad Niv-5 int/car/sab", extras: "" },
+    { name: "Tiefling Levintus", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Rayo de escarcha int/car/sab, Armadura de Agathys Niv-3 Int/car/sab, Oscuridad Niv-5 int/car/sab", extras: "" },
+    { name: "Tiefling Mammon", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Mano de mago int/car/sab, Disco flotante de Tenser Niv-3 Int/car/sab, Cerradura Niv-5 int/car/sab", extras: "" },
+    { name: "Tiefling Mefistofeles", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Mano de mago int/car/sab, Manos Ardientes Niv-3 Int/car/sab, Hoja de Fuego Niv-5 int/car/sab", extras: "" },
+    { name: "Tiefling Variante", bonuses: "+2Des/+1Int", languages: "Común/Infernal", skills: "", tools: "", spells: "Dotes adicional", extras: "" },
+    { name: "Tiefling Zariel", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Taumaturgia int/car/sab, Castigo Abrasador Niv-3 Int/car/sab, Castigo Marcador Niv-5 int/car/sab", extras: "" },
+    { name: "Tortoga", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "CA 17 sin contar Destreza y no puede usar armadura" },
+    { name: "Triton", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Nube de Oscurocimiento int/car/sab, Rafaga de Viento Niv-3 Int/car/sab, Caminar sobre el agua Niv-5 int/car/sab", extras: "" },
+    { name: "Vástago Oseo", bonuses: "+2/+1", languages: "Común/Habla Profunda", skills: "", tools: "", spells: "Sirviente Invisible", extras: "" },
+    { name: "Vedalken", bonuses: "+2/+1", languages: "Común/+1", skills: "+1 escoger: Arc/His/Inter/Inve/JueM/Med", tools: "Escoger: entre todos", spells: "", extras: "" },
+    { name: "Yuan-ti", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Rociada Venenosa int/car/sab, Encantar animal Int/car/sab, Sugestión Niv-3 int/car/sab", extras: "" }
+  ];
+
+  const BACKGROUNDS = [
+    { name: "Acolito", languages: "+2/", skills: "Perspicacia/Religion", tools: "", equipment: "Simbolo Sagrado", extras: "" },
+    { name: "Agente de una faccion (Con Arcanos)", languages: "+2/", skills: "Arcanos/Perspicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Engañar)", languages: "+2/", skills: "Engañar/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Historia)", languages: "+2/", skills: "Historiar/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Interpretacion)", languages: "+2/", skills: "Interpretacion/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Intimidar)", languages: "+2/", skills: "Intimidar/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Investigacion)", languages: "+2/", skills: "Investigacion/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Medicina)", languages: "+2/", skills: "Medicina/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Naturalesa)", languages: "+2/", skills: "Naturaleza/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Percepcion)", languages: "+2/", skills: "Percepcion/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Persuacion)", languages: "+2/", skills: "Persuacion/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Religion)", languages: "+2/", skills: "Religion/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Supervivencia)", languages: "+2/", skills: "Supervivencia/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente de una faccion (Con Trato con Animales)", languages: "+2/", skills: "Trato con animales/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Artesano de Clan", languages: "+1/", skills: "Perpicacia/Historia", tools: "H. Artesano", equipment: "H. Artesano", extras: "" },
+    { name: "Artesano Gremial", languages: "+1/", skills: "Perpicacia/Persuacion", tools: "H. Artesano", equipment: "H. Artesano", extras: "" },
+    { name: "Artista", languages: "", skills: "Acrobacias/Interpretacion", tools: "kit de Disfraz/Intrumento", equipment: "Instrumento", extras: "" },
+    { name: "Atormentado", languages: "+2/", skills: "+2 a Elegir: Arca/Inv/Rel/Super", tools: "", equipment: "Equipo de cazador de monstruso, Horror Trinket", extras: "" },
+    { name: "Caballero de la Orden (Con Arcanos)", languages: "+1/", skills: "Arcanos/Persuacion", tools: "Instrumento o Set de juego", equipment: "", extras: "" },
+    { name: "Caballero de la Orden (Con Historia)", languages: "+1/", skills: "Historia/Persuacion", tools: "Instrumento o Set de juego", equipment: "", extras: "" },
+    { name: "Caballero de la Orden (Con Naturalesa)", languages: "+1/", skills: "Naturaleza/Persuacion", tools: "Instrumento o Set de juego", equipment: "", extras: "" },
+    { name: "Caballero de la Orden (Con Religion)", languages: "+1/", skills: "Religion/Persuacion", tools: "Instrumento o Set de juego", equipment: "", extras: "" },
+    { name: "Caza Recompensas urbano (Con Engañar y Perspicacia)", languages: "", skills: "Engañar/Perpicacia", tools: "H. Ladron/Set de Juego", equipment: "", extras: "" },
+    { name: "Caza Recompensas urbano (Con Engañar y Persuacion)", languages: "", skills: "Engañar/Persuacion", tools: "H. Ladron/Set de Juego", equipment: "", extras: "" },
+    { name: "Caza Recompensas urbano (Con Engañar y Sigilo)", languages: "", skills: "Engañar/Sigilo", tools: "H. Ladron/Set de Juego", equipment: "", extras: "" },
+    { name: "Caza Recompensas urbano (Con Perspicacia y Persuacion)", languages: "", skills: "Perpicacia/Persuacion", tools: "H. Ladron/Set de Juego", equipment: "", extras: "" },
+    { name: "Caza Recompensas urbano (Con Perspicacia y Sigilo)", languages: "", skills: "Perpicacia/Sigilo", tools: "H. Ladron/Set de Juego", equipment: "", extras: "" },
+    { name: "Caza Recompensas urbano (Con Persuacion y Sigilo)", languages: "", skills: "Persuacion/Sigilo", tools: "H. Ladron/Set de Juego", equipment: "", extras: "" },
+    { name: "Charlatan", languages: "", skills: "Engañar/Juego de Manos", tools: "Kit de Disfraz/Kit de Falsificacion", equipment: "Kit de Disfraz, Dado Cargado o Mazo de cartas marcadas", extras: "" },
+    { name: "Cortesano", languages: "+2/", skills: "Perpicacis/Persuacion", tools: "", equipment: "", extras: "" },
+    { name: "Criminal", languages: "", skills: "Engaño/Sigilo", tools: "Set de Juego/H. Ladron", equipment: "Palanqueta", extras: "" },
+    { name: "Ermitaño", languages: "+1/", skills: "Medicina/Religion", tools: "Kit de Herborista", equipment: "Kit de Herborista", extras: "" },
+    { name: "Erudito", languages: "+2/", skills: "Arcanos/Historia", tools: "", equipment: "Tinta negra y pluma", extras: "" },
+    { name: "Erudito Enclaustado (Con Arcanos)", languages: "+2/", skills: "Arcanos/Historia", tools: "", equipment: "Tinta negra y pluma", extras: "" },
+    { name: "Erudito Enclaustado (Con Naturaleza)", languages: "+2/", skills: "Naturaleza/Historia", tools: "", equipment: "Tinta negra y pluma", extras: "" },
+    { name: "Erudito Enclaustado (Con Religion)", languages: "+2/", skills: "Religion/Historia", tools: "", equipment: "Tinta negra y pluma", extras: "" },
+    { name: "Forastero Errante", languages: "+1/", skills: "Perpicacia/Percepcion", tools: "Instrumento o Set de Juegos", equipment: "Instrumento o Set de Juegos", extras: "" },
+    { name: "Guardia de la Ciudad", languages: "+2/", skills: "Atletismo/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Guardia de la Ciudad (Variante Investigador)", languages: "+2/", skills: "Investigacion/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Heredero (Con Arcanos)", languages: "+1/", skills: "Arcanos/Supervivencia", tools: "Instrumento o Set de Juegos", equipment: "Instrumento o Set de Juegos", extras: "" },
+    { name: "Heredero (Con Historia)", languages: "+1/", skills: "Historia/Supervivencia", tools: "Instrumento o Set de Juegos", equipment: "Instrumento o Set de Juegos", extras: "" },
+    { name: "Heredero (Con Religion)", languages: "+1/", skills: "Religion/Supervivencia", tools: "Instrumento o Set de Juegos", equipment: "Instrumento o Set de Juegos", extras: "" },
+    { name: "Heroe de Pueblo", languages: "", skills: "Trato con animales/Supervivencia", tools: "H. Artesano/Vehiculos (Terrestres)", equipment: "H. Artesano", extras: "" },
+    { name: "Huerfano", languages: "", skills: "Juego de Manos/Sigilo", tools: "Kit de Disfraz/H. Ladron", equipment: "Rata", extras: "" },
+    { name: "Investigador", languages: "", skills: "+2 a Elegir: Perspi/Inv/Percep", tools: "Kit de Disfraz/H. Ladron", equipment: "Lupa, Horror Trinket", extras: "" },
+    { name: "Marinero", languages: "", skills: "Atletismo/Percepcion", tools: "H. Navegacion/Vehiculo (Acuatico)", equipment: "Garrote, Cuerda de Ceda", extras: "" },
+    { name: "Mercenario Veterano", languages: "", skills: "Atletismo/Persuacion", tools: "Set de Juego/Vehiculo (Terrestre)", equipment: "Set de Juego", extras: "" },
+    { name: "Miembro de la Tribu Uthgardt", languages: "+1/", skills: "Atletismo/Supervivencia", tools: "Instrumento o H. Artesano", equipment: "Trampa de Caza", extras: "" },
+    { name: "Noble", languages: "+1/", skills: "Historia/Persuacion", tools: "Set de Juego", equipment: "", extras: "" },
+    { name: "Noble Waterdeep", languages: "+1/", skills: "Historia/Persuacion", tools: "Set de Juego o Instrumento", equipment: "", extras: "" },
+    { name: "Oriundo de la Luna", languages: "", skills: "Atletismo/Supervivencia", tools: "H. Navegante/Vehiculo Espacial", equipment: "", extras: "" },
+    { name: "Salvaje", languages: "+1/", skills: "Atletismo/Supervivencia", tools: "Instrumento", equipment: "Baston, Trampa de Caza", extras: "" },
+    { name: "Soldado", languages: "", skills: "Atletismo/Intimidacion", tools: "Set de Juego/Vehiculo (Terrestre)", equipment: "Daga, Dados o Naipes", extras: "" },
+    { name: "Vagabundo Astral", languages: "+2/", skills: "Perspicacia/Religion", tools: "", equipment: "", extras: "" }
+  ];
+
+  // ─────────────── Clases ───────────────
+  // Equipo: texto del asistente (contenido propio). Mecánica: SRD 5.1 salvo Artífice y Pugilista.
+  const SIMPLE = 'simple', MARTIAL = 'martial';
+
+  const CLASSES = {
+    Artifice: {
+      name: 'Artífice', own: true, hitDie: 8, saves: ['CON', 'INT'],
+      armor: ['ligera', 'media', 'escudos'], weapons: { categories: [SIMPLE], extra: [] },
+      tools: 'Herramientas de ladrón, herramientas de hojalatero y unas herramientas de artesano',
+      skills: { count: 2, from: ['arcanos', 'historia', 'investigacion', 'medicina', 'naturaleza', 'percepcion', 'juegoDeManos'] },
+      caster: { kind: 'artificer', ability: 'INT', cantrips: [2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4], prepared: 'halfLevel' },
+      features: [
+        { name: 'Retoques mágicos', text: 'Con herramientas en mano, imbuís un objeto diminuto con una propiedad mágica menor: luz, un mensaje grabado, un sonido o una imagen.' },
+        { name: 'Lanzamiento de conjuros', text: 'Preparás conjuros de la lista de artífice con Inteligencia; necesitás herramientas o un objeto infundido como canalizador.' }
+      ],
+      equipment: "-2 armas sencillas a tu eleccion\n-Una ballesta ligera y 20 virotes\n-Una armadura de cuero tachonado O una cota de malla\n-Herramientas de Ladron Y un paquete de mazmorras"
+    },
+    Barbaro: {
+      name: 'Bárbaro', hitDie: 12, saves: ['FUE', 'CON'],
+      armor: ['ligera', 'media', 'escudos'], weapons: { categories: [SIMPLE, MARTIAL], extra: [] },
+      skills: { count: 2, from: ['tratoConAnimales', 'atletismo', 'intimidacion', 'naturaleza', 'percepcion', 'supervivencia'] },
+      unarmored: 'CON',
+      features: [
+        { name: 'Furia', text: 'Acción adicional, 2 usos por descanso largo. Durante 1 minuto: ventaja en pruebas y salvaciones de Fuerza, +2 al daño cuerpo a cuerpo con Fuerza y resistencia a daño contundente, cortante y perforante. No podés lanzar conjuros mientras dura.', action: { kind: 'bonus', label: 'Furia (2/descanso largo)' } },
+        { name: 'Defensa sin armadura', text: 'Sin armadura, tu CA es 10 + Destreza + Constitución. Podés usar escudo.' }
+      ],
+      equipment: "-Una hacha a dos manos O cualquier arma cuerpo a cuerpo marcial\n-Dos hachas de manos O cualquier arma sencilla\n-Un paquete de explorador y 4 jabalinas"
+    },
+    Bardo: {
+      name: 'Bardo', hitDie: 8, saves: ['DES', 'CAR'],
+      armor: ['ligera'], weapons: { categories: [SIMPLE], extra: ['ballestaDeMano', 'espadaLarga', 'estoque', 'espadaCorta'] },
+      tools: 'Tres instrumentos musicales a elección',
+      skills: { count: 3, from: null },
+      caster: { kind: 'full', ability: 'CAR', cantrips: [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], known: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22] },
+      features: [
+        { name: 'Lanzamiento de conjuros', text: 'Conocés conjuros de la lista de bardo y los lanzás con Carisma. Un instrumento musical te sirve de canalizador.' },
+        { name: 'Inspiración bárdica (d6)', text: 'Acción adicional: una criatura que pueda oírte a 18 m gana un d6 para sumar a una prueba, ataque o salvación en los próximos 10 minutos. Usos: tu modificador de Carisma (mín. 1) por descanso largo.', action: { kind: 'bonus', label: 'Inspiración bárdica (d6)' } }
+      ],
+      equipment: "-Un estoque O una espada larga O cualquier arma sencilla\n-Un paquete diplomatico O un paquete de artista\n-Un laud O cualquier otro instrumento musical\n-Armadura de cuero Y una daga"
+    },
+    Brujo: {
+      name: 'Brujo', hitDie: 8, saves: ['SAB', 'CAR'],
+      armor: ['ligera'], weapons: { categories: [SIMPLE], extra: [] },
+      skills: { count: 2, from: ['arcanos', 'engano', 'historia', 'intimidacion', 'investigacion', 'naturaleza', 'religion'] },
+      caster: { kind: 'pact', ability: 'CAR', cantrips: [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], known: [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15] },
+      subclass: { label: 'Patrón de otro mundo', options: ['infernal'] },
+      features: [
+        { name: 'Patrón de otro mundo', text: 'Pactaste con un ser de otro plano. Tu patrón amplía tu lista de conjuros y te da rasgos propios.' },
+        { name: 'Magia del pacto', text: 'Conocés conjuros de la lista de brujo y los lanzás con Carisma. Tus espacios de conjuro se recuperan con un descanso corto o largo y siempre se lanzan al nivel más alto que tengas.' }
+      ],
+      equipment: "-Una ballesta ligera y 20 virotes O cualquier otra arma sencilla\n-Un saquito de componentes O un canalizador arcano\n-Un paquete de erudito O paquete de explorador de mazmorras\n-Armadura de cuero, cualquier arma sencilla Y dos dagas"
+    },
+    Clerigo: {
+      name: 'Clérigo', hitDie: 8, saves: ['SAB', 'CAR'],
+      armor: ['ligera', 'media', 'escudos'], weapons: { categories: [SIMPLE], extra: [] },
+      skills: { count: 2, from: ['historia', 'perspicacia', 'medicina', 'persuasion', 'religion'] },
+      caster: { kind: 'full', ability: 'SAB', cantrips: [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5], prepared: 'level' },
+      subclass: { label: 'Dominio divino', options: ['vida'] },
+      features: [
+        { name: 'Lanzamiento de conjuros', text: 'Cada día preparás conjuros de toda la lista de clérigo (Sabiduría + nivel) y los lanzás con Sabiduría. Un símbolo sagrado te sirve de canalizador.' },
+        { name: 'Dominio divino', text: 'Elegís un dominio de tu deidad: te da conjuros siempre preparados y rasgos propios.' }
+      ],
+      equipment: "-Una maza O un martillo de guerra (si eres competente)\n-Una cota de escamas O una armadura de cuero O una cota de malla (si eres competente)\n-Una ballesta ligera y 20 virotes O cualquier arma sencilla\n-Un paquete de sacerdote O un paquete de explorador\n-Un escudo y un simbolo sagrado"
+    },
+    Druida: {
+      name: 'Druida', hitDie: 8, saves: ['INT', 'SAB'],
+      armor: ['ligera', 'media', 'escudos (no metálicos)'], weapons: { categories: [], extra: ['garrote', 'daga', 'dardo', 'jabalina', 'maza', 'baston', 'cimitarra', 'hoz', 'honda', 'lanza'] },
+      tools: 'Útiles de herborista',
+      skills: { count: 2, from: ['arcanos', 'tratoConAnimales', 'perspicacia', 'medicina', 'naturaleza', 'percepcion', 'religion', 'supervivencia'] },
+      caster: { kind: 'full', ability: 'SAB', cantrips: [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], prepared: 'level' },
+      features: [
+        { name: 'Druídico', text: 'Hablás la lengua secreta de los druidas y podés dejar mensajes ocultos en ella.' },
+        { name: 'Lanzamiento de conjuros', text: 'Cada día preparás conjuros de toda la lista de druida (Sabiduría + nivel) y los lanzás con Sabiduría. Un canalizador druídico te sirve de foco.' }
+      ],
+      equipment: "-Escudo de madera O cualquier arma sencilla\n-Una cimitarra O cualquier arma cuerpo a cuerpo sencilla\n-Armadura de cuero, paquete de explorador Y canalizador druidico"
+    },
+    Explorador: {
+      name: 'Explorador', hitDie: 10, saves: ['FUE', 'DES'],
+      armor: ['ligera', 'media', 'escudos'], weapons: { categories: [SIMPLE, MARTIAL], extra: [] },
+      skills: { count: 3, from: ['tratoConAnimales', 'atletismo', 'perspicacia', 'investigacion', 'naturaleza', 'percepcion', 'sigilo', 'supervivencia'] },
+      caster: { kind: 'half', ability: 'SAB', cantrips: null, known: [0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11] },
+      features: [
+        { name: 'Enemigo predilecto', text: 'Elegís un tipo de enemigo: ventaja en pruebas de Sabiduría (Supervivencia) para rastrearlo y de Inteligencia para recordar información sobre él. Aprendés un idioma que hable.' },
+        { name: 'Explorador nato', text: 'Elegís un terreno predilecto: viajando por él, tu grupo no se retrasa por terreno difícil ni se pierde salvo por magia, y vos seguís alerta.' }
+      ],
+      equipment: "-Una cota de escamas O una armadura de cuero\n-Dos espadas cortas O dos armas cuerpo a cuerpo sencillas\n-Un paquete de explorador de mazmorras O un paquete de explorador\n-Un arco largo y una aljiba con 20 flechas"
+    },
+    Guerrero: {
+      name: 'Guerrero', hitDie: 10, saves: ['FUE', 'CON'],
+      armor: ['ligera', 'media', 'pesada', 'escudos'], weapons: { categories: [SIMPLE, MARTIAL], extra: [] },
+      skills: { count: 2, from: ['acrobacias', 'tratoConAnimales', 'atletismo', 'historia', 'perspicacia', 'intimidacion', 'percepcion', 'supervivencia'] },
+      fightingStyle: true,
+      features: [
+        { name: 'Estilo de combate', text: 'Adoptás un estilo de combate como especialidad.' },
+        { name: 'Tomar aliento', text: 'Acción adicional, 1 vez por descanso corto o largo: recuperás 1d10 + tu nivel de guerrero en puntos de golpe.', action: { kind: 'bonus', label: 'Tomar aliento', roll: '1d10+NIVEL' } }
+      ],
+      equipment: "A elegir entre: (a) un arma marcial a tu elección y un escudo o (b) dos armas marciales a tu elección.\nA elegir entre: (a) cinco jabalinas o (b) un arma sencilla cuerpo a cuerpo a tu elección.\nA elegir entre: (a) un paquete de sacerdote o (b) un paquete de explorador.\nCota de mallas y símbolo sagrado (especificar)."
+    },
+    Hechicero: {
+      name: 'Hechicero', hitDie: 6, saves: ['CON', 'CAR'],
+      armor: [], weapons: { categories: [], extra: ['daga', 'dardo', 'honda', 'baston', 'ballestaLigera'] },
+      skills: { count: 2, from: ['arcanos', 'engano', 'perspicacia', 'intimidacion', 'persuasion', 'religion'] },
+      caster: { kind: 'full', ability: 'CAR', cantrips: [4, 4, 4, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6], known: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15] },
+      subclass: { label: 'Origen hechicero', options: ['draconico'] },
+      features: [
+        { name: 'Lanzamiento de conjuros', text: 'Conocés conjuros de la lista de hechicero y los lanzás con Carisma. Un canalizador arcano te sirve de foco.' },
+        { name: 'Origen hechicero', text: 'Tu magia innata tiene un origen que te da rasgos propios.' }
+      ],
+      equipment: "-Una ballesta ligera y 20 virotes O cualquier arma sencilla\n-Un saquito de componentes O un canalizador arcano\n-Un paquete de explorador de mazmorras O un paquete de explorador\n-Dos dagas"
+    },
+    Mago: {
+      name: 'Mago', hitDie: 6, saves: ['INT', 'SAB'],
+      armor: [], weapons: { categories: [], extra: ['daga', 'dardo', 'honda', 'baston', 'ballestaLigera'] },
+      skills: { count: 2, from: ['arcanos', 'historia', 'perspicacia', 'investigacion', 'medicina', 'religion'] },
+      caster: { kind: 'full', ability: 'INT', cantrips: [3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5], prepared: 'level', spellbook: 6 },
+      features: [
+        { name: 'Lanzamiento de conjuros', text: 'Tenés un libro de conjuros con seis conjuros de nivel 1. Cada día preparás de tu libro Inteligencia + nivel conjuros y los lanzás con Inteligencia. Podés lanzar como ritual los conjuros rituales del libro sin prepararlos.' },
+        { name: 'Recuperación arcana', text: 'Una vez al día, al terminar un descanso corto, recuperás espacios de conjuro cuya suma de niveles no supere la mitad de tu nivel de mago (redondeando hacia arriba).' }
+      ],
+      equipment: "-Un baston O una daga\n-Un saquito de componentes O un canalizador arcano\n-Un paquete de erudito O un paquete de explorador\n-Un libro de conjuros"
+    },
+    Monje: {
+      name: 'Monje', hitDie: 8, saves: ['FUE', 'DES'],
+      armor: [], weapons: { categories: [SIMPLE], extra: ['espadaCorta'] },
+      tools: 'Unas herramientas de artesano o un instrumento musical',
+      skills: { count: 2, from: ['acrobacias', 'atletismo', 'historia', 'perspicacia', 'religion', 'sigilo'] },
+      unarmored: 'SAB', martialArts: [4, 4, 4, 4, 6, 6, 6, 6, 6, 6, 8, 8, 8, 8, 8, 8, 10, 10, 10, 10],
+      features: [
+        { name: 'Defensa sin armadura', text: 'Sin armadura ni escudo, tu CA es 10 + Destreza + Sabiduría.' },
+        { name: 'Artes marciales', text: 'Sin armadura ni escudo, con golpes sin armas o armas de monje podés usar Destreza en vez de Fuerza, tu golpe sin armas hace 1d4 y, tras atacar con la acción Atacar, podés dar un golpe sin armas como acción adicional.', action: { kind: 'bonus', label: 'Golpe sin armas extra (Artes marciales)' } }
+      ],
+      equipment: "A elegir entre: (a) una espada corta o (b) un arma sencilla a tu elección.\nA elegir entre: (a) un paquete de explorador de mazmorras o (b) un paquete de explorador.\n10 dardos."
+    },
+    Paladin: {
+      name: 'Paladín', hitDie: 10, saves: ['SAB', 'CAR'],
+      armor: ['ligera', 'media', 'pesada', 'escudos'], weapons: { categories: [SIMPLE, MARTIAL], extra: [] },
+      skills: { count: 2, from: ['atletismo', 'perspicacia', 'intimidacion', 'medicina', 'persuasion', 'religion'] },
+      caster: { kind: 'half', ability: 'CAR', cantrips: null, prepared: 'halfLevel' },
+      features: [
+        { name: 'Sentido divino', text: 'Acción: hasta el final de tu próximo turno sabés dónde hay celestiales, infernales o muertos vivientes a 18 m que no estén tras cobertura total. Usos: 1 + Carisma por descanso largo.', action: { kind: 'action', label: 'Sentido divino' } },
+        { name: 'Imposición de manos', text: 'Acción: tenés una reserva de 5 × nivel puntos de golpe para curar por toque; con 5 puntos curás una enfermedad o neutralizás un veneno. Se recupera con un descanso largo.', action: { kind: 'action', label: 'Imposición de manos (reserva 5 × nivel)' } }
+      ],
+      equipment: "A elegir entre: (a) un arma marcial a tu elección y un escudo o (b) dos armas marciales a tu elección.\nA elegir entre: (a) cinco jabalinas o (b) un arma sencilla cuerpo a cuerpo a tu elección.\nA elegir entre: (a) un paquete de sacerdote o (b) un paquete de explorador.\nCota de mallas y símbolo sagrado (especificar)."
+    },
+    Picaro: {
+      name: 'Pícaro', hitDie: 8, saves: ['DES', 'INT'],
+      armor: ['ligera'], weapons: { categories: [SIMPLE], extra: ['ballestaDeMano', 'espadaLarga', 'estoque', 'espadaCorta'] },
+      tools: 'Herramientas de ladrón',
+      skills: { count: 4, from: ['acrobacias', 'atletismo', 'engano', 'perspicacia', 'intimidacion', 'investigacion', 'percepcion', 'interpretacion', 'persuasion', 'juegoDeManos', 'sigilo'] },
+      expertise: 2,
+      features: [
+        { name: 'Pericia', text: 'Elegís dos habilidades en las que seas competente: tu bonificador de competencia se duplica en ellas.' },
+        { name: 'Ataque furtivo (1d6)', text: 'Una vez por turno, sumás 1d6 al daño de un ataque con arma sutil o a distancia si tenés ventaja, o si un aliado está a 1,5 m del objetivo y no tenés desventaja.' },
+        { name: 'Jerga de ladrones', text: 'Conocés el argot y las señales secretas del hampa.' }
+      ],
+      equipment: "A elegir entre: (a) una espada corta o (b) un estoque.\nA elegir entre: (a) un arco corto y un carcaj con 20 flechas o (b) una espada corta.\nA elegir entre: (a) un paquete de ladrón, (b) un paquete de explorador de mazmorras o (c) un paquete de explorador.\nArmadura de cuero, dos dagas y herramientas de ladrón."
+    },
+    Pugilista: {
+      name: 'Pugilista', own: true, hitDie: 8, saves: ['FUE', 'CON'],
+      armor: ['ligera'], weapons: { categories: [SIMPLE], extra: [] },
+      skills: { count: 2, from: ['acrobacias', 'atletismo', 'engano', 'intimidacion', 'juegoDeManos', 'percepcion', 'perspicacia', 'sigilo'] },
+      unarmedDie: 6,
+      features: [
+        { name: 'Puños de pelea', text: 'Tus golpes sin armas hacen 1d6 contundente y podés usar Fuerza o Destreza para atacar con ellos. Tras atacar con la acción Atacar, podés dar un golpe sin armas como acción adicional.', action: { kind: 'bonus', label: 'Golpe sin armas extra (Puños de pelea)' } },
+        { name: 'Rasgos de la Cripta', text: 'El Pugilista es una clase propia del servidor: el resto de sus rasgos figura en la guía de la Cripta.' }
+      ],
+      equipment: "(a) Una armadura de cuero O (b) cualquier arma simple.\n(a) Un pack de explorador O (b) un pack de saqueador de mazmorras."
+    }
+  };
+
+  // Subclases de nivel 1 del SRD 5.1. "Otra" la revisa un DM y no aplica mecánica automática.
+  const SUBCLASSES = {
+    vida: {
+      name: 'Dominio de la Vida', class: 'Clerigo', armor: ['pesada'], alwaysPrepared: ['bless', 'cure-wounds'],
+      features: [
+        { name: 'Competencia adicional', text: 'Sos competente con armadura pesada.' },
+        { name: 'Discípulo de la vida', text: 'Tus conjuros de curación de nivel 1 o superior curan además 2 + el nivel del conjuro.' }
+      ]
+    },
+    draconico: {
+      name: 'Linaje dracónico', class: 'Hechicero', hpPerLevel: 1, unarmoredBase: 13,
+      features: [
+        { name: 'Ancestro dragón', text: 'Elegís un tipo de dragón: hablás dracónico y duplicás la competencia en pruebas de Carisma al tratar con dragones.' },
+        { name: 'Resistencia dracónica', text: 'Tus PG máximos suben 1 por nivel de hechicero y, sin armadura, tu CA es 13 + Destreza.' }
+      ]
+    },
+    infernal: {
+      name: 'El Infernal', class: 'Brujo', expandedSpells: ['burning-hands', 'command'],
+      features: [
+        { name: 'Lista ampliada', text: 'Podés elegir Manos ardientes y Orden imperiosa como conjuros de brujo.' },
+        { name: 'Bendición del oscuro', text: 'Cuando dejás a una criatura hostil a 0 PG, ganás PG temporales iguales a tu Carisma + tu nivel de brujo (mín. 1).' }
+      ]
+    }
+  };
+
+  const FIGHTING_STYLES = {
+    tiro: { name: 'Combate a distancia', text: '+2 a las tiradas de ataque con armas a distancia.' },
+    defensa: { name: 'Defensa', text: '+1 a la CA mientras llevás armadura.' },
+    duelo: { name: 'Duelo', text: '+2 al daño con un arma cuerpo a cuerpo en una mano si no empuñás otra arma.' },
+    armasGrandes: { name: 'Armas a dos manos', text: 'Con armas a dos manos o versátiles empuñadas a dos manos, podés volver a tirar los 1 y 2 de daño.' },
+    proteccion: { name: 'Protección', text: 'Con escudo, como reacción imponés desventaja a un ataque contra una criatura a 1,5 m de vos.' },
+    dosArmas: { name: 'Combate con dos armas', text: 'Sumás tu modificador de característica al daño del segundo ataque.' }
+  };
+
+  // ─────────────── Armas y armaduras (SRD 5.1) ───────────────
+  // match: expresión sobre el texto del equipo en minúsculas y sin tildes.
+  const WEAPONS = [
+    { id: 'garrote', name: 'Garrote', cat: SIMPLE, ranged: false, dice: '1d4', type: 'contundente', props: ['ligera'], match: 'garrote' },
+    { id: 'daga', name: 'Daga', cat: SIMPLE, ranged: false, dice: '1d4', type: 'perforante', props: ['sutil', 'ligera', 'arrojadiza (6/18 m)'], finesse: true, match: 'dagas?\\b' },
+    { id: 'granClava', name: 'Gran clava', cat: SIMPLE, ranged: false, dice: '1d8', type: 'contundente', props: ['a dos manos'], match: 'gran clava' },
+    { id: 'hachaDeMano', name: 'Hacha de mano', cat: SIMPLE, ranged: false, dice: '1d6', type: 'cortante', props: ['ligera', 'arrojadiza (6/18 m)'], match: 'hachas? de manos?' },
+    { id: 'jabalina', name: 'Jabalina', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (9/36 m)'], match: 'jabalinas?' },
+    { id: 'martilloLigero', name: 'Martillo ligero', cat: SIMPLE, ranged: false, dice: '1d4', type: 'contundente', props: ['ligera', 'arrojadiza (6/18 m)'], match: 'martillos? ligeros?' },
+    { id: 'maza', name: 'Maza', cat: SIMPLE, ranged: false, dice: '1d6', type: 'contundente', props: [], match: '\\bmaza\\b(?! de armas)' },
+    { id: 'baston', name: 'Bastón', cat: SIMPLE, ranged: false, dice: '1d6', type: 'contundente', props: ['versátil (1d8)'], match: 'baston' },
+    { id: 'hoz', name: 'Hoz', cat: SIMPLE, ranged: false, dice: '1d4', type: 'cortante', props: ['ligera'], match: '\\bhoz\\b' },
+    { id: 'lanza', name: 'Lanza', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (6/18 m)', 'versátil (1d8)'], match: '\\blanzas?\\b(?! de caballeria)' },
+    { id: 'ballestaLigera', name: 'Ballesta ligera', cat: SIMPLE, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (24/96 m)', 'recarga', 'a dos manos'], match: 'ballestas? ligeras?' },
+    { id: 'dardo', name: 'Dardo', cat: SIMPLE, ranged: true, dice: '1d4', type: 'perforante', props: ['sutil', 'arrojadiza (6/18 m)'], finesse: true, match: 'dardos?' },
+    { id: 'arcoCorto', name: 'Arco corto', cat: SIMPLE, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (24/96 m)', 'a dos manos'], match: 'arcos? cortos?' },
+    { id: 'honda', name: 'Honda', cat: SIMPLE, ranged: true, dice: '1d4', type: 'contundente', props: ['munición (9/36 m)'], match: '\\bhondas?\\b' },
+    { id: 'hachaDeBatalla', name: 'Hacha de batalla', cat: MARTIAL, ranged: false, dice: '1d8', type: 'cortante', props: ['versátil (1d10)'], match: 'hachas? de batalla' },
+    { id: 'mangual', name: 'Mangual', cat: MARTIAL, ranged: false, dice: '1d8', type: 'contundente', props: [], match: 'mangual' },
+    { id: 'hachaADosManos', name: 'Hacha a dos manos', cat: MARTIAL, ranged: false, dice: '1d12', type: 'cortante', props: ['pesada', 'a dos manos'], match: 'hachas? a dos manos' },
+    { id: 'espadon', name: 'Espadón', cat: MARTIAL, ranged: false, dice: '2d6', type: 'cortante', props: ['pesada', 'a dos manos'], match: 'espadon' },
+    { id: 'alabarda', name: 'Alabarda', cat: MARTIAL, ranged: false, dice: '1d10', type: 'cortante', props: ['pesada', 'alcance', 'a dos manos'], match: 'alabarda' },
+    { id: 'espadaLarga', name: 'Espada larga', cat: MARTIAL, ranged: false, dice: '1d8', type: 'cortante', props: ['versátil (1d10)'], match: 'espadas? largas?' },
+    { id: 'martilloDeGuerra', name: 'Martillo de guerra', cat: MARTIAL, ranged: false, dice: '1d8', type: 'contundente', props: ['versátil (1d10)'], match: 'martillos? de guerra' },
+    { id: 'lucero', name: 'Lucero del alba', cat: MARTIAL, ranged: false, dice: '1d8', type: 'perforante', props: [], match: 'lucero del alba|maza de armas' },
+    { id: 'estoque', name: 'Estoque', cat: MARTIAL, ranged: false, dice: '1d8', type: 'perforante', props: ['sutil'], finesse: true, match: 'estoque' },
+    { id: 'cimitarra', name: 'Cimitarra', cat: MARTIAL, ranged: false, dice: '1d6', type: 'cortante', props: ['sutil', 'ligera'], finesse: true, match: 'cimitarra' },
+    { id: 'espadaCorta', name: 'Espada corta', cat: MARTIAL, ranged: false, dice: '1d6', type: 'perforante', props: ['sutil', 'ligera'], finesse: true, match: 'espadas? cortas?' },
+    { id: 'tridente', name: 'Tridente', cat: MARTIAL, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (6/18 m)', 'versátil (1d8)'], match: 'tridente' },
+    { id: 'picoDeGuerra', name: 'Pico de guerra', cat: MARTIAL, ranged: false, dice: '1d8', type: 'perforante', props: [], match: 'pico de guerra' },
+    { id: 'latigo', name: 'Látigo', cat: MARTIAL, ranged: false, dice: '1d4', type: 'cortante', props: ['sutil', 'alcance'], finesse: true, match: 'latigo' },
+    { id: 'ballestaDeMano', name: 'Ballesta de mano', cat: MARTIAL, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (9/36 m)', 'ligera', 'recarga'], match: 'ballestas? de mano' },
+    { id: 'ballestaPesada', name: 'Ballesta pesada', cat: MARTIAL, ranged: true, dice: '1d10', type: 'perforante', props: ['munición (30/120 m)', 'pesada', 'recarga', 'a dos manos'], match: 'ballestas? pesadas?' },
+    { id: 'arcoLargo', name: 'Arco largo', cat: MARTIAL, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (45/180 m)', 'pesada', 'a dos manos'], match: 'arcos? largos?' }
+  ];
+
+  // Orden importa: lo más específico primero ("cuero tachonado" antes que "cuero").
+  const ARMORS = [
+    { id: 'cueroTachonado', name: 'Cuero tachonado', type: 'ligera', base: 12, dexMax: null, match: 'cuero tachonado' },
+    { id: 'acolchada', name: 'Acolchada', type: 'ligera', base: 11, dexMax: null, match: 'acolchada' },
+    { id: 'cuero', name: 'Armadura de cuero', type: 'ligera', base: 11, dexMax: null, match: 'armadura de cuero|^cuero$' },
+    { id: 'pieles', name: 'Pieles', type: 'media', base: 12, dexMax: 2, match: 'armadura de pieles' },
+    { id: 'camisote', name: 'Camisote de mallas', type: 'media', base: 13, dexMax: 2, match: 'camisote' },
+    { id: 'escamas', name: 'Cota de escamas', type: 'media', base: 14, dexMax: 2, match: 'cota de escamas' },
+    { id: 'coraza', name: 'Coraza', type: 'media', base: 14, dexMax: 2, match: 'coraza' },
+    { id: 'semiplacas', name: 'Semiplacas', type: 'media', base: 15, dexMax: 2, match: 'semiplacas' },
+    { id: 'anillas', name: 'Cota de anillas', type: 'pesada', base: 14, dexMax: 0, match: 'cota de anillas' },
+    { id: 'mallas', name: 'Cota de mallas', type: 'pesada', base: 16, dexMax: 0, strength: 13, match: 'cota de mallas?' },
+    { id: 'bandas', name: 'Cota de bandas', type: 'pesada', base: 17, dexMax: 0, strength: 15, match: 'cota de bandas' },
+    { id: 'placas', name: 'Armadura de placas', type: 'pesada', base: 18, dexMax: 0, strength: 15, match: 'armadura de placas|armadura completa' }
+  ];
+  const SHIELD = { id: 'escudo', name: 'Escudo', bonus: 2, match: '\\bescudo\\b' };
+
+  // ─────────────── Particularidades de raza ───────────────
+  // Velocidad en metros (por defecto 9 m) y rasgos con efecto en la ficha.
+  const RACE_SPEED = [
+    [/^mediano/i, 7.5], [/^gnomo/i, 7.5], [/^enano/i, 7.5], [/duergar/i, 7.5],
+    [/^elfo de los bosques/i, 10.5], [/^centauro/i, 12]
+  ];
+  const RACE_SPECIAL = {
+    'Enano de las colinas': { hpPerLevel: 1, trait: 'Dureza enana: +1 PG máximo por nivel.' },
+    'Hombre lagarto': { naturalArmor: 13, trait: 'Armadura natural: sin armadura, CA 13 + Destreza.' },
+    'Tortoga': { flatArmor: 17, trait: 'Caparazón: CA 17 fija; no puede usar armadura.' }
+  };
+  // Armas naturales que aparecen en "extras" de la raza.
+  const NATURAL_WEAPONS = [
+    { match: /garras de gato/i, name: 'Garras de gato', dice: '1d4', type: 'cortante' },
+    { match: /garras/i, name: 'Garras', dice: '1d4', type: 'cortante' },
+    { match: /cuernos/i, name: 'Cuernos', dice: '1d6', type: 'perforante' },
+    { match: /cascos/i, name: 'Cascos', dice: '1d6', type: 'contundente' },
+    { match: /embestir/i, name: 'Embestida', dice: '1d4', type: 'contundente' },
+    { match: /dientes afilados/i, name: 'Mordisco', dice: '1d4', type: 'perforante' },
+    { match: /mordisco/i, name: 'Mordisco vampírico', dice: '1d4', type: 'perforante' },
+    { match: /cola de obsidiana/i, name: 'Cola de obsidiana', dice: '1d6', type: 'contundente' }
+  ];
+
+  // ─────────────── Compañeros sugeridos (SRD 5.1, Encontrar familiar) ───────────────
+  const FAMILIARS = ['Búho', 'Cuervo', 'Gato', 'Halcón', 'Murciélago', 'Rana', 'Rata', 'Comadreja', 'Araña', 'Cangrejo', 'Lagarto', 'Pulpo', 'Caballito de mar', 'Serpiente venenosa'];
+
+  return {
+    ABILITIES, ABILITY_NAMES, SKILLS, ALL_SKILLS, SKILL_ALIASES,
+    RACES, BACKGROUNDS, CLASSES, SUBCLASSES, FIGHTING_STYLES,
+    WEAPONS, ARMORS, SHIELD, RACE_SPEED, RACE_SPECIAL, NATURAL_WEAPONS, FAMILIARS,
+    LANGUAGES: ['Común', 'Élfico', 'Enano', 'Dracónido', 'Infernal', 'Orco', 'Gnomo', 'Silvano', 'Infra Común',
+      'Habla Profunda', 'Primordial', 'Gigante', 'Auran', 'Ignan', 'Terran', 'Aquán', 'Suelo', 'Celestial', 'Abyssal']
+  };
+});

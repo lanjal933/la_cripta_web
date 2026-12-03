@@ -69,179 +69,180 @@
             
             <!-- Hero Section -->
             <section id="heroSection" class="text-center py-16 fade-in">
-                <div class="hero-symbol text-6xl mb-4">⚔</div>
-                <h1 class="header-epic-1 mb-6">
-                    Creación de Personaje
-                </h1>
+                <h1 class="header-epic-1 mb-6">Creación de Personaje</h1>
                 <p class="text-xl text-silver-soft mb-8 max-w-2xl mx-auto leading-relaxed">
-                    Asistente paso a paso para crear los aspectos mecánicos de tu personaje antes de copiarlo a Nivel20.com
+                    Asistente paso a paso: raza, clase, trasfondo, características, competencias, conjuros, idiomas y equipo. Al final tenés la ficha completa en La Cripta.
                 </p>
-                <button id="startButton" class="btn-primary pulse-violet font-bold inline-block">
-                    ✦ Comenzar Creación de Personaje
-                </button>
+                <button id="startButton" class="btn-primary font-bold inline-block">✦ Comenzar</button>
                 <div class="decorator-line mt-8"></div>
             </section>
 
             <!-- Wizard Container -->
             <div id="wizardContainer" class="hidden">
-                <!-- Progress Bar -->
-                <div class="mb-8">
-                    <div class="flex justify-between mb-2">
-                        <span class="text-sm text-silver-soft">Progreso</span>
-                        <span id="progressText" class="text-sm text-violet-soft">Fase 1 de 6</span>
-                    </div>
-                    <div class="w-full bg-bg-panel rounded-full h-2">
-                        <div id="progressBar" class="bg-violet-primary h-2 rounded-full transition-all duration-300" style="width: 16.66%"></div>
+                <div class="mb-8 space-y-4">
+                    <fieldset class="rounded-lg border border-violet-primary/30 bg-bg-panel p-4">
+                        <legend class="px-1 font-title text-violet-soft">Tipo de personaje</legend>
+                        <div class="flex flex-wrap gap-4">
+                            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="radio" name="wizardMode" value="CRIPTA" class="accent-violet-500" checked> <span class="text-white-warm">Cripta</span></label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="radio" name="wizardMode" value="LIBRE" class="accent-violet-500"> <span class="text-white-warm">Libre</span></label>
+                        </div>
+                        <p id="modeHint" class="text-sm text-silver-soft mt-2"></p>
+                    </fieldset>
+                    <div>
+                        <div class="flex justify-between mb-2">
+                            <span class="text-sm text-silver-soft">Progreso</span>
+                            <span id="progressText" class="text-sm text-violet-soft">Paso 1 de 9</span>
+                        </div>
+                        <div class="w-full bg-bg-panel rounded-full h-2">
+                            <div id="progressBar" class="bg-violet-primary h-2 rounded-full transition-all duration-300" style="width: 11%"></div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Phase 1: Race -->
                 <section id="phase1" class="phase-section hidden">
                     <div class="card mb-6">
-                        <h2 class="font-title text-3xl text-violet-primary mb-4">Fase 1: Raza</h2>
-                        <p class="text-silver-soft mb-6">Selecciona tu raza para ver sus rasgos, idiomas y conjuros raciales.</p>
-                        
-                        <!-- Search -->
+                        <h2 class="font-title text-3xl text-violet-primary mb-2">Raza</h2>
+                        <p class="text-silver-soft mb-6">Elegí tu raza para ver sus bonos, idiomas, competencias y conjuros raciales.</p>
                         <div class="mb-6">
-                            <input type="text" id="raceSearch" placeholder="Buscar raza..." class="w-full bg-bg-panel border border-violet-primary/20 rounded-lg px-4 py-3 text-white-warm focus:outline-none focus:border-violet-primary">
+                            <input type="search" id="raceSearch" placeholder="Buscar raza…" aria-label="Buscar raza…" class="w-full bg-bg-panel border border-violet-primary/20 rounded-lg px-4 py-3 text-white-warm focus:outline-none focus:border-violet-primary">
                         </div>
-
-                        <!-- Race Grid -->
-                        <div id="raceGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                            <!-- Races will be populated here -->
-                        </div>
-
-                        <!-- Race Details -->
+                        <div id="raceGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"></div>
                         <div id="raceDetails" class="hidden bg-bg-panel rounded-lg p-6 mb-6">
                             <h3 id="selectedRaceName" class="font-title text-2xl text-violet-soft mb-4"></h3>
-                            <div id="raceInfo" class="space-y-4">
-                                <!-- Race info will be populated here -->
-                            </div>
+                            <div id="raceInfo" class="space-y-4"></div>
                         </div>
-
-                        <!-- Navigation -->
-                        <div class="flex justify-between">
-                            <button id="phase1Back" class="btn-secondary hidden">Atrás</button>
-                            <button id="phase1Next" class="btn-primary ml-auto" disabled>Siguiente: Clase</button>
+                        <div class="step-errors hidden rounded-lg border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-sm text-amber-100 mb-4" role="status" aria-live="polite"></div>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" data-nav="1" id="phase1Next" class="btn-primary ml-auto">Siguiente: Clase</button>
                         </div>
                     </div>
                 </section>
 
-                <!-- Phase 2: Class -->
                 <section id="phase2" class="phase-section hidden">
                     <div class="card mb-6">
-                        <h2 class="font-title text-3xl text-violet-primary mb-4">Fase 2: Clase</h2>
-                        <p class="text-silver-soft mb-6">Selecciona tu clase para ver tus dados de golpe, equipo inicial y conjuros.</p>
-                        
-                        <!-- Class Grid -->
-                        <div id="classGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                            <!-- Classes will be populated here -->
-                        </div>
-
-                        <!-- Class Details -->
+                        <h2 class="font-title text-3xl text-violet-primary mb-2">Clase</h2>
+                        <p class="text-silver-soft mb-6">Tu clase define dados de golpe, salvaciones, competencias, conjuros y equipo inicial.</p>
+                        <div id="classGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"></div>
                         <div id="classDetails" class="hidden bg-bg-panel rounded-lg p-6 mb-6">
                             <h3 id="selectedClassName" class="font-title text-2xl text-violet-soft mb-4"></h3>
-                            <div id="classInfo" class="space-y-4">
-                                <!-- Class info will be populated here -->
-                            </div>
+                            <div id="classInfo" class="space-y-4"></div>
                         </div>
-
-                        <!-- Navigation -->
-                        <div class="flex justify-between">
-                            <button id="phase2Back" class="btn-secondary">Atrás</button>
-                            <button id="phase2Next" class="btn-primary ml-auto" disabled>Siguiente: Trasfondo</button>
+                        <div class="step-errors hidden rounded-lg border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-sm text-amber-100 mb-4" role="status" aria-live="polite"></div>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" data-nav="-1" class="btn-secondary">Atrás</button>
+                            <button type="button" data-nav="1" id="phase2Next" class="btn-primary ml-auto">Siguiente: Trasfondo</button>
                         </div>
                     </div>
                 </section>
 
-                <!-- Phase 3: Background -->
                 <section id="phase3" class="phase-section hidden">
                     <div class="card mb-6">
-                        <h2 class="font-title text-3xl text-violet-primary mb-4">Fase 3: Trasfondo</h2>
-                        <p class="text-silver-soft mb-6">Selecciona tu trasfondo para ver sus competencias, equipo y rasgos especiales.</p>
-                        
-                        <!-- Search -->
+                        <h2 class="font-title text-3xl text-violet-primary mb-2">Trasfondo</h2>
+                        <p class="text-silver-soft mb-6">De dónde viene tu personaje: competencias, herramientas, equipo e idiomas.</p>
                         <div class="mb-6">
-                            <input type="text" id="backgroundSearch" placeholder="Buscar trasfondo..." class="w-full bg-bg-panel border border-violet-primary/20 rounded-lg px-4 py-3 text-white-warm focus:outline-none focus:border-violet-primary">
+                            <input type="search" id="backgroundSearch" placeholder="Buscar trasfondo…" aria-label="Buscar trasfondo…" class="w-full bg-bg-panel border border-violet-primary/20 rounded-lg px-4 py-3 text-white-warm focus:outline-none focus:border-violet-primary">
                         </div>
-
-                        <!-- Background Grid -->
-                        <div id="backgroundGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                            <!-- Backgrounds will be populated here -->
-                        </div>
-
-                        <!-- Background Details -->
+                        <div id="backgroundGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"></div>
                         <div id="backgroundDetails" class="hidden bg-bg-panel rounded-lg p-6 mb-6">
                             <h3 id="selectedBackgroundName" class="font-title text-2xl text-violet-soft mb-4"></h3>
-                            <div id="backgroundInfo" class="space-y-4">
-                                <!-- Background info will be populated here -->
-                            </div>
+                            <div id="backgroundInfo" class="space-y-4"></div>
                         </div>
-
-                        <!-- Navigation -->
-                        <div class="flex justify-between">
-                            <button id="phase3Back" class="btn-secondary">Atrás</button>
-                            <button id="phase3Next" class="btn-primary ml-auto" disabled>Siguiente: Idiomas</button>
+                        <div class="step-errors hidden rounded-lg border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-sm text-amber-100 mb-4" role="status" aria-live="polite"></div>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" data-nav="-1" class="btn-secondary">Atrás</button>
+                            <button type="button" data-nav="1" id="phase3Next" class="btn-primary ml-auto">Siguiente: Características</button>
                         </div>
                     </div>
                 </section>
 
-                <!-- Phase 4: Languages -->
+                <section id="phaseAbilities" class="phase-section hidden">
+                    <div class="card mb-6">
+                        <h2 class="font-title text-3xl text-violet-primary mb-2">Características</h2>
+                        <p class="text-silver-soft mb-6">Elegí el método y repartí tus valores. Los bonos raciales se suman al final.</p>
+                        <div id="abilityMethods" role="tablist" aria-label="Método de características" class="inline-flex flex-wrap rounded-lg border border-violet-primary/30 bg-bg-panel p-1 mb-4"></div>
+                        <div id="abilityMethodHead" class="mb-4"></div>
+                        <div class="overflow-x-auto mb-4">
+                            <table class="w-full min-w-[28rem]">
+                                <thead><tr class="col-label text-left">
+                                    <th scope="col" class="pb-2 font-normal">característica</th><th scope="col" class="pb-2 font-normal">base</th>
+                                    <th scope="col" class="pb-2 font-normal text-center">racial</th><th scope="col" class="pb-2 font-normal text-center">total</th><th scope="col" class="pb-2 font-normal text-center">mod.</th>
+                                </tr></thead>
+                                <tbody id="abilityRows"></tbody>
+                            </table>
+                        </div>
+                        <div id="racialBonuses" class="bg-bg-panel rounded-lg p-4 mb-6"></div>
+                        <div class="step-errors hidden rounded-lg border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-sm text-amber-100 mb-4" role="status" aria-live="polite"></div>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" data-nav="-1" class="btn-secondary">Atrás</button>
+                            <button type="button" data-nav="1" class="btn-primary ml-auto">Siguiente: Competencias</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="phaseSkills" class="phase-section hidden">
+                    <div class="card mb-6">
+                        <h2 class="font-title text-3xl text-violet-primary mb-2">Competencias</h2>
+                        <p class="text-silver-soft mb-6">Habilidades de raza, trasfondo y clase, y las elecciones de nivel 1 de tu clase.</p>
+                        <div id="skillsContent" class="space-y-4 mb-6"></div>
+                        <div class="step-errors hidden rounded-lg border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-sm text-amber-100 mb-4" role="status" aria-live="polite"></div>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" data-nav="-1" class="btn-secondary">Atrás</button>
+                            <button type="button" data-nav="1" class="btn-primary ml-auto">Siguiente: Conjuros</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="phaseSpells" class="phase-section hidden">
+                    <div class="card mb-6">
+                        <h2 class="font-title text-3xl text-violet-primary mb-2">Conjuros</h2>
+                        <p class="text-silver-soft mb-6">Trucos y conjuros de nivel 1 de tu lista de clase, con los límites de nivel 1.</p>
+                        <div id="spellsContent" class="space-y-4 mb-6"></div>
+                        <div class="step-errors hidden rounded-lg border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-sm text-amber-100 mb-4" role="status" aria-live="polite"></div>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" data-nav="-1" class="btn-secondary">Atrás</button>
+                            <button type="button" data-nav="1" class="btn-primary ml-auto">Siguiente: Idiomas</button>
+                        </div>
+                    </div>
+                </section>
+
                 <section id="phase4" class="phase-section hidden">
                     <div class="card mb-6">
-                        <h2 class="font-title text-3xl text-violet-primary mb-4">Fase 4: Idiomas</h2>
-                        <p class="text-silver-soft mb-6">Revisa todos los idiomas que has obtenido de tu raza, clase y trasfondo.</p>
-                        
-                        <div id="languagesSummary" class="space-y-4 mb-6">
-                            <!-- Languages will be populated here -->
-                        </div>
-
-                        <!-- Additional Language Selection -->
+                        <h2 class="font-title text-3xl text-violet-primary mb-2">Idiomas</h2>
+                        <p class="text-silver-soft mb-6">Los idiomas de tu raza y trasfondo, y los adicionales que elijas.</p>
+                        <div id="languagesSummary" class="space-y-4 mb-6"></div>
                         <div id="additionalLanguagesSection" class="hidden bg-bg-panel rounded-lg p-6 mb-6">
-                            <h3 class="font-title text-xl text-violet-soft mb-4">Elige Idiomas Adicionales</h3>
-                            <p class="text-silver-soft mb-4">Tienes <span id="additionalLanguagesCount">0</span> idiomas adicionales para elegir.</p>
-                            <div id="additionalLanguagesGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                                <!-- Additional language buttons will be populated here -->
-                            </div>
+                            <h3 class="font-title text-xl text-violet-soft mb-2">Elegí idiomas adicionales</h3>
+                            <p class="text-silver-soft mb-4">Tenés <span id="additionalLanguagesCount">0</span> idiomas adicionales para elegir.</p>
+                            <div id="additionalLanguagesGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
                         </div>
-
-                        <!-- Navigation -->
-                        <div class="flex justify-between">
-                            <button id="phase4Back" class="btn-secondary">Atrás</button>
-                            <button id="phase4Next" class="btn-primary ml-auto">Siguiente: Equipo</button>
+                        <div class="step-errors hidden rounded-lg border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-sm text-amber-100 mb-4" role="status" aria-live="polite"></div>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" data-nav="-1" class="btn-secondary">Atrás</button>
+                            <button type="button" data-nav="1" class="btn-primary ml-auto">Siguiente: Equipo</button>
                         </div>
                     </div>
                 </section>
 
-                <!-- Phase 5: Equipment -->
                 <section id="phase5" class="phase-section hidden">
                     <div class="card mb-6">
-                        <h2 class="font-title text-3xl text-violet-primary mb-4">Fase 5: Equipo</h2>
-                        <p class="text-silver-soft mb-6">Revisa tu equipo inicial y realiza las elecciones necesarias.</p>
-                        
-                        <div id="equipmentSummary" class="space-y-6 mb-6">
-                            <!-- Equipment will be populated here -->
-                        </div>
-
-                        <!-- Navigation -->
-                        <div class="flex justify-between">
-                            <button id="phase5Back" class="btn-secondary">Atrás</button>
-                            <button id="phase5Next" class="btn-primary ml-auto">Siguiente: Resumen</button>
+                        <h2 class="font-title text-3xl text-violet-primary mb-2">Equipo</h2>
+                        <p class="text-silver-soft mb-6">Tu equipo inicial y las elecciones de tu clase.</p>
+                        <div id="equipmentSummary" class="space-y-6 mb-6"></div>
+                        <div class="step-errors hidden rounded-lg border border-amber-400/40 bg-amber-400/5 px-4 py-3 text-sm text-amber-100 mb-4" role="status" aria-live="polite"></div>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" data-nav="-1" class="btn-secondary">Atrás</button>
+                            <button type="button" data-nav="1" class="btn-primary ml-auto">Siguiente: Resumen</button>
                         </div>
                     </div>
                 </section>
 
-                <!-- Phase 6: Final Summary -->
                 <section id="phase6" class="phase-section hidden">
                     <div class="card mb-6">
-                        <h2 class="font-title text-3xl text-violet-primary mb-4">Fase 6: Resumen Final</h2>
-                        <p class="text-silver-soft mb-6">Resumen de tu personaje para copiar a Nivel20.com.</p>
-                        
-                        <div id="finalSummary" class="space-y-6 mb-6">
-                            <!-- Final summary will be populated here -->
-                        </div>
+                        <h2 class="font-title text-3xl text-violet-primary mb-2">Resumen</h2>
+                        <p class="text-silver-soft mb-6">Revisá la ficha antes de guardarla. Después la vas a poder ver completa en «Mis personajes».</p>
+                        <div id="finalSummary" class="space-y-6 mb-6"></div>
 
-                        <!-- Guardar en Cripta20 -->
+                        <!-- Guardar en La Cripta -->
                         <div id="saveCripta" class="rounded-xl border border-violet-primary/40 bg-violet-primary/5 p-6 mb-6">
                             <h3 class="font-title text-2xl text-violet-bright mb-1">Guardar en La Cripta</h3>
                             <p class="text-silver-soft mb-5 text-sm">Tu personaje queda guardado en tu cuenta. Los personajes Cripta pasan por la revisión de un DM antes de entrar al West Marches.</p>
@@ -259,50 +260,16 @@
                                         placeholder="Ej.: Aria de Vilmoor">
                                     <p id="charNameError" class="hidden text-red-300 text-sm mt-1" role="alert"></p>
                                 </div>
-
-                                <fieldset>
-                                    <legend class="block font-title text-violet-soft mb-2">Tipo de personaje</legend>
-                                    <div class="grid sm:grid-cols-2 gap-3">
-                                        <label class="mode-option flex gap-3 items-start cursor-pointer rounded-lg border border-violet-primary/30 bg-bg-panel p-4 has-[:checked]:border-violet-soft has-[:checked]:bg-violet-primary/10">
-                                            <input type="radio" name="mode" value="CRIPTA" checked class="mt-1 accent-violet-500">
-                                            <span>
-                                                <span class="block font-semibold text-white-warm">Cripta</span>
-                                                <span class="block text-sm text-silver-soft">Para el West Marches. Empieza en nivel 1 y lo revisa un DM.</span>
-                                            </span>
-                                        </label>
-                                        <label class="mode-option flex gap-3 items-start cursor-pointer rounded-lg border border-violet-primary/30 bg-bg-panel p-4 has-[:checked]:border-violet-soft has-[:checked]:bg-violet-primary/10">
-                                            <input type="radio" name="mode" value="LIBRE" class="mt-1 accent-violet-500">
-                                            <span>
-                                                <span class="block font-semibold text-white-warm">Libre</span>
-                                                <span class="block text-sm text-silver-soft">Para partidas externas. Lo manejás vos, sin revisión.</span>
-                                            </span>
-                                        </label>
-                                    </div>
-                                </fieldset>
-
+                                <p class="text-sm text-silver-soft">Tipo: <strong id="saveModeLabel" class="text-white-warm">Cripta</strong> <span class="text-silver-muted">(se cambia arriba, en «Tipo de personaje»)</span></p>
                                 <div class="flex flex-wrap gap-3">
                                     <button type="submit" id="saveSubmitBtn" data-intent="submit" class="btn-primary">Guardar y enviar a revisión</button>
                                     <button type="submit" id="saveDraftBtn" data-intent="draft" class="btn-secondary">Guardar como borrador</button>
                                 </div>
                             </form>
                         </div>
-
-                        <!-- Nivel20 Link -->
-                        <div class="bg-bg-panel rounded-lg p-6 mb-6">
-                            <h3 class="font-title text-xl text-violet-soft mb-4">IMPORTANTE PARA NIVEL20</h3>
-                            <ul class="text-silver-soft space-y-2 mb-4">
-                                <li>• <strong>Las virotes/flechas:</strong> Deben añadirse manualmente desde Editar → Munición.</li>
-                                <li>• <strong>Para Foco Arcano, Foco Druidico o Símbolo:</strong> Debes elegir un tipo sagrado desde la descripción (Equipo → Objeto → Editar → Descripción, borra todo excepto una opción).</li>
-                            </ul>
-                            <a href="https://nivel20.com" target="_blank" class="btn-primary inline-block">
-                                Copiar en nivel20.com
-                            </a>
-                        </div>
-
-                        <!-- Navigation -->
-                        <div class="flex justify-between">
-                            <button id="phase6Back" class="btn-secondary">Atrás</button>
-                            <button id="restartButton" class="btn-secondary">Reiniciar</button>
+                        <div class="flex justify-between gap-3">
+                            <button type="button" data-nav="-1" class="btn-secondary">Atrás</button>
+                            <button type="button" id="restartButton" class="btn-secondary">Reiniciar</button>
                         </div>
                     </div>
                 </section>
@@ -352,6 +319,9 @@
     <script src="../js/api-config.js"></script>
     <script src="../js/api-client.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/character/sheet/catalog.js"></script>
+    <script src="../js/character/sheet/spells.js"></script>
+    <script src="../js/character/sheet/rules.js"></script>
     <script src="../js/character/character-creation.js"></script>
     <script src="../js/character/character-save.js"></script>
 </body>

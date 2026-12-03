@@ -35,6 +35,9 @@ const canSee = (user, c) => canView(user, c) || (c.mode === 'CRIPTA' && c.status
 
 const hasReason = (r) => typeof r === 'string' && r.trim().length >= 3;
 
+// Campos del personaje que la ficha tiene que respetar.
+const pickSheetFields = (c) => ({ race: c.race, class: c.class, background: c.background });
+
 // Envuelve handlers async: HttpError → respuesta; P2002 → 409; el resto al manejador global.
 const handle = (fn) => async (req, res, next) => {
   try {
@@ -148,6 +151,12 @@ router.post('/', async (req, res, next) => {
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });
     if (!parsed.data.name) return res.status(400).json({ error: 'El nombre es obligatorio' });
 
+    // Un personaje Cripta nace con una ficha legal de nivel 1.
+    if (mode === 'CRIPTA') {
+      const legal = rules.validateCriptaSheet(parsed.data.sheet, pickSheetFields(parsed.data));
+      if (!legal.ok) return res.status(400).json({ error: legal.error, errors: legal.errors });
+    }
+
     if (!(await assertUnderLimit(req.user.id))) {
       return res.status(400).json({ error: `Máximo ${MAX_ACTIVE_CHARACTERS} personajes activos` });
     }
@@ -224,6 +233,12 @@ router.patch('/:ref', async (req, res, next) => {
     if (adminOverride && !(typeof reason === 'string' && reason.trim().length >= 3)) {
       return res.status(400).json({ error: 'El motivo es obligatorio para corregir una ficha ajena' });
     }
+    // Cripta: si cambia la ficha o su raza/clase/trasfondo, el resultado tiene que seguir siendo legal.
+    const touchesBuild = !narrativeOnly && ['sheet', 'race', 'class', 'background'].some((k) => k in data);
+    if (current.mode === 'CRIPTA' && touchesBuild) {
+      const legal = rules.validateCriptaSheet(data.sheet ?? current.sheet, pickSheetFields({ ...current, ...data }));
+      if (!legal.ok) return res.status(400).json({ error: legal.error, errors: legal.errors });
+    }
     if (data.xp !== undefined && data.level === undefined) data.level = rules.levelForXp(data.xp);
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -273,6 +288,12 @@ router.post('/:ref/:action(submit|withdraw|approve|reject|suspend|reactivate|arc
 
     const check = rules.checkTransition(action, current, req.user, reason);
     if (!check.ok) return res.status(check.status).json({ error: check.error });
+
+    // A revisión solo llega una ficha legal (las de versiones viejas del asistente se rehacen).
+    if (action === 'submit') {
+      const legal = rules.validateCriptaSheet(current.sheet, pickSheetFields(current));
+      if (!legal.ok) return res.status(400).json({ error: legal.error, errors: legal.errors });
+    }
 
     if (action === 'unarchive' && !(await assertUnderLimit(current.ownerId))) {
       return res.status(400).json({ error: `Máximo ${MAX_ACTIVE_CHARACTERS} personajes activos` });
