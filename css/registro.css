@@ -307,3 +307,21 @@ footer .footer-link:hover { color: var(--ink) !important; }
 .world-lock__text strong { color: var(--ink); font-weight: 700; }
 .world-lock__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .world-lock__actions .btn-primary, .world-lock__actions .btn-secondary { padding: 0.75rem 1.25rem !important; }
+
+/* Barra en celular: marca arriba y una sola fila de secciones que se desliza */
+@media (max-width: 767px) {
+  body > nav > div { padding-top: 0.6rem !important; padding-bottom: 0.5rem !important; }
+  body > nav .flex.flex-col { gap: 0.4rem !important; }
+  body > nav .flex.flex-wrap {
+    flex-wrap: nowrap !important; justify-content: flex-start !important; gap: 1.15rem !important;
+    width: 100%; overflow-x: auto; scrollbar-width: none; padding-bottom: 0.15rem;
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  body > nav .flex.flex-wrap::-webkit-scrollbar { display: none; }
+  body > nav .flex.flex-wrap > * { white-space: nowrap; flex: none; }
+  #authNav { gap: 1.15rem !important; }
+}
+
+/* La Guía se eliminó: por si queda algún enlace viejo */
+a[href*="guide.html"], a[href*="guide-view.html"] { display: none !important; }

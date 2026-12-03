@@ -159,18 +159,8 @@
     });
   }
 
-  // La barra fija cambia de alto (mobile, login): el contenido siempre arranca debajo.
-  function keepMainBelowNav() {
-    const nav = document.querySelector('nav.fixed');
-    const main = document.querySelector('main');
-    if (!nav || !main || !window.ResizeObserver) return;
-    new ResizeObserver(() => { main.style.paddingTop = `${nav.offsetHeight + 16}px`; }).observe(nav);
-  }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    keepMainBelowNav();
-    mountAuthNav();
-  });
+  document.addEventListener('DOMContentLoaded', mountAuthNav);
 
   window.CriptaUI = {
     esc, statusBadge, modeBadge, expStatusBadge, signupBadge, fmtDateTime, toast,

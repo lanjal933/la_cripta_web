@@ -14,7 +14,7 @@
   var root = document.documentElement;
   var CACHE = 'criptaWorld';
   var GATED = ['mapa', 'facciones', 'ciudades', 'ciudades-new', 'lore', 'aventuras', 'aventura-play',
-    'market', 'guide', 'guide-view', 'eventos'];
+    'market', 'eventos'];
 
   var page = (location.pathname.split('/').pop() || 'index.html').replace('.html', '');
   var gatedPage = GATED.indexOf(page) !== -1;
@@ -88,7 +88,21 @@
       .catch(function () { setUnlocked(localStorage.getItem(CACHE) === '1'); });
   }
 
+  // La barra fija cambia de alto (celular, login): el contenido siempre arranca debajo.
+  // Vive acá porque world-gate se carga en todas las páginas.
+  function keepContentBelowNav() {
+    var nav = document.querySelector('body > nav.fixed');
+    if (!nav || !window.ResizeObserver) return;
+    var first = nav.nextElementSibling;
+    while (first && (first.tagName === 'SCRIPT' || first.id === 'worldLock' || first.classList.contains('premium-bg') || first.classList.contains('flash-overlay'))) {
+      first = first.nextElementSibling;
+    }
+    if (!first) return;
+    new ResizeObserver(function () { first.style.paddingTop = (nav.offsetHeight + 16) + 'px'; }).observe(nav);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    keepContentBelowNav();
     addVttTeaser();
     check();
   });
