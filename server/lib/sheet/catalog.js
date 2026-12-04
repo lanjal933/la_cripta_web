@@ -508,13 +508,36 @@
     { match: /cola de obsidiana/i, name: 'Cola de obsidiana', dice: '1d6', type: 'contundente' }
   ];
 
+
+  // ─────────────── Peso del equipo inicial (lb, SRD 5.1) ───────────────
+  // Por id de arma o armadura del catálogo; el resto del equipo inicial se busca en GEAR_WEIGHT.
+  const ITEM_WEIGHT = {
+    garrote: 2, daga: 1, granClava: 10, hachaDeMano: 2, jabalina: 2, martilloLigero: 2, maza: 4, baston: 4, hoz: 2, lanza: 3,
+    ballestaLigera: 5, dardo: 0.25, arcoCorto: 2, honda: 0, hachaDeBatalla: 4, mangual: 2, hachaADosManos: 7, espadon: 6,
+    alabarda: 6, espadaLarga: 3, martilloDeGuerra: 2, lucero: 4, estoque: 2, cimitarra: 3, espadaCorta: 2, tridente: 4,
+    picoDeGuerra: 2, latigo: 3, ballestaDeMano: 3, ballestaPesada: 18, arcoLargo: 2,
+    cueroTachonado: 13, acolchada: 8, cuero: 10, pieles: 12, camisote: 20, escamas: 45, coraza: 20, semiplacas: 40,
+    anillas: 40, mallas: 55, bandas: 60, placas: 65, escudo: 6
+  };
+  // [expresión sobre el texto normalizado (sin tildes, minúsculas), lb por unidad]
+  const GEAR_WEIGHT = [
+    [/paquete de explorador/, 59], [/paquete de mazmorras|paquete de dungeon/, 61.5], [/paquete de sacerdote/, 24],
+    [/paquete de erudito/, 10], [/paquete de artista|paquete de animador/, 38], [/paquete de diplomatico/, 36],
+    [/paquete de ladron|paquete de asaltante/, 44.5], [/libro de conjuros/, 3], [/saquito de componentes|bolsa de componentes/, 2],
+    [/canalizador arcano|foco arcano/, 1], [/canalizador druidico|foco druidico/, 1], [/simbolo sagrado/, 1],
+    [/flechas/, 0.05], [/virotes/, 0.075], [/mochila/, 5], [/saco de dormir/, 7], [/cuerda/, 10], [/antorcha/, 1],
+    [/raciones/, 2], [/odre|pellejo/, 5], [/ropa/, 3], [/herramientas de ladron/, 1], [/herramientas de artesano/, 5],
+    [/instrumento|laud|flauta|tambor/, 3], [/kit de herboristeria|kit de sanador/, 3], [/bolsa|bolsita/, 1],
+    [/incienso/, 0], [/pergamino|carta|nota/, 0], [/trampa/, 25]
+  ];
+
   // ─────────────── Compañeros sugeridos (SRD 5.1, Encontrar familiar) ───────────────
   const FAMILIARS = ['Búho', 'Cuervo', 'Gato', 'Halcón', 'Murciélago', 'Rana', 'Rata', 'Comadreja', 'Araña', 'Cangrejo', 'Lagarto', 'Pulpo', 'Caballito de mar', 'Serpiente venenosa'];
 
   return {
     ABILITIES, ABILITY_NAMES, SKILLS, ALL_SKILLS, SKILL_ALIASES,
     RACES, BACKGROUNDS, CLASSES, SUBCLASSES, FIGHTING_STYLES,
-    WEAPONS, ARMORS, SHIELD, RACE_SPEED, RACE_SPECIAL, NATURAL_WEAPONS, FAMILIARS,
+    WEAPONS, ARMORS, SHIELD, ITEM_WEIGHT, GEAR_WEIGHT, RACE_SPEED, RACE_SPECIAL, NATURAL_WEAPONS, FAMILIARS,
     LANGUAGES: ['Común', 'Élfico', 'Enano', 'Dracónido', 'Infernal', 'Orco', 'Gnomo', 'Silvano', 'Infra Común',
       'Habla Profunda', 'Primordial', 'Gigante', 'Auran', 'Ignan', 'Terran', 'Aquán', 'Suelo', 'Celestial', 'Abyssal']
   };

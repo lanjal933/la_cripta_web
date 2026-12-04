@@ -1,5 +1,5 @@
 // Ficha de personaje: pages/ficha.html?pj=CR-XXXXXX
-// Secciones: Estadísticas, Rasgos, Hechizos, Equipo, Compañeros y Acciones.
+// Pestañas: Estadísticas, Trasfondo, Rasgos, Equipo, Hechizos (solo si lanza conjuros), Compañeros y Acciones.
 // Todo lo derivado (modificadores, CA, PG, CD, ataques) lo calcula CriptaSheet.deriveSheet,
 // el mismo módulo que usa el backend para validar.
 (function () {
@@ -11,13 +11,15 @@
   const sign = R.signed;
   const meters = (m) => `${String(m).replace('.', ',')} m`;
 
-  const TABS = ['estadisticas', 'rasgos', 'hechizos', 'equipo', 'companeros', 'acciones'];
+  const ALL_TABS = ['estadisticas', 'trasfondo', 'rasgos', 'equipo', 'hechizos', 'companeros', 'acciones'];
+  let TABS = ALL_TABS.slice();
   const SEAL = { APROBADO: '', PENDIENTE: 'pending', BORRADOR: 'draft', SIN_APROBAR: 'draft', ARCHIVADO: 'struck', SUSPENDIDO: 'suspended' };
   const TIME = { action: '1 acción', bonus: '1 acción adicional', reaction: '1 reacción' };
   const KIND = { familiar: 'Familiar', mascota: 'Mascota', montura: 'Montura' };
 
   let character = null;
   let d = null;
+  let inventory = null; // respuesta de /characters/:ref/inventory (null mientras carga, false si falló)
 
   // ─────────────── Tiradas ───────────────
   const rollLog = [];
@@ -131,8 +133,40 @@
         <h2>Rasgos de raza y clase</h2>
         ${t.race.map(item(esc(d.race))).join('')}
         ${t.class.map(item(esc(d.className))).join('')}
-      </div>
-      ${t.background.length ? `<div class="ficha-folio"><h2>Trasfondo: ${esc(d.background)}</h2>${t.background.map(item('trasfondo')).join('')}</div>` : ''}`;
+      </div>`;
+  }
+
+  // ─────────────── Trasfondo ───────────────
+  const NARRATIVE = [
+    ['personalidad', 'Rasgos de personalidad'], ['ideales', 'Ideales'], ['vinculos', 'Vínculos'],
+    ['defectos', 'Defectos'], ['apariencia', 'Apariencia'], ['historia', 'Historia']
+  ];
+  const narrative = () => (character.sheet?.narrative && typeof character.sheet.narrative === 'object' ? character.sheet.narrative : {});
+  const canEditNarrative = () => !!character.editable?.fields?.includes('sheet');
+
+  function renderBackground() {
+    const t = d.traits;
+    const item = (f) => `<div class="ficha-trait"><span class="ficha-trait__name">${esc(f.name)}</span><span class="ficha-trait__src">trasfondo</span><p>${esc(f.text)}</p></div>`;
+    const n = narrative();
+    const filled = NARRATIVE.filter(([k]) => String(n[k] || '').trim());
+    const view = filled.length
+      ? filled.map(([k, label]) => `<div class="ficha-trait"><span class="ficha-trait__name">${label}</span><p class="whitespace-pre-line">${esc(n[k])}</p></div>`).join('')
+      : '<p class="text-silver-soft">Todavía no hay detalles personales anotados.</p>';
+    const form = canEditNarrative() ? `
+      <details class="ficha-spell mt-4"${filled.length ? '' : ' open'}><summary><span class="grow text-white-warm">Editar detalles personales</span></summary>
+        <form id="narrativeForm" class="ficha-spell__body grid gap-3">
+          ${NARRATIVE.map(([k, label]) => `<label class="block"><span class="col-label block mb-1">${label}</span>
+            <textarea class="ficha-field" name="${k}" rows="${k === 'historia' ? 5 : 2}" maxlength="${k === 'historia' ? 4000 : 600}">${esc(n[k] || '')}</textarea></label>`).join('')}
+          <div><button type="submit" class="btn-primary">Guardar detalles</button></div>
+        </form></details>` : '';
+    $('panel-trasfondo').innerHTML = `
+      <div class="ficha-grid-2">
+        <div class="ficha-folio"><h2>Trasfondo: ${esc(d.background)}</h2>
+          ${t.background.length ? t.background.map(item).join('') : '<p class="text-silver-soft">Sin rasgos de trasfondo.</p>'}
+          <h3>Idiomas</h3><p class="text-silver-soft">${esc(d.proficiencies.languages.join(', ') || '—')}</p>
+        </div>
+        <div class="ficha-folio"><h2>Detalles personales</h2>${view}${form}</div>
+      </div>`;
   }
 
   // ─────────────── Hechizos ───────────────
@@ -185,25 +219,113 @@
     $('panel-hechizos').innerHTML = html;
   }
 
-  // ─────────────── Equipo ───────────────
+  // ─────────────── Equipo: grilla de inventario ───────────────
+  const ICONS = window.CriptaItemIcons;
+  const COLS = 9, MIN_ROWS = 4;
+  const RARITY = { comun: 'común', infrecuente: 'infrecuente', raro: 'raro', muy_raro: 'muy raro', legendario: 'legendario', artefacto: 'artefacto' };
+  const lbFmt = (n) => (Math.round(n * 100) / 100).toLocaleString('es-AR');
+  const kg = (lb) => (Math.round(lb * 0.4536 * 10) / 10).toLocaleString('es-AR');
+  let selectedSlot = null;
+
+  /** Une el equipo inicial de la ficha con el inventario real del backend, un objeto por casillero. */
+  function inventoryItems() {
+    const out = [];
+    for (const e of d.equipment) {
+      out.push({
+        name: e.item, quantity: e.qty || 1, weight: e.lb, origin: e.source ? `Equipo inicial · ${e.source}` : 'Equipo inicial',
+        type: e.tags.includes('armadura') ? 'armadura' : e.tags.includes('escudo') ? 'escudo' : e.tags.includes('arma') ? 'arma' : 'objeto'
+      });
+    }
+    if (inventory) {
+      for (const en of inventory.entries || []) {
+        const it = en.item || {};
+        const w = Number(it.weight);
+        out.push({
+          slug: it.slug, icon: it.icon, name: it.name || it.slug, type: it.type, rarity: it.rarity,
+          quantity: en.quantity || 1, weight: Number.isFinite(w) ? w : null, value: it.value, origin: 'Inventario de la Cripta'
+        });
+      }
+      for (const l of inventory.legacy || []) {
+        const name = typeof l === 'string' ? l : l?.nombre || l?.name || '';
+        if (name) out.push({ name, quantity: Number(l?.cantidad || l?.quantity) || 1, weight: null, type: 'objeto', origin: 'Del bot (sin ficha de objeto)' });
+      }
+    }
+    return out;
+  }
+
   function renderEquipment() {
-    const items = d.equipment.map((e) => `
-      <li><span class="grow">${esc(e.item)}</span>${e.tags.map((t) => `<span class="ficha-tag ${t === 'arma' ? '' : 'ficha-tag--seal'}">${t}</span>`).join(' ')}
-        ${e.source ? `<span class="dim">${esc(e.source)}</span>` : ''}</li>`).join('');
+    const items = inventoryItems();
+    const known = items.filter((i) => i.weight != null);
+    const total = known.reduce((sum, i) => sum + i.weight * i.quantity, 0);
+    const unknown = items.length - known.length;
+    const { capacity, pushDragLift } = d.carry;
+    const over = total > capacity;
+    const pct = Math.min(100, capacity ? (total / capacity) * 100 : 0);
+    // Múltiplo de 18 para que la grilla cierre completa con 9 columnas (escritorio) y con 6 (móvil)
+    const slotCount = Math.max(COLS * MIN_ROWS, Math.ceil(items.length / 18) * 18);
+    const slots = Array.from({ length: slotCount }, (_, i) => {
+      const it = items[i];
+      if (!it) return '<li class="inv-slot" data-empty="true" aria-hidden="true"></li>';
+      const label = `${it.name}${it.quantity > 1 ? `, ${it.quantity} unidades` : ''}`;
+      return `<li class="inv-slot" ${it.rarity && it.rarity !== 'comun' ? `data-rarity="${esc(it.rarity)}"` : ''}>
+        <button type="button" class="inv-item" data-inv="${i}" aria-pressed="${selectedSlot === i}" aria-label="${esc(label)}" title="${esc(label)}">
+          <span class="inv-icon">${ICONS.iconFor(it)}</span>
+          ${it.quantity > 1 ? `<span class="inv-qty">${it.quantity}</span>` : ''}
+        </button></li>`;
+    }).join('');
+    const sel = items[selectedSlot];
+    const detail = sel ? `
+      <div class="inv-detail" aria-live="polite">
+        <span class="inv-detail__icon inv-icon">${ICONS.iconFor(sel)}</span>
+        <div class="min-w-0">
+          <p class="text-white-warm text-lg leading-tight">${esc(sel.name)}</p>
+          <p class="text-sm text-silver-muted">${[sel.type, sel.rarity && RARITY[sel.rarity]].filter(Boolean).map(esc).join(' · ')}</p>
+          <p class="text-sm text-silver-soft mt-1">Cantidad ${sel.quantity} · Peso ${sel.weight == null ? 'sin dato' : `${lbFmt(sel.weight)} lb c/u (${lbFmt(sel.weight * sel.quantity)} lb)`}${sel.value ? ` · Valor ${sel.value} blines` : ''}</p>
+          <p class="text-xs text-silver-muted mt-1">${esc(sel.origin)}</p>
+        </div>
+      </div>` : '<p class="text-sm text-silver-muted">Tocá un casillero para ver el objeto.</p>';
+    const status = inventory === null ? '<p class="text-xs text-silver-muted mt-2">Cargando el inventario de la Cripta…</p>'
+      : inventory === false ? '<p class="text-xs text-red-200 mt-2">No se pudo cargar el inventario de la Cripta; se muestra solo el equipo inicial.</p>' : '';
     $('panel-equipo').innerHTML = `
+      <div class="ficha-folio">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2>Inventario</h2>
+          ${inventory ? `<span class="text-silver-soft"><span class="col-label">blines</span> <strong class="tabular text-white-warm">${Number(inventory.balance || 0).toLocaleString('es-AR')}</strong></span>` : ''}
+        </div>
+        <div class="inv-carry ${over ? 'is-over' : ''}">
+          <div class="flex flex-wrap justify-between gap-2 text-sm">
+            <span><span class="col-label">carga</span> <strong class="tabular">${lbFmt(total)}</strong> / ${lbFmt(capacity)} lb <span class="text-silver-muted">(${kg(total)} / ${kg(capacity)} kg)</span></span>
+            <span class="text-silver-muted">Empujar, arrastrar o levantar: ${lbFmt(pushDragLift)} lb</span>
+          </div>
+          <div class="inv-bar" role="meter" aria-label="Carga" aria-valuemin="0" aria-valuemax="${capacity}" aria-valuenow="${Math.round(total)}"><span style="width:${pct}%"></span></div>
+          ${over ? `<p class="inv-warn" role="alert">Sobrecargado: llevás ${lbFmt(total - capacity)} lb de más. Con más peso que tu capacidad de carga (Fuerza × 15) solo podés empujar o arrastrar, y tu velocidad baja a 1,5 m.</p>` : ''}
+          <p class="text-xs text-silver-muted mt-1">Capacidad = Fuerza ${d.abilities.find((a) => a.key === 'FUE').score} × 15 lb.${unknown ? ` ${unknown} objeto${unknown > 1 ? 's' : ''} sin peso cargado no suma${unknown > 1 ? 'n' : ''}.` : ''}</p>
+        </div>
+        <ul class="inv-grid" style="--cols:${COLS}" aria-label="Casilleros de inventario">${slots}</ul>
+        ${detail}
+        ${status}
+      </div>
       <div class="ficha-grid-2">
-        <div class="ficha-folio"><h2>Equipo</h2>${items ? `<ul class="ficha-rows">${items}</ul>` : '<p class="text-silver-soft">Sin equipo anotado.</p>'}
-          <p class="text-xs text-silver-muted mt-3">El inventario de objetos de la Cripta (botín, compras) se ve en Mis personajes.</p></div>
         <div class="ficha-folio"><h2>Defensa</h2>
           <p><span class="ficha-big inline">${d.armorClass.ac}</span> <span class="text-silver-soft">CA</span></p>
           <p class="text-sm text-silver-soft mt-1">${esc(d.armorClass.detail)}</p>
-          <h3>Competencias</h3>
+        </div>
+        <div class="ficha-folio"><h2>Competencias</h2>
           <ul class="ficha-rows">
             <li><span class="grow"><span class="text-violet-soft">Armaduras:</span> ${esc(d.proficiencies.armor.join(', ') || 'ninguna')}</span></li>
             <li><span class="grow"><span class="text-violet-soft">Armas:</span> ${esc(d.proficiencies.weapons.join(', ') || '—')}</span></li>
           </ul>
         </div>
       </div>`;
+  }
+
+  async function loadInventory() {
+    try {
+      inventory = await apiClient.get(`/characters/${encodeURIComponent(character.shortId)}/inventory`);
+    } catch {
+      inventory = false;
+    }
+    if (d && !d.legacy) renderEquipment();
   }
 
   // ─────────────── Compañeros ───────────────
@@ -299,9 +421,10 @@
   // ─────────────── Pestañas ───────────────
   function selectTab(name, { focus = false, push = true } = {}) {
     if (!TABS.includes(name)) name = TABS[0];
-    for (const t of TABS) {
+    for (const t of ALL_TABS) {
       const tab = $(`tab-${t}`), panel = $(`panel-${t}`);
       const on = t === name;
+      tab.hidden = !TABS.includes(t);
       tab.setAttribute('aria-selected', String(on));
       tab.tabIndex = on ? 0 : -1;
       panel.hidden = !on;
@@ -317,7 +440,7 @@
     renderHead();
     if (d.legacy) {
       $('tabs').classList.add('hidden');
-      TABS.forEach((t) => { $(`panel-${t}`).hidden = true; });
+      ALL_TABS.forEach((t) => { $(`panel-${t}`).hidden = true; });
       $('panel-estadisticas').hidden = false;
       $('panel-estadisticas').innerHTML = `<div class="ficha-folio">
         <h2>Ficha de una versión anterior del asistente</h2>
@@ -326,7 +449,10 @@
         <a href="creacion-personaje.html" class="btn-primary inline-block mt-4">Ir al asistente</a></div>`;
       return;
     }
+    // Como en las fichas de referencia, la pestaña de conjuros solo aparece si el personaje lanza alguno
+    TABS = ALL_TABS.filter((t) => t !== 'hechizos' || d.spellcasting || d.racialSpells);
     renderStats();
+    renderBackground();
     renderTraits();
     renderSpells();
     renderEquipment();
@@ -349,7 +475,10 @@
       renderAll();
       $('status').classList.add('hidden');
       $('sheet').classList.remove('hidden');
-      if (!d.legacy) selectTab(location.hash.slice(1), { push: false });
+      if (!d.legacy) {
+        selectTab(location.hash.slice(1), { push: false });
+        loadInventory();
+      }
     } catch (e) {
       if (e.status === 401) return showLoggedOut();
       $('status').innerHTML = `<p class="text-red-200 mb-4">${esc(e.status === 404 ? 'No encontramos ese personaje (o no tenés permiso para verlo).' : e.message)}</p>
@@ -379,6 +508,13 @@
     $('sheet').addEventListener('click', async (e) => {
       const r = e.target.closest('[data-roll]');
       if (r) return roll(r.dataset.label, r.dataset.roll);
+      const inv = e.target.closest('[data-inv]');
+      if (inv) {
+        const i = Number(inv.dataset.inv);
+        selectedSlot = selectedSlot === i ? null : i;
+        renderEquipment();
+        return document.querySelector(`[data-inv="${i}"]`)?.focus();
+      }
       const slot = e.target.closest('[data-slot]');
       if (slot) {
         const used = usedSlots();
@@ -406,6 +542,26 @@
       }
     });
     $('sheet').addEventListener('submit', async (e) => {
+      if (e.target.id === 'narrativeForm') {
+        e.preventDefault();
+        const f = e.target.elements;
+        const narrativeData = Object.fromEntries(NARRATIVE.map(([k]) => [k, f[k].value.trim()]));
+        const btn = e.target.querySelector('[type="submit"]');
+        btn.disabled = true;
+        try {
+          // Con el personaje aprobado el backend solo acepta sheet.narrative; si no, va la ficha completa.
+          const sheet = character.editable?.narrativeOnly ? { narrative: narrativeData } : { ...character.sheet, narrative: narrativeData };
+          const updated = await apiClient.updateCharacter(character.shortId, { sheet });
+          character = { ...character, ...updated, editable: character.editable };
+          d = R.deriveSheet(character);
+          renderBackground();
+          toast('Detalles guardados');
+        } catch (err) {
+          toast(err.message, 'error');
+          btn.disabled = false;
+        }
+        return;
+      }
       if (e.target.id !== 'companionForm') return;
       e.preventDefault();
       const f = e.target.elements;

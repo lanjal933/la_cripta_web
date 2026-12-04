@@ -399,6 +399,23 @@
     return { weapons, armor, shield: SHIELD_RE.test(t) };
   }
 
+
+  // ─────────────── Peso y carga ───────────────
+  const NUM_WORDS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, veinte: 20, cincuenta: 50 };
+  /** Cantidad y peso (lb por unidad, null si no se conoce) de una línea de equipo inicial. */
+  function gearWeight(text) {
+    const t = norm(text);
+    const m = t.match(/^(\d+|[a-z]+)/);
+    const qty = m ? (/^\d+$/.test(m[1]) ? Number(m[1]) : NUM_WORDS[m[1]] || 1) : 1;
+    const { weapons, armor, shield } = classifyItem(text);
+    const id = armor?.id || weapons[0]?.id || (shield ? 'escudo' : null);
+    if (id && C.ITEM_WEIGHT[id] != null) return { qty, lb: C.ITEM_WEIGHT[id] };
+    const hit = C.GEAR_WEIGHT.find(([re]) => re.test(t));
+    return { qty, lb: hit ? hit[1] : null };
+  }
+  /** Capacidad de carga (SRD 5.1): FUE × 15 lb; empujar, arrastrar o levantar: FUE × 30 lb. */
+  const carrying = (str) => ({ capacity: str * 15, pushDragLift: str * 30 });
+
   // ─────────────── Valores derivados ───────────────
   const dieOf = (dice) => {
     const m = String(dice).match(/^(\d+)d(\d+)/);
@@ -657,7 +674,8 @@
         slots: slots.slots, pact: slots.pact, limits: lim, byLevel: spellsByLevel
       } : (cantrips.length ? { ability: 'INT', abilityName: 'Inteligencia', dc: 8 + prof + mods.INT, attack: prof + mods.INT, slots: [], pact: false, limits: lim, byLevel: spellsByLevel } : null),
       racialSpells: race.spells || '',
-      equipment: equipment.map((e) => ({ item: e.item, source: e.source, tags: [...(e.armor ? ['armadura'] : []), ...(e.shield ? ['escudo'] : []), ...(e.weapons.length ? ['arma'] : [])] })),
+      equipment: equipment.map((e) => ({ item: e.item, source: e.source, ...gearWeight(e.item), tags: [...(e.armor ? ['armadura'] : []), ...(e.shield ? ['escudo'] : []), ...(e.weapons.length ? ['arma'] : [])] })),
+      carry: carrying(scores.FUE),
       attacks, spellActions, featureActions, bonusActions, reactions,
       standardActions: standardActions.map(([label, text]) => ({ label, text })),
       traits: { race: raceTraits, class: classTraits, background: backgroundTraits },
@@ -672,6 +690,6 @@
     pointBuyCost, parseRaceBonuses, racialChoiceErrors, racialBonuses, finalAbilities,
     parseSkillGrant, skillSources, skillErrors, proficientSkills,
     spellSlots, maxSpellLevel, spellLimits, classSpells, raceGrantsCantrip, spellErrors,
-    validateBuild, classifyItem, deriveSheet
+    validateBuild, classifyItem, gearWeight, carrying, deriveSheet
   };
 });

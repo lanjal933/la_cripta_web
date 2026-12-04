@@ -180,3 +180,47 @@
 @media (prefers-reduced-motion: reduce) {
   .ficha-rolllog, .ficha-spell summary::before { transition: none; }
 }
+
+/* ─────────────── Inventario: grilla de casilleros ─────────────── */
+.inv-carry { margin: 0.75rem 0 1rem; }
+.inv-bar { height: 0.5rem; margin-top: 0.4rem; border-radius: 999px; background: var(--folio-2); box-shadow: inset 0 0 0 1px var(--rule-2); overflow: hidden; }
+.inv-bar > span { display: block; height: 100%; background: var(--brass); transition: width 0.3s var(--ease-out); }
+.inv-carry.is-over .inv-bar > span { background: var(--blood); }
+.inv-warn { margin-top: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid var(--blood); border-radius: 3px; color: #f3c3cc; background: rgba(208, 105, 124, 0.1); font-size: 0.9rem; }
+
+.inv-grid {
+  --cols: 9;
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px;
+  padding: 6px; border-radius: 4px; background: var(--leather); box-shadow: inset 0 0 0 1px var(--rule-2);
+  max-width: 40rem; list-style: none; margin: 0;
+}
+.inv-slot {
+  position: relative; aspect-ratio: 1; border-radius: 3px;
+  background: var(--folio-2); box-shadow: inset 0 0 0 1px var(--rule-2), inset 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.inv-slot[data-empty] { background: rgba(39, 31, 52, 0.55); }
+.inv-slot[data-rarity="infrecuente"] { box-shadow: inset 0 0 0 1px #4f9f6b, inset 0 2px 4px rgba(0, 0, 0, 0.35); }
+.inv-slot[data-rarity="raro"] { box-shadow: inset 0 0 0 1px #4f7fd0, inset 0 2px 4px rgba(0, 0, 0, 0.35); }
+.inv-slot[data-rarity="muy_raro"] { box-shadow: inset 0 0 0 1px var(--seal-hi), inset 0 2px 4px rgba(0, 0, 0, 0.35); }
+.inv-slot[data-rarity="legendario"], .inv-slot[data-rarity="artefacto"] { box-shadow: inset 0 0 0 1px var(--brass), inset 0 2px 4px rgba(0, 0, 0, 0.35); }
+.inv-item {
+  position: absolute; inset: 0; display: grid; place-items: center; border-radius: 3px; color: var(--ink-2);
+  transition: background-color 0.15s, color 0.15s;
+}
+.inv-item:hover { background: rgba(185, 163, 255, 0.1); color: var(--ink); }
+.inv-item:focus-visible { outline: 2px solid var(--seal-ink); outline-offset: -2px; }
+.inv-item[aria-pressed="true"] { background: rgba(126, 91, 239, 0.22); color: var(--ink); box-shadow: inset 0 0 0 2px var(--seal-ink); }
+.inv-icon { display: grid; place-items: center; width: 62%; height: 62%; }
+.inv-icon svg, .inv-icon img { width: 100%; height: 100%; object-fit: contain; image-rendering: auto; }
+.inv-qty {
+  position: absolute; right: 3px; bottom: 1px; font-family: var(--font-ui); font-weight: 700; font-size: 0.8rem;
+  color: var(--ink); text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.inv-detail { display: flex; gap: 0.9rem; align-items: flex-start; margin-top: 0.9rem; padding: 0.75rem; border-radius: 3px; background: var(--folio-2); box-shadow: inset 0 0 0 1px var(--rule-2); max-width: 40rem; }
+.inv-detail__icon { flex: none; width: 3rem; height: 3rem; color: var(--ink-2); }
+
+@media (max-width: 520px) {
+  .inv-grid { --cols: 6 !important; gap: 3px; padding: 4px; }
+  .inv-qty { font-size: 0.75rem; }
+}

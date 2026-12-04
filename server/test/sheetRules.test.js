@@ -341,3 +341,13 @@ test('la copia de js/character/sheet está sincronizada con server/lib/sheet', (
       `${f} desincronizado: corré node server/scripts/sync-sheet.js`);
   }
 });
+
+test('peso del equipo inicial y capacidad de carga (SRD: FUE × 15, empujar × 30)', () => {
+  assert.deepEqual(S.gearWeight('una daga'), { qty: 1, lb: 1 });
+  assert.deepEqual(S.gearWeight('dos hachas de mano'), { qty: 2, lb: 2 });
+  assert.deepEqual(S.gearWeight('20 flechas'), { qty: 20, lb: 0.05 });
+  assert.deepEqual(S.gearWeight('Un paquete de explorador'), { qty: 1, lb: 59 });
+  assert.deepEqual(S.gearWeight('Cota de mallas'), { qty: 1, lb: 55 });
+  assert.equal(S.gearWeight('un objeto misterioso').lb, null);
+  assert.deepEqual(S.carrying(15), { capacity: 225, pushDragLift: 450 });
+});
