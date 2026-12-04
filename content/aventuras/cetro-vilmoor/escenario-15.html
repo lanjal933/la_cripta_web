@@ -189,7 +189,7 @@
                 
                 <p>Al final del pasaje, hay una puerta masiva de oro negro, reforzada con runas que brillan con luz blanca intensa. Esta es la entrada a la Cámara del Cetro. Pero antes de llegar, hay un último obstáculo.</p>
                 
-                <p>Un Flameskull (CR 5) flota ante la puerta, su cráneo envuelto en llamas eternas. El constructo no os ataca, pero bloquea el paso. Sus ojos de fuego os observan, y una voz resuena: "Solo quienes comprenden el precio pueden pasar. ¿Qué estáis dispuestos a sacrificar?"</p>
+                <p>Un elemental de fuego arde ante la puerta, una columna de llamas con forma casi humana. No os ataca, pero bloquea el paso. Dos brasas más brillantes os observan, y una voz resuena: "Solo quienes comprenden el precio pueden pasar. ¿Qué estáis dispuestos a sacrificar?"</p>
             </div>
         </div>
         
@@ -197,7 +197,7 @@
             <h2 class="section-title">💬 Espacio de Roleo</h2>
             <div class="narrative-text">
                 <p>¿Qué hacen los personajes?</p>
-                <p>¿Qué estáis dispuestos a sacrificar? ¿Podéis negociar con el Flameskull? ¿Deberíais combatir? ¿Hay alguna forma de demostrar que comprendéis el precio?</p>
+                <p>¿Qué estáis dispuestos a sacrificar? ¿Podéis negociar con el elemental de fuego? ¿Deberíais combatir? ¿Hay alguna forma de demostrar que comprendéis el precio?</p>
                 <p>Este es el último obstáculo antes de la Cámara del Cetro.</p>
             </div>
         </div>
@@ -210,7 +210,7 @@
                     <small>Comprender el precio del poder</small>
                 </div>
                 <div class="choice" onclick="selectChoice('combate')">
-                    <strong>⚔️ Combatir al Flameskull</strong><br>
+                    <strong>⚔️ Combatir al elemental de fuego</strong><br>
                     <small>Forzar el paso</small>
                 </div>
                 <div class="choice" onclick="selectChoice('conocimiento')">
@@ -218,7 +218,7 @@
                     <small>Demostrar sabiduría</small>
                 </div>
                 <div class="choice" onclick="selectChoice('negociar')">
-                    <strong>🗣️ Negociar con el Flameskull</strong><br>
+                    <strong>🗣️ Negociar con el elemental de fuego</strong><br>
                     <small>Intentar un acuerdo</small>
                 </div>
             </div>
@@ -266,29 +266,29 @@
             sacrificio: {
                 dc: 15,
                 skill: "Persuasión",
-                success: "Ofrecéis un sacrificio simbólico: un recuerdo preciado, un objeto de valor personal, o una promesa. El Flameskull asiente: 'Comprendéis. El poder requiere sacrificio. Podéis pasar.' El constructo se aparta.",
-                failure: "El Flameskull rechaza vuestro sacrificio: 'Insuficiente. El precio es más alto.' El constructo se prepara para el combate.",
+                success: "Ofrecéis un sacrificio simbólico: un recuerdo preciado, un objeto de valor personal, o una promesa. El elemental de fuego asiente: 'Comprendéis. El poder requiere sacrificio. Podéis pasar.' El elemental se aparta.",
+                failure: "El elemental de fuego rechaza vuestro sacrificio: 'Insuficiente. El precio es más alto.' El elemental se prepara para el combate.",
                 next: "escenario-16.html"
             },
             combate: {
                 dc: 0,
                 skill: null,
                 success: "",
-                failure: "El Flameskull (CR 5) os ataca. Debeis combatir en la Cámara de Combate. Si ganáis, podéis pasar. El constructo es formidable, con hechizos de fuego y telequinesis.",
-                next: "camara-combate-flameskull/index.html"
+                failure: "El elemental de fuego os ataca. Debeis combatir en la Cámara de Combate. Si ganáis, podéis pasar. Su toque prende fuego a quien lo golpea o lo roza.",
+                next: "camara-combate-elemental-fuego/index.html"
             },
             conocimiento: {
                 dc: 16,
                 skill: "Arcana",
-                success: "Compartís el conocimiento que habéis adquirido: la historia de Vilmoor, el propósito del cetro, el precio del poder. El Flameskull os escucha: 'Sabéis la verdad. Podéis pasar. Pero recordad: el conocimiento sin acción es inútil.'",
-                failure: "El Flameskull no queda impresionado: 'Vuestro conocimiento es superficial. Aprended más antes de intentar pasar.' El constructo se prepara para el combate.",
+                success: "Compartís el conocimiento que habéis adquirido: la historia de Vilmoor, el propósito del cetro, el precio del poder. El elemental de fuego os escucha: 'Sabéis la verdad. Podéis pasar. Pero recordad: el conocimiento sin acción es inútil.'",
+                failure: "El elemental de fuego no queda impresionado: 'Vuestro conocimiento es superficial. Aprended más antes de intentar pasar.' El elemental se prepara para el combate.",
                 next: "escenario-16.html"
             },
             negociar: {
                 dc: 17,
                 skill: "Persuasión",
-                success: "Negociáis con el Flameskull: prometéis no usar el cetro para el mal, o compartir el conocimiento con el mundo. El constructo acepta: 'Una promesa digna. Podéis pasar. Pero recordad vuestras palabras.'",
-                failure: "El Flameskull rechaza vuestras ofertas: 'Las promesas se rompen. El poder no se negocia.' El constructo se prepara para el combate.",
+                success: "Negociáis con el elemental de fuego: prometéis no usar el cetro para el mal, o compartir el conocimiento con el mundo. El elemental acepta: 'Una promesa digna. Podéis pasar. Pero recordad vuestras palabras.'",
+                failure: "El elemental de fuego rechaza vuestras ofertas: 'Las promesas se rompen. El poder no se negocia.' El elemental se prepara para el combate.",
                 next: "escenario-16.html"
             }
         };

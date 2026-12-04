@@ -1,24 +1,24 @@
 {
   "category": "minijuegos",
   "version": "1.0",
-  "generated": "2026-06-16T21:25:59.811Z",
-  "total": 4,
+  "generated": "2026-12-04T00:00:00Z",
+  "total": 5,
   "items": [
     {
       "id": "camara-combate-ecos-devorador",
-      "title": "Cámara de Combate: Ecos del Devorador",
-      "description": "Un minijuego de combate táctico inspirado en D&D 5e donde enfrentas a un Maestro Mental Psiónico en una antigua cámara psiónica abandonada.",
+      "title": "Ecos del Devorador",
+      "description": "Combate en solitario con reglas de 5e: un guerrero campeón de nivel 5 contra El Devorador, un oso lechuza (SRD 5.1) que hizo su comedero en una cámara bajo la cantera.",
       "category": "minijuegos",
       "order": 1,
       "created": "2026-06-13T21:49:00Z",
-      "updated": "2026-06-13T21:49:00Z",
+      "updated": "2026-12-04T00:00:00Z",
       "published": true,
       "tags": [
         "combate",
         "tactico",
-        "dnd",
-        "psionico",
-        "fantasia"
+        "5e",
+        "srd",
+        "solitario"
       ],
       "thumbnail": "",
       "author": "Admin",
@@ -29,7 +29,7 @@
       "metadata": {
         "type": "juego",
         "difficulty": "Difícil",
-        "genre": "Combate Táctico",
+        "genre": "Combate táctico 5e",
         "players": "1",
         "duration": "15-30 minutos"
       },
@@ -38,19 +38,19 @@
     {
       "id": "caza-alfa-gris",
       "title": "La Caza del Alfa Gris",
-      "description": "Un minijuego de combate táctico inspirado en D&D 5e donde un Paladín nivel 4 enfrenta a una manada de lobos liderada por un Alfa en un bosque nocturno.",
+      "description": "Combate en solitario con reglas de 5e: un paladín de nivel 4 contra una manada de lobos liderada por un lobo terrible, en un bosque de noche.",
       "category": "minijuegos",
       "order": 2,
       "created": "2026-06-14T00:00:00Z",
-      "updated": "2026-06-14T00:00:00Z",
+      "updated": "2026-12-04T00:00:00Z",
       "published": true,
       "tags": [
         "combate",
         "tactico",
-        "dnd",
+        "5e",
+        "srd",
         "paladin",
-        "lobos",
-        "fantasia"
+        "lobos"
       ],
       "thumbnail": "",
       "author": "Admin",
@@ -61,7 +61,7 @@
       "metadata": {
         "type": "juego",
         "difficulty": "Medio",
-        "genre": "Combate Táctico",
+        "genre": "Combate táctico 5e",
         "players": "1",
         "duration": "20-40 minutos"
       },
@@ -69,20 +69,18 @@
     },
     {
       "id": "camara-combate-trono-malefico",
-      "title": "Cámara de Combate: El Trono Malefico",
-      "description": "Un minijuego de combate táctico inspirado en D&D 5e donde un Cazador de Sangre Tortoga nivel 7 enfrenta a Thir la Vampira en su trono gótico, con invocaciones de criaturas de la noche.",
+      "title": "El Trono Maléfico",
+      "description": "Combate en solitario con reglas de 5e: un explorador cazador de nivel 7 contra Thir, una engendro vampírico que llama a las ratas de su cripta.",
       "category": "minijuegos",
       "order": 3,
       "created": "2026-06-14T00:00:00Z",
-      "updated": "2026-06-14T00:00:00Z",
+      "updated": "2026-12-04T00:00:00Z",
       "published": true,
       "tags": [
         "combate",
         "tactico",
-        "dnd",
+        "5e",
         "vampiro",
-        "gothic",
-        "fantasia",
         "invocaciones"
       ],
       "thumbnail": "",
@@ -94,7 +92,7 @@
       "metadata": {
         "type": "juego",
         "difficulty": "Difícil",
-        "genre": "Combate Táctico",
+        "genre": "Combate táctico 5e",
         "players": "1",
         "duration": "25-45 minutos"
       },
@@ -102,22 +100,19 @@
     },
     {
       "id": "camara-combate-catedral-cenizas",
-      "title": "Cámara de Combate: La Catedral de las Cenizas",
-      "description": "Un minijuego de combate táctico narrativo contra jefe inspirado en D&D 5e donde un Clérigo Enano del Dominio de la Vida nivel 7 enfrenta al Obispo de Ceniza en una catedral en llamas, con dos fases de combate y sistema de hechizos completo.",
+      "title": "La Catedral de las Cenizas",
+      "description": "Combate contra jefe en dos fases con reglas de 5e: una clériga del dominio de la vida de nivel 7 contra el Obispo de Ceniza, en una catedral en llamas.",
       "category": "minijuegos",
       "order": 4,
       "created": "2026-06-14T00:00:00Z",
-      "updated": "2026-06-14T00:00:00Z",
+      "updated": "2026-12-04T00:00:00Z",
       "published": true,
       "tags": [
         "combate",
         "tactico",
-        "dnd",
+        "5e",
         "jefe",
-        "fantasia",
-        "clerigo",
-        "dos-fases",
-        "narrativo"
+        "dos-fases"
       ],
       "thumbnail": "",
       "author": "Admin",
@@ -128,7 +123,7 @@
       "metadata": {
         "type": "juego",
         "difficulty": "Difícil",
-        "genre": "Combate Táctico contra Jefe",
+        "genre": "Combate táctico 5e",
         "players": "1",
         "duration": "30-50 minutos",
         "characterLevel": 7,
@@ -136,6 +131,37 @@
         "phases": 2
       },
       "path": "./content/minijuegos/camara-combate-catedral-cenizas/"
+    },
+    {
+      "id": "sombras-disonantes",
+      "title": "Sombras Disonantes",
+      "description": "Combate contra jefe en tres fases con reglas de 5e: un monje de la mano abierta de nivel 7 contra el Fragmento de Sombra y sus ecos.",
+      "category": "minijuegos",
+      "order": 5,
+      "created": "2026-06-16T00:00:00Z",
+      "updated": "2026-12-04T00:00:00Z",
+      "published": true,
+      "tags": [
+        "combate",
+        "tactico",
+        "5e",
+        "jefe",
+        "tres-fases"
+      ],
+      "thumbnail": "",
+      "author": "Admin",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "juego",
+        "difficulty": "Difícil",
+        "genre": "Combate táctico 5e",
+        "players": "1",
+        "duration": "15-30 minutos"
+      },
+      "path": "./content/minijuegos/sombras-disonantes/"
     }
   ]
 }

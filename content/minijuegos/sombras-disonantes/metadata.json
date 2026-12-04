@@ -1,0 +1,30 @@
+{
+  "id": "sombras-disonantes",
+  "title": "Sombras Disonantes",
+  "description": "Combate contra jefe en tres fases con reglas de 5e: un monje de la mano abierta de nivel 7 contra el Fragmento de Sombra y sus ecos.",
+  "category": "minijuegos",
+  "order": 5,
+  "created": "2026-06-16T00:00:00Z",
+  "updated": "2026-12-04T00:00:00Z",
+  "published": true,
+  "tags": [
+    "combate",
+    "tactico",
+    "5e",
+    "jefe",
+    "tres-fases"
+  ],
+  "thumbnail": "",
+  "author": "Admin",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "juego",
+    "difficulty": "Difícil",
+    "genre": "Combate táctico 5e",
+    "players": "1",
+    "duration": "15-30 minutos"
+  }
+}

@@ -1,13 +1,19 @@
 {
   "id": "camara-combate-catedral-cenizas",
-  "title": "Cámara de Combate: La Catedral de las Cenizas",
-  "description": "Un minijuego de combate táctico narrativo contra jefe inspirado en D&D 5e donde un Clérigo Enano del Dominio de la Vida nivel 7 enfrenta al Obispo de Ceniza en una catedral en llamas, con dos fases de combate y sistema de hechizos completo.",
+  "title": "La Catedral de las Cenizas",
+  "description": "Combate contra jefe en dos fases con reglas de 5e: una clériga del dominio de la vida de nivel 7 contra el Obispo de Ceniza, en una catedral en llamas.",
   "category": "minijuegos",
   "order": 4,
   "created": "2026-06-14T00:00:00Z",
-  "updated": "2026-06-14T00:00:00Z",
+  "updated": "2026-12-04T00:00:00Z",
   "published": true,
-  "tags": ["combate", "tactico", "dnd", "jefe", "fantasia", "clerigo", "dos-fases", "narrativo"],
+  "tags": [
+    "combate",
+    "tactico",
+    "5e",
+    "jefe",
+    "dos-fases"
+  ],
   "thumbnail": "",
   "author": "Admin",
   "content": {
@@ -17,7 +23,7 @@
   "metadata": {
     "type": "juego",
     "difficulty": "Difícil",
-    "genre": "Combate Táctico contra Jefe",
+    "genre": "Combate táctico 5e",
     "players": "1",
     "duration": "30-50 minutos",
     "characterLevel": 7,

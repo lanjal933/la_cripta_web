@@ -1,13 +1,19 @@
 {
   "id": "camara-combate-trono-malefico",
-  "title": "Cámara de Combate: El Trono Malefico",
-  "description": "Un minijuego de combate táctico inspirado en D&D 5e donde un Cazador de Sangre Tortoga nivel 7 enfrenta a Thir la Vampira en su trono gótico, con invocaciones de criaturas de la noche.",
+  "title": "El Trono Maléfico",
+  "description": "Combate en solitario con reglas de 5e: un explorador cazador de nivel 7 contra Thir, una engendro vampírico que llama a las ratas de su cripta.",
   "category": "minijuegos",
   "order": 3,
   "created": "2026-06-14T00:00:00Z",
-  "updated": "2026-06-14T00:00:00Z",
+  "updated": "2026-12-04T00:00:00Z",
   "published": true,
-  "tags": ["combate", "tactico", "dnd", "vampiro", "gothic", "fantasia", "invocaciones"],
+  "tags": [
+    "combate",
+    "tactico",
+    "5e",
+    "vampiro",
+    "invocaciones"
+  ],
   "thumbnail": "",
   "author": "Admin",
   "content": {
@@ -17,7 +23,7 @@
   "metadata": {
     "type": "juego",
     "difficulty": "Difícil",
-    "genre": "Combate Táctico",
+    "genre": "Combate táctico 5e",
     "players": "1",
     "duration": "25-45 minutos"
   }
