@@ -18,16 +18,25 @@ function generateShortId() {
 
 const SHORT_ID_RE = /^CR-[2-9A-HJKMNP-Z]{6}$/;
 
-// ─────────────── Progresión 5e (2014) por XP ───────────────
-const XP_THRESHOLDS = [
-  0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000,
-  85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000
-];
+// ─────────────── Progresión del servidor ───────────────
+// La XP ya no sube el nivel sola: el jugador sube con "Subir nivel" cuando tiene la XP
+// y gasta las fichas semanales que pide la tabla (sheet/rules.js → PROGRESSION).
+const { PROGRESSION, MAX_SERVER_LEVEL, levelUpStatus, tierOf } = sheetRules;
 
-function levelForXp(xp) {
-  let level = 1;
-  for (let i = 0; i < XP_THRESHOLDS.length; i++) if (xp >= XP_THRESHOLDS[i]) level = i + 1;
-  return level;
+/** Semana ISO ("2026-W49") en hora de Argentina (UTC−3): el loot semanal se reinicia el lunes a las 00:00. */
+function lootWeek(date = new Date()) {
+  const d = new Date(date.getTime() - 3 * 3600 * 1000);
+  const day = (d.getUTCDay() + 6) % 7; // lunes = 0
+  const thursday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day + 3));
+  const week = 1 + Math.floor((thursday - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / (7 * 86400000));
+  return `${thursday.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+/** Próximo reinicio del loot semanal (lunes 00:00 de Argentina) como Date. */
+function nextLootReset(date = new Date()) {
+  const d = new Date(date.getTime() - 3 * 3600 * 1000);
+  const day = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day + 7) + 3 * 3600 * 1000);
 }
 
 // ─────────────── Máquina de estados ───────────────
@@ -112,6 +121,12 @@ function editableFields(character, user) {
   return none;
 }
 
+/** Equipo inicial: con el personaje aprobado solo se resuelven elecciones "(a)/(b)". */
+function validateEquipmentPick(before, after) {
+  const errors = sheetRules.equipmentPickErrors(before, after);
+  return errors.length ? { ok: false, error: errors[0], errors } : { ok: true };
+}
+
 // ─────────────── Validación de entrada ───────────────
 const MAX_SHEET_BYTES = 64 * 1024;
 
@@ -178,14 +193,19 @@ const snapshotOf = (c) => ({
 module.exports = {
   generateShortId,
   SHORT_ID_RE,
-  XP_THRESHOLDS,
-  levelForXp,
+  PROGRESSION,
+  MAX_SERVER_LEVEL,
+  levelUpStatus,
+  tierOf,
+  lootWeek,
+  nextLootReset,
   TRANSITIONS,
   checkTransition,
   editableFields,
   pickValid,
   validateCriptaSheet,
   validateSheetExtras,
+  validateEquipmentPick,
   snapshotOf,
   atLeast
 };

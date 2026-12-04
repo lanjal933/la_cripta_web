@@ -15,6 +15,7 @@ const MAX_ACTIVE_CHARACTERS = 30;
 const CHARACTER_SELECT = {
   id: true, shortId: true, ownerId: true, mode: true, status: true, campaignId: true,
   name: true, race: true, class: true, background: true, level: true, xp: true,
+  weeklyTokens: true, weeklyLootWeek: true, shareToken: true,
   portrait: true, sheet: true, copiedFromId: true, approvedById: true, approvedAt: true,
   createdAt: true, updatedAt: true,
   owner: { select: { id: true, username: true, discordId: true } },
@@ -23,6 +24,19 @@ const CHARACTER_SELECT = {
 };
 
 const isUniqueViolation = (e) => e?.code === 'P2002';
+
+// El enlace para compartir solo lo ve el dueño (o un DM+); además se agrega el estado de subida de nivel.
+function present(c, user) {
+  const { shareToken, ...rest } = c;
+  const mine = user && (c.ownerId === user.id || rules.atLeast(user, 'DM'));
+  return {
+    ...rest,
+    ...(mine ? { shareToken } : {}),
+    tier: rules.tierOf(c.level),
+    levelUp: c.mode === 'CRIPTA' ? rules.levelUpStatus(c) : null,
+    lootAvailable: c.mode === 'CRIPTA' && c.weeklyLootWeek !== rules.lootWeek()
+  };
+}
 
 // Busca por id interno o por DNI Cripta (CR-XXXXXX)
 const whereRef = (ref) =>
@@ -98,7 +112,7 @@ router.get('/', async (req, res, next) => {
     if (typeof req.query.status === 'string') where.status = req.query.status;
     else where.status = { not: 'ARCHIVADO' };
     const list = await prisma.character.findMany({ where, select: CHARACTER_SELECT, orderBy: { updatedAt: 'desc' } });
-    res.json(list);
+    res.json(list.map((c) => present(c, req.user)));
   } catch (error) {
     next(error);
   }
@@ -112,7 +126,7 @@ router.get('/review/pending', requireRole('DM'), async (req, res, next) => {
       select: CHARACTER_SELECT,
       orderBy: { updatedAt: 'asc' }
     });
-    res.json(list);
+    res.json(list.map((c) => present(c, req.user)));
   } catch (error) {
     next(error);
   }
@@ -130,7 +144,7 @@ router.get('/by-discord/:discordId', handle(async (req, res) => {
     select: CHARACTER_SELECT,
     orderBy: { updatedAt: 'desc' }
   });
-  res.json(list);
+  res.json(list.map((c) => present(c, req.user)));
 }));
 
 // ─────────────── Crear ───────────────
@@ -197,7 +211,7 @@ router.get('/:ref', async (req, res, next) => {
   try {
     const c = await prisma.character.findUnique({ where: whereRef(req.params.ref), select: CHARACTER_SELECT });
     if (!c || !canSee(req.user, c)) return res.status(404).json({ error: 'Personaje no encontrado' });
-    res.json({ ...c, editable: rules.editableFields(c, req.user) });
+    res.json({ ...present(c, req.user), editable: rules.editableFields(c, req.user) });
   } catch (error) {
     next(error);
   }
@@ -222,11 +236,16 @@ router.patch('/:ref', async (req, res, next) => {
     const data = parsed.data;
     if (!Object.keys(data).length) return res.status(400).json({ error: 'Nada para actualizar' });
 
-    // Personaje aprobado: solo se tocan la narrativa y qué lleva equipado; el resto de la ficha queda intacto.
+    // Personaje aprobado: solo se tocan la narrativa, qué lleva equipado y las elecciones (a)/(b)
+    // del equipo inicial; el resto de la ficha queda intacto.
     if (narrativeOnly && data.sheet) {
       const keys = Object.keys(data.sheet);
-      if (keys.some((k) => k !== 'narrative' && k !== 'equipped')) {
-        return res.status(400).json({ error: 'En un personaje aprobado solo podés editar la narrativa y el equipo que llevás puesto' });
+      if (keys.some((k) => !['narrative', 'equipped', 'equipment'].includes(k))) {
+        return res.status(400).json({ error: 'En un personaje aprobado solo podés editar la narrativa, el equipo que llevás puesto y las elecciones del equipo inicial' });
+      }
+      if ('equipment' in data.sheet) {
+        const pick = rules.validateEquipmentPick(current.sheet?.equipment, data.sheet.equipment);
+        if (!pick.ok) return res.status(400).json({ error: pick.error, errors: pick.errors });
       }
       const patch = {};
       for (const k of keys) patch[k] = data.sheet[k];
@@ -248,7 +267,6 @@ router.patch('/:ref', async (req, res, next) => {
       const legal = rules.validateCriptaSheet(data.sheet ?? current.sheet, pickSheetFields({ ...current, ...data }));
       if (!legal.ok) return res.status(400).json({ error: legal.error, errors: legal.errors });
     }
-    if (data.xp !== undefined && data.level === undefined) data.level = rules.levelForXp(data.xp);
 
     const updated = await prisma.$transaction(async (tx) => {
       // Bloqueo optimista: si el estado cambió entre lectura y escritura, no pisamos.
@@ -268,7 +286,7 @@ router.patch('/:ref', async (req, res, next) => {
     });
 
     if (!updated) return res.status(409).json({ error: 'El personaje cambió mientras editabas. Recargá e intentá de nuevo.' });
-    res.json(updated);
+    res.json(present(updated, req.user));
   } catch (error) {
     if (isUniqueViolation(error)) return res.status(409).json({ error: 'Edición simultánea, reintentá' });
     next(error);
@@ -470,22 +488,25 @@ router.post('/:ref/xp', requireRole('DM'), async (req, res, next) => {
       if (idempotencyKey) await tx.idempotencyKey.create({ data: { key: `xp:${idempotencyKey}`, scope: 'character.xp' } });
       const fresh = await tx.character.findUnique({ where: { id: current.id } });
       const xp = Math.max(0, fresh.xp + amount);
-      const level = rules.levelForXp(xp);
-      const c = await tx.character.update({ where: { id: current.id }, data: { xp, level } });
+      const c = await tx.character.update({ where: { id: current.id }, data: { xp } }); // el nivel se sube aparte
       await saveVersion(tx, c, `XP ${amount > 0 ? '+' : ''}${amount}: ${reason.trim()}`, req.user.id);
       await audit({
         actorId: req.user.id, action: 'character.xp', entityType: 'Character', entityId: c.id,
-        source: req.source || 'WEB', before: { xp: fresh.xp, level: fresh.level }, after: { xp, level },
+        source: req.source || 'WEB', before: { xp: fresh.xp }, after: { xp },
         reason: reason.trim(), sessionRef: typeof sessionRef === 'string' ? sessionRef : null
       }, tx);
-      return { character: c, levelBefore: fresh.level };
+      return { character: c };
     });
 
+    const up = rules.levelUpStatus(result.character);
     res.json({
       shortId: result.character.shortId,
       xp: result.character.xp,
       level: result.character.level,
-      levelChanged: result.character.level !== result.levelBefore
+      weeklyTokens: result.character.weeklyTokens,
+      levelChanged: false,
+      canLevelUp: up.ok,
+      levelUp: up
     });
   } catch (error) {
     if (isUniqueViolation(error) && String(error.meta?.target).includes('key')) {
@@ -494,6 +515,101 @@ router.post('/:ref/xp', requireRole('DM'), async (req, res, next) => {
     next(error);
   }
 });
+
+// ─────────────── Subir de nivel ───────────────
+// Cripta aprobado: hace falta la XP de la tabla del servidor y se gastan las fichas semanales.
+// Libre: el dueño sube cuando quiere (hasta 20), sin costo.
+router.post('/:ref/level-up', handle(async (req, res) => {
+  const current = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!current || !canView(req.user, current)) throw new HttpError(404, 'Personaje no encontrado');
+  if (current.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño puede subir de nivel a su personaje');
+
+  let cost = 0;
+  if (current.mode === 'CRIPTA') {
+    if (current.status !== 'APROBADO') throw new HttpError(409, 'Solo un personaje Cripta aprobado puede subir de nivel');
+    const up = rules.levelUpStatus(current);
+    if (!up.ok) throw new HttpError(409, up.reason, { levelUp: up });
+    cost = up.next.tokens;
+  } else if (current.mode === 'LIBRE') {
+    if (['ARCHIVADO', 'SUSPENDIDO'].includes(current.status)) throw new HttpError(409, `No se puede subir de nivel en estado ${current.status}`);
+    if (current.level >= 20) throw new HttpError(409, 'Nivel 20: no se puede subir más');
+  } else {
+    throw new HttpError(409, 'Este personaje no sube de nivel desde acá');
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    // Bloqueo optimista: mismo nivel y fichas suficientes en el momento de escribir.
+    const r = await tx.character.updateMany({
+      where: { id: current.id, status: current.status, level: current.level, weeklyTokens: { gte: cost } },
+      data: { level: { increment: 1 }, weeklyTokens: { decrement: cost } }
+    });
+    if (r.count === 0) throw new HttpError(409, 'El personaje cambió mientras subías de nivel. Recargá e intentá de nuevo.');
+    const c = await tx.character.findUnique({ where: { id: current.id } });
+    await saveVersion(tx, c, `Subió a nivel ${c.level}${cost ? ` (−${cost} fichas semanales)` : ''}`, req.user.id);
+    await audit({
+      actorId: req.user.id, action: 'character.level_up', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
+      before: { level: current.level, weeklyTokens: current.weeklyTokens }, after: { level: c.level, weeklyTokens: c.weeklyTokens }
+    }, tx);
+    return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
+  });
+  res.json({ ...present(updated, req.user), editable: rules.editableFields(updated, req.user), spent: cost });
+}));
+
+// ─────────────── Loot semanal: +1 ficha semanal ───────────────
+// Una vez por semana (se reinicia el lunes 00:00 de Argentina), lo pide el dueño (bot /loot_semanal o web).
+router.post('/:ref/weekly-loot', handle(async (req, res) => {
+  const current = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!current || !canView(req.user, current)) throw new HttpError(404, 'Personaje no encontrado');
+  if (current.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño puede reclamar el loot semanal de su personaje');
+  if (current.mode !== 'CRIPTA' || current.status !== 'APROBADO') {
+    throw new HttpError(409, 'El loot semanal es para personajes Cripta aprobados');
+  }
+  const week = rules.lootWeek();
+  const nextReset = rules.nextLootReset().toISOString();
+  const updated = await prisma.$transaction(async (tx) => {
+    const r = await tx.character.updateMany({
+      where: { id: current.id, status: 'APROBADO', OR: [{ weeklyLootWeek: null }, { weeklyLootWeek: { not: week } }] },
+      data: { weeklyTokens: { increment: 1 }, weeklyLootWeek: week }
+    });
+    if (r.count === 0) throw new HttpError(409, `${current.name} ya reclamó el loot de esta semana`, { alreadyClaimed: true, nextReset });
+    const c = await tx.character.findUnique({ where: { id: current.id } });
+    await audit({
+      actorId: req.user.id, action: 'character.weekly_loot', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
+      before: { weeklyTokens: current.weeklyTokens }, after: { weeklyTokens: c.weeklyTokens, week }
+    }, tx);
+    return c;
+  });
+  const up = rules.levelUpStatus(updated);
+  res.json({
+    id: updated.id, shortId: updated.shortId, name: updated.name, level: updated.level, xp: updated.xp,
+    weeklyTokens: updated.weeklyTokens, week, nextReset, canLevelUp: up.ok, levelUp: up
+  });
+}));
+
+// ─────────────── Compartir con enlace ───────────────
+// POST crea (o devuelve) el enlace público de solo lectura; DELETE lo revoca.
+router.post('/:ref/share', handle(async (req, res) => {
+  const c = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!c || c.ownerId !== req.user.id) throw new HttpError(404, 'Personaje no encontrado');
+  if (c.status === 'ARCHIVADO') throw new HttpError(409, 'Un personaje archivado no se puede compartir');
+  let token = c.shareToken;
+  if (!token) {
+    token = require('crypto').randomBytes(18).toString('base64url');
+    await prisma.character.update({ where: { id: c.id }, data: { shareToken: token } });
+    await audit({ actorId: req.user.id, action: 'character.share', entityType: 'Character', entityId: c.id, source: req.source || 'WEB' });
+  }
+  res.json({ shareToken: token });
+}));
+
+router.delete('/:ref/share', handle(async (req, res) => {
+  const c = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!c || c.ownerId !== req.user.id) throw new HttpError(404, 'Personaje no encontrado');
+  if (c.shareToken) {
+    await prisma.character.update({ where: { id: c.id }, data: { shareToken: null } });
+    await audit({ actorId: req.user.id, action: 'character.unshare', entityType: 'Character', entityId: c.id, source: req.source || 'WEB' });
+  }
+  res.json({ shareToken: null });
+}));
 
 // ─────────────── Blines (DM+) ───────────────
 // body: { amount (con signo), reason, sessionRef?, idempotencyKey? }

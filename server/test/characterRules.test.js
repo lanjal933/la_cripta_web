@@ -18,14 +18,34 @@ test('DNI Cripta: formato CR-XXXXXX sin caracteres ambiguos', () => {
 });
 
 // ─── XP ───
-test('nivel según XP (5e 2014)', () => {
-  assert.equal(r.levelForXp(0), 1);
-  assert.equal(r.levelForXp(299), 1);
-  assert.equal(r.levelForXp(300), 2);
-  assert.equal(r.levelForXp(6500), 5);
-  assert.equal(r.levelForXp(354999), 19);
-  assert.equal(r.levelForXp(355000), 20);
-  assert.equal(r.levelForXp(9_999_999), 20);
+test('tabla del servidor: XP y fichas semanales para subir', () => {
+  assert.equal(r.PROGRESSION.length, 12);
+  assert.equal(r.MAX_SERVER_LEVEL, 12);
+  assert.deepEqual(r.levelUpStatus({ level: 1, xp: 0, weeklyTokens: 0 }).missingXp, 1);
+  assert.equal(r.levelUpStatus({ level: 1, xp: 1, weeklyTokens: 0 }).ok, true);
+  const four = r.levelUpStatus({ level: 3, xp: 5, weeklyTokens: 0 });
+  assert.equal(four.ok, false);
+  assert.equal(four.missingTokens, 1);
+  assert.match(four.reason, /nivel 4 te falta 1 ficha semanal/);
+  assert.equal(r.levelUpStatus({ level: 11, xp: 60, weeklyTokens: 5 }).ok, true);
+  assert.equal(r.levelUpStatus({ level: 12, xp: 999, weeklyTokens: 99 }).ok, false);
+  assert.equal(r.tierOf(5), 'III');
+});
+
+test('semana del loot semanal (lunes 00:00 de Argentina)', () => {
+  // Domingo 23:59 ART = lunes 02:59 UTC → todavía es la semana anterior
+  assert.equal(r.lootWeek(new Date('2026-12-07T02:59:00Z')), '2026-W49');
+  assert.equal(r.lootWeek(new Date('2026-12-07T03:00:00Z')), '2026-W50');
+  assert.equal(r.lootWeek(new Date('2027-01-01T12:00:00Z')), '2026-W53');
+  assert.equal(r.nextLootReset(new Date('2026-12-04T12:00:00Z')).toISOString(), '2026-12-07T03:00:00.000Z');
+});
+
+test('elegir (a) o (b) del equipo inicial', () => {
+  const before = [{ item: 'Una daga', source: 'Clase' }, { item: 'A elegir entre: (a) una espada corta o (b) un estoque.', source: 'Clase' }];
+  assert.equal(r.validateEquipmentPick(before, [before[0], { item: 'Un estoque', source: 'Clase' }]).ok, true);
+  assert.equal(r.validateEquipmentPick(before, [before[0], { item: 'Una espada larga +3', source: 'Clase' }]).ok, false);
+  assert.equal(r.validateEquipmentPick(before, [{ item: 'Un hacha', source: 'Clase' }, before[1]]).ok, false);
+  assert.equal(r.validateEquipmentPick(before, [before[0]]).ok, false);
 });
 
 // ─── Transiciones ───

@@ -18,7 +18,7 @@
 require('dotenv').config();
 const fs = require('fs');
 const prisma = require('../lib/prisma');
-const { generateShortId, levelForXp, XP_THRESHOLDS, snapshotOf } = require('../lib/characterRules');
+const { generateShortId, snapshotOf } = require('../lib/characterRules');
 const { CATALOG, slugify } = require('../lib/loot');
 
 // Categoría del catálogo de cofres para un nombre de objeto (o 'legado' si no está)
@@ -39,7 +39,7 @@ function planFrom(data) {
       const name = clean(pj.nombre) || clean(nick);
       if (!name) { skipped.push(`${discordId}/${nick}: sin nombre`); continue; }
       const nivel = Math.min(20, Math.max(1, parseInt(pj.nivel, 10) || 1));
-      const xp = Math.max(parseInt(pj.xp, 10) || 0, XP_THRESHOLDS[nivel - 1]);
+      const xp = Math.max(0, parseInt(pj.xp, 10) || 0);
       // Claves con caracteres dañados (p. ej. "A�adidos") se toleran
       const rawBlines = Math.max(0, parseInt(pj.blines, 10) || 0);
       const suspicious = rawBlines > MAX_IMPORT_BLINES;
@@ -52,7 +52,7 @@ function planFrom(data) {
           name,
           race: clean(pj.raza),
           class: clean(pj.clase),
-          level: levelForXp(xp),
+          level: nivel,
           xp,
           sheet: {
             legacy: {

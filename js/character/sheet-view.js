@@ -24,7 +24,9 @@
   let character = null;
   let d = null;
   let inventory = null; // respuesta de /characters/:ref/inventory (null mientras carga, false si falló)
-  let effects = [];     // conjuros activos que cambian la CA (se guardan en este navegador)
+  let effects = [];
+  const shareParam = new URLSearchParams(location.search).get('compartido');
+  const shared = !!shareParam; // vista pública de solo lectura     // conjuros activos que cambian la CA (se guardan en este navegador)
 
   // ─────────────── Permisos de edición ───────────────
   const editable = () => character.editable || {};
@@ -96,6 +98,110 @@
   }
 
   // ─────────────── Encabezado ───────────────
+  // ─────────────── Progresión y compartir ───────────────
+  const isOwner = () => !shared && character.shareToken !== undefined; // el backend solo manda shareToken al dueño (o DM+)
+  function progressHtml() {
+    const c = character, up = c.levelUp;
+    if (c.mode !== 'CRIPTA' || !up) return '';
+    if (!up.next) return '<p class="lvl-progress__note">Nivel máximo del servidor.</p>';
+    const pct = Math.min(100, up.next.xp ? (c.xp / up.next.xp) * 100 : 100);
+    const cost = up.next.tokens ? `cuesta ${up.next.tokens} ${up.next.tokens === 1 ? 'ficha semanal' : 'fichas semanales'}` : 'sin costo de fichas';
+    const missing = up.ok ? '' : ` · ${up.reason.replace(/^Para el nivel \d+ /, '')}`;
+    return `<div class="lvl-progress">
+      <div class="lvl-progress__bar" role="progressbar" aria-label="XP para el nivel ${up.next.level}" aria-valuemin="0" aria-valuemax="${up.next.xp}" aria-valuenow="${Math.min(c.xp, up.next.xp)}"><span style="width:${pct}%"></span></div>
+      <p class="lvl-progress__note">Nivel ${up.next.level} (tier ${esc(up.next.tier)}): ${c.xp}/${up.next.xp} XP · ${cost}${esc(missing)}</p>
+    </div>`;
+  }
+  function headActions() {
+    if (shared) return '<div class="ficha-head__actions"><span class="ficha-tag">Vista compartida · solo lectura</span></div>';
+    if (!isOwner()) return '';
+    const c = character;
+    const cripta = c.mode === 'CRIPTA';
+    const ready = cripta ? c.status === 'APROBADO' && !!c.levelUp?.ok : !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) && c.level < 20;
+    const why = cripta && c.status !== 'APROBADO' ? 'Solo un personaje Cripta aprobado sube de nivel' : (c.levelUp?.reason || 'No se puede subir más');
+    return `<div class="ficha-head__actions">
+      ${cripta || c.mode === 'LIBRE' ? `<button type="button" class="lvl-up-btn" data-level-up ${ready ? '' : 'aria-disabled="true"'} title="${esc(ready ? `Subir a nivel ${c.level + 1}` : why)}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Subir nivel</span></button>` : ''}
+      ${c.status !== 'ARCHIVADO' ? '<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-share>Compartir</button>' : ''}
+    </div>`;
+  }
+
+  async function levelUp(btn) {
+    const c = character;
+    if (btn.getAttribute('aria-disabled') === 'true') return toast(btn.title || 'Todavía no podés subir de nivel', 'error');
+    const cost = c.mode === 'CRIPTA' ? c.levelUp?.next?.tokens || 0 : 0;
+    if (!confirm(`¿Subir a ${c.name} al nivel ${c.level + 1}?${cost ? ` Se gastan ${cost} ${cost === 1 ? 'ficha semanal' : 'fichas semanales'}.` : ''}`)) return;
+    btn.disabled = true;
+    try {
+      const updated = await apiClient.post(`/characters/${encodeURIComponent(c.shortId)}/level-up`, {});
+      character = { ...character, ...updated };
+      derive();
+      renderAll(true);
+      toast(`¡${c.name} subió a nivel ${character.level}!`);
+    } catch (e) {
+      toast(e.message, 'error');
+      btn.disabled = false;
+    }
+  }
+
+  function shareUrl(token) {
+    const u = new URL(location.href);
+    u.search = `?compartido=${encodeURIComponent(token)}`;
+    u.hash = '';
+    return u.toString();
+  }
+  async function openShareDialog() {
+    let token = character.shareToken;
+    try {
+      if (!token) token = (await apiClient.post(`/characters/${encodeURIComponent(character.shortId)}/share`, {})).shareToken;
+      character.shareToken = token;
+    } catch (e) { return toast(e.message, 'error'); }
+    const url = shareUrl(token);
+    const dlg = openDialog(`
+      <div class="ficha-dialog__form">
+        <header class="ficha-dialog__head"><h2>Compartir personaje</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <div class="ficha-dialog__body">
+          <p class="text-sm text-silver-soft">Cualquiera con este enlace ve la ficha de <strong>${esc(character.name)}</strong> en solo lectura, sin iniciar sesión. Tus notas no se muestran.</p>
+          <div class="flex gap-2"><input class="ficha-field grow" id="shareUrl" readonly value="${esc(url)}" aria-label="Enlace para compartir">
+            <button type="button" class="btn-primary !py-1.5 !px-3" id="shareCopy">Copiar</button></div>
+          <div class="flex flex-wrap gap-2 justify-between items-center">
+            <a class="btn-secondary !py-1.5 !px-3 text-sm" href="${esc(url)}" target="_blank" rel="noopener">Ver como lo ven</a>
+            <button type="button" class="text-sm text-silver-muted hover:text-red-200 px-2 py-1" id="shareRevoke">Dejar de compartir</button>
+          </div>
+        </div>
+      </div>`);
+    const input = dlg.querySelector('#shareUrl');
+    input.addEventListener('focus', () => input.select());
+    dlg.querySelector('#shareCopy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(url); toast('Enlace copiado'); } catch { input.select(); toast('Copialo con Ctrl+C'); }
+    });
+    dlg.querySelector('#shareRevoke').addEventListener('click', async () => {
+      try {
+        await apiClient.delete(`/characters/${encodeURIComponent(character.shortId)}/share`);
+        character.shareToken = null;
+        dlg.close();
+        toast('Listo: el enlace anterior ya no funciona');
+      } catch (e) { toast(e.message, 'error'); }
+    });
+  }
+
+  /** Equipo inicial "(a) X o (b) Y": se queda con la opción elegida. */
+  async function pickOption(key, k) {
+    const i = Number(String(key).replace('start:', ''));
+    const list = (character.sheet.equipment || []).map((e) => (typeof e === 'string' ? { item: e } : { ...e }));
+    const opts = R.equipmentOptions(list[i]?.item);
+    if (!opts || !opts[k]) return;
+    if (!confirm(`¿Quedarte con "${opts[k]}"? Las otras opciones se descartan.`)) return;
+    list[i].item = opts[k];
+    try {
+      await saveSheet({ equipment: list });
+      selectedKey = key;
+      renderHead(); renderEquipment(); renderActions();
+      toast(`Te quedaste con: ${opts[k]}`);
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
   function renderHead() {
     const c = character;
     const seal = SEAL[c.status];
@@ -108,14 +214,17 @@
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap gap-2 mb-2">${statusBadge(c.status)} ${modeBadge(c.mode)}</div>
           <h1 id="charName" class="ficha-name">${esc(c.name)}</h1>
-          <p class="ficha-sub">${esc(sub)} · nivel ${c.level}</p>
+          <p class="ficha-sub">${esc(sub)} · nivel ${c.level}${c.mode === 'CRIPTA' ? ` · tier ${esc(c.tier || R.tierOf(c.level))}` : ''}</p>
           <div class="ficha-meta">
             ${c.background ? `<span>Trasfondo <strong>${esc(c.background)}</strong></span>` : ''}
             <span>DNI <span class="ficha-dni">${esc(c.shortId)}</span></span>
             <span>XP <strong class="tabular">${c.xp.toLocaleString('es-AR')}</strong></span>
+            ${c.mode === 'CRIPTA' ? `<span title="Se ganan con /loot_semanal en Discord, una vez por semana">Fichas semanales <strong class="tabular">${c.weeklyTokens ?? 0}</strong></span>` : ''}
             ${c.owner?.username ? `<span>Jugador <strong>${esc(c.owner.username)}</strong></span>` : ''}
           </div>
+          ${progressHtml()}
         </div>
+        ${headActions()}
       </div>`;
     if (!d.legacy) {
       const cell = (label, value, note, title) => `<div${title ? ` title="${esc(title)}"` : ''}><span class="col-label">${label}</span><span class="ficha-big">${value}</span>${note ? `<span class="ficha-note">${note}</span>` : ''}</div>`;
@@ -654,6 +763,7 @@
     const buttons = [
       sel.equippable && canEditSheet() ? `<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-equip="${esc(sel.key)}">${sel.equipped ? 'Quitar' : 'Equipar'}</button>` : '',
       atk ? d20(`Ataque: ${atk.name}`, atk.toHit) + rollBtn(`Daño: ${atk.name}`, atk.damage) : '',
+      sel.options && canEditSheet() && !shared ? sel.options.map((o, k) => `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm inv-pick" data-pick="${esc(sel.key)}" data-option="${k}" title="Quedarte con: ${esc(o)}"><span class="inv-pick__letter">${String.fromCharCode(65 + k)}</span> ${esc(o)}</button>`).join('') : '',
       sel.from === 'item' && canEditItems() ? `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-item-edit="${esc(sel.key)}">Editar</button><button type="button" class="text-sm text-silver-muted hover:text-red-200 px-2 py-1" data-item-del="${esc(sel.key)}">Eliminar</button>` : ''
     ].join('');
     return `<div class="inv-detail" aria-live="polite">
@@ -663,6 +773,7 @@
         <p class="text-sm text-silver-muted">${facts.map(esc).join(' · ')}</p>
         <p class="text-sm text-silver-soft mt-1">Cantidad ${sel.qty} · Peso ${sel.lb == null ? 'sin dato' : `${lbFmt(sel.lb)} lb c/u (${lbFmt(sel.lb * sel.qty)} lb)`}${sel.price ? ` · Precio ${esc(sel.price)}` : ''}${sel.value ? ` · Valor ${sel.value} blines` : ''}</p>
         ${sel.desc ? `<div class="mt-2">${clamp(md(sel.desc), 5)}</div>` : ''}
+        ${sel.options ? `<p class="text-sm text-violet-soft mt-1">${canEditSheet() && !shared ? 'Elegí una opción y te quedás solo con esa:' : `Elección pendiente entre ${sel.options.length} opciones.`}</p>` : ''}
         <p class="text-xs text-silver-muted mt-1">${esc(sel.origin)}</p>
         ${buttons ? `<div class="flex flex-wrap items-center gap-2 mt-2">${buttons}</div>` : ''}
       </div>
@@ -1080,6 +1191,24 @@
   }
 
   // ─────────────── Arranque ───────────────
+  async function loadShared() {
+    try {
+      const res = await fetch(`${apiClient.baseURL}/public/characters/${encodeURIComponent(shareParam)}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'No se pudo abrir la ficha');
+      character = data.character;
+      inventory = data.inventory;
+      derive();
+      document.title = `${character.name} - Ficha compartida - La Cripta`;
+      renderAll();
+      $('status').classList.add('hidden');
+      $('sheet').classList.remove('hidden');
+      if (!d.legacy) selectTab(location.hash.slice(1), { push: false });
+    } catch (e) {
+      $('status').innerHTML = `<p class="text-red-200 mb-4">${esc(e.message)}</p><a href="../index.html" class="btn-secondary inline-block">Ir al inicio</a>`;
+    }
+  }
+
   async function load() {
     const ref = new URLSearchParams(location.search).get('pj');
     if (!ref) {
@@ -1141,6 +1270,11 @@
       if (tf) { traitFilter = tf.dataset.traitFilter; document.querySelectorAll('[data-trait-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === tf))); return renderTraitList(); }
       // Trasfondo
       if (e.target.closest('[data-edit-narrative]')) return openNarrativeDialog();
+      const lu = e.target.closest('[data-level-up]');
+      if (lu) return levelUp(lu);
+      if (e.target.closest('[data-share]')) return openShareDialog();
+      const pk = e.target.closest('[data-pick]');
+      if (pk) return pickOption(pk.dataset.pick, Number(pk.dataset.option));
       // Equipo
       const inv = e.target.closest('[data-inv]');
       if (inv) {
@@ -1239,6 +1373,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     wire();
+    if (shared) return loadShared();
     if (!apiClient.isLoggedIn()) return showLoggedOut();
     load();
   });

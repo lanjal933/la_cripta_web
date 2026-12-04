@@ -67,6 +67,7 @@ app.use('/api/characters', require('./routes/characters'));
 app.use('/api/expeditions', require('./routes/expeditions'));
 app.use('/api/loot', require('./routes/loot'));
 app.use('/api/stats', require('./routes/stats'));
+app.use('/api/public', require('./routes/public'));
 
 // Socket.IO connection handling
 io.on('connection', (socket) => {

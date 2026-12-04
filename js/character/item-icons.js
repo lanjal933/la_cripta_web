@@ -1,22 +1,47 @@
 // Íconos de objetos para la grilla de inventario de la ficha.
 //
-// Para agregar un ícono:
-//   1. Guardá la imagen en images/items/ (PNG o WebP cuadrado, idealmente 64×64 o 128×128).
-//   2. Sumá una línea a FILES: 'slug-del-objeto': 'archivo.png'.
-// El slug es el de la tabla Item del backend (el mismo que devuelve /api/characters/:ref/inventory,
-// p. ej. "daga" o "espada-larga"). Un objeto también puede traer su propio `icon` (ruta o URL),
-// que tiene prioridad sobre este mapa.
-// Mientras un objeto no tenga ícono se dibuja el ícono por defecto de su tipo.
+// Orden de búsqueda:
+//   1. `icon` propio del objeto (ruta o URL).
+//   2. FILES[slug]: imagen propia en images/items/ para un objeto del Market (por slug).
+//   3. Arma o armadura del catálogo (por id) → images/items/game-icons/<id>.svg
+//   4. Nombre del objeto (pociones, libros, anillos, antorchas…) → game-icons por palabra clave.
+//   5. Tipo del objeto → game-icons genérico; si nada aplica, un SVG en línea.
+//
+// Para agregar un ícono propio: guardá la imagen en images/items/ y sumá 'slug': 'archivo.png' a FILES.
+// Los íconos de images/items/game-icons/ son de game-icons.net (CC BY 3.0, ver LICENSE.txt allí).
 (function () {
   const BASE = '../images/items/';
+  const GI = BASE + 'game-icons/';
 
-  /** slug → archivo dentro de images/items/ */
+  /** slug del Market → archivo dentro de images/items/ */
   const FILES = {
     // 'daga': 'daga.png',
-    // 'espada-larga': 'espada-larga.png',
   };
 
-  // Íconos por defecto (SVG en línea, usan currentColor)
+  /** Ids de armas y armaduras del catálogo con ícono propio en game-icons/ */
+  const BY_ID = new Set([
+    'garrote', 'daga', 'granClava', 'hachaDeMano', 'jabalina', 'martilloLigero', 'maza', 'baston', 'hoz', 'lanza', 'ballestaLigera', 'dardo',
+    'arcoCorto', 'honda', 'hachaDeBatalla', 'mangual', 'hachaADosManos', 'espadon', 'alabarda', 'espadaLarga', 'martilloDeGuerra', 'lucero',
+    'estoque', 'cimitarra', 'espadaCorta', 'tridente', 'picoDeGuerra', 'latigo', 'ballestaDeMano', 'ballestaPesada', 'arcoLargo',
+    'cueroTachonado', 'acolchada', 'cuero', 'pieles', 'camisote', 'escamas', 'coraza', 'semiplacas', 'anillas', 'mallas', 'bandas', 'placas', 'escudo'
+  ]);
+
+  /** Palabra clave en el nombre → ícono (el primero que coincide gana) */
+  const BY_NAME = [
+    [/libro de conjuros|grimorio/, 'libro-conjuros'], [/pocion de curacion|curacion/, 'pocion-curacion'], [/veneno/, 'veneno'],
+    [/agua bendita/, 'agua-bendita'], [/pocion|elixir/, 'pocion'], [/odre|cantimplora/, 'odre'], [/frasco|vial|aceite|tinta/, 'frasco'],
+    [/pergamino|carta/, 'pergamino'], [/mapa/, 'mapa'], [/libro|tomo|diario/, 'libro'], [/anillo/, 'anillo'], [/collar|amuleto|colgante/, 'collar'],
+    [/gema|diamante|rubi|esmeralda|joya/, 'gema'], [/moneda|bolsa|monedero|po\b/, 'monedas'], [/cofre|caja/, 'cofre'],
+    [/paquete|mochila|morral/, 'mochila'], [/antorcha/, 'antorcha'], [/racion|comida/, 'raciones'], [/carcaj/, 'carcaj'],
+    [/flecha|virote|municion/, 'flechas'], [/flauta|gaita/, 'flauta'], [/tambor/, 'tambor'], [/instrumento|laud|lira|violin/, 'instrumento'],
+    [/simbolo sagrado|relicario|emblema/, 'simbolo-sagrado'], [/varita/, 'varita'], [/orbe|cristal|foco/, 'orbe'], [/baston arcano|cayado/, 'baston-arcano'],
+    [/dados|naipes|baraja/, 'dados'], [/casco|yelmo/, 'casco'], [/capa|manto/, 'capa'], [/bota/, 'botas'], [/guante|guantelete/, 'guantes']
+  ];
+
+  /** Tipo → ícono genérico */
+  const BY_KIND = { arma: 'espadaLarga', armadura: 'coraza', escudo: 'escudo', pocion: 'pocion', libro: 'libro', baratija: 'anillo', objeto: 'objeto' };
+
+  // Íconos en línea de último recurso (usan currentColor)
   const svg = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
   const DEFAULTS = {
     arma: svg('<path d="M20 4 9.5 14.5"/><path d="M20 4h-4l-9 9"/><path d="M20 4v4l-9 9"/><path d="m6 13 5 5"/><path d="m8.5 15.5-4 4"/><path d="m3.5 18.5 2 2"/>'),
@@ -40,11 +65,19 @@
     return DEFAULTS[type] ? type : 'objeto';
   }
 
-  /** HTML del ícono de un objeto ({ slug?, icon?, type?, name }). */
+  const img = (src) => `<img src="${String(src).replace(/"/g, '&quot;')}" alt="" loading="lazy" decoding="async">`;
+
+  /** HTML del ícono de un objeto ({ slug?, icon?, type?, name, weapon?, armorInfo? }). */
   function iconFor(item) {
-    const src = item.icon || (item.slug && FILES[item.slug] ? BASE + FILES[item.slug] : null);
-    if (src) return `<img src="${String(src).replace(/"/g, '&quot;')}" alt="" loading="lazy" decoding="async">`;
-    return DEFAULTS[kindOf(item)];
+    if (item.icon) return img(item.icon);
+    if (item.slug && FILES[item.slug]) return img(BASE + FILES[item.slug]);
+    const id = item.armorInfo?.id || item.weapon?.id || (item.kind === 'escudo' || item.shield ? 'escudo' : null);
+    if (id && BY_ID.has(id)) return img(`${GI}${id}.svg`);
+    const name = norm(item.name);
+    const hit = BY_NAME.find(([re]) => re.test(name));
+    if (hit) return img(`${GI}${hit[1]}.svg`);
+    const kind = kindOf(item);
+    return BY_KIND[kind] ? img(`${GI}${BY_KIND[kind]}.svg`) : DEFAULTS[kind];
   }
 
   window.CriptaItemIcons = { FILES, DEFAULTS, iconFor, kindOf };

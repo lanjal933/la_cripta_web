@@ -3,7 +3,7 @@ const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
 const { HttpError } = require('../lib/httpError');
 const { auth, optionalAuth, requireRole, requireBot } = require('../middleware/auth');
-const { levelForXp, snapshotOf, atLeast } = require('../lib/characterRules');
+const { snapshotOf, atLeast } = require('../lib/characterRules');
 const rules = require('../lib/expeditionRules');
 
 const router = express.Router();
@@ -411,7 +411,7 @@ router.post('/:id/finish', auth, requireRole('DM'), handle(async (req, res) => {
 
       if (a.xp) {
         const xp = c.xp + a.xp;
-        const updated = await tx.character.update({ where: { id: c.id }, data: { xp, level: levelForXp(xp) } });
+        const updated = await tx.character.update({ where: { id: c.id }, data: { xp } }); // el nivel se sube aparte, con fichas semanales
         await tx.characterVersion.create({
           data: {
             characterId: c.id,

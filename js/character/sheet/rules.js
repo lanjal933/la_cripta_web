@@ -422,6 +422,71 @@
   const NARRATIVE_LONG = ['historia', 'notas', 'aliados', 'apariencia', 'rasgoTrasfondo', 'personalidad', 'ideales', 'vinculos', 'defectos'];
   const ITEM_FIELDS = { id: 40, name: 80, category: 20, subcategory: 60, base: 40, desc: 4000, icon: 300, price: 40, dice: 10, damageType: 30,
     versatile: 10, armorType: 10, weaponCat: 10, proficiency: 10 };
+  // ─────────────── Equipo a elegir: "(a) X o (b) Y" ───────────────
+  const capFirst = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  /** Opciones de un texto de equipo con "(a) … o (b) …"; null si no es una elección. */
+  function equipmentOptions(text) {
+    const s = String(text || '').replace(/^\s*-\s*/, '').replace(/^\s*a elegir entre:?\s*/i, '');
+    if (!/\(a\)/i.test(s) || !/\(b\)/i.test(s)) return null;
+    const opts = s.split(/\(\s*[a-z]\s*\)/i).slice(1)
+      .map((o) => o.trim().replace(/\s*(,|\bo\b|\bO\b)\s*$/, '').replace(/[.;]\s*$/, '').trim())
+      .filter(Boolean).map(capFirst);
+    return opts.length >= 2 ? opts : null;
+  }
+
+  /** Divide un texto de equipo en objetos fijos (separados por coma) y elecciones "(a)/(b)". */
+  function splitEquipmentText(text) {
+    const fixed = [], choices = [];
+    String(text || '').split(/\.\s+|\.$|\n/).map((x) => x.trim()).filter(Boolean).forEach((part) => {
+      const opts = equipmentOptions(part);
+      if (opts) choices.push(opts);
+      else part.split(',').map((x) => x.trim()).filter(Boolean).forEach((x) => fixed.push(x));
+    });
+    return { fixed, choices };
+  }
+
+  /**
+   * Con el personaje aprobado solo se puede resolver una elección del equipo inicial:
+   * misma lista, y cada cambio tiene que ser una de las opciones del texto original.
+   */
+  function equipmentPickErrors(before, after) {
+    const b = arr(before), a = arr(after);
+    const text = (e) => (typeof e === 'string' ? e : String(e?.item || ''));
+    const src = (e) => (typeof e === 'string' ? '' : String(e?.source || ''));
+    if (a.length !== b.length) return ['No se pueden agregar ni quitar objetos del equipo inicial.'];
+    const errors = [];
+    a.forEach((e, i) => {
+      if (text(e) === text(b[i]) && src(e) === src(b[i])) return;
+      const opts = equipmentOptions(text(b[i]));
+      if (!opts || !opts.includes(text(e)) || src(e) !== src(b[i])) errors.push(`Objeto ${i + 1}: solo podés quedarte con una de sus opciones.`);
+    });
+    return errors;
+  }
+
+  // ─────────────── Progresión del servidor (XP + fichas semanales) ───────────────
+  // Para llegar al nivel N hace falta tener esa XP y gastar esas fichas semanales.
+  const PROGRESSION = [
+    { level: 1, tier: 'I', xp: 0, tokens: 0 }, { level: 2, tier: 'I', xp: 1, tokens: 0 },
+    { level: 3, tier: 'II', xp: 2, tokens: 0 }, { level: 4, tier: 'II', xp: 5, tokens: 1 },
+    { level: 5, tier: 'III', xp: 8, tokens: 1 }, { level: 6, tier: 'III', xp: 12, tokens: 2 },
+    { level: 7, tier: 'IV', xp: 17, tokens: 2 }, { level: 8, tier: 'IV', xp: 20, tokens: 3 },
+    { level: 9, tier: 'V', xp: 30, tokens: 3 }, { level: 10, tier: 'V', xp: 45, tokens: 4 },
+    { level: 11, tier: 'VI', xp: 55, tokens: 4 }, { level: 12, tier: 'VI', xp: 60, tokens: 5 }
+  ];
+  const MAX_SERVER_LEVEL = PROGRESSION[PROGRESSION.length - 1].level;
+  const tierOf = (level) => (PROGRESSION.find((p) => p.level === level) || PROGRESSION[PROGRESSION.length - 1]).tier;
+
+  /** ¿Puede subir de nivel? { next, ok, missingXp, missingTokens, reason } */
+  function levelUpStatus({ level, xp, weeklyTokens }) {
+    const next = PROGRESSION.find((p) => p.level === level + 1);
+    if (!next) return { next: null, ok: false, missingXp: 0, missingTokens: 0, reason: `El nivel ${level} es el máximo del servidor.` };
+    const missingXp = Math.max(0, next.xp - (xp || 0));
+    const missingTokens = Math.max(0, next.tokens - (weeklyTokens || 0));
+    const ok = !missingXp && !missingTokens;
+    const parts = [missingXp ? `${missingXp} XP` : '', missingTokens ? `${missingTokens} ${missingTokens === 1 ? 'ficha semanal' : 'fichas semanales'}` : ''].filter(Boolean);
+    return { next, ok, missingXp, missingTokens, reason: ok ? '' : `Para el nivel ${next.level} te ${parts.length === 1 && /^1 /.test(parts[0]) ? 'falta' : 'faltan'} ${parts.join(' y ')}.` };
+  }
+
   /**
    * Errores en sheet.narrative, sheet.items y sheet.equipped. En Cripta los objetos vienen del Market,
    * así que sheet.items tiene que estar vacío.
@@ -584,7 +649,7 @@
       const name = typeof e === 'string' ? e : String(e?.item || '');
       const c = classifyItem(name);
       const w = gearWeight(name);
-      items.push({ key: `start:${i}`, origin: 'start', name, source: e?.source || '', qty: w.qty, lb: w.lb, ...c, magic: 0, acBonus: 0 });
+      items.push({ key: `start:${i}`, origin: 'start', name, options: equipmentOptions(name), source: e?.source || '', qty: w.qty, lb: w.lb, ...c, magic: 0, acBonus: 0 });
     });
     for (const it of arr(sheet.items).filter(isObj)) items.push(customItem(it));
     for (const it of arr(opts.inventory).filter(isObj)) {
@@ -879,7 +944,7 @@
         slots: slots.slots, pact: slots.pact, limits: lim, byLevel: spellsByLevel
       } : (cantrips.length ? { ability: 'INT', abilityName: 'Inteligencia', dc: 8 + prof + mods.INT, attack: prof + mods.INT, slots: [], pact: false, limits: lim, byLevel: spellsByLevel } : null),
       racialSpells: race.spells || '',
-      equipment: equipment.map((e) => ({ item: e.name, source: e.source, qty: e.qty, lb: e.lb, key: e.key, equipped: e.equipped, tags: [...(e.armor ? ['armadura'] : []), ...(e.shield ? ['escudo'] : []), ...(e.weapons.length ? ['arma'] : [])] })),
+      equipment: equipment.map((e) => ({ item: e.name, options: equipmentOptions(e.name), source: e.source, qty: e.qty, lb: e.lb, key: e.key, equipped: e.equipped, tags: [...(e.armor ? ['armadura'] : []), ...(e.shield ? ['escudo'] : []), ...(e.weapons.length ? ['arma'] : [])] })),
       items: items.map(({ weapons, armor, ...it }) => ({ ...it, weapon: weapons[0] ? { id: weapons[0].id, name: weapons[0].name, dice: weapons[0].dice, type: weapons[0].type, props: weapons[0].props, ranged: !!weapons[0].ranged } : null, armorInfo: armor ? { id: armor.id, type: armor.type, base: armor.base, dexMax: armor.dexMax, strength: armor.strength || null } : null })),
       equippedExplicit: explicit,
       carry: carrying(scores.FUE),
@@ -898,6 +963,8 @@
     parseSkillGrant, skillSources, skillErrors, proficientSkills,
     spellSlots, maxSpellLevel, spellLimits, classSpells, raceGrantsCantrip, spellErrors,
     validateBuild, classifyItem, gearWeight, carrying, deriveSheet,
-    sheetExtrasErrors, NARRATIVE_KEYS, AC_EFFECTS
+    sheetExtrasErrors, NARRATIVE_KEYS, AC_EFFECTS,
+    equipmentOptions, splitEquipmentText, equipmentPickErrors,
+    PROGRESSION, MAX_SERVER_LEVEL, tierOf, levelUpStatus
   };
 });

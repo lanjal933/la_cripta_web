@@ -1,0 +1,52 @@
+// Rutas públicas (sin sesión). Por ahora: la ficha compartida con enlace.
+const express = require('express');
+const prisma = require('../lib/prisma');
+const rules = require('../lib/characterRules');
+
+const router = express.Router();
+
+const TOKEN_RE = /^[A-Za-z0-9_-]{20,40}$/;
+
+// Ficha de solo lectura por enlace. Sin datos de contacto del dueño ni notas privadas.
+router.get('/characters/:token', async (req, res, next) => {
+  try {
+    if (!TOKEN_RE.test(req.params.token)) return res.status(404).json({ error: 'Enlace no válido o revocado' });
+    const c = await prisma.character.findUnique({
+      where: { shareToken: req.params.token },
+      select: {
+        id: true, shortId: true, mode: true, status: true, name: true, race: true, class: true, background: true,
+        level: true, xp: true, weeklyTokens: true, portrait: true, sheet: true, createdAt: true, updatedAt: true,
+        owner: { select: { username: true } },
+        inventory: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true, quantity: true, equipped: true, equipSlot: true, origin: true, createdAt: true,
+            item: { select: { id: true, slug: true, name: true, type: true, rarity: true, weight: true, value: true, description: true, properties: true } }
+          }
+        }
+      }
+    });
+    if (!c || ['ARCHIVADO', 'SUSPENDIDO'].includes(c.status)) return res.status(404).json({ error: 'Enlace no válido o revocado' });
+
+    const { inventory, sheet, ...character } = c;
+    const narrative = { ...(sheet?.narrative || {}) };
+    delete narrative.notas; // las notas son del jugador
+    const { legacy, ...publicSheet } = sheet || {};
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      character: {
+        ...character,
+        sheet: { ...publicSheet, narrative },
+        tier: rules.tierOf(c.level),
+        levelUp: null,
+        shared: true,
+        editable: { fields: [], narrativeOnly: false }
+      },
+      inventory: { entries: inventory, legacy: [] }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+module.exports = router;

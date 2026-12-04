@@ -390,3 +390,28 @@
 .inv-detail .grow { flex: 1; }
 
 @media (prefers-reduced-motion: reduce) { .ficha-dialog[open] { animation: none; } }
+
+/* ─── Progresión: subir nivel, fichas semanales y compartir ─── */
+.ficha-head__actions { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; flex-shrink: 0; }
+.lvl-up-btn {
+  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.9rem; border-radius: 4px;
+  font-family: var(--font-ui); font-weight: 600; color: #fff; background: var(--seal-hi, #7b5ce8);
+  border: 1px solid transparent; transition: transform 160ms ease-out, filter 160ms ease-out, opacity 160ms ease-out;
+}
+.lvl-up-btn svg { width: 1.1rem; height: 1.1rem; }
+.lvl-up-btn:hover { filter: brightness(1.12); }
+.lvl-up-btn:active { transform: scale(0.97); }
+.lvl-up-btn:focus-visible { outline: 2px solid var(--seal-hi, #7b5ce8); outline-offset: 2px; }
+.lvl-up-btn[aria-disabled="true"] { background: transparent; color: var(--ink-3); border-color: currentColor; opacity: 0.75; }
+.lvl-up-btn[aria-disabled="true"]:active { transform: none; }
+.lvl-progress { margin-top: 0.7rem; max-width: 34rem; }
+.lvl-progress__bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.lvl-progress__bar span { display: block; height: 100%; background: var(--seal-hi, #7b5ce8); border-radius: inherit; transition: width 300ms ease-out; }
+.lvl-progress__note { margin-top: 0.35rem; font-family: var(--font-ui); font-size: 0.85rem; color: var(--ink-3); }
+.inv-pick { display: inline-flex; align-items: center; gap: 0.4rem; text-align: left; }
+.inv-pick__letter { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; font-weight: 700; font-size: 0.8rem; background: var(--seal-hi, #7b5ce8); color: #fff; flex-shrink: 0; }
+@media (max-width: 640px) {
+  .ficha-head__top { flex-wrap: wrap; }
+  .ficha-head__actions { flex-direction: row; align-items: center; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .lvl-up-btn, .lvl-progress__bar span { transition: none; } }

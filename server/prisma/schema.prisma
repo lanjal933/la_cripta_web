@@ -147,6 +147,12 @@ model Character {
   background String?
   level      Int             @default(1)
   xp         Int             @default(0)
+  // Fichas semanales: se ganan con /loot_semanal (una vez por semana) y se gastan al subir de nivel.
+  weeklyTokens   Int     @default(0)
+  // Semana del último /loot_semanal, ej. "2026-W49" (hora de Argentina).
+  weeklyLootWeek String?
+  // Enlace público de solo lectura (null = no compartido).
+  shareToken     String? @unique
   portrait   String?
   // Ficha completa (atributos, competencias, rasgos, conjuros, narrativa).
   sheet      Json            @default("{}")

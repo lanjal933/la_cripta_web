@@ -709,14 +709,24 @@ function parseEquipment() {
     const cls = classObj();
     if (cls?.equipment) {
         cls.equipment.split('\n').map((l) => l.trim()).filter(Boolean).forEach((line) => {
-            if (/\sO\s/.test(line)) {
+            const abc = RULES.equipmentOptions(line); // "A elegir entre: (a) … o (b) …"
+            if (abc) {
+                choices.push({ source: 'Clase', options: abc });
+            } else if (/\sO\s/.test(line)) {
                 choices.push({ source: 'Clase', options: line.split(/\sO\s/).map((p) => p.replace(/^-/, '').trim()) });
             } else {
                 line.replace(/^-/, '').split(/\sY\s/).map((p) => p.trim()).filter(Boolean).forEach((item) => equipment.push({ item, source: 'Clase' }));
             }
         });
     }
-    String(bgObj()?.equipment || '').split(',').map((i) => i.trim()).filter(Boolean).forEach((item) => equipment.push({ item, source: 'Trasfondo' }));
+    const bgText = String(bgObj()?.equipment || '');
+    if (/\(a\)/i.test(bgText)) {
+        const { fixed, choices: abc } = RULES.splitEquipmentText(bgText);
+        fixed.forEach((item) => equipment.push({ item, source: 'Trasfondo' }));
+        abc.forEach((options) => choices.push({ source: 'Trasfondo', options }));
+    } else {
+        bgText.split(',').map((i) => i.trim()).filter(Boolean).forEach((item) => equipment.push({ item, source: 'Trasfondo' }));
+    }
     return { equipment, choices };
 }
 
@@ -751,6 +761,8 @@ function buildFinalEquipment() {
     choices.forEach((choice, i) => {
         const o = characterState.equipmentChoices[i];
         if (o !== undefined && choice.options[o]) out.push({ item: choice.options[o], source: `${choice.source} (elección)` });
+        // Sin elegir: queda la elección entera y se resuelve después desde la ficha.
+        else out.push({ item: choice.options.map((opt, k) => `(${String.fromCharCode(97 + k)}) ${opt}`).join(' o '), source: `${choice.source} (elección)` });
     });
     return out;
 }
