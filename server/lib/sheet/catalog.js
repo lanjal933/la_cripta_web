@@ -264,7 +264,7 @@
       caster: { kind: 'full', ability: 'CAR', cantrips: [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4], known: [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22] },
       features: [
         { name: 'Lanzamiento de conjuros', text: 'Conocés conjuros de la lista de bardo y los lanzás con Carisma. Un instrumento musical te sirve de canalizador.' },
-        { name: 'Inspiración bárdica (d6)', text: 'Acción adicional: una criatura que pueda oírte a 18 m gana un d6 para sumar a una prueba, ataque o salvación en los próximos 10 minutos. Usos: tu modificador de Carisma (mín. 1) por descanso largo.', action: { kind: 'bonus', label: 'Inspiración bárdica (d6)' } }
+        { name: 'Inspiración bárdica (d6)', text: 'Acción adicional: una criatura que pueda oírte a 60 pies gana un d6 para sumar a una prueba, ataque o salvación en los próximos 10 minutos. Usos: tu modificador de Carisma (mín. 1) por descanso largo.', action: { kind: 'bonus', label: 'Inspiración bárdica (d6)' } }
       ],
       equipment: "-Un estoque O una espada larga O cualquier arma sencilla\n-Un paquete diplomatico O un paquete de artista\n-Un laud O cualquier otro instrumento musical\n-Armadura de cuero Y una daga"
     },
@@ -367,7 +367,7 @@
       skills: { count: 2, from: ['atletismo', 'perspicacia', 'intimidacion', 'medicina', 'persuasion', 'religion'] },
       caster: { kind: 'half', ability: 'CAR', cantrips: null, prepared: 'halfLevel' },
       features: [
-        { name: 'Sentido divino', text: 'Acción: hasta el final de tu próximo turno sabés dónde hay celestiales, infernales o muertos vivientes a 18 m que no estén tras cobertura total. Usos: 1 + Carisma por descanso largo.', action: { kind: 'action', label: 'Sentido divino' } },
+        { name: 'Sentido divino', text: 'Acción: hasta el final de tu próximo turno sabés dónde hay celestiales, infernales o muertos vivientes a 60 pies que no estén tras cobertura total. Usos: 1 + Carisma por descanso largo.', action: { kind: 'action', label: 'Sentido divino' } },
         { name: 'Imposición de manos', text: 'Acción: tenés una reserva de 5 × nivel puntos de golpe para curar por toque; con 5 puntos curás una enfermedad o neutralizás un veneno. Se recupera con un descanso largo.', action: { kind: 'action', label: 'Imposición de manos (reserva 5 × nivel)' } }
       ],
       equipment: "A elegir entre: (a) un arma marcial a tu elección y un escudo o (b) dos armas marciales a tu elección.\nA elegir entre: (a) cinco jabalinas o (b) un arma sencilla cuerpo a cuerpo a tu elección.\nA elegir entre: (a) un paquete de sacerdote o (b) un paquete de explorador.\nCota de mallas y símbolo sagrado (especificar)."
@@ -380,7 +380,7 @@
       expertise: 2,
       features: [
         { name: 'Pericia', text: 'Elegís dos habilidades en las que seas competente: tu bonificador de competencia se duplica en ellas.' },
-        { name: 'Ataque furtivo (1d6)', text: 'Una vez por turno, sumás 1d6 al daño de un ataque con arma sutil o a distancia si tenés ventaja, o si un aliado está a 1,5 m del objetivo y no tenés desventaja.' },
+        { name: 'Ataque furtivo (1d6)', text: 'Una vez por turno, sumás 1d6 al daño de un ataque con arma sutil o a distancia si tenés ventaja, o si un aliado está a 5 pies del objetivo y no tenés desventaja.' },
         { name: 'Jerga de ladrones', text: 'Conocés el argot y las señales secretas del hampa.' }
       ],
       equipment: "A elegir entre: (a) una espada corta o (b) un estoque.\nA elegir entre: (a) un arco corto y un carcaj con 20 flechas o (b) una espada corta.\nA elegir entre: (a) un paquete de ladrón, (b) un paquete de explorador de mazmorras o (c) un paquete de explorador.\nArmadura de cuero, dos dagas y herramientas de ladrón."
@@ -428,7 +428,7 @@
     defensa: { name: 'Defensa', text: '+1 a la CA mientras llevás armadura.' },
     duelo: { name: 'Duelo', text: '+2 al daño con un arma cuerpo a cuerpo en una mano si no empuñás otra arma.' },
     armasGrandes: { name: 'Armas a dos manos', text: 'Con armas a dos manos o versátiles empuñadas a dos manos, podés volver a tirar los 1 y 2 de daño.' },
-    proteccion: { name: 'Protección', text: 'Con escudo, como reacción imponés desventaja a un ataque contra una criatura a 1,5 m de vos.' },
+    proteccion: { name: 'Protección', text: 'Con escudo, como reacción imponés desventaja a un ataque contra una criatura a 5 pies de vos.' },
     dosArmas: { name: 'Combate con dos armas', text: 'Sumás tu modificador de característica al daño del segundo ataque.' }
   };
 
@@ -436,19 +436,19 @@
   // match: expresión sobre el texto del equipo en minúsculas y sin tildes.
   const WEAPONS = [
     { id: 'garrote', name: 'Garrote', cat: SIMPLE, ranged: false, dice: '1d4', type: 'contundente', props: ['ligera'], match: 'garrote' },
-    { id: 'daga', name: 'Daga', cat: SIMPLE, ranged: false, dice: '1d4', type: 'perforante', props: ['sutil', 'ligera', 'arrojadiza (6/18 m)'], finesse: true, match: 'dagas?\\b' },
+    { id: 'daga', name: 'Daga', cat: SIMPLE, ranged: false, dice: '1d4', type: 'perforante', props: ['sutil', 'ligera', 'arrojadiza (6/60 pies)'], finesse: true, match: 'dagas?\\b' },
     { id: 'granClava', name: 'Gran clava', cat: SIMPLE, ranged: false, dice: '1d8', type: 'contundente', props: ['a dos manos'], match: 'gran clava' },
-    { id: 'hachaDeMano', name: 'Hacha de mano', cat: SIMPLE, ranged: false, dice: '1d6', type: 'cortante', props: ['ligera', 'arrojadiza (6/18 m)'], match: 'hachas? de manos?' },
-    { id: 'jabalina', name: 'Jabalina', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (9/36 m)'], match: 'jabalinas?' },
-    { id: 'martilloLigero', name: 'Martillo ligero', cat: SIMPLE, ranged: false, dice: '1d4', type: 'contundente', props: ['ligera', 'arrojadiza (6/18 m)'], match: 'martillos? ligeros?' },
+    { id: 'hachaDeMano', name: 'Hacha de mano', cat: SIMPLE, ranged: false, dice: '1d6', type: 'cortante', props: ['ligera', 'arrojadiza (6/60 pies)'], match: 'hachas? de manos?' },
+    { id: 'jabalina', name: 'Jabalina', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (9/120 pies)'], match: 'jabalinas?' },
+    { id: 'martilloLigero', name: 'Martillo ligero', cat: SIMPLE, ranged: false, dice: '1d4', type: 'contundente', props: ['ligera', 'arrojadiza (6/60 pies)'], match: 'martillos? ligeros?' },
     { id: 'maza', name: 'Maza', cat: SIMPLE, ranged: false, dice: '1d6', type: 'contundente', props: [], match: '\\bmaza\\b(?! de armas)' },
     { id: 'baston', name: 'Bastón', cat: SIMPLE, ranged: false, dice: '1d6', type: 'contundente', props: ['versátil (1d8)'], match: 'baston' },
     { id: 'hoz', name: 'Hoz', cat: SIMPLE, ranged: false, dice: '1d4', type: 'cortante', props: ['ligera'], match: '\\bhoz\\b' },
-    { id: 'lanza', name: 'Lanza', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (6/18 m)', 'versátil (1d8)'], match: '\\blanzas?\\b(?! de caballeria)' },
-    { id: 'ballestaLigera', name: 'Ballesta ligera', cat: SIMPLE, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (24/96 m)', 'recarga', 'a dos manos'], match: 'ballestas? ligeras?' },
-    { id: 'dardo', name: 'Dardo', cat: SIMPLE, ranged: true, dice: '1d4', type: 'perforante', props: ['sutil', 'arrojadiza (6/18 m)'], finesse: true, match: 'dardos?' },
-    { id: 'arcoCorto', name: 'Arco corto', cat: SIMPLE, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (24/96 m)', 'a dos manos'], match: 'arcos? cortos?' },
-    { id: 'honda', name: 'Honda', cat: SIMPLE, ranged: true, dice: '1d4', type: 'contundente', props: ['munición (9/36 m)'], match: '\\bhondas?\\b' },
+    { id: 'lanza', name: 'Lanza', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (6/60 pies)', 'versátil (1d8)'], match: '\\blanzas?\\b(?! de caballeria)' },
+    { id: 'ballestaLigera', name: 'Ballesta ligera', cat: SIMPLE, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (24/320 pies)', 'recarga', 'a dos manos'], match: 'ballestas? ligeras?' },
+    { id: 'dardo', name: 'Dardo', cat: SIMPLE, ranged: true, dice: '1d4', type: 'perforante', props: ['sutil', 'arrojadiza (6/60 pies)'], finesse: true, match: 'dardos?' },
+    { id: 'arcoCorto', name: 'Arco corto', cat: SIMPLE, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (24/320 pies)', 'a dos manos'], match: 'arcos? cortos?' },
+    { id: 'honda', name: 'Honda', cat: SIMPLE, ranged: true, dice: '1d4', type: 'contundente', props: ['munición (9/120 pies)'], match: '\\bhondas?\\b' },
     { id: 'hachaDeBatalla', name: 'Hacha de batalla', cat: MARTIAL, ranged: false, dice: '1d8', type: 'cortante', props: ['versátil (1d10)'], match: 'hachas? de batalla' },
     { id: 'mangual', name: 'Mangual', cat: MARTIAL, ranged: false, dice: '1d8', type: 'contundente', props: [], match: 'mangual' },
     { id: 'hachaADosManos', name: 'Hacha a dos manos', cat: MARTIAL, ranged: false, dice: '1d12', type: 'cortante', props: ['pesada', 'a dos manos'], match: 'hachas? a dos manos' },
@@ -460,12 +460,12 @@
     { id: 'estoque', name: 'Estoque', cat: MARTIAL, ranged: false, dice: '1d8', type: 'perforante', props: ['sutil'], finesse: true, match: 'estoque' },
     { id: 'cimitarra', name: 'Cimitarra', cat: MARTIAL, ranged: false, dice: '1d6', type: 'cortante', props: ['sutil', 'ligera'], finesse: true, match: 'cimitarra' },
     { id: 'espadaCorta', name: 'Espada corta', cat: MARTIAL, ranged: false, dice: '1d6', type: 'perforante', props: ['sutil', 'ligera'], finesse: true, match: 'espadas? cortas?' },
-    { id: 'tridente', name: 'Tridente', cat: MARTIAL, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (6/18 m)', 'versátil (1d8)'], match: 'tridente' },
+    { id: 'tridente', name: 'Tridente', cat: MARTIAL, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (6/60 pies)', 'versátil (1d8)'], match: 'tridente' },
     { id: 'picoDeGuerra', name: 'Pico de guerra', cat: MARTIAL, ranged: false, dice: '1d8', type: 'perforante', props: [], match: 'pico de guerra' },
     { id: 'latigo', name: 'Látigo', cat: MARTIAL, ranged: false, dice: '1d4', type: 'cortante', props: ['sutil', 'alcance'], finesse: true, match: 'latigo' },
-    { id: 'ballestaDeMano', name: 'Ballesta de mano', cat: MARTIAL, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (9/36 m)', 'ligera', 'recarga'], match: 'ballestas? de mano' },
-    { id: 'ballestaPesada', name: 'Ballesta pesada', cat: MARTIAL, ranged: true, dice: '1d10', type: 'perforante', props: ['munición (30/120 m)', 'pesada', 'recarga', 'a dos manos'], match: 'ballestas? pesadas?' },
-    { id: 'arcoLargo', name: 'Arco largo', cat: MARTIAL, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (45/180 m)', 'pesada', 'a dos manos'], match: 'arcos? largos?' }
+    { id: 'ballestaDeMano', name: 'Ballesta de mano', cat: MARTIAL, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (9/120 pies)', 'ligera', 'recarga'], match: 'ballestas? de mano' },
+    { id: 'ballestaPesada', name: 'Ballesta pesada', cat: MARTIAL, ranged: true, dice: '1d10', type: 'perforante', props: ['munición (30/400 pies)', 'pesada', 'recarga', 'a dos manos'], match: 'ballestas? pesadas?' },
+    { id: 'arcoLargo', name: 'Arco largo', cat: MARTIAL, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (45/600 pies)', 'pesada', 'a dos manos'], match: 'arcos? largos?' }
   ];
 
   // Orden importa: lo más específico primero ("cuero tachonado" antes que "cuero").
@@ -486,10 +486,10 @@
   const SHIELD = { id: 'escudo', name: 'Escudo', bonus: 2, match: '\\bescudo\\b' };
 
   // ─────────────── Particularidades de raza ───────────────
-  // Velocidad en metros (por defecto 9 m) y rasgos con efecto en la ficha.
+  // Velocidad en pies (por defecto 30) y rasgos con efecto en la ficha.
   const RACE_SPEED = [
-    [/^mediano/i, 7.5], [/^gnomo/i, 7.5], [/^enano/i, 7.5], [/duergar/i, 7.5],
-    [/^elfo de los bosques/i, 10.5], [/^centauro/i, 12]
+    [/^mediano/i, 25], [/^gnomo/i, 25], [/^enano/i, 25], [/duergar/i, 25],
+    [/^elfo de los bosques/i, 35], [/^centauro/i, 40]
   ];
   const RACE_SPECIAL = {
     'Enano de las colinas': { hpPerLevel: 1, trait: 'Dureza enana: +1 PG máximo por nivel.' },
@@ -534,7 +534,7 @@
 
   // ─────────────── Rasgos raciales del SRD 5.1 (redactados con nuestras palabras) ───────────────
   // [patrón del nombre de raza, patrón que la excluye o null, rasgos]
-  const DARKVISION = { name: 'Visión en la oscuridad', text: 'Ves en luz tenue a 18 m como si fuera luz brillante, y en la oscuridad como si fuera luz tenue. En la oscuridad no distinguís colores, solo tonos de gris.' };
+  const DARKVISION = { name: 'Visión en la oscuridad', text: 'Ves en luz tenue a 60 pies como si fuera luz brillante, y en la oscuridad como si fuera luz tenue. En la oscuridad no distinguís colores, solo tonos de gris.' };
   const FEY_ANCESTRY = { name: 'Linaje feérico', text: 'Tenés **ventaja** en las salvaciones para no quedar *hechizado*, y la magia no puede dormirte.' };
   const RACE_TRAITS = [
     [/^enano|duergar/i, null, [
@@ -544,7 +544,7 @@
       { name: 'Afinidad con la piedra', text: 'Cuando hacés una prueba de Inteligencia (Historia) sobre el origen de un trabajo en piedra, se te considera competente y sumás **el doble** de tu bonificador por competencia.' },
       { name: 'Paso firme', text: 'Tu velocidad no se reduce por llevar armadura pesada.' }
     ]],
-    [/^enano de las colinas/i, null, [{ name: 'Dureza enana', text: 'Tus puntos de golpe máximos aumentan en 1, y en 1 más cada vez que subís de nivel.' }]],
+    [/^enano de las colinas/i, null, [{ name: 'Dureza enana', text: 'Tus puntos de golpe máximos aumentan en 1, y en 5 piesás cada vez que subís de nivel.' }]],
     [/^enano de las monta/i, null, [{ name: 'Entrenamiento con armaduras', text: 'Sos competente con armaduras ligeras y medias.' }]],
     [/elfo|eladrin|drow|shadar/i, /semi/i, [
       DARKVISION,
@@ -559,7 +559,7 @@
     ]],
     [/^elfo de los bosques/i, null, [
       { name: 'Entrenamiento con armas élficas', text: 'Sos competente con la espada larga, la espada corta, el arco corto y el arco largo.' },
-      { name: 'Pies ligeros', text: 'Tu velocidad base a pie es de 10,5 m.' },
+      { name: 'Pies ligeros', text: 'Tu velocidad base a pie es de 35 pies.' },
       { name: 'Máscara de la naturaleza', text: 'Podés intentar esconderte aunque solo te cubra ligeramente el follaje, la lluvia intensa, la nieve, la niebla u otro fenómeno natural.' }
     ]],
     [/mediano/i, null, [
@@ -601,6 +601,85 @@
   ];
 
   // Rasgo del único trasfondo del SRD 5.1 (Acólito), con nuestras palabras
+  // ─────────────── Progresión por nivel (SRD 5.1, nombres de rasgos) ───────────────
+  // Una entrada por nivel (1–20), rasgos separados por " · ". "MC" = Mejora de característica.
+  // cols: columnas propias de la clase, en función del nivel.
+  const MC = 'Mejora de característica';
+  const ceilHalf = (l) => Math.ceil(l / 2);
+  const step = (l, table) => table.filter(([from]) => l >= from).pop()?.[1] ?? '—';
+  const CLASS_PROGRESSION = {
+    'Bárbaro': {
+      cols: [['Furias', (l) => (l >= 20 ? 'ilimitadas' : step(l, [[1, 2], [3, 3], [6, 4], [12, 5], [17, 6]]))], ['Daño de furia', (l) => step(l, [[1, '+2'], [9, '+3'], [16, '+4']])]],
+      levels: ['Furia · Defensa sin armadura', 'Ataque temerario · Sentido del peligro', 'Senda primaria', MC, 'Ataque adicional · Movimiento rápido',
+        'Rasgo de senda', 'Instinto salvaje', MC, 'Crítico brutal (1 dado)', 'Rasgo de senda', 'Furia implacable', MC, 'Crítico brutal (2 dados)',
+        'Rasgo de senda', 'Furia persistente', MC, 'Crítico brutal (3 dados)', 'Fuerza indómita', MC, 'Campeón primigenio']
+    },
+    'Bardo': {
+      cols: [['Inspiración', (l) => step(l, [[1, 'd6'], [5, 'd8'], [10, 'd10'], [15, 'd12']])]],
+      levels: ['Lanzamiento de conjuros · Inspiración bárdica', 'Aprendiz de mucho · Canción de descanso (d6)', 'Colegio de bardo · Pericia', MC,
+        'Fuente de inspiración', 'Contraencanto · Rasgo de colegio', '', MC, 'Canción de descanso (d8)', 'Pericia · Secretos mágicos', '', MC,
+        'Canción de descanso (d10)', 'Secretos mágicos · Rasgo de colegio', '', MC, 'Canción de descanso (d12)', 'Secretos mágicos', MC, 'Inspiración superior']
+    },
+    'Brujo': {
+      cols: [['Invocaciones', (l) => step(l, [[1, 0], [2, 2], [5, 3], [7, 4], [9, 5], [12, 6], [15, 7], [18, 8]])], ['Nivel de espacios', (l) => `${Math.min(5, ceilHalf(l))}.º`]],
+      levels: ['Patrón de otro mundo · Magia del pacto', 'Invocaciones sobrenaturales', 'Don del pacto', MC, '', 'Rasgo de patrón', '', MC, '',
+        'Rasgo de patrón', 'Arcano místico (6.º)', MC, 'Arcano místico (7.º)', 'Rasgo de patrón', 'Arcano místico (8.º)', MC, 'Arcano místico (9.º)', '', MC, 'Maestro sobrenatural']
+    },
+    'Clérigo': {
+      cols: [['Canalizar divinidad', (l) => step(l, [[1, '—'], [2, '1/descanso'], [6, '2/descanso'], [18, '3/descanso']])]],
+      levels: ['Lanzamiento de conjuros · Dominio divino', 'Canalizar divinidad · Rasgo de dominio', '', MC, 'Destruir muertos vivientes (VD 1/2)',
+        'Rasgo de dominio', '', `${MC} · Destruir muertos vivientes (VD 1) · Rasgo de dominio`, '', 'Intervención divina', 'Destruir muertos vivientes (VD 2)', MC, '',
+        'Destruir muertos vivientes (VD 3)', '', MC, 'Destruir muertos vivientes (VD 4) · Rasgo de dominio', '', MC, 'Intervención divina mejorada']
+    },
+    'Druida': {
+      cols: [['Forma salvaje (VD máx.)', (l) => step(l, [[1, '—'], [2, '1/4'], [4, '1/2'], [8, '1']])]],
+      levels: ['Druídico · Lanzamiento de conjuros', 'Forma salvaje · Círculo druídico', '', `Mejora de Forma salvaje · ${MC}`, '', 'Rasgo de círculo', '',
+        `Mejora de Forma salvaje · ${MC}`, '', 'Rasgo de círculo', '', MC, '', 'Rasgo de círculo', '', MC, '', 'Cuerpo intemporal · Conjuros bestiales', MC, 'Archidruida']
+    },
+    'Explorador': {
+      cols: [],
+      levels: ['Enemigo predilecto · Explorador nato', 'Estilo de combate · Lanzamiento de conjuros', 'Arquetipo de explorador · Consciencia primigenia', MC,
+        'Ataque adicional', 'Mejoras de Enemigo predilecto y Explorador nato', 'Rasgo de arquetipo', `${MC} · Zancada por la tierra`, '',
+        'Mejora de Explorador nato · Ocultarse a plena vista', 'Rasgo de arquetipo', MC, '', 'Mejora de Enemigo predilecto · Desvanecerse', 'Rasgo de arquetipo', MC, '',
+        'Sentidos salvajes', MC, 'Asesino de enemigos']
+    },
+    'Guerrero': {
+      cols: [['Ataques', (l) => step(l, [[1, 1], [5, 2], [11, 3], [20, 4]])]],
+      levels: ['Estilo de combate · Tomar aliento', 'Oleada de acción (1 uso)', 'Arquetipo marcial', MC, 'Ataque adicional', MC, 'Rasgo de arquetipo', MC,
+        'Indomable (1 uso)', 'Rasgo de arquetipo', 'Ataque adicional (2)', MC, 'Indomable (2 usos)', MC, 'Rasgo de arquetipo', MC,
+        'Oleada de acción (2 usos) · Indomable (3 usos)', 'Rasgo de arquetipo', MC, 'Ataque adicional (3)']
+    },
+    'Hechicero': {
+      cols: [['Puntos de hechicería', (l) => (l >= 2 ? l : '—')]],
+      levels: ['Lanzamiento de conjuros · Origen hechicero', 'Fuente de magia', 'Metamagia', MC, '', 'Rasgo de origen', '', MC, '', 'Metamagia', '', MC, '',
+        'Rasgo de origen', '', MC, 'Metamagia', 'Rasgo de origen', MC, 'Restauración hechicera']
+    },
+    'Mago': {
+      cols: [],
+      levels: ['Lanzamiento de conjuros · Recuperación arcana', 'Tradición arcana', '', MC, '', 'Rasgo de tradición', '', MC, '', 'Rasgo de tradición', '', MC, '',
+        'Rasgo de tradición', '', MC, '', 'Dominio de conjuros', MC, 'Conjuros distintivos']
+    },
+    'Monje': {
+      cols: [['Artes marciales', (l) => step(l, [[1, 'd4'], [5, 'd6'], [11, 'd8'], [17, 'd10']])], ['Ki', (l) => (l >= 2 ? l : '—')],
+        ['Movimiento sin armadura', (l) => step(l, [[1, '—'], [2, '+10 pies'], [6, '+15 pies'], [10, '+20 pies'], [14, '+25 pies'], [18, '+30 pies']])]],
+      levels: ['Defensa sin armadura · Artes marciales', 'Ki · Movimiento sin armadura', 'Tradición monástica · Desviar proyectiles', `${MC} · Caída lenta`,
+        'Ataque adicional · Golpe aturdidor', 'Golpes potenciados con ki · Rasgo de tradición', 'Evasión · Mente tranquila', MC, 'Mejora de Movimiento sin armadura',
+        'Pureza corporal', 'Rasgo de tradición', MC, 'Lengua del sol y la luna', 'Alma de diamante', 'Cuerpo intemporal', MC, 'Rasgo de tradición', 'Cuerpo vacío', MC,
+        'Perfección del ser']
+    },
+    'Paladín': {
+      cols: [],
+      levels: ['Sentido divino · Imposición de manos', 'Estilo de combate · Lanzamiento de conjuros · Castigo divino', 'Salud divina · Juramento sagrado', MC,
+        'Ataque adicional', 'Aura de protección', 'Rasgo de juramento', MC, '', 'Aura de valor', 'Castigo divino mejorado', MC, '', 'Toque purificador',
+        'Rasgo de juramento', MC, '', 'Mejora de auras', MC, 'Rasgo de juramento']
+    },
+    'Pícaro': {
+      cols: [['Ataque furtivo', (l) => `${ceilHalf(l)}d6`]],
+      levels: ['Pericia · Ataque furtivo · Jerga de ladrones', 'Acción astuta', 'Arquetipo de pícaro', MC, 'Esquiva asombrosa', 'Pericia', 'Evasión', MC,
+        'Rasgo de arquetipo', MC, 'Talento fiable', MC, 'Rasgo de arquetipo', 'Sentido ciego', 'Mente escurridiza', MC, 'Rasgo de arquetipo', 'Escurridizo', MC, 'Golpe de suerte']
+    }
+  };
+
   const BACKGROUND_FEATURES = {
     Acolito: { name: 'Refugio de los fieles', text: 'Tus compañeros y vos podés recibir curación y atención gratuitas en templos, santuarios u otros lugares de tu fe (los componentes materiales de los conjuros los pagan ustedes). Quienes comparten tu religión te ayudan con un estilo de vida modesto.' }
   };
@@ -611,7 +690,7 @@
   return {
     ABILITIES, ABILITY_NAMES, SKILLS, ALL_SKILLS, SKILL_ALIASES,
     RACES, BACKGROUNDS, CLASSES, SUBCLASSES, FIGHTING_STYLES,
-    WEAPONS, ARMORS, SHIELD, ITEM_WEIGHT, GEAR_WEIGHT, RACE_SPEED, RACE_SPECIAL, NATURAL_WEAPONS, FAMILIARS, RACE_TRAITS, BACKGROUND_FEATURES,
+    WEAPONS, ARMORS, SHIELD, ITEM_WEIGHT, GEAR_WEIGHT, RACE_SPEED, RACE_SPECIAL, NATURAL_WEAPONS, FAMILIARS, RACE_TRAITS, BACKGROUND_FEATURES, CLASS_PROGRESSION,
     LANGUAGES: ['Común', 'Élfico', 'Enano', 'Dracónido', 'Infernal', 'Orco', 'Gnomo', 'Silvano', 'Infra Común',
       'Habla Profunda', 'Primordial', 'Gigante', 'Auran', 'Ignan', 'Terran', 'Aquán', 'Suelo', 'Celestial', 'Abyssal']
   };

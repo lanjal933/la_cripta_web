@@ -1,0 +1,4 @@
+Íconos de conjuros de https://game-icons.net, bajo Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Autores: Lorc, Delapouite, Skoll, Sbed, SeregaCthtuf.
+Cambios de La Cripta: se quitó el fondo; la ficha los usa como máscara y los pinta con el color de la escuela.
+Cada archivo se llama como el id del conjuro en js/character/sheet/spells.js.

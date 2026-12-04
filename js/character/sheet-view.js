@@ -12,7 +12,7 @@
   const ICONS = window.CriptaItemIcons;
   const $ = (id) => document.getElementById(id);
   const sign = R.signed;
-  const meters = (m) => `${String(m).replace('.', ',')} m`;
+  const feet = (ft) => `${ft} pies`;
   const md = (text) => MD.render(text);
 
   const ALL_TABS = ['estadisticas', 'trasfondo', 'rasgos', 'equipo', 'hechizos', 'companeros', 'acciones'];
@@ -223,6 +223,7 @@
             ${c.owner?.username ? `<span>Jugador <strong>${esc(c.owner.username)}</strong></span>` : ''}
           </div>
           ${progressHtml()}
+          ${c.status === 'PENDIENTE' && canEditBuild() ? '<p class="ficha-review-note">En revisión: podés seguir editando para aplicar lo que te recomiende el DM. Siempre ve la última versión.</p>' : ''}
         </div>
         ${headActions()}
       </div>`;
@@ -233,7 +234,7 @@
         ${cell('clase de armadura', d.armorClass.ac, esc(acNote), d.armorClass.detail)}
         ${cell('puntos de golpe', d.hp, `dados ${d.hitDice}`)}
         ${cell('iniciativa', sign(d.initiative))}
-        ${cell('velocidad', meters(d.speed))}
+        ${cell('velocidad', feet(d.speed))}
         ${cell('competencia', sign(d.proficiencyBonus))}
         ${cell('percepción pasiva', d.passivePerception)}
       </div>`;
@@ -285,9 +286,9 @@
   const TRAIT_GROUPS = [['race', 'Raza'], ['class', 'Clase'], ['background', 'Trasfondo']];
 
   const traitCard = (f, src) => `
-    <article class="trait-card">
+    <article class="trait-card${f.wide ? ' trait-card--wide' : ''}">
       <header><h3>${esc(f.name)}</h3><span class="ficha-trait__src">${esc(src)}</span>${f.srd ? '<span class="ficha-tag" title="Rasgo del SRD 5.1">srd</span>' : ''}</header>
-      ${clamp(md(f.text), 3)}
+      ${clamp(md(f.text), f.wide ? 9 : 4)}
     </article>`;
 
   function renderTraits() {
@@ -426,7 +427,7 @@
   /** Diálogo modal reutilizable (elemento <dialog> nativo: foco atrapado y Escape). */
   function openDialog(html, { wide = false } = {}) {
     const dlg = document.createElement('dialog');
-    dlg.className = `ficha-dialog${wide ? ' ficha-dialog--wide' : ''}`;
+    dlg.className = `type-up ficha-dialog${wide ? ' ficha-dialog--wide' : ''}`;
     dlg.innerHTML = html;
     document.body.appendChild(dlg);
     dlg.addEventListener('close', () => dlg.remove());
@@ -572,9 +573,13 @@
     }
   }
 
-  const schoolIcon = (school) => {
+  // Ícono del conjuro (images/spells/<id>.svg, game-icons.net CC BY 3.0) pintado con el color de su escuela
+  const schoolIcon = (school, id) => {
     const [l, color] = SCHOOLS[school] || ['?', '#978ca8'];
-    return `<span class="spell-icon" style="--c:${color}" title="${esc(school)}" aria-hidden="true">${l}</span>`;
+    const img = id && SP.BY_ID && SP.BY_ID[id] ? `../images/spells/${encodeURIComponent(id)}.svg` : '';
+    return img
+      ? `<span class="spell-icon has-img" style="--c:${color};--img:url('${img}')" title="${esc(school)}" aria-hidden="true"><i></i></span>`
+      : `<span class="spell-icon" style="--c:${color}" title="${esc(school)}" aria-hidden="true">${l}</span>`;
   };
 
   function spellRow(s) {
@@ -599,7 +604,7 @@
     const ops = spellOps(s).map(([op, label]) => `<button type="button" class="btn-secondary !py-1 !px-3 text-sm" data-spell-op="${op}" data-spell="${esc(s.id)}">${label}</button>`).join('');
     return `<details class="spell-row">
       <summary>
-        ${schoolIcon(s.school)}
+        ${schoolIcon(s.school, s.id)}
         <span class="spell-row__name"><span class="text-white-warm">${esc(s.name)}</span> ${tags}</span>
         <span class="spell-row__meta">${lvl} · ${esc(s.school)}</span>
         <span class="spell-row__facts"><span>${esc(TIME[s.time] || s.time)}</span><span>${esc(s.range)}</span><span>${esc(s.duration)}</span><span>${esc(s.components)}</span></span>
@@ -761,7 +766,13 @@
       sel.kind === 'escudo' ? '+2 CA' : '', sel.acBonus ? `+${sel.acBonus} CA` : '', sel.magic ? `mágico ${sign(sel.magic)}` : ''
     ].filter(Boolean);
     const buttons = [
-      sel.equippable && canEditSheet() ? `<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-equip="${esc(sel.key)}">${sel.equipped ? 'Quitar' : 'Equipar'}</button>` : '',
+      canEditSheet() && !shared && sel.kind !== 'armadura' ? (() => {
+        const h = hands();
+        return ['main', 'off'].map((hand) => (h[hand]?.key === sel.key
+          ? `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-hand-set="${hand}" data-key="">Sacar de la ${HANDS[hand].toLowerCase()}</button>`
+          : `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-hand-set="${hand}" data-key="${esc(sel.key)}">A la ${HANDS[hand].toLowerCase()}</button>`)).join('');
+      })() : '',
+      sel.equippable && canEditSheet() && (sel.kind === 'armadura' || !(isWeapon(sel) || sel.kind === 'escudo')) ? `<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-equip="${esc(sel.key)}">${sel.equipped ? 'Quitar' : 'Equipar'}</button>` : '',
       atk ? d20(`Ataque: ${atk.name}`, atk.toHit) + rollBtn(`Daño: ${atk.name}`, atk.damage) : '',
       sel.options && canEditSheet() && !shared ? sel.options.map((o, k) => `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm inv-pick" data-pick="${esc(sel.key)}" data-option="${k}" title="Quedarte con: ${esc(o)}"><span class="inv-pick__letter">${String.fromCharCode(65 + k)}</span> ${esc(o)}</button>`).join('') : '',
       sel.from === 'item' && canEditItems() ? `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-item-edit="${esc(sel.key)}">Editar</button><button type="button" class="text-sm text-silver-muted hover:text-red-200 px-2 py-1" data-item-del="${esc(sel.key)}">Eliminar</button>` : ''
@@ -788,7 +799,10 @@
     const { capacity, pushDragLift } = d.carry;
     const over = total > capacity;
     const pct = Math.min(100, capacity ? (total / capacity) * 100 : 0);
-    const shown = filterItems(items);
+    // Lo que está en las manos sale de la mochila
+    const h = hands();
+    const inHand = new Set([h.main?.key, h.off?.key].filter(Boolean));
+    const shown = filterItems(items).filter((it) => !inHand.has(it.key));
     // Múltiplo de 18 para que la grilla cierre completa con 9 columnas (escritorio) y con 6 (móvil)
     const slotCount = Math.max(COLS * MIN_ROWS, Math.ceil(shown.length / 18) * 18);
     const slots = Array.from({ length: slotCount }, (_, i) => {
@@ -824,11 +838,12 @@
             <span class="text-silver-muted">Empujar, arrastrar o levantar: ${lbFmt(pushDragLift)} lb</span>
           </div>
           <div class="inv-bar" role="meter" aria-label="Carga" aria-valuemin="0" aria-valuemax="${capacity}" aria-valuenow="${Math.round(total)}"><span style="width:${pct}%"></span></div>
-          ${over ? `<p class="inv-warn" role="alert">Sobrecargado: llevás ${lbFmt(total - capacity)} lb de más. Con más peso que tu capacidad de carga (Fuerza × 15) solo podés empujar o arrastrar, y tu velocidad baja a 1,5 m.</p>` : ''}
+          ${over ? `<p class="inv-warn" role="alert">Sobrecargado: llevás ${lbFmt(total - capacity)} lb de más. Con más peso que tu capacidad de carga (Fuerza × 15) solo podés empujar o arrastrar, y tu velocidad baja a 5 pies.</p>` : ''}
           <p class="text-xs text-silver-muted mt-1">Capacidad = Fuerza ${d.abilities.find((a) => a.key === 'FUE').score} × 15 lb.${unknown ? ` ${unknown} objeto${unknown > 1 ? 's' : ''} sin peso cargado no suma${unknown > 1 ? 'n' : ''}.` : ''}</p>
         </div>
         <div class="chips mb-2" role="group" aria-label="Filtrar inventario">${chips}</div>
         <ul class="inv-grid" style="--cols:${COLS}" aria-label="Casilleros de inventario">${slots}</ul>
+        ${handsHtml()}
         ${itemDetail(sel)}
         ${status}
       </div>
@@ -839,6 +854,8 @@
         </ul>
       </div>`;
     applyClamps($('panel-equipo'));
+    if (!$('panel-equipo').dataset.dragWired) { $('panel-equipo').dataset.dragWired = '1'; wireHandsDrag($('panel-equipo')); }
+    else if (canEditSheet() && !shared) $('panel-equipo').querySelectorAll('.inv-grid .inv-item').forEach((b) => { b.draggable = true; b.dataset.drag = b.dataset.inv; });
   }
 
   async function loadInventory() {
@@ -858,6 +875,89 @@
     } catch (e) {
       toast(e.message, 'error');
     }
+  }
+
+  // ─────────────── Manos ───────────────
+  // sheet.hands = { main, off } con claves de objeto. Sin elegir, se deducen del equipo equipado.
+  const HANDS = { main: 'Mano principal', off: 'Mano secundaria' };
+  const twoHanded = (it) => !!it?.weapon?.props?.some((p) => /a dos manos/i.test(p));
+  const isWeapon = (it) => it?.kind === 'arma' || !!it?.weapon;
+  function hands() {
+    const byKey = (k) => (k ? d.items.find((i) => i.key === k) : null);
+    const h = character.sheet.hands;
+    if (h && typeof h === 'object') return { main: byKey(h.main) || null, off: byKey(h.off) || null, explicit: true };
+    const eq = d.items.filter((i) => i.equipped);
+    const weapons = eq.filter(isWeapon);
+    const main = weapons[0] || null;
+    const off = eq.find((i) => i.kind === 'escudo') || (main && !twoHanded(main) ? weapons[1] : null) || null;
+    return { main, off, explicit: false };
+  }
+
+  /** Pone `key` en una mano (null = vaciarla) y ajusta lo equipado. */
+  async function setHand(hand, key) {
+    const it = key ? d.items.find((i) => i.key === key) : null;
+    if (it && it.kind === 'armadura') return toast('La armadura se viste, no va en la mano', 'error');
+    const cur = hands();
+    const next = { main: cur.main?.key || null, off: cur.off?.key || null };
+    const other = hand === 'main' ? 'off' : 'main';
+    if (key && next[other] === key) next[other] = next[hand]; // intercambia
+    next[hand] = key;
+    if (it && twoHanded(it)) { next.main = key; next.off = null; }
+    else if (hand === 'off' && key && twoHanded(d.items.find((i) => i.key === next.main))) next.main = null;
+    // Equipado: lo que está en las manos (armas y escudo) + lo que ya llevaba puesto fuera de las manos
+    const handKind = (i) => isWeapon(i) || i.kind === 'escudo';
+    const worn = d.items.filter((i) => i.equipped && !handKind(i)).map((i) => i.key);
+    const held = [next.main, next.off].filter(Boolean).filter((k) => { const i = d.items.find((x) => x.key === k); return i && handKind(i) && i.equippable !== false; });
+    try {
+      await saveSheet({ hands: next, equipped: [...new Set([...worn, ...held])] });
+      renderHead(); renderEquipment(); renderActions();
+      toast(key ? `${it.name}: ${HANDS[it && twoHanded(it) ? 'main' : hand].toLowerCase()}${it && twoHanded(it) ? ' (a dos manos)' : ''}` : `${HANDS[hand]}: libre`);
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
+  function handsHtml() {
+    const h = hands();
+    const edit = canEditSheet() && !shared;
+    const slot = (hand) => {
+      const it = h[hand];
+      const busy = hand === 'off' && !it && twoHanded(h.main);
+      const inner = it
+        ? `<button type="button" class="inv-item hand__item" data-inv="${esc(it.key)}" ${edit ? `draggable="true" data-drag="${esc(it.key)}" data-from="${hand}"` : ''} aria-label="${esc(`${HANDS[hand]}: ${it.name}`)}" title="${esc(it.name)}"><span class="inv-icon">${iconOf(it)}</span></button>
+           <span class="hand__name">${esc(it.name)}${twoHanded(it) ? ' <span class="ficha-tag">a dos manos</span>' : ''}</span>`
+        : `<span class="hand__empty">${busy ? 'Ocupada: arma a dos manos' : edit ? 'Arrastrá un objeto acá' : 'Libre'}</span>`;
+      return `<div class="hand" data-hand="${hand}" ${busy ? 'data-busy="true"' : ''} aria-label="${HANDS[hand]}">
+        <span class="col-label">${HANDS[hand]}</span>
+        <div class="hand__slot">${inner}</div>
+        ${it && edit ? `<button type="button" class="hand__clear" data-hand-set="${hand}" data-key="" aria-label="Guardar ${esc(it.name)} en el inventario">Guardar</button>` : ''}
+      </div>`;
+    };
+    return `<div class="hands" role="group" aria-label="Manos">${slot('main')}${slot('off')}</div>
+      ${edit ? '<p class="text-xs text-silver-muted">Arrastrá entre la mochila y las manos, o tocá un objeto y elegí la mano. Lo que tenés en la mano queda equipado.</p>' : ''}`;
+  }
+
+  function wireHandsDrag(root) {
+    if (!canEditSheet() || shared) return;
+    root.querySelectorAll('.inv-grid .inv-item').forEach((b) => { b.draggable = true; b.dataset.drag = b.dataset.inv; });
+    root.addEventListener('dragstart', (e) => {
+      const el = e.target.closest('[data-drag]');
+      if (!el) return;
+      e.dataTransfer.setData('text/plain', JSON.stringify({ key: el.dataset.drag, from: el.dataset.from || 'bag' }));
+      e.dataTransfer.effectAllowed = 'move';
+      root.classList.add('is-dragging');
+    });
+    root.addEventListener('dragend', () => { root.classList.remove('is-dragging'); root.querySelectorAll('.is-over').forEach((x) => x.classList.remove('is-over')); });
+    const target = (e) => e.target.closest('.hand, .inv-grid');
+    root.addEventListener('dragover', (e) => { const t = target(e); if (!t) return; e.preventDefault(); t.classList.add('is-over'); });
+    root.addEventListener('dragleave', (e) => { const t = target(e); if (t && !t.contains(e.relatedTarget)) t.classList.remove('is-over'); });
+    root.addEventListener('drop', (e) => {
+      const t = target(e);
+      if (!t) return;
+      e.preventDefault();
+      t.classList.remove('is-over');
+      let data; try { data = JSON.parse(e.dataTransfer.getData('text/plain')); } catch { return; }
+      if (t.classList.contains('hand')) { if (data.from !== t.dataset.hand) setHand(t.dataset.hand, data.key); }
+      else if (data.from === 'main' || data.from === 'off') setHand(data.from, null); // de la mano a la mochila
+    });
   }
 
   function toggleEquip(key) {
@@ -1090,7 +1190,7 @@
           <div class="grid grid-cols-3 gap-2">
             <label class="text-sm text-silver-soft">CA<input name="ac" type="number" min="0" max="30" inputmode="numeric" class="ficha-field mt-1"></label>
             <label class="text-sm text-silver-soft">PG<input name="hp" type="number" min="0" max="999" inputmode="numeric" class="ficha-field mt-1"></label>
-            <label class="text-sm text-silver-soft">Velocidad<input name="speed" maxlength="20" class="ficha-field mt-1" placeholder="9 m"></label>
+            <label class="text-sm text-silver-soft">Velocidad<input name="speed" maxlength="20" class="ficha-field mt-1" placeholder="30 pies"></label>
           </div>
           <label class="text-sm text-silver-soft sm:col-span-2">Notas<input name="notes" maxlength="200" class="ficha-field mt-1"></label>
         </div>
@@ -1283,12 +1383,14 @@
         renderEquipment();
         return document.querySelector(`[data-inv="${CSS.escape(k)}"]`)?.focus();
       }
+      const hs = e.target.closest('[data-hand-set]');
+      if (hs) return setHand(hs.dataset.handSet, hs.dataset.key || null);
       const fl = e.target.closest('[data-inv-filter]');
       if (fl) { invFilter = fl.dataset.invFilter; return renderEquipment(); }
       const eq = e.target.closest('[data-equip]');
       if (eq) return toggleEquip(eq.dataset.equip);
       if (e.target.closest('[data-equip-auto]')) {
-        try { await saveSheet({ equipped: null }); } catch (ex) { return toast(ex.message, 'error'); }
+        try { await saveSheet({ equipped: null, hands: null }); } catch (ex) { return toast(ex.message, 'error'); }
         renderHead(); renderEquipment(); renderActions();
         return toast('Equipo elegido automáticamente');
       }

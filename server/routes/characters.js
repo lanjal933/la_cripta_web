@@ -240,7 +240,7 @@ router.patch('/:ref', async (req, res, next) => {
     // del equipo inicial; el resto de la ficha queda intacto.
     if (narrativeOnly && data.sheet) {
       const keys = Object.keys(data.sheet);
-      if (keys.some((k) => !['narrative', 'equipped', 'equipment'].includes(k))) {
+      if (keys.some((k) => !['narrative', 'equipped', 'equipment', 'hands'].includes(k))) {
         return res.status(400).json({ error: 'En un personaje aprobado solo podés editar la narrativa, el equipo que llevás puesto y las elecciones del equipo inicial' });
       }
       if ('equipment' in data.sheet) {

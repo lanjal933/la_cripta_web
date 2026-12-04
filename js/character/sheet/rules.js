@@ -507,6 +507,11 @@
         errors.push('La lista de objetos equipados no es válida.');
       }
     }
+    if (sheet.hands !== undefined && sheet.hands !== null) {
+      const ok = isObj(sheet.hands) && Object.keys(sheet.hands).every((k) => k === 'main' || k === 'off')
+        && Object.values(sheet.hands).every((v) => v === null || (typeof v === 'string' && v.length <= 60));
+      if (!ok) errors.push('Las manos no son válidas.');
+    }
     if (sheet.items !== undefined) {
       if (!Array.isArray(sheet.items)) errors.push('Los objetos propios tienen que ser una lista.');
       else if (mode === 'CRIPTA' && sheet.items.length) errors.push('En modo Cripta los objetos se consiguen en el Market, no se crean a mano.');
@@ -594,9 +599,24 @@
     return out;
   }
 
+  /** Tabla Markdown de la clase (niveles 1–20); el nivel actual va en negrita y marcado. */
+  function progressionTable(prog, current) {
+    const head = ['Nivel', 'Comp.', 'Rasgos', ...prog.cols.map(([n]) => n)];
+    const rows = prog.levels.map((feat, i) => {
+      const l = i + 1;
+      const cells = [l === current ? `**${l} ◆**` : String(l), signed(profBonus(l)), feat || '—', ...prog.cols.map(([, f]) => String(f(l)))]
+        .map((c) => c.replace(/\|/g, '\\|'));
+      return `| ${(l === current ? cells.map((c, k) => (k && c !== '—' ? `**${c}**` : c)) : cells).join(' | ')} |`;
+    });
+    return [
+      `Estás en el **nivel ${current}** (◆). Los rasgos de subclase dependen de la que elijas.`, '',
+      `| ${head.join(' | ')} |`, `|${head.map((_, k) => (k === 2 ? ' --- ' : ' :---: ')).join('|')}|`, ...rows
+    ].join('\n');
+  }
+
   function raceSpeed(raceName) {
     const hit = C.RACE_SPEED.find(([re]) => re.test(raceName || ''));
-    return hit ? hit[1] : 9;
+    return hit ? hit[1] : 30; // pies
   }
 
   /**
@@ -730,7 +750,7 @@
     const acWarnings = [];
     if (special.flatArmor && wornArmor) acWarnings.push(`${race.name}: tu caparazón no admite armadura; ${wornArmor.name} no suma.`);
     if (wornArmor && !canWear(wornArmor.armor.type)) acWarnings.push(`Sin competencia con armadura ${wornArmor.armor.type}: desventaja en pruebas, salvaciones y ataques de Fuerza o Destreza, y no podés lanzar conjuros.`);
-    if (wornArmor?.armor.strength && scores.FUE < wornArmor.armor.strength) acWarnings.push(`${wornArmor.name} pide Fuerza ${wornArmor.armor.strength}: tu velocidad baja 3 m.`);
+    if (wornArmor?.armor.strength && scores.FUE < wornArmor.armor.strength) acWarnings.push(`${wornArmor.name} pide Fuerza ${wornArmor.armor.strength}: tu velocidad baja 10 pies.`);
     if (wornShield && !shieldProf) acWarnings.push('Sin competencia con escudos: desventaja en pruebas, salvaciones y ataques de Fuerza o Destreza, y no podés lanzar conjuros.');
     if (wornShield && cls?.unarmored === 'SAB') acWarnings.push('Con escudo perdés la Defensa sin armadura del monje.');
     if (explicit && armorItems.filter((it) => it.equipped).length > 1) acWarnings.push('Solo cuenta una armadura a la vez: se usa la mejor.');
@@ -868,7 +888,7 @@
     const ups = ABILITIES.filter((a) => bonus[a]).map((a) => `**${C.ABILITY_NAMES[a]}** +${bonus[a]}`);
     if (ups.length) raceTraits.push({ name: 'Mejora de características', text: `Tu raza suma ${listEs(ups)} a tus puntuaciones de característica.` });
     const speed = raceSpeed(race.name);
-    raceTraits.push({ name: 'Velocidad', text: `Tu velocidad base a pie es de **${String(speed).replace('.', ',')} m** (${Math.round(speed / 1.5)} casillas por turno).` });
+    raceTraits.push({ name: 'Velocidad', text: `Tu velocidad base a pie es de **${speed} pies** (${Math.round(speed / 5)} casillas por turno).` });
     if (race.languages) raceTraits.push({ name: 'Idiomas', text: `Hablás, leés y escribís ${languageText(race.languages)}.` });
     if (race.skills) raceTraits.push({ name: 'Competencia en habilidades', text: `Tu raza te da competencia en: ${race.skills}.` });
     if (race.tools) raceTraits.push({ name: 'Herramientas', text: `Competencia racial con herramientas: ${race.tools}.` });
@@ -904,6 +924,8 @@
       const fs = C.FIGHTING_STYLES[b.fightingStyle];
       classTraits.push({ name: `Estilo de combate: ${fs.name}`, text: fs.text });
     }
+    const prog = cls && C.CLASS_PROGRESSION[cls.name];
+    if (prog) classTraits.push({ name: 'Progresión por nivel', text: progressionTable(prog, level), wide: true, level });
     const backgroundTraits = [];
     if (bg.skills) backgroundTraits.push({ name: 'Competencia en habilidades', text: `Tu trasfondo te da competencia en ${listEs(String(bg.skills).split('/').map((x) => x.trim()).filter(Boolean))}.` });
     if (bg.tools) backgroundTraits.push({ name: 'Herramientas', text: `Competencia con: ${bg.tools}.` });

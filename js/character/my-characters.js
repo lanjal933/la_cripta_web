@@ -41,7 +41,7 @@
 
   const STATUS_HINT = {
     BORRADOR: 'Cuando esté listo, envialo a revisión para jugar en el West Marches.',
-    PENDIENTE: 'Un DM lo está revisando. Mientras tanto no se puede editar.',
+    PENDIENTE: 'Un DM lo está revisando. Podés seguir editándolo para aplicar sus recomendaciones.',
     SIN_APROBAR: 'Es una copia: necesita su propia aprobación.',
     SUSPENDIDO: 'Está suspendido. Hablá con la administración.'
   };

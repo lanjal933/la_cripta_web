@@ -120,8 +120,14 @@ test('Cripta en borrador: el dueño edita la ficha pero no nivel ni XP', () => {
   assert.ok(!fields.includes('level'));
 });
 
-test('Cripta pendiente o suspendido: bloqueado para el dueño', () => {
-  assert.deepEqual(r.editableFields(char({ status: 'PENDIENTE' }), player).fields, []);
+test('Cripta en revisión: el dueño puede seguir editando (recomendaciones del DM)', () => {
+  const e = r.editableFields(char({ status: 'PENDIENTE' }), player);
+  assert.ok(e.fields.includes('sheet'));
+  assert.equal(e.narrativeOnly, false);
+  assert.ok(!e.fields.includes('level'));
+});
+
+test('Cripta suspendido: bloqueado para el dueño', () => {
   assert.deepEqual(r.editableFields(char({ status: 'SUSPENDIDO' }), player).fields, []);
 });
 

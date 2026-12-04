@@ -1,0 +1,6 @@
+/* Texto chico un poco más grande en la ficha y el creador (los títulos quedan igual). */
+.type-up .text-xs { font-size: 0.84rem; line-height: 1.25rem; }
+.type-up .text-sm { font-size: 0.97rem; line-height: 1.5rem; }
+.type-up .text-base { font-size: 1.06rem; line-height: 1.6rem; }
+.type-up p, .type-up li, .type-up dd { line-height: 1.6; }
+.type-up .md { font-size: 1.05rem; }

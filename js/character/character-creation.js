@@ -810,7 +810,7 @@ function renderFinalSummary() {
         <p class="text-silver-soft">${esc(d.race)} · ${esc(d.className)}${d.subclass ? ` (${esc(d.subclass)})` : ''} · ${esc(d.background)} · nivel 1</p>
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-4">${d.abilities.map((a) => stat(a.key, `${a.score} <span class="text-sm text-silver-soft">${sign(a.mod)}</span>`)).join('')}</div>
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-2">
-            ${stat('CA', d.armorClass.ac)}${stat('PG', d.hp)}${stat('iniciativa', sign(d.initiative))}${stat('velocidad', `${String(d.speed).replace('.', ',')} m`)}${stat('competencia', sign(d.proficiencyBonus))}
+            ${stat('CA', d.armorClass.ac)}${stat('PG', d.hp)}${stat('iniciativa', sign(d.initiative))}${stat('velocidad', `${d.speed} pies`)}${stat('competencia', sign(d.proficiencyBonus))}
         </div>
         <p class="text-xs text-silver-muted mt-2">CA: ${esc(d.armorClass.detail)}</p>
     </div>`;

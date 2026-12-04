@@ -92,9 +92,10 @@ const PROGRESSION_FIELDS = ['level', 'xp'];
 /**
  * Qué campos puede editar `user` sobre `character` ahora mismo.
  * - LIBRE: el dueño edita todo, incluida la progresión.
- * - CRIPTA borrador/sin aprobar: el dueño edita la ficha, nunca nivel/XP.
+ * - CRIPTA borrador/sin aprobar/en revisión: el dueño edita la ficha, nunca nivel/XP
+ *   (en revisión puede aplicar lo que le recomiende el DM sin retirarla).
  * - CRIPTA aprobado: el dueño solo edita retrato y narrativa (sheet.narrative).
- * - Pendiente, suspendido o archivado: bloqueado.
+ * - Suspendido o archivado: bloqueado.
  * - Los ADMIN pueden corregir cualquier campo (queda auditado con motivo).
  * @returns {{ fields: string[], narrativeOnly: boolean }}
  */
@@ -112,7 +113,7 @@ function editableFields(character, user) {
       ? none
       : { fields: [...BASIC_FIELDS, ...PROGRESSION_FIELDS], narrativeOnly: false };
   }
-  if (['BORRADOR', 'SIN_APROBAR'].includes(character.status)) {
+  if (['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(character.status)) {
     return { fields: BASIC_FIELDS, narrativeOnly: false };
   }
   if (character.status === 'APROBADO') {
