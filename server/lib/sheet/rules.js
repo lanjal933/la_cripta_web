@@ -416,6 +416,49 @@
   /** Capacidad de carga (SRD 5.1): FUE × 15 lb; empujar, arrastrar o levantar: FUE × 30 lb. */
   const carrying = (str) => ({ capacity: str * 15, pushDragLift: str * 30 });
 
+  // ─────────────── Partes libres de la ficha (narrativa, equipo propio, equipado) ───────────────
+  const NARRATIVE_KEYS = ['personalidad', 'ideales', 'vinculos', 'defectos', 'apariencia', 'historia', 'notas', 'aliados',
+    'alineamiento', 'edad', 'altura', 'peso', 'ojos', 'pelo', 'piel', 'especialidad', 'rasgoTrasfondo', 'retrato'];
+  const NARRATIVE_LONG = ['historia', 'notas', 'aliados', 'apariencia', 'rasgoTrasfondo', 'personalidad', 'ideales', 'vinculos', 'defectos'];
+  const ITEM_FIELDS = { id: 40, name: 80, category: 20, subcategory: 60, base: 40, desc: 4000, icon: 300, price: 40, dice: 10, damageType: 30,
+    versatile: 10, armorType: 10, weaponCat: 10, proficiency: 10 };
+  /**
+   * Errores en sheet.narrative, sheet.items y sheet.equipped. En Cripta los objetos vienen del Market,
+   * así que sheet.items tiene que estar vacío.
+   */
+  function sheetExtrasErrors(sheet, mode) {
+    const errors = [];
+    if (!isObj(sheet)) return errors;
+    if (sheet.narrative !== undefined) {
+      if (!isObj(sheet.narrative)) errors.push('La narrativa tiene que ser un objeto.');
+      else for (const [k, v] of Object.entries(sheet.narrative)) {
+        if (!NARRATIVE_KEYS.includes(k)) errors.push(`Campo de narrativa desconocido: ${k}.`);
+        else if (typeof v !== 'string') errors.push(`El campo ${k} tiene que ser texto.`);
+        else if (v.length > (NARRATIVE_LONG.includes(k) ? 20000 : 300)) errors.push(`El campo ${k} es demasiado largo.`);
+      }
+    }
+    if (sheet.equipped !== undefined && sheet.equipped !== null) {
+      if (!Array.isArray(sheet.equipped) || sheet.equipped.length > 300 || sheet.equipped.some((k) => typeof k !== 'string' || k.length > 60)) {
+        errors.push('La lista de objetos equipados no es válida.');
+      }
+    }
+    if (sheet.items !== undefined) {
+      if (!Array.isArray(sheet.items)) errors.push('Los objetos propios tienen que ser una lista.');
+      else if (mode === 'CRIPTA' && sheet.items.length) errors.push('En modo Cripta los objetos se consiguen en el Market, no se crean a mano.');
+      else if (sheet.items.length > 200) errors.push('Máximo 200 objetos propios.');
+      else sheet.items.forEach((it, i) => {
+        if (!isObj(it) || typeof it.id !== 'string' || !it.id || typeof it.name !== 'string' || !it.name.trim()) { errors.push(`Objeto ${i + 1}: falta id o nombre.`); return; }
+        for (const [k, max] of Object.entries(ITEM_FIELDS)) {
+          if (it[k] !== undefined && it[k] !== null && (typeof it[k] !== 'string' || it[k].length > max)) errors.push(`Objeto ${i + 1}: ${k} no válido.`);
+        }
+        for (const k of ['qty', 'weight', 'magic', 'acBonus', 'acBase']) {
+          if (it[k] !== undefined && it[k] !== null && it[k] !== '' && !Number.isFinite(Number(it[k]))) errors.push(`Objeto ${i + 1}: ${k} tiene que ser un número.`);
+        }
+      });
+    }
+    return errors;
+  }
+
   // ─────────────── Valores derivados ───────────────
   const dieOf = (dice) => {
     const m = String(dice).match(/^(\d+)d(\d+)/);
@@ -429,6 +472,63 @@
   };
   const beams = (level) => (level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1);
 
+  const toNum = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const listEs = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+  /** "Común/Élfico/+1" → "común, élfico y un idioma más a tu elección" */
+  function languageText(spec) {
+    const parts = String(spec || '').split('/').map((x) => x.trim()).filter(Boolean);
+    const named = parts.filter((x) => !/^\+?\d/.test(x)).map((x) => x.toLowerCase());
+    const extra = parts.map((x) => x.match(/^\+?(\d+)/)).filter(Boolean).reduce((t, m) => t + Number(m[1]), 0);
+    if (extra) named.push(extra === 1 ? 'un idioma más a tu elección' : `${extra} idiomas más a tu elección`);
+    return listEs(named);
+  }
+
+  /** Efectos de conjuros que cambian la CA (se activan desde la ficha). */
+  const AC_EFFECTS = {
+    'mage-armor': { name: 'Armadura de mago', value: 0, text: 'Sin armadura, tu CA base pasa a 13 + Destreza.' },
+    'shield-of-faith': { name: 'Escudo de fe', value: 2, text: '+2 a la CA mientras dure (concentración).' },
+    shield: { name: 'Escudo (conjuro)', value: 5, text: '+5 a la CA hasta el inicio de tu próximo turno.' }
+  };
+
+  /** Objeto propio del modo libre (sheet.items) en el mismo formato que el resto del equipo. */
+  function customItem(it) {
+    const str = (v, n) => String(v ?? '').slice(0, n);
+    const cat = ['arma', 'armadura', 'escudo', 'equipo'].includes(it.category) ? it.category : 'equipo';
+    const out = {
+      key: `item:${str(it.id, 40)}`, origin: 'item', custom: true, category: cat, base: str(it.base, 40),
+      name: str(it.name, 80) || 'Objeto', desc: str(it.desc, 4000), icon: str(it.icon, 300), subcategory: str(it.subcategory, 60),
+      qty: Math.max(1, Math.min(9999, Math.floor(Number(it.qty) || 1))), lb: toNum(it.weight), price: str(it.price, 40),
+      magic: Math.max(-5, Math.min(5, Math.trunc(Number(it.magic) || 0))), acBonus: 0,
+      proficiency: ['si', 'no'].includes(it.proficiency) ? it.proficiency : 'auto',
+      weapons: [], armor: null, shield: cat === 'escudo'
+    };
+    const baseW = C.WEAPONS.find((w) => w.id === it.base);
+    if (cat === 'arma' || it.attack) {
+      const w = baseW || { id: 'propia', cat: it.weaponCat === 'martial' || it.weaponCat === 'marcial' ? 'martial' : 'simple', ranged: false, dice: '1d4', type: 'contundente', props: [] };
+      const props = [...w.props];
+      if (it.versatile && !props.some((x) => /vers[aá]til/.test(x))) props.push(`versátil (${str(it.versatile, 10)})`);
+      if (it.ammo && !props.some((x) => /munici/.test(x))) props.push('munición');
+      if (it.finesse && !props.includes('sutil')) props.push('sutil');
+      if (it.thrown && !props.some((x) => /arrojadiza/.test(x))) props.push('arrojadiza');
+      out.weapons = [{
+        ...w, name: w.name || out.name,
+        dice: /^\d+d\d+$/.test(String(it.dice || '')) ? it.dice : w.dice,
+        type: str(it.damageType, 30) || w.type, props,
+        ranged: it.ranged === undefined ? !!w.ranged : !!it.ranged,
+        finesse: !!(w.finesse || it.finesse),
+        versatile: /^\d+d\d+$/.test(String(it.versatile || '')) ? it.versatile : null
+      }];
+    }
+    if (cat === 'armadura') {
+      const baseA = C.ARMORS.find((a) => a.id === it.base);
+      const type = ['ligera', 'media', 'pesada'].includes(it.armorType) ? it.armorType : baseA?.type || 'ligera';
+      const dexMax = type === 'ligera' ? null : type === 'media' ? 2 : 0;
+      out.armor = { ...(baseA || { id: 'propia', name: out.name }), type, base: Math.max(0, Math.min(30, Math.trunc(Number(it.acBase) || baseA?.base || 11))), dexMax: baseA && baseA.type === type ? baseA.dexMax : dexMax };
+    }
+    if (it.protection && cat !== 'armadura' && cat !== 'escudo') out.acBonus = Math.max(-5, Math.min(10, Math.trunc(Number(it.acBonus) || 0)));
+    return out;
+  }
+
   function raceSpeed(raceName) {
     const hit = C.RACE_SPEED.find(([re]) => re.test(raceName || ''));
     return hit ? hit[1] : 9;
@@ -437,8 +537,11 @@
   /**
    * Ficha completa calculada a partir del personaje guardado.
    * @param {{ level, race, class, background, sheet }} character
+   * @param {{ inventory?: Array<{id, name, slug?, icon?, type?, rarity?, qty?, weight?, description?, properties?}>, effects?: string[] }} [opts]
+   *   inventory: objetos del backend (/characters/:ref/inventory); effects: conjuros activos que cambian la CA.
    */
-  function deriveSheet(character) {
+  function deriveSheet(character, opts) {
+    opts = isObj(opts) ? opts : {};
     const sheet = isObj(character?.sheet) ? character.sheet : {};
     const b = sheet.build;
     if (!isObj(b)) return { legacy: true };
@@ -475,39 +578,103 @@
     const canWear = (type) => armorProf.some((p) => p.startsWith(type));
     const weaponProf = (w) => !!cls && (cls.weapons.categories.includes(w.cat) || cls.weapons.extra.includes(w.id));
 
-    // Equipo
-    const equipment = arr(sheet.equipment).map((e) => {
-      const item = typeof e === 'string' ? e : String(e?.item || '');
-      return { item, source: e?.source || '', ...classifyItem(item) };
+    // Equipo unificado: inicial (start:i), propio de modo libre (item:id) e inventario del backend (inv:id)
+    const items = [];
+    arr(sheet.equipment).forEach((e, i) => {
+      const name = typeof e === 'string' ? e : String(e?.item || '');
+      const c = classifyItem(name);
+      const w = gearWeight(name);
+      items.push({ key: `start:${i}`, origin: 'start', name, source: e?.source || '', qty: w.qty, lb: w.lb, ...c, magic: 0, acBonus: 0 });
     });
-    const ownedWeapons = uniq(equipment.flatMap((e) => e.weapons));
-    const ownedArmor = equipment.map((e) => e.armor).filter(Boolean);
-    const hasShield = equipment.some((e) => e.shield) && canWear('escudos');
-
-    // CA: el mejor conjunto que el personaje puede usar con su equipo
-    const dex = mods.DES;
-    const options = [];
-    const shieldBonus = hasShield ? C.SHIELD.bonus : 0;
-    const styleDefense = b.fightingStyle === 'defensa' ? 1 : 0;
-    if (special.flatArmor) {
-      options.push({ ac: special.flatArmor + shieldBonus, detail: `Caparazón ${special.flatArmor}${hasShield ? ' + escudo 2' : ''}` });
-    } else {
-      options.push({ ac: 10 + dex + shieldBonus, detail: `10 + Des${hasShield ? ' + escudo' : ''}` });
-      if (cls?.unarmored === 'CON') options.push({ ac: 10 + dex + mods.CON + shieldBonus, detail: `Defensa sin armadura: 10 + Des + Con${hasShield ? ' + escudo' : ''}` });
-      if (cls?.unarmored === 'SAB') options.push({ ac: 10 + dex + mods.SAB, detail: 'Defensa sin armadura: 10 + Des + Sab' });
-      if (sub?.unarmoredBase) options.push({ ac: sub.unarmoredBase + dex + shieldBonus, detail: `Resistencia dracónica: 13 + Des${hasShield ? ' + escudo' : ''}` });
-      if (special.naturalArmor) options.push({ ac: special.naturalArmor + dex + shieldBonus, detail: `Armadura natural: 13 + Des${hasShield ? ' + escudo' : ''}` });
-      for (const a of ownedArmor) {
-        if (!canWear(a.type)) continue;
-        const d = a.dexMax === null ? dex : a.dexMax === 0 ? 0 : Math.min(dex, a.dexMax);
-        options.push({
-          ac: a.base + d + shieldBonus + styleDefense,
-          detail: `${a.name} ${a.base}${a.dexMax === 0 ? '' : a.dexMax ? ' + Des (máx. 2)' : ' + Des'}${hasShield ? ' + escudo 2' : ''}${styleDefense ? ' + Defensa 1' : ''}`,
-          armor: a.name
-        });
-      }
+    for (const it of arr(sheet.items).filter(isObj)) items.push(customItem(it));
+    for (const it of arr(opts.inventory).filter(isObj)) {
+      const c = classifyItem(it.name);
+      const p = isObj(it.properties) ? it.properties : {};
+      items.push({
+        key: `inv:${it.id}`, origin: 'inv', name: String(it.name || ''), slug: it.slug, icon: it.icon, type: it.type, rarity: it.rarity,
+        desc: it.description || '', qty: Number(it.qty) || 1, lb: toNum(it.weight), ...c,
+        magic: toNum(p.magic) || 0, acBonus: toNum(p.acBonus ?? p.ac) || 0
+      });
     }
-    const armorClass = options.reduce((best, o) => (o.ac > best.ac ? o : best), options[0]);
+    for (const it of items) {
+      it.kind = it.armor ? 'armadura' : it.shield ? 'escudo' : it.weapons.length ? 'arma' : it.acBonus ? 'proteccion' : 'equipo';
+      it.equippable = it.kind !== 'equipo';
+    }
+
+    // CA: armadura (o la mejor defensa sin armadura) + Destreza + escudo + objetos + efectos
+    const dex = mods.DES;
+    const styleDefense = b.fightingStyle === 'defensa' ? 1 : 0;
+    const shieldProf = canWear('escudos');
+    const effects = new Set(arr(opts.effects).map(String).filter((id) => AC_EFFECTS[id]));
+    const total = (parts) => parts.reduce((t, p) => t + p.value, 0);
+    function acWith(armorIt, shieldIt, bonusIts) {
+      const parts = [];
+      if (special.flatArmor) {
+        parts.push({ label: 'Caparazón', value: special.flatArmor });
+      } else if (armorIt) {
+        const a = armorIt.armor;
+        parts.push({ label: armorIt.name, value: a.base });
+        if (a.dexMax !== 0) parts.push({ label: a.dexMax ? `Destreza (máx. ${a.dexMax})` : 'Destreza', value: a.dexMax ? Math.min(dex, a.dexMax) : dex });
+        if (armorIt.magic) parts.push({ label: 'Bonificador mágico', value: armorIt.magic });
+        if (styleDefense) parts.push({ label: 'Estilo de combate: Defensa', value: 1 });
+      } else {
+        const D = { label: 'Destreza', value: dex };
+        const cands = [[{ label: 'Sin armadura', value: 10 }, D]];
+        if (effects.has('mage-armor')) cands.push([{ label: 'Armadura de mago', value: 13 }, D]);
+        if (cls?.unarmored === 'CON') cands.push([{ label: 'Defensa sin armadura', value: 10 }, D, { label: 'Constitución', value: mods.CON }]);
+        if (cls?.unarmored === 'SAB' && !shieldIt) cands.push([{ label: 'Defensa sin armadura', value: 10 }, D, { label: 'Sabiduría', value: mods.SAB }]);
+        if (sub?.unarmoredBase) cands.push([{ label: 'Resistencia dracónica', value: sub.unarmoredBase }, D]);
+        if (special.naturalArmor) cands.push([{ label: 'Armadura natural', value: special.naturalArmor }, D]);
+        parts.push(...cands.reduce((x, y) => (total(y) > total(x) ? y : x)));
+      }
+      if (shieldIt) {
+        parts.push({ label: shieldIt.name || 'Escudo', value: C.SHIELD.bonus });
+        if (shieldIt.magic) parts.push({ label: 'Escudo mágico', value: shieldIt.magic });
+      }
+      for (const it of bonusIts) if (it.acBonus) parts.push({ label: it.name, value: it.acBonus });
+      for (const id of effects) if (AC_EFFECTS[id].value) parts.push({ label: AC_EFFECTS[id].name, value: AC_EFFECTS[id].value, effect: true });
+      return { ac: total(parts), parts };
+    }
+    const armorItems = items.filter((it) => it.armor);
+    const shieldItems = items.filter((it) => it.shield);
+    const bonusItems = items.filter((it) => !it.armor && !it.shield && it.acBonus);
+    const explicit = Array.isArray(sheet.equipped);
+    let wornArmor = null, wornShield = null, wornBonus = [];
+    if (explicit) {
+      const on = new Set(sheet.equipped.map(String));
+      const pick = (list) => list.filter((it) => on.has(it.key));
+      const armors = pick(armorItems);
+      wornArmor = armors.reduce((best, it) => (!best || acWith(it, null, []).ac > acWith(best, null, []).ac ? it : best), null);
+      wornShield = pick(shieldItems)[0] || null;
+      wornBonus = pick(bonusItems);
+      for (const it of items) it.equipped = on.has(it.key);
+    } else {
+      // Sin elección del jugador: el mejor conjunto que puede usar con competencia
+      const shieldOpts = [null, ...(shieldProf && shieldItems.length ? [shieldItems[0]] : [])];
+      let best = null;
+      for (const a of [null, ...armorItems.filter((it) => canWear(it.armor.type))]) {
+        for (const sh of shieldOpts) {
+          const r = acWith(a, sh, bonusItems);
+          if (!best || r.ac > best.r.ac) best = { a, sh, r };
+        }
+      }
+      wornArmor = best.a; wornShield = best.sh; wornBonus = bonusItems;
+      for (const it of items) it.equipped = it === wornArmor || it === wornShield || bonusItems.includes(it) || it.kind === 'arma';
+    }
+    const ac = acWith(wornArmor, wornShield, wornBonus);
+    const acWarnings = [];
+    if (special.flatArmor && wornArmor) acWarnings.push(`${race.name}: tu caparazón no admite armadura; ${wornArmor.name} no suma.`);
+    if (wornArmor && !canWear(wornArmor.armor.type)) acWarnings.push(`Sin competencia con armadura ${wornArmor.armor.type}: desventaja en pruebas, salvaciones y ataques de Fuerza o Destreza, y no podés lanzar conjuros.`);
+    if (wornArmor?.armor.strength && scores.FUE < wornArmor.armor.strength) acWarnings.push(`${wornArmor.name} pide Fuerza ${wornArmor.armor.strength}: tu velocidad baja 3 m.`);
+    if (wornShield && !shieldProf) acWarnings.push('Sin competencia con escudos: desventaja en pruebas, salvaciones y ataques de Fuerza o Destreza, y no podés lanzar conjuros.');
+    if (wornShield && cls?.unarmored === 'SAB') acWarnings.push('Con escudo perdés la Defensa sin armadura del monje.');
+    if (explicit && armorItems.filter((it) => it.equipped).length > 1) acWarnings.push('Solo cuenta una armadura a la vez: se usa la mejor.');
+    const armorClass = {
+      ac: ac.ac, parts: ac.parts, detail: ac.parts.map((p) => `${p.label} ${p.value >= 0 ? p.value : `−${-p.value}`}`).join(' + '),
+      armor: wornArmor?.name || null, shield: !!wornShield, auto: !explicit, warnings: acWarnings,
+      effects: Object.entries(AC_EFFECTS).map(([id, e]) => ({ id, ...e, active: effects.has(id) }))
+    };
+    const equipment = items.filter((it) => it.origin === 'start');
 
     // Puntos de golpe
     const hitDie = cls?.hitDie || 8;
@@ -545,8 +712,13 @@
     const archery = b.fightingStyle === 'tiro' ? 2 : 0;
     const dueling = b.fightingStyle === 'duelo' ? 2 : 0;
     const monkDie = cls?.martialArts ? cls.martialArts[level - 1] : 0;
-    for (const w of ownedWeapons) {
-      const proficient = weaponProf(w);
+    const seen = new Set();
+    for (const it of items.filter((x) => x.weapons.length && (x.equipped || !explicit))) {
+      for (const w of it.weapons) {
+      const tag = `${w.name}|${it.magic}`;
+      if (seen.has(tag)) continue;
+      seen.add(tag);
+      const proficient = it.proficiency === 'si' ? true : it.proficiency === 'no' ? false : weaponProf(w);
       const monkWeapon = !!monkDie && (w.id === 'espadaCorta' || (w.cat === 'simple' && !w.ranged && !w.props.some((p) => /pesada|a dos manos/.test(p))));
       const ability = w.ranged ? 'DES' : (w.finesse || monkWeapon) && mods.DES > mods.FUE ? 'DES' : 'FUE';
       const m = mods[ability];
@@ -554,10 +726,12 @@
       let dice = w.dice;
       if (monkWeapon) { const d = dieOf(dice); if (d && d.n * d.d < monkDie) dice = `1d${monkDie}`; }
       attacks.push({
-        name: w.name, kind: w.ranged ? 'A distancia' : 'Cuerpo a cuerpo', ability, proficient,
-        toHit: m + (proficient ? prof : 0) + (w.ranged ? archery : 0),
-        damage: withMod(dice, m + (!w.ranged && !twoHanded ? dueling : 0)), damageType: w.type, props: w.props
+        name: it.custom || it.magic ? it.name : w.name, kind: w.ranged ? 'A distancia' : 'Cuerpo a cuerpo', ability, proficient, item: it.key,
+        toHit: m + (proficient ? prof : 0) + (w.ranged ? archery : 0) + it.magic,
+        damage: withMod(dice, m + (!w.ranged && !twoHanded ? dueling : 0) + it.magic), damageType: w.type, props: w.props,
+        versatile: w.versatile ? withMod(w.versatile, m + it.magic) : null
       });
+      }
     }
     // Golpe sin armas y armas naturales
     const unarmedDie = cls?.unarmedDie || monkDie || 0;
@@ -623,14 +797,42 @@
     const bonusActions = featureActions.filter((a) => a.kind === 'bonus');
     for (const s of castable) if (s.time === 'bonus') bonusActions.push({ label: s.name, text: s.text, spell: true });
 
-    // Rasgos
+    // Rasgos: frases completas para que se entiendan sin el manual
     const raceTraits = [];
-    if (race.bonuses) raceTraits.push({ name: 'Mejora de características', text: race.bonuses });
-    raceTraits.push({ name: 'Velocidad', text: `${String(raceSpeed(race.name)).replace('.', ',')} m` });
-    if (race.extras) raceTraits.push({ name: 'Rasgos especiales', text: race.extras });
-    if (special.trait) raceTraits.push({ name: 'Particularidad', text: special.trait });
-    if (race.spells) raceTraits.push({ name: 'Conjuros raciales', text: race.spells });
-    const classTraits = [...(cls?.features || []).map(({ name, text }) => ({ name, text }))];
+    const bonus = racialBonuses(race, b.abilities?.racial);
+    const ups = ABILITIES.filter((a) => bonus[a]).map((a) => `**${C.ABILITY_NAMES[a]}** +${bonus[a]}`);
+    if (ups.length) raceTraits.push({ name: 'Mejora de características', text: `Tu raza suma ${listEs(ups)} a tus puntuaciones de característica.` });
+    const speed = raceSpeed(race.name);
+    raceTraits.push({ name: 'Velocidad', text: `Tu velocidad base a pie es de **${String(speed).replace('.', ',')} m** (${Math.round(speed / 1.5)} casillas por turno).` });
+    if (race.languages) raceTraits.push({ name: 'Idiomas', text: `Hablás, leés y escribís ${languageText(race.languages)}.` });
+    if (race.skills) raceTraits.push({ name: 'Competencia en habilidades', text: `Tu raza te da competencia en: ${race.skills}.` });
+    if (race.tools) raceTraits.push({ name: 'Herramientas', text: `Competencia racial con herramientas: ${race.tools}.` });
+    const known = new Set(raceTraits.map((t) => norm(t.name)));
+    for (const [re, not, list] of C.RACE_TRAITS) {
+      if (!re.test(race.name) || (not && not.test(race.name))) continue;
+      for (const t of list) if (!known.has(norm(t.name))) { known.add(norm(t.name)); raceTraits.push({ ...t, srd: true }); }
+    }
+    if (special.trait && !raceTraits.some((t) => special.trait.startsWith(t.name))) raceTraits.push({ name: 'Particularidad', text: special.trait });
+    if (race.extras) raceTraits.push({ name: 'Rasgos especiales', text: `Tu raza tiene además: ${race.extras}. Los detalles los confirma tu DM.` });
+    if (race.spells) {
+      const notes = [];
+      if (/niv-\d/i.test(race.spells)) notes.push('"Niv-3" o "Niv-5" es el nivel de personaje en el que se desbloquea ese conjuro, que se lanza una vez por descanso largo sin gastar espacios.');
+      if (/(int|sab|car)/i.test(race.spells)) notes.push('Las abreviaturas (int, sab, car) son la característica con la que lo lanzás.');
+      raceTraits.push({ name: 'Conjuros raciales', text: [`**${race.spells}.**`, ...notes].join(' ') });
+    }
+
+    const classTraits = [];
+    if (cls) {
+      classTraits.push({ name: 'Puntos de golpe', text: `Dado de golpe **d${cls.hitDie}** por nivel. En nivel 1 tenés ${cls.hitDie} + Constitución; en cada nivel siguiente sumás 1d${cls.hitDie} (o ${cls.hitDie / 2 + 1}) + Constitución.` });
+      const wp = [...cls.weapons.categories.map((c) => (c === 'simple' ? 'armas sencillas' : 'armas marciales')), ...cls.weapons.extra.map((id) => C.WEAPONS.find((w) => w.id === id)?.name.toLowerCase()).filter(Boolean)];
+      classTraits.push({ name: 'Competencias de clase', text: [
+        `**Armaduras:** ${armorProf.length ? listEs(armorProf) : 'ninguna'}.`,
+        `**Armas:** ${wp.length ? listEs(wp) : 'ninguna'}.`,
+        cls.tools ? `**Herramientas:** ${cls.tools}.` : '',
+        `**Salvaciones:** ${listEs(cls.saves.map((a) => C.ABILITY_NAMES[a]))}.`
+      ].filter(Boolean).join('\n') });
+    }
+    classTraits.push(...(cls?.features || []).map(({ name, text }) => ({ name, text })));
     if (sub) classTraits.push(...sub.features.map((f) => ({ ...f, name: `${f.name} (${sub.name})` })));
     else if (b.subclass === 'otra' && b.subclassName) classTraits.push({ name: b.subclassName, text: 'Subclase fuera del SRD: sus rasgos los revisa un DM.' });
     if (b.fightingStyle && C.FIGHTING_STYLES[b.fightingStyle]) {
@@ -638,8 +840,11 @@
       classTraits.push({ name: `Estilo de combate: ${fs.name}`, text: fs.text });
     }
     const backgroundTraits = [];
-    if (bg.skills) backgroundTraits.push({ name: 'Habilidades', text: bg.skills });
-    if (bg.tools) backgroundTraits.push({ name: 'Herramientas', text: bg.tools });
+    if (bg.skills) backgroundTraits.push({ name: 'Competencia en habilidades', text: `Tu trasfondo te da competencia en ${listEs(String(bg.skills).split('/').map((x) => x.trim()).filter(Boolean))}.` });
+    if (bg.tools) backgroundTraits.push({ name: 'Herramientas', text: `Competencia con: ${bg.tools}.` });
+    if (bg.languages && /\d/.test(bg.languages)) backgroundTraits.push({ name: 'Idiomas', text: `Aprendés ${languageText(bg.languages)}.` });
+    if (bg.equipment) backgroundTraits.push({ name: 'Equipo de trasfondo', text: `Empezás con: ${bg.equipment}.` });
+    if (C.BACKGROUND_FEATURES[bg.name]) backgroundTraits.push({ ...C.BACKGROUND_FEATURES[bg.name], name: `Rasgo: ${C.BACKGROUND_FEATURES[bg.name].name}`, srd: true });
 
     // Compañeros: los guardados y los que sugieren conjuros y equipo
     const companions = arr(sheet.companions).filter(isObj);
@@ -647,7 +852,7 @@
     if (leveled.some((s) => s.companion === 'familiar') && !companions.some((c) => c.kind === 'familiar')) {
       suggestions.push({ kind: 'familiar', name: 'Familiar', text: `Encontrar familiar: elegí una forma (${C.FAMILIARS.slice(0, 6).join(', ')}…).` });
     }
-    if (equipment.some((e) => /\brata\b/.test(norm(e.item))) && !companions.some((c) => /rata/i.test(c.type || c.name || ''))) {
+    if (items.some((e) => /\brata\b/.test(norm(e.name))) && !companions.some((c) => /rata/i.test(c.type || c.name || ''))) {
       suggestions.push({ kind: 'mascota', name: 'Rata', text: 'La rata de tu trasfondo puede ser tu mascota.' });
     }
 
@@ -674,7 +879,9 @@
         slots: slots.slots, pact: slots.pact, limits: lim, byLevel: spellsByLevel
       } : (cantrips.length ? { ability: 'INT', abilityName: 'Inteligencia', dc: 8 + prof + mods.INT, attack: prof + mods.INT, slots: [], pact: false, limits: lim, byLevel: spellsByLevel } : null),
       racialSpells: race.spells || '',
-      equipment: equipment.map((e) => ({ item: e.item, source: e.source, ...gearWeight(e.item), tags: [...(e.armor ? ['armadura'] : []), ...(e.shield ? ['escudo'] : []), ...(e.weapons.length ? ['arma'] : [])] })),
+      equipment: equipment.map((e) => ({ item: e.name, source: e.source, qty: e.qty, lb: e.lb, key: e.key, equipped: e.equipped, tags: [...(e.armor ? ['armadura'] : []), ...(e.shield ? ['escudo'] : []), ...(e.weapons.length ? ['arma'] : [])] })),
+      items: items.map(({ weapons, armor, ...it }) => ({ ...it, weapon: weapons[0] ? { id: weapons[0].id, name: weapons[0].name, dice: weapons[0].dice, type: weapons[0].type, props: weapons[0].props, ranged: !!weapons[0].ranged } : null, armorInfo: armor ? { id: armor.id, type: armor.type, base: armor.base, dexMax: armor.dexMax, strength: armor.strength || null } : null })),
+      equippedExplicit: explicit,
       carry: carrying(scores.FUE),
       attacks, spellActions, featureActions, bonusActions, reactions,
       standardActions: standardActions.map(([label, text]) => ({ label, text })),
@@ -690,6 +897,7 @@
     pointBuyCost, parseRaceBonuses, racialChoiceErrors, racialBonuses, finalAbilities,
     parseSkillGrant, skillSources, skillErrors, proficientSkills,
     spellSlots, maxSpellLevel, spellLimits, classSpells, raceGrantsCantrip, spellErrors,
-    validateBuild, classifyItem, gearWeight, carrying, deriveSheet
+    validateBuild, classifyItem, gearWeight, carrying, deriveSheet,
+    sheetExtrasErrors, NARRATIVE_KEYS, AC_EFFECTS
   };
 });

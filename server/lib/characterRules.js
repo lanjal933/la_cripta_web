@@ -152,8 +152,17 @@ function pickValid(body, allowedFields) {
  * `fields` trae race/class/background del personaje para comprobar que coincidan.
  * @returns {{ ok: true } | { ok: false, error: string, errors: string[] }}
  */
+/**
+ * Narrativa, objetos propios y equipado (todos los modos).
+ * @returns {{ ok: true } | { ok: false, error: string, errors: string[] }}
+ */
+function validateSheetExtras(sheet, mode) {
+  const errors = sheetRules.sheetExtrasErrors(sheet, mode);
+  return errors.length ? { ok: false, error: errors[0], errors } : { ok: true };
+}
+
 function validateCriptaSheet(sheet, fields = {}) {
-  const errors = sheetRules.validateBuild(sheet, { mode: 'CRIPTA', ...fields });
+  const errors = [...sheetRules.validateBuild(sheet, { mode: 'CRIPTA', ...fields }), ...sheetRules.sheetExtrasErrors(sheet, 'CRIPTA')];
   return errors.length
     ? { ok: false, error: `Ficha Cripta no válida: ${errors[0]}`, errors }
     : { ok: true };
@@ -176,6 +185,7 @@ module.exports = {
   editableFields,
   pickValid,
   validateCriptaSheet,
+  validateSheetExtras,
   snapshotOf,
   atLeast
 };

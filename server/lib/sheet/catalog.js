@@ -531,13 +531,87 @@
     [/incienso/, 0], [/pergamino|carta|nota/, 0], [/trampa/, 25]
   ];
 
+
+  // ─────────────── Rasgos raciales del SRD 5.1 (redactados con nuestras palabras) ───────────────
+  // [patrón del nombre de raza, patrón que la excluye o null, rasgos]
+  const DARKVISION = { name: 'Visión en la oscuridad', text: 'Ves en luz tenue a 18 m como si fuera luz brillante, y en la oscuridad como si fuera luz tenue. En la oscuridad no distinguís colores, solo tonos de gris.' };
+  const FEY_ANCESTRY = { name: 'Linaje feérico', text: 'Tenés **ventaja** en las salvaciones para no quedar *hechizado*, y la magia no puede dormirte.' };
+  const RACE_TRAITS = [
+    [/^enano|duergar/i, null, [
+      DARKVISION,
+      { name: 'Resistencia enana', text: 'Tenés **ventaja** en las salvaciones contra veneno y **resistencia** al daño de veneno.' },
+      { name: 'Entrenamiento de combate enano', text: 'Sos competente con el hacha de batalla, el hacha de mano, el martillo ligero y el martillo de guerra.' },
+      { name: 'Afinidad con la piedra', text: 'Cuando hacés una prueba de Inteligencia (Historia) sobre el origen de un trabajo en piedra, se te considera competente y sumás **el doble** de tu bonificador por competencia.' },
+      { name: 'Paso firme', text: 'Tu velocidad no se reduce por llevar armadura pesada.' }
+    ]],
+    [/^enano de las colinas/i, null, [{ name: 'Dureza enana', text: 'Tus puntos de golpe máximos aumentan en 1, y en 1 más cada vez que subís de nivel.' }]],
+    [/^enano de las monta/i, null, [{ name: 'Entrenamiento con armaduras', text: 'Sos competente con armaduras ligeras y medias.' }]],
+    [/elfo|eladrin|drow|shadar/i, /semi/i, [
+      DARKVISION,
+      { name: 'Sentidos agudos', text: 'Sos competente en la habilidad **Percepción**.' },
+      FEY_ANCESTRY,
+      { name: 'Trance', text: 'No necesitás dormir: meditás 4 horas al día en un estado semiconsciente y obtenés el mismo beneficio que un humano con 8 horas de sueño.' }
+    ]],
+    [/^alto elfo/i, null, [
+      { name: 'Entrenamiento con armas élficas', text: 'Sos competente con la espada larga, la espada corta, el arco corto y el arco largo.' },
+      { name: 'Truco', text: 'Conocés un truco de la lista del mago. Tu característica para lanzarlo es la **Inteligencia**.' },
+      { name: 'Idioma adicional', text: 'Hablás, leés y escribís un idioma más a tu elección.' }
+    ]],
+    [/^elfo de los bosques/i, null, [
+      { name: 'Entrenamiento con armas élficas', text: 'Sos competente con la espada larga, la espada corta, el arco corto y el arco largo.' },
+      { name: 'Pies ligeros', text: 'Tu velocidad base a pie es de 10,5 m.' },
+      { name: 'Máscara de la naturaleza', text: 'Podés intentar esconderte aunque solo te cubra ligeramente el follaje, la lluvia intensa, la nieve, la niebla u otro fenómeno natural.' }
+    ]],
+    [/mediano/i, null, [
+      { name: 'Afortunado', text: 'Cuando sacás un **1** natural en el d20 de un ataque, una prueba de característica o una salvación, podés volver a tirar el dado y quedarte con el nuevo resultado.' },
+      { name: 'Valiente', text: 'Tenés **ventaja** en las salvaciones para no quedar *asustado*.' },
+      { name: 'Agilidad mediana', text: 'Podés moverte por el espacio de cualquier criatura de un tamaño mayor que el tuyo.' }
+    ]],
+    [/mediano pies ligeros/i, null, [{ name: 'Sigilo natural', text: 'Podés intentar esconderte aunque solo te tape una criatura al menos un tamaño mayor que vos.' }]],
+    [/mediano fornido/i, null, [{ name: 'Resistencia de los fornidos', text: 'Tenés **ventaja** en las salvaciones contra veneno y **resistencia** al daño de veneno.' }]],
+    [/^humano$/i, null, [{ name: 'Versatilidad humana', text: 'Todas tus puntuaciones de característica aumentan en 1.' }]],
+    [/^drac[oó]nido$/i, null, [
+      { name: 'Ascendencia dracónica', text: 'Elegís un tipo de dragón; define el tipo de daño y la forma de tu arma de aliento y tu resistencia.' },
+      { name: 'Arma de aliento', text: 'Con tu acción exhalás energía destructiva: cada criatura en el área hace una salvación (CD 8 + Constitución + competencia). Recibe **2d6** de daño si falla y la mitad si la supera; el daño sube a 3d6 en nivel 6, 4d6 en nivel 11 y 5d6 en nivel 16. Se recupera con un descanso corto o largo.' },
+      { name: 'Resistencia al daño', text: 'Tenés **resistencia** al tipo de daño de tu ascendencia.' }
+    ]],
+    [/^gnomo/i, null, [
+      DARKVISION,
+      { name: 'Astucia gnoma', text: 'Tenés **ventaja** en las salvaciones de Inteligencia, Sabiduría y Carisma contra la magia.' }
+    ]],
+    [/^gnomo de las rocas/i, null, [
+      { name: 'Saber del artífice', text: 'En las pruebas de Inteligencia (Historia) sobre objetos mágicos, alquímicos o tecnológicos sumás **el doble** de tu bonificador por competencia.' },
+      { name: 'Manitas', text: 'Con herramientas de artesano y 1 hora de trabajo podés construir un pequeño mecanismo de juguete, un encendedor o una caja de música (CA 5, 1 PG).' }
+    ]],
+    [/^semi ?elfo/i, null, [
+      DARKVISION, FEY_ANCESTRY,
+      { name: 'Versatilidad con habilidades', text: 'Ganás competencia en dos habilidades a tu elección.' }
+    ]],
+    [/^semiorco/i, null, [
+      DARKVISION,
+      { name: 'Amenazador', text: 'Sos competente en la habilidad **Intimidación**.' },
+      { name: 'Aguante incansable', text: 'Cuando quedás a 0 puntos de golpe sin morir en el acto, podés quedar con **1 PG**. Una vez por descanso largo.' },
+      { name: 'Ataques salvajes', text: 'Cuando hacés un crítico con un ataque cuerpo a cuerpo con arma, tirás uno de los dados de daño del arma una vez más y lo sumás al daño del crítico.' }
+    ]],
+    [/^tiefling/i, null, [
+      DARKVISION,
+      { name: 'Resistencia infernal', text: 'Tenés **resistencia** al daño de fuego.' },
+      { name: 'Legado infernal', text: 'Conocés conjuros innatos que se desbloquean con el nivel (ver *Conjuros raciales*). Se lanzan sin componentes materiales y se recuperan con un descanso largo.' }
+    ]]
+  ];
+
+  // Rasgo del único trasfondo del SRD 5.1 (Acólito), con nuestras palabras
+  const BACKGROUND_FEATURES = {
+    Acolito: { name: 'Refugio de los fieles', text: 'Tus compañeros y vos podés recibir curación y atención gratuitas en templos, santuarios u otros lugares de tu fe (los componentes materiales de los conjuros los pagan ustedes). Quienes comparten tu religión te ayudan con un estilo de vida modesto.' }
+  };
+
   // ─────────────── Compañeros sugeridos (SRD 5.1, Encontrar familiar) ───────────────
   const FAMILIARS = ['Búho', 'Cuervo', 'Gato', 'Halcón', 'Murciélago', 'Rana', 'Rata', 'Comadreja', 'Araña', 'Cangrejo', 'Lagarto', 'Pulpo', 'Caballito de mar', 'Serpiente venenosa'];
 
   return {
     ABILITIES, ABILITY_NAMES, SKILLS, ALL_SKILLS, SKILL_ALIASES,
     RACES, BACKGROUNDS, CLASSES, SUBCLASSES, FIGHTING_STYLES,
-    WEAPONS, ARMORS, SHIELD, ITEM_WEIGHT, GEAR_WEIGHT, RACE_SPEED, RACE_SPECIAL, NATURAL_WEAPONS, FAMILIARS,
+    WEAPONS, ARMORS, SHIELD, ITEM_WEIGHT, GEAR_WEIGHT, RACE_SPEED, RACE_SPECIAL, NATURAL_WEAPONS, FAMILIARS, RACE_TRAITS, BACKGROUND_FEATURES,
     LANGUAGES: ['Común', 'Élfico', 'Enano', 'Dracónido', 'Infernal', 'Orco', 'Gnomo', 'Silvano', 'Infra Común',
       'Habla Profunda', 'Primordial', 'Gigante', 'Auran', 'Ignan', 'Terran', 'Aquán', 'Suelo', 'Celestial', 'Abyssal']
   };

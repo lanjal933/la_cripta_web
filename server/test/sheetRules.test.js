@@ -336,7 +336,7 @@ test('ficha de una versión vieja: se marca como legacy', () => {
 test('la copia de js/character/sheet está sincronizada con server/lib/sheet', () => {
   const src = path.join(__dirname, '..', 'lib', 'sheet');
   const dest = path.join(__dirname, '..', '..', 'js', 'character', 'sheet');
-  for (const f of ['catalog.js', 'spells.js', 'rules.js']) {
+  for (const f of ['catalog.js', 'spells.js', 'spell-details.js', 'rules.js']) {
     assert.equal(fs.readFileSync(path.join(dest, f), 'utf8'), fs.readFileSync(path.join(src, f), 'utf8'),
       `${f} desincronizado: corré node server/scripts/sync-sheet.js`);
   }
@@ -350,4 +350,57 @@ test('peso del equipo inicial y capacidad de carga (SRD: FUE × 15, empujar × 3
   assert.deepEqual(S.gearWeight('Cota de mallas'), { qty: 1, lb: 55 });
   assert.equal(S.gearWeight('un objeto misterioso').lb, null);
   assert.deepEqual(S.carrying(15), { capacity: 225, pushDragLift: 450 });
+});
+
+// ─── CA que se suma sola ───
+const guerrero = (equipment, extra = {}) => ({
+  build: { wizardVersion: 2, race: 'Humano', class: 'Guerrero', background: 'Soldado', abilities: { method: 'standard', base: { FUE: 15, DES: 14, CON: 13, INT: 8, SAB: 12, CAR: 10 } } },
+  equipment: equipment.map((item) => ({ item })), ...extra
+});
+
+test('CA automática: mejor armadura con competencia + escudo', () => {
+  const d = S.deriveSheet({ level: 1, sheet: guerrero(['Cota de mallas', 'Escudo', 'Espada larga']) });
+  assert.equal(d.armorClass.ac, 18); // 16 + escudo 2 (Destreza no suma en pesada)
+  assert.equal(d.armorClass.auto, true);
+  assert.deepEqual(d.armorClass.parts.map((p) => p.value), [16, 2]);
+});
+
+test('CA con equipado elegido, objetos de protección y conjuros activos', () => {
+  const sheet = guerrero(['Cota de mallas', 'Escudo', 'Espada larga'], {
+    items: [{ id: 'a1', name: 'Anillo de protección', category: 'equipo', protection: true, acBonus: 1 }],
+    equipped: ['start:1', 'item:a1']
+  });
+  const d = S.deriveSheet({ level: 1, sheet }, { effects: ['shield-of-faith'] });
+  // sin armadura 10 + Des 2 (Humano 14+1 → 15) + escudo 2 + anillo 1 + Escudo de fe 2
+  assert.equal(d.armorClass.ac, 17);
+  assert.equal(d.items.find((i) => i.key === 'start:0').equipped, false);
+  // la espada no está equipada: no aparece como ataque
+  assert.ok(!d.attacks.some((a) => a.name === 'Espada larga'));
+});
+
+test('Armadura de mago y armas propias con bonificador mágico', () => {
+  const sheet = guerrero([], { items: [{ id: 'e1', name: 'Espada +1', category: 'arma', base: 'espadaLarga', magic: 1 }] });
+  sheet.build.class = 'Mago';
+  const d = S.deriveSheet({ level: 1, sheet }, { effects: ['mage-armor'] });
+  assert.equal(d.armorClass.ac, 15); // 13 + Des 2
+  const atk = d.attacks.find((a) => a.name === 'Espada +1');
+  assert.ok(atk, 'el arma propia genera un ataque');
+  assert.equal(atk.damage, '1d8+4'); // Fue 16 → +3, +1 mágica
+});
+
+test('narrativa, objetos propios y equipado: forma y límites', () => {
+  assert.deepEqual(S.sheetExtrasErrors({ narrative: { historia: '# Hola', edad: '30' }, equipped: ['start:0'] }, 'LIBRE'), []);
+  assert.ok(S.sheetExtrasErrors({ narrative: { hackeo: 'x' } }, 'LIBRE').length);
+  assert.ok(S.sheetExtrasErrors({ narrative: { edad: 'x'.repeat(301) } }, 'LIBRE').length);
+  assert.ok(S.sheetExtrasErrors({ equipped: [1] }, 'LIBRE').length);
+  assert.ok(S.sheetExtrasErrors({ items: [{ id: 'a', name: 'Anillo' }] }, 'CRIPTA').length, 'en Cripta no se crean objetos');
+  assert.deepEqual(S.sheetExtrasErrors({ items: [{ id: 'a', name: 'Anillo', qty: 2 }] }, 'LIBRE'), []);
+  assert.ok(S.sheetExtrasErrors({ items: [{ id: 'a', name: 'Anillo', qty: 'muchos' }] }, 'LIBRE').length);
+});
+
+test('rasgos raciales del SRD con frases completas', () => {
+  const sheet = guerrero([]);
+  sheet.build.race = 'Semiorco';
+  const names = S.deriveSheet({ level: 1, sheet }).traits.race.map((t) => t.name);
+  for (const n of ['Visión en la oscuridad', 'Aguante incansable', 'Ataques salvajes', 'Idiomas']) assert.ok(names.includes(n), n);
 });

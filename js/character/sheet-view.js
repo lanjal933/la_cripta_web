@@ -7,19 +7,50 @@
   const R = window.CriptaSheet;
   const C = window.CriptaCatalog;
   const SP = window.CriptaSpells;
+  const SD = (window.CriptaSpellDetails && window.CriptaSpellDetails.DETAILS) || {};
+  const MD = window.CriptaMarkdown;
+  const ICONS = window.CriptaItemIcons;
   const $ = (id) => document.getElementById(id);
   const sign = R.signed;
   const meters = (m) => `${String(m).replace('.', ',')} m`;
+  const md = (text) => MD.render(text);
 
   const ALL_TABS = ['estadisticas', 'trasfondo', 'rasgos', 'equipo', 'hechizos', 'companeros', 'acciones'];
   let TABS = ALL_TABS.slice();
   const SEAL = { APROBADO: '', PENDIENTE: 'pending', BORRADOR: 'draft', SIN_APROBAR: 'draft', ARCHIVADO: 'struck', SUSPENDIDO: 'suspended' };
-  const TIME = { action: '1 acción', bonus: '1 acción adicional', reaction: '1 reacción' };
+  const TIME = { action: '1 acción', bonus: '1 acción adicional', reaction: '1 reacción', minute: '1 minuto', '10min': '10 minutos', hour: '1 hora' };
   const KIND = { familiar: 'Familiar', mascota: 'Mascota', montura: 'Montura' };
 
   let character = null;
   let d = null;
   let inventory = null; // respuesta de /characters/:ref/inventory (null mientras carga, false si falló)
+  let effects = [];     // conjuros activos que cambian la CA (se guardan en este navegador)
+
+  // ─────────────── Permisos de edición ───────────────
+  const editable = () => character.editable || {};
+  const canEditSheet = () => !!editable().fields?.includes('sheet');            // narrativa y equipado
+  const canEditBuild = () => canEditSheet() && !editable().narrativeOnly;        // la ficha completa
+  const canEditItems = () => canEditBuild() && character.mode !== 'CRIPTA';      // objetos propios: solo modo libre
+
+  // ─────────────── Derivar y guardar ───────────────
+  const fxKey = () => `ficha-efectos:${character.shortId}`;
+  function loadEffects() { try { effects = JSON.parse(localStorage.getItem(fxKey())) || []; } catch { effects = []; } }
+  function invForDerive() {
+    if (!inventory) return [];
+    return (inventory.entries || []).map((en) => {
+      const it = en.item || {};
+      return { id: en.id, name: it.name || it.slug, slug: it.slug, icon: it.icon, type: it.type, rarity: it.rarity, qty: en.quantity || 1, weight: it.weight, description: it.description, properties: it.properties, value: it.value };
+    });
+  }
+  function derive() { d = R.deriveSheet(character, { inventory: invForDerive(), effects }); }
+
+  /** Guarda parte de la ficha. Con el personaje aprobado el backend solo acepta narrativa y equipado. */
+  async function saveSheet(patch, extra = {}) {
+    const sheet = editable().narrativeOnly ? patch : { ...character.sheet, ...patch };
+    const updated = await apiClient.updateCharacter(character.shortId, { sheet, ...extra });
+    character = { ...character, ...updated, editable: character.editable };
+    derive();
+  }
 
   // ─────────────── Tiradas ───────────────
   const rollLog = [];
@@ -50,6 +81,20 @@
     `<button type="button" class="ficha-roll" data-roll="${esc(expr)}" data-label="${esc(label)}" aria-label="Tirar ${esc(label)}: ${esc(expr)}">${esc(text ?? expr)}</button>`;
   const d20 = (label, bonus) => rollBtn(label, `d20${sign(bonus)}`, sign(bonus));
 
+  // ─────────────── "Ver más": textos largos recortados ───────────────
+  /** Bloque de Markdown que se recorta si es largo y muestra "Ver más". */
+  const clamp = (html, lines = 4) => `<div class="clamp" data-clamp style="--lines:${lines}"><div class="clamp__body md">${html}</div><button type="button" class="clamp__more" data-more hidden aria-expanded="false">Ver más</button></div>`;
+  /** Muestra "Ver más" solo donde el texto no entra (hay que medir con el panel visible). */
+  function applyClamps(root) {
+    if (!root || root.hidden) return;
+    for (const el of root.querySelectorAll('[data-clamp]')) {
+      if (el.dataset.open === 'true') continue;
+      const body = el.firstElementChild;
+      el.querySelector('[data-more]').hidden = body.scrollHeight <= body.clientHeight + 2;
+      el.dataset.cut = String(body.scrollHeight > body.clientHeight + 2);
+    }
+  }
+
   // ─────────────── Encabezado ───────────────
   function renderHead() {
     const c = character;
@@ -73,9 +118,10 @@
         </div>
       </div>`;
     if (!d.legacy) {
-      const cell = (label, value, note) => `<div><span class="col-label">${label}</span><span class="ficha-big">${value}</span>${note ? `<span class="ficha-note">${note}</span>` : ''}</div>`;
+      const cell = (label, value, note, title) => `<div${title ? ` title="${esc(title)}"` : ''}><span class="col-label">${label}</span><span class="ficha-big">${value}</span>${note ? `<span class="ficha-note">${note}</span>` : ''}</div>`;
+      const acNote = [d.armorClass.armor || 'sin armadura', d.armorClass.shield ? 'escudo' : ''].filter(Boolean).join(' + ');
       html += `<div class="ficha-ledger">
-        ${cell('clase de armadura', d.armorClass.ac, esc(d.armorClass.armor || 'sin armadura'))}
+        ${cell('clase de armadura', d.armorClass.ac, esc(acNote), d.armorClass.detail)}
         ${cell('puntos de golpe', d.hp, `dados ${d.hitDice}`)}
         ${cell('iniciativa', sign(d.initiative))}
         ${cell('velocidad', meters(d.speed))}
@@ -125,53 +171,364 @@
   }
 
   // ─────────────── Rasgos ───────────────
+  let traitFilter = 'todos';
+  let traitQuery = '';
+  const TRAIT_GROUPS = [['race', 'Raza'], ['class', 'Clase'], ['background', 'Trasfondo']];
+
+  const traitCard = (f, src) => `
+    <article class="trait-card">
+      <header><h3>${esc(f.name)}</h3><span class="ficha-trait__src">${esc(src)}</span>${f.srd ? '<span class="ficha-tag" title="Rasgo del SRD 5.1">srd</span>' : ''}</header>
+      ${clamp(md(f.text), 3)}
+    </article>`;
+
   function renderTraits() {
-    const t = d.traits;
-    const item = (src) => (f) => `<div class="ficha-trait"><span class="ficha-trait__name">${esc(f.name)}</span><span class="ficha-trait__src">${src}</span><p>${esc(f.text)}</p></div>`;
+    const src = { race: d.race, class: d.className, background: d.background };
+    const total = TRAIT_GROUPS.reduce((n, [k]) => n + d.traits[k].length, 0);
+    const chips = [['todos', `Todos · ${total}`], ...TRAIT_GROUPS.map(([k, l]) => [k, `${l} · ${d.traits[k].length}`])]
+      .map(([k, l]) => `<button type="button" class="chip" data-trait-filter="${k}" aria-pressed="${traitFilter === k}">${esc(l)}</button>`).join('');
     $('panel-rasgos').innerHTML = `
       <div class="ficha-folio">
-        <h2>Rasgos de raza y clase</h2>
-        ${t.race.map(item(esc(d.race))).join('')}
-        ${t.class.map(item(esc(d.className))).join('')}
+        <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
+          <h2 class="!mb-0">Rasgos</h2>
+          <label class="search"><span class="sr-only">Buscar rasgo</span><input type="search" id="traitSearch" class="ficha-field" placeholder="Buscar rasgo…" value="${esc(traitQuery)}"></label>
+        </div>
+        <div class="chips" role="group" aria-label="Filtrar rasgos">${chips}</div>
+        <div id="traitList"></div>
       </div>`;
+    renderTraitList(src);
+  }
+  function renderTraitList(src = { race: d.race, class: d.className, background: d.background }) {
+    const q = R.norm(traitQuery);
+    const groups = TRAIT_GROUPS.filter(([k]) => traitFilter === 'todos' || traitFilter === k).map(([k, label]) => {
+      const list = d.traits[k].filter((t) => !q || R.norm(`${t.name} ${t.text}`).includes(q));
+      return list.length ? `<section class="trait-group"><h3 class="trait-group__title">${label} <span>${esc(src[k])}</span></h3><div class="trait-grid">${list.map((t) => traitCard(t, label.toLowerCase())).join('')}</div></section>` : '';
+    }).join('');
+    $('traitList').innerHTML = groups || '<p class="text-silver-soft mt-3">Ningún rasgo coincide con la búsqueda.</p>';
+    applyClamps($('panel-rasgos'));
   }
 
   // ─────────────── Trasfondo ───────────────
-  const NARRATIVE = [
-    ['personalidad', 'Rasgos de personalidad'], ['ideales', 'Ideales'], ['vinculos', 'Vínculos'],
-    ['defectos', 'Defectos'], ['apariencia', 'Apariencia'], ['historia', 'Historia']
-  ];
+  const ALIGNMENTS = ['Legal bueno', 'Neutral bueno', 'Caótico bueno', 'Legal neutral', 'Neutral', 'Caótico neutral', 'Legal malvado', 'Neutral malvado', 'Caótico malvado'];
+  const DETAILS = [['alineamiento', 'Alineamiento'], ['edad', 'Edad'], ['altura', 'Altura'], ['peso', 'Peso'], ['ojos', 'Ojos'], ['pelo', 'Pelo'], ['piel', 'Piel']];
+  const CHARACTER_KEYS = [['personalidad', 'Rasgos de personalidad', 'Cómo te comportás, tus manías y costumbres.'], ['ideales', 'Ideales', 'Lo que te mueve: principios, causas, creencias.'],
+    ['vinculos', 'Vínculos', 'Personas, lugares u objetos que te importan.'], ['defectos', 'Defectos', 'Vicios, miedos o debilidades.']];
+  const LONG_KEYS = [['apariencia', 'Apariencia'], ['historia', 'Historia'], ['aliados', 'Aliados y organizaciones'], ['notas', 'Notas']];
   const narrative = () => (character.sheet?.narrative && typeof character.sheet.narrative === 'object' ? character.sheet.narrative : {});
-  const canEditNarrative = () => !!character.editable?.fields?.includes('sheet');
+  const has = (v) => !!String(v || '').trim();
 
   function renderBackground() {
-    const t = d.traits;
-    const item = (f) => `<div class="ficha-trait"><span class="ficha-trait__name">${esc(f.name)}</span><span class="ficha-trait__src">trasfondo</span><p>${esc(f.text)}</p></div>`;
     const n = narrative();
-    const filled = NARRATIVE.filter(([k]) => String(n[k] || '').trim());
-    const view = filled.length
-      ? filled.map(([k, label]) => `<div class="ficha-trait"><span class="ficha-trait__name">${label}</span><p class="whitespace-pre-line">${esc(n[k])}</p></div>`).join('')
-      : '<p class="text-silver-soft">Todavía no hay detalles personales anotados.</p>';
-    const form = canEditNarrative() ? `
-      <details class="ficha-spell mt-4"${filled.length ? '' : ' open'}><summary><span class="grow text-white-warm">Editar detalles personales</span></summary>
-        <form id="narrativeForm" class="ficha-spell__body grid gap-3">
-          ${NARRATIVE.map(([k, label]) => `<label class="block"><span class="col-label block mb-1">${label}</span>
-            <textarea class="ficha-field" name="${k}" rows="${k === 'historia' ? 5 : 2}" maxlength="${k === 'historia' ? 4000 : 600}">${esc(n[k] || '')}</textarea></label>`).join('')}
-          <div><button type="submit" class="btn-primary">Guardar detalles</button></div>
-        </form></details>` : '';
+    const editBtn = canEditSheet() ? '<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-edit-narrative>Editar</button>' : '';
+    const empty = (hint) => `<p class="text-silver-muted text-sm">${hint}${canEditSheet() ? ' Tocá <em>Editar</em> para escribirlo.' : ''}</p>`;
+    const details = DETAILS.map(([k, label]) => `<div><dt class="col-label">${label}</dt><dd>${has(n[k]) ? esc(n[k]) : '<span class="text-silver-muted">—</span>'}</dd></div>`).join('');
+    const bgFeature = d.traits.background.find((t) => /^Rasgo:/.test(t.name));
+    const bgTraits = d.traits.background.filter((t) => t !== bgFeature);
+    const longBlock = ([k, label]) => `
+      <div class="ficha-folio" id="nar-${k}"><h2>${label}</h2>${has(n[k]) ? clamp(md(n[k]), k === 'historia' ? 14 : 8) : empty(k === 'historia' ? 'Todavía no hay historia.' : 'Sin anotar.')}</div>`;
     $('panel-trasfondo').innerHTML = `
-      <div class="ficha-grid-2">
-        <div class="ficha-folio"><h2>Trasfondo: ${esc(d.background)}</h2>
-          ${t.background.length ? t.background.map(item).join('') : '<p class="text-silver-soft">Sin rasgos de trasfondo.</p>'}
-          <h3>Idiomas</h3><p class="text-silver-soft">${esc(d.proficiencies.languages.join(', ') || '—')}</p>
+      <div class="bg-layout">
+        <div class="bg-main">
+          <div class="ficha-folio">
+            <div class="flex items-center justify-between gap-2 mb-3"><h2 class="!mb-0">Detalles</h2>${editBtn}</div>
+            <dl class="bg-details">${details}
+              <div class="bg-details__wide"><dt class="col-label">Idiomas</dt><dd>${esc(d.proficiencies.languages.join(', ') || '—')}</dd></div>
+            </dl>
+          </div>
+          <div class="ficha-folio">
+            <h2>Trasfondo: ${esc(d.background)}</h2>
+            ${has(n.especialidad) ? `<p class="mb-2"><span class="col-label">especialidad</span> <span class="text-white-warm">${esc(n.especialidad)}</span></p>` : ''}
+            ${bgFeature ? `<div class="bg-feature"><h3>${esc(bgFeature.name)}</h3>${clamp(md(bgFeature.text), 4)}</div>` : ''}
+            ${has(n.rasgoTrasfondo) ? `<div class="bg-feature"><h3>Rasgo de trasfondo</h3>${clamp(md(n.rasgoTrasfondo), 5)}</div>` : !bgFeature ? `<div class="bg-feature"><h3>Rasgo de trasfondo</h3>${empty('Anotá el rasgo que acordaste con tu DM.')}</div>` : ''}
+            ${bgTraits.map((t) => `<div class="ficha-trait"><span class="ficha-trait__name">${esc(t.name)}</span><div class="md">${md(t.text)}</div></div>`).join('')}
+          </div>
+          <div class="ficha-folio">
+            <h2>Características</h2>
+            <div class="bg-character">${CHARACTER_KEYS.map(([k, label, hint]) => `<section><h3>${label}</h3>${has(n[k]) ? clamp(md(n[k]), 5) : empty(hint)}</section>`).join('')}</div>
+          </div>
+          ${LONG_KEYS.map(longBlock).join('')}
         </div>
-        <div class="ficha-folio"><h2>Detalles personales</h2>${view}${form}</div>
+        <aside class="bg-side">
+          <figure class="bg-portrait">${character.portrait ? `<img src="${esc(character.portrait)}" alt="Retrato de ${esc(character.name)}" loading="lazy">` : `<span aria-hidden="true">${esc((character.name || '?').trim().charAt(0).toUpperCase())}</span><figcaption class="text-xs text-silver-muted">Sin retrato</figcaption>`}</figure>
+          <div class="ficha-folio">
+            <h2 class="!text-xl">Competencias</h2>
+            <ul class="ficha-rows text-sm">
+              <li><span class="grow"><span class="text-violet-soft">Habilidades:</span> ${esc(d.skills.filter((s) => s.proficient).map((s) => s.name).join(', ') || '—')}</span></li>
+              <li><span class="grow"><span class="text-violet-soft">Herramientas:</span> ${esc(d.proficiencies.tools.join(', ') || '—')}</span></li>
+              <li><span class="grow"><span class="text-violet-soft">Idiomas:</span> ${esc(d.proficiencies.languages.join(', ') || '—')}</span></li>
+            </ul>
+          </div>
+        </aside>
       </div>`;
+    applyClamps($('panel-trasfondo'));
+  }
+
+  // Editor de Markdown: barra de formato + vista previa
+  const MD_TOOLS = [
+    ['bold', 'Negrita', '<b>B</b>'], ['italic', 'Cursiva', '<i>I</i>'], ['strike', 'Tachado', '<s>S</s>'], ['h', 'Título', 'H'],
+    ['ul', 'Lista', '•'], ['ol', 'Lista numerada', '1.'], ['task', 'Lista de tareas', '☐'], ['quote', 'Cita', '❝'],
+    ['link', 'Enlace', '🔗'], ['code', 'Código', '&lt;/&gt;'], ['table', 'Tabla', '▦'], ['hr', 'Separador', '—']
+  ];
+  const mdEditor = (name, label, value, rows = 5, hint = '') => `
+    <div class="md-editor" data-md-editor>
+      <div class="md-editor__head">
+        <span class="col-label">${label}</span>
+        <div class="md-editor__modes" role="group" aria-label="Modo de ${esc(label)}">
+          <button type="button" data-md-mode="write" aria-pressed="true">Escribir</button><button type="button" data-md-mode="preview" aria-pressed="false">Vista previa</button>
+        </div>
+      </div>
+      <div class="md-toolbar" role="toolbar" aria-label="Formato de ${esc(label)}">${MD_TOOLS.map(([k, t, ic]) => `<button type="button" data-md-tool="${k}" title="${t}" aria-label="${t}">${ic}</button>`).join('')}</div>
+      <textarea class="ficha-field md-editor__input" name="${name}" rows="${rows}" maxlength="20000" ${hint ? `placeholder="${esc(hint)}"` : ''}>${esc(value || '')}</textarea>
+      <div class="md-editor__preview md" hidden></div>
+    </div>`;
+
+  function mdTool(ta, tool) {
+    const { selectionStart: a, selectionEnd: b, value: v } = ta;
+    const sel = v.slice(a, b);
+    const lineStart = v.lastIndexOf('\n', a - 1) + 1;
+    let insert, from = a, to = b, caret;
+    const wrap = (l, r, ph) => { insert = `${l}${sel || ph}${r}`; caret = [a + l.length, a + l.length + (sel || ph).length]; };
+    const prefix = (p) => {
+      from = lineStart;
+      const block = v.slice(lineStart, b) || '';
+      insert = block.split('\n').map((ln, i) => (typeof p === 'function' ? p(i) : p) + ln).join('\n');
+      caret = [from + insert.length, from + insert.length];
+    };
+    switch (tool) {
+      case 'bold': wrap('**', '**', 'texto'); break;
+      case 'italic': wrap('*', '*', 'texto'); break;
+      case 'strike': wrap('~~', '~~', 'texto'); break;
+      case 'code': sel.includes('\n') ? wrap('```\n', '\n```', '') : wrap('`', '`', 'código'); break;
+      case 'link': insert = `[${sel || 'texto'}](https://)`; caret = [a + insert.length - 9, a + insert.length - 1]; break;
+      case 'h': prefix('## '); break;
+      case 'ul': prefix('- '); break;
+      case 'ol': prefix((i) => `${i + 1}. `); break;
+      case 'task': prefix('- [ ] '); break;
+      case 'quote': prefix('> '); break;
+      case 'hr': insert = `${a && v[a - 1] !== '\n' ? '\n' : ''}\n---\n`; caret = [a + insert.length, a + insert.length]; break;
+      case 'table': insert = `${a && v[a - 1] !== '\n' ? '\n' : ''}| Columna | Columna |\n| --- | --- |\n| | |\n`; caret = [a + insert.length, a + insert.length]; break;
+      default: return;
+    }
+    ta.setRangeText(insert, from, to, 'end');
+    ta.setSelectionRange(caret[0], caret[1]);
+    ta.focus();
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  /** Diálogo modal reutilizable (elemento <dialog> nativo: foco atrapado y Escape). */
+  function openDialog(html, { wide = false } = {}) {
+    const dlg = document.createElement('dialog');
+    dlg.className = `ficha-dialog${wide ? ' ficha-dialog--wide' : ''}`;
+    dlg.innerHTML = html;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg || e.target.closest('[data-close]')) dlg.close();
+      const tool = e.target.closest('[data-md-tool]');
+      if (tool) mdTool(tool.closest('[data-md-editor]').querySelector('textarea'), tool.dataset.mdTool);
+      const mode = e.target.closest('[data-md-mode]');
+      if (mode) {
+        const ed = mode.closest('[data-md-editor]');
+        const preview = mode.dataset.mdMode === 'preview';
+        ed.querySelectorAll('[data-md-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === mode)));
+        const ta = ed.querySelector('textarea'), pv = ed.querySelector('.md-editor__preview');
+        pv.innerHTML = preview ? (md(ta.value) || '<p class="text-silver-muted">Nada para mostrar.</p>') : '';
+        pv.hidden = !preview; ta.hidden = preview;
+        ed.querySelector('.md-toolbar').hidden = preview;
+      }
+    });
+    dlg.showModal();
+    return dlg;
+  }
+
+  function openNarrativeDialog() {
+    const n = narrative();
+    const input = (k, label, extra = '') => `<label class="block"><span class="col-label block mb-1">${label}</span><input class="ficha-field" name="${k}" maxlength="300" value="${esc(n[k] || '')}" ${extra}></label>`;
+    const dlg = openDialog(`
+      <form method="dialog" id="narrativeForm" class="ficha-dialog__form">
+        <header class="ficha-dialog__head"><h2>Trasfondo y detalles</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <div class="ficha-dialog__body">
+          <p class="text-sm text-silver-muted">Los textos largos aceptan Markdown: **negrita**, *cursiva*, listas, citas, enlaces, tablas y títulos.</p>
+          <fieldset><legend>Detalles</legend>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <label class="block"><span class="col-label block mb-1">Alineamiento</span>
+                <input class="ficha-field" name="alineamiento" list="alignList" maxlength="300" value="${esc(n.alineamiento || '')}">
+                <datalist id="alignList">${ALIGNMENTS.map((a) => `<option value="${a}">`).join('')}</datalist></label>
+              ${input('edad', 'Edad')}${input('altura', 'Altura')}${input('peso', 'Peso')}${input('ojos', 'Ojos')}${input('pelo', 'Pelo')}${input('piel', 'Piel')}
+              <label class="block sm:col-span-2"><span class="col-label block mb-1">Retrato (URL https de una imagen)</span><input class="ficha-field" name="portrait" type="url" maxlength="500" inputmode="url" value="${esc(character.portrait || '')}" placeholder="https://…"></label>
+            </div>
+          </fieldset>
+          <fieldset><legend>Trasfondo</legend>
+            ${input('especialidad', 'Especialidad', 'placeholder="Ej.: Alquimista, Bibliotecario…"')}
+            ${mdEditor('rasgoTrasfondo', 'Rasgo de trasfondo', n.rasgoTrasfondo, 3, 'El beneficio narrativo de tu trasfondo.')}
+          </fieldset>
+          <fieldset><legend>Características</legend>
+            ${CHARACTER_KEYS.map(([k, label, hint]) => mdEditor(k, label, n[k], 3, hint)).join('')}
+          </fieldset>
+          <fieldset><legend>Relatos</legend>
+            ${mdEditor('apariencia', 'Apariencia', n.apariencia, 4)}
+            ${mdEditor('historia', 'Historia', n.historia, 10, '# Infancia\n\nContá de dónde venís…')}
+            ${mdEditor('aliados', 'Aliados y organizaciones', n.aliados, 4)}
+            ${mdEditor('notas', 'Notas', n.notas, 6, '- [ ] Pendiente con el DM')}
+          </fieldset>
+          <p class="hidden text-red-300 text-sm" role="alert" data-error></p>
+        </div>
+        <footer class="ficha-dialog__foot"><button type="button" class="btn-secondary" data-close>Cancelar</button><button type="submit" class="btn-primary">Guardar</button></footer>
+      </form>`, { wide: true });
+    dlg.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target.elements;
+      const keys = [...DETAILS.map(([k]) => k), 'especialidad', 'rasgoTrasfondo', ...CHARACTER_KEYS.map(([k]) => k), ...LONG_KEYS.map(([k]) => k)];
+      const data = {};
+      for (const k of keys) { const v = f[k].value.trim(); if (v) data[k] = v; }
+      const portrait = f.portrait.value.trim();
+      const err = dlg.querySelector('[data-error]');
+      if (portrait && !/^https:\/\//.test(portrait)) { err.textContent = 'El retrato tiene que ser una dirección https.'; err.classList.remove('hidden'); return f.portrait.focus(); }
+      const btn = e.target.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        await saveSheet({ narrative: data }, portrait !== (character.portrait || '') ? { portrait: portrait || null } : {});
+        renderBackground();
+        dlg.close();
+        toast('Trasfondo guardado');
+      } catch (ex) {
+        err.textContent = ex.message; err.classList.remove('hidden');
+        btn.disabled = false;
+      }
+    });
   }
 
   // ─────────────── Hechizos ───────────────
   const slotKey = () => `ficha-slots:${character.shortId}`;
   const usedSlots = () => { try { return JSON.parse(localStorage.getItem(slotKey())) || {}; } catch { return {}; } };
+  const SCHOOLS = { 'Abjuración': ['A', '#6fa8dc'], 'Adivinación': ['D', '#b4a7d6'], 'Conjuración': ['C', '#e0a85a'], 'Encantamiento': ['E', '#e57fb0'],
+    'Evocación': ['V', '#e06666'], 'Ilusión': ['I', '#8e7cc3'], 'Nigromancia': ['N', '#7fae7a'], 'Transmutación': ['T', '#d9c36a'] };
+  const SPELL_VIEWS = [['preparados', 'Preparados'], ['lista', 'Mi lista'], ['disponibles', 'Disponibles'], ['todos', 'Todos']];
+  let spellView = 'preparados';
+  const spellFilter = { q: '', level: '', school: '', conc: false, ritual: false };
+
+  /** Conjuros del personaje: los de la ficha (con su estado) y los de su clase. */
+  function spellCollections() {
+    const sc = d.spellcasting;
+    const racial = character.sheet?.build?.spells?.racialCantrip;
+    const mine = sc ? sc.byLevel.flatMap((g) => g.spells.map((s) => ({ ...s, mine: true, racial: s.id === racial, prepared: g.level === 0 ? true : s.prepared }))) : [];
+    const mineIds = new Set(mine.map((s) => s.id));
+    const max = sc?.limits?.maxLevel || 0;
+    const classList = sc && d.classKey ? R.classSpells(d.classKey, character.sheet?.build?.subclass) : [];
+    const available = classList.filter((s) => !mineIds.has(s.id) && (s.level === 0 ? (sc.limits.cantrips || 0) > 0 : s.level <= max));
+    return {
+      preparados: mine.filter((s) => s.prepared),
+      lista: mine,
+      disponibles: available,
+      todos: SP.SPELLS.map((s) => mine.find((m) => m.id === s.id) || s)
+    };
+  }
+
+  /** Acciones de edición posibles para un conjuro, según el tipo de lanzador. */
+  function spellOps(s) {
+    if (!canEditBuild() || !d.spellcasting) return [];
+    const lim = d.spellcasting.limits;
+    if (s.always || s.racial) return [];
+    const inClass = () => R.classSpells(d.classKey, character.sheet?.build?.subclass).some((x) => x.id === s.id);
+    if (s.level === 0) return s.mine ? [['cantrip-', 'Olvidar']] : (lim.cantrips && inClass() ? [['cantrip+', 'Aprender']] : []);
+    if (s.mine) {
+      if (lim.spellbook) return [[s.prepared ? 'prep-' : 'prep+', s.prepared ? 'Despreparar' : 'Preparar'], ['book-', 'Quitar del libro']];
+      if (lim.caster?.known) return [['known-', 'Olvidar']];
+      return [['prep-', 'Despreparar']];
+    }
+    if (s.level > lim.maxLevel || !inClass()) return [];
+    if (lim.spellbook) return [['book+', 'Copiar al libro']];
+    if (lim.caster?.known) return [['known+', 'Aprender']];
+    return [['prep+', 'Preparar']];
+  }
+
+  async function applySpellOp(id, op) {
+    const b = character.sheet.build;
+    const sp = { ...(b.spells || {}) };
+    const list = (k) => (Array.isArray(sp[k]) ? sp[k].slice() : []);
+    const add = (k) => { sp[k] = [...new Set([...list(k), id])]; };
+    const del = (k) => { sp[k] = list(k).filter((x) => x !== id); };
+    const lim = d.spellcasting.limits;
+    ({
+      'cantrip+': () => add('cantrips'), 'cantrip-': () => del('cantrips'),
+      'book+': () => add('spellbook'), 'book-': () => { del('spellbook'); del('prepared'); },
+      'known+': () => add('known'), 'known-': () => del('known'),
+      'prep+': () => { add('prepared'); if (lim.spellbook && !list('spellbook').includes(id)) add('spellbook'); }, 'prep-': () => del('prepared')
+    })[op]();
+    try {
+      await saveSheet({ build: { ...b, spells: sp } });
+      renderAll(true);
+      toast('Conjuros actualizados');
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  const schoolIcon = (school) => {
+    const [l, color] = SCHOOLS[school] || ['?', '#978ca8'];
+    return `<span class="spell-icon" style="--c:${color}" title="${esc(school)}" aria-hidden="true">${l}</span>`;
+  };
+
+  function spellRow(s) {
+    const det = SD[s.id] || {};
+    const act = d.spellActions.find((a) => a.id === s.id);
+    const lvl = s.level ? `Nivel ${s.level}` : 'Truco';
+    const tags = [
+      s.always && '<span class="ficha-tag ficha-tag--seal">siempre preparado</span>',
+      s.racial && '<span class="ficha-tag ficha-tag--seal">racial</span>',
+      s.mine && s.level && s.prepared && !s.always && '<span class="ficha-tag ficha-tag--seal">preparado</span>',
+      s.mine && s.level && s.prepared === false && '<span class="ficha-tag">en el libro</span>',
+      s.conc && '<span class="ficha-tag">concentración</span>',
+      s.ritual && '<span class="ficha-tag">ritual</span>'
+    ].filter(Boolean).join(' ');
+    const rolls = act ? [
+      act.toHit !== undefined ? `<span class="spell-roll"><span class="col-label">ataque</span>${d20(`Ataque: ${s.name}`, act.toHit)}</span>` : '',
+      act.save ? `<span class="spell-roll"><span class="col-label">salvación</span><span class="tabular">CD ${act.save.dc} ${esc(act.save.ability)}</span></span>` : '',
+      act.damage ? `<span class="spell-roll"><span class="col-label">${esc(act.damageType || 'daño')}</span>${rollBtn(s.name, act.damage)}</span>` : '',
+      act.heal ? `<span class="spell-roll"><span class="col-label">${esc(act.note)}</span>${rollBtn(`Curación: ${s.name}`, act.heal)}</span>` : '',
+      act.note && !act.heal ? `<span class="text-xs text-silver-muted self-end">${esc(act.note)}</span>` : ''
+    ].join('') : '';
+    const ops = spellOps(s).map(([op, label]) => `<button type="button" class="btn-secondary !py-1 !px-3 text-sm" data-spell-op="${op}" data-spell="${esc(s.id)}">${label}</button>`).join('');
+    return `<details class="spell-row">
+      <summary>
+        ${schoolIcon(s.school)}
+        <span class="spell-row__name"><span class="text-white-warm">${esc(s.name)}</span> ${tags}</span>
+        <span class="spell-row__meta">${lvl} · ${esc(s.school)}</span>
+        <span class="spell-row__facts"><span>${esc(TIME[s.time] || s.time)}</span><span>${esc(s.range)}</span><span>${esc(s.duration)}</span><span>${esc(s.components)}</span></span>
+      </summary>
+      <div class="spell-row__body">
+        <dl class="spell-facts">
+          <div><dt class="col-label">nivel</dt><dd>${lvl} · ${esc(s.school)}</dd></div>
+          <div><dt class="col-label">tiempo</dt><dd>${esc(TIME[s.time] || s.time)}${s.ritual ? ' (ritual)' : ''}</dd></div>
+          <div><dt class="col-label">alcance</dt><dd>${esc(s.range)}</dd></div>
+          <div><dt class="col-label">componentes</dt><dd>${esc(s.components)}</dd></div>
+          <div><dt class="col-label">duración</dt><dd>${s.conc ? 'Concentración, ' : ''}${esc(s.duration)}</dd></div>
+          <div><dt class="col-label">clases</dt><dd>${esc(s.classes.join(', '))}</dd></div>
+        </dl>
+        ${rolls ? `<div class="spell-rolls">${rolls}</div>` : ''}
+        <div class="md">${md(det.desc || s.text)}</div>
+        ${det.higher ? `<div class="md mt-2"><p><strong>${s.level ? 'A niveles superiores.' : 'Mejora del truco.'}</strong> ${MD.inline(det.higher)}</p></div>` : ''}
+        ${det.material ? `<p class="text-sm text-silver-muted mt-2"><span class="col-label">material</span> ${esc(det.material)}</p>` : ''}
+        ${ops ? `<div class="flex flex-wrap gap-2 mt-3">${ops}</div>` : ''}
+      </div>
+    </details>`;
+  }
+
+  function renderSpellList() {
+    const col = spellCollections()[spellView] || [];
+    const q = R.norm(spellFilter.q);
+    const list = col.filter((s) =>
+      (!q || R.norm(`${s.name} ${s.text} ${s.school}`).includes(q)) &&
+      (spellFilter.level === '' || s.level === Number(spellFilter.level)) &&
+      (!spellFilter.school || s.school === spellFilter.school) &&
+      (!spellFilter.conc || s.conc) && (!spellFilter.ritual || s.ritual)
+    ).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'es'));
+    const byLevel = [...new Set(list.map((s) => s.level))].map((l) => `
+      <h3 class="spell-level">${l ? `Nivel ${l}` : 'Trucos'} <span>${list.filter((s) => s.level === l).length}</span></h3>
+      ${list.filter((s) => s.level === l).map(spellRow).join('')}`).join('');
+    const emptyMsg = { preparados: 'No tenés conjuros preparados.', lista: 'Tu lista está vacía.', disponibles: 'No quedan conjuros de tu clase para agregar.', todos: '' }[spellView];
+    $('spellList').innerHTML = byLevel || `<p class="text-silver-soft py-3">${q || spellFilter.level !== '' || spellFilter.school || spellFilter.conc || spellFilter.ritual ? 'Ningún conjuro coincide con los filtros.' : emptyMsg}</p>`;
+    $('spellCount').textContent = `${list.length} conjuro${list.length === 1 ? '' : 's'}`;
+  }
 
   function renderSpells() {
     const sc = d.spellcasting;
@@ -182,115 +539,173 @@
     let html = '';
     if (sc) {
       const used = usedSlots();
-      const slots = sc.slots.length ? sc.slots.map((s) => `
-        <div class="flex items-center gap-2 justify-center flex-wrap"><span class="text-sm text-silver-soft">nv ${s.level}</span>
-          <span class="ficha-slots">${Array.from({ length: s.total }, (_, i) => `<button type="button" class="ficha-slot" data-slot="${s.level}" data-i="${i}" aria-pressed="${i < (used[s.level] || 0)}" aria-label="Espacio de nivel ${s.level} ${i + 1}${i < (used[s.level] || 0) ? ', gastado' : ''}"></button>`).join('')}</span></div>`).join('')
-        : '<span class="text-silver-muted text-sm">sin espacios</span>';
+      const lim = sc.limits;
+      const cols = spellCollections();
+      const nCantrips = cols.lista.filter((s) => s.level === 0 && !s.racial).length;
+      const nPrepared = cols.lista.filter((s) => s.level > 0 && s.prepared && !s.always).length;
+      const nBook = cols.lista.filter((s) => s.level > 0 && !s.always).length;
+      const box = (label, value, note) => `<div class="spell-box"><span class="col-label">${label}</span><span class="spell-box__v">${value}</span>${note ? `<span class="ficha-note">${note}</span>` : ''}</div>`;
+      const boxes = [
+        box('característica', esc(sc.abilityName)),
+        box('cd de salvación', sc.dc, `8 + ${d.proficiencyBonus} + ${sign(sc.dc - 8 - d.proficiencyBonus)}`),
+        box('ataque de conjuro', d20('Ataque de conjuro', sc.attack)),
+        lim.prepared ? box('preparados', `${nPrepared}<small>/${lim.prepared}</small>`, lim.spellbook ? `${nBook} en el libro` : '') : lim.known ? box('conocidos', `${nBook}<small>/${lim.known}</small>`) : '',
+        lim.cantrips ? box('trucos', `${nCantrips}<small>/${lim.cantrips}</small>`) : ''
+      ].filter(Boolean).join('');
+      const slotCols = Array.from({ length: 9 }, (_, i) => {
+        const lvl = i + 1;
+        const s = sc.slots.find((x) => x.level === lvl);
+        const u = Math.min(used[lvl] || 0, s?.total || 0);
+        return `<div class="slot-col" ${s ? '' : 'data-empty="true"'}>
+          <span class="col-label">${lvl}</span>
+          ${s ? `<span class="ficha-slots">${Array.from({ length: s.total }, (_, j) => `<button type="button" class="ficha-slot" data-slot="${lvl}" data-i="${j}" aria-pressed="${j < u}" aria-label="Espacio de nivel ${lvl} ${j + 1}${j < u ? ', gastado' : ''}"></button>`).join('')}</span><span class="text-xs text-silver-muted tabular">${s.total - u}/${s.total}</span>` : '<span class="text-silver-muted" aria-label="sin espacios">—</span>'}
+        </div>`;
+      }).join('');
+      const schools = [...new Set(SP.SPELLS.map((s) => s.school))].sort((a, b) => a.localeCompare(b, 'es'));
       html += `<div class="ficha-folio">
         <h2>Lanzamiento de conjuros</h2>
-        <div class="ficha-castbar">
-          <div><span class="col-label block">característica</span><span class="text-lg">${esc(sc.abilityName)}</span></div>
-          <div><span class="col-label block">cd de salvación</span><span class="ficha-big">${sc.dc}</span></div>
-          <div><span class="col-label block">ataque de conjuro</span>${d20('Ataque de conjuro', sc.attack)}</div>
-          <div><span class="col-label block">espacios${sc.pact ? ' de pacto' : ''}</span>${slots}</div>
+        <div class="spell-boxes">${boxes}</div>
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mt-4">
+          <h3 class="!m-0">Espacios de conjuro${sc.pact ? ' (pacto)' : ''}</h3>
+          ${sc.slots.length ? `<button type="button" id="longRest" class="text-sm text-silver-soft hover:text-violet-bright px-2 py-1">${sc.pact ? 'Descanso corto o largo' : 'Descanso largo'}: recuperar espacios</button>` : ''}
         </div>
-        ${sc.slots.length ? `<div class="flex justify-end mt-2"><button type="button" id="longRest" class="text-sm text-silver-soft hover:text-violet-bright px-2 py-1">${sc.pact ? 'Descanso corto o largo' : 'Descanso largo'}: recuperar espacios</button></div>` : ''}
+        <div class="slot-row" aria-label="Espacios por nivel; tocá uno para gastarlo">${slotCols}</div>
+      </div>
+      <div class="ficha-folio">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <h2 class="!mb-0">Listado de conjuros</h2><span id="spellCount" class="text-sm text-silver-muted"></span>
+        </div>
+        <div class="subtabs" role="group" aria-label="Qué conjuros mostrar">${SPELL_VIEWS.map(([k, l]) => `<button type="button" class="chip" data-spell-view="${k}" aria-pressed="${spellView === k}">${l} <span class="chip__n">${cols[k].length}</span></button>`).join('')}</div>
+        <div class="spell-filters">
+          <label class="search grow"><span class="sr-only">Buscar conjuro</span><input type="search" class="ficha-field" data-spell-filter="q" placeholder="Buscar por nombre o efecto…" value="${esc(spellFilter.q)}"></label>
+          <label><span class="sr-only">Nivel</span><select class="ficha-field" data-spell-filter="level"><option value="">Todos los niveles</option>${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((l) => SP.SPELLS.some((s) => s.level === l)).map((l) => `<option value="${l}" ${String(spellFilter.level) === String(l) ? 'selected' : ''}>${l ? `Nivel ${l}` : 'Trucos'}</option>`).join('')}</select></label>
+          <label><span class="sr-only">Escuela</span><select class="ficha-field" data-spell-filter="school"><option value="">Todas las escuelas</option>${schools.map((s) => `<option ${spellFilter.school === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+          <button type="button" class="chip" data-spell-toggle="conc" aria-pressed="${spellFilter.conc}">Concentración</button>
+          <button type="button" class="chip" data-spell-toggle="ritual" aria-pressed="${spellFilter.ritual}">Ritual</button>
+        </div>
+        ${canEditBuild() ? '<p class="text-xs text-silver-muted mb-2">Abrí un conjuro para prepararlo, aprenderlo o copiarlo al libro. El servidor revisa que respetes los límites de tu clase.</p>' : ''}
+        <div id="spellList"></div>
       </div>`;
-      for (const g of sc.byLevel) {
-        html += `<div class="ficha-folio"><h2>${g.label}${g.level ? ` <span class="text-base text-silver-muted">· ${sc.slots.find((s) => s.level === g.level)?.total ?? 0} espacios</span>` : ''}</h2>
-          ${g.spells.map((s) => {
-            const tags = [
-              s.always && '<span class="ficha-tag ficha-tag--seal">siempre preparado</span>',
-              g.level && s.prepared === false && '<span class="ficha-tag">en el libro</span>',
-              g.level && s.prepared && !s.always && '<span class="ficha-tag ficha-tag--seal">preparado</span>',
-              s.conc && '<span class="ficha-tag">concentración</span>',
-              s.ritual && '<span class="ficha-tag">ritual</span>'
-            ].filter(Boolean).join(' ');
-            return `<details class="ficha-spell"><summary><span class="grow text-white-warm">${esc(s.name)}</span> ${tags}</summary>
-              <div class="ficha-spell__body">
-                <p class="text-sm text-silver-muted">${esc(s.school)} · ${esc(TIME[s.time] || s.time)} · ${esc(s.range)} · ${esc(s.components)} · ${esc(s.duration)}</p>
-                <p class="mt-1">${esc(s.text)}</p>
-              </div></details>`;
-          }).join('')}
-        </div>`;
-      }
     }
-    if (d.racialSpells) html += `<div class="ficha-folio"><h2>Conjuros raciales</h2><p class="text-silver-soft">${esc(d.racialSpells)}</p></div>`;
+    if (d.racialSpells) html += `<div class="ficha-folio"><h2>Conjuros raciales</h2><div class="md">${md(d.traits.race.find((t) => t.name === 'Conjuros raciales')?.text || d.racialSpells)}</div></div>`;
     $('panel-hechizos').innerHTML = html;
+    if (sc) renderSpellList();
   }
 
-  // ─────────────── Equipo: grilla de inventario ───────────────
-  const ICONS = window.CriptaItemIcons;
+  // ─────────────── Equipo ───────────────
   const COLS = 9, MIN_ROWS = 4;
   const RARITY = { comun: 'común', infrecuente: 'infrecuente', raro: 'raro', muy_raro: 'muy raro', legendario: 'legendario', artefacto: 'artefacto' };
+  const KIND_LABEL = { arma: 'Arma', armadura: 'Armadura', escudo: 'Escudo', proteccion: 'Protección', equipo: 'Equipo' };
+  const INV_FILTERS = [['todo', 'Todo'], ['equipado', 'Equipado'], ['transportado', 'Transportado'], ['arma', 'Armas'], ['defensa', 'Armaduras y escudos'], ['equipo', 'Otros']];
   const lbFmt = (n) => (Math.round(n * 100) / 100).toLocaleString('es-AR');
   const kg = (lb) => (Math.round(lb * 0.4536 * 10) / 10).toLocaleString('es-AR');
-  let selectedSlot = null;
+  let selectedKey = null;
+  let invFilter = 'todo';
 
-  /** Une el equipo inicial de la ficha con el inventario real del backend, un objeto por casillero. */
-  function inventoryItems() {
-    const out = [];
-    for (const e of d.equipment) {
-      out.push({
-        name: e.item, quantity: e.qty || 1, weight: e.lb, origin: e.source ? `Equipo inicial · ${e.source}` : 'Equipo inicial',
-        type: e.tags.includes('armadura') ? 'armadura' : e.tags.includes('escudo') ? 'escudo' : e.tags.includes('arma') ? 'arma' : 'objeto'
+  const ICON_TYPE = { arma: 'arma', armadura: 'armadura', escudo: 'escudo', proteccion: 'baratija' };
+  const iconOf = (it) => ICONS.iconFor({ ...it, icon: it.icon && MD.safeUrl(it.icon) ? it.icon : null, type: it.type && ICONS.DEFAULTS[it.type] ? it.type : ICON_TYPE[it.kind] || 'objeto' });
+
+  /** Todo lo que lleva: lo derivado (con equipado y CA) más lo que vino del bot sin ficha de objeto. */
+  function allItems() {
+    const list = d.items.map((it) => ({ ...it, origin: it.origin === 'start' ? `Equipo inicial${it.source ? ` · ${it.source}` : ''}` : it.origin === 'inv' ? 'Inventario de la Cripta' : 'Objeto propio', from: it.origin }));
+    if (inventory) {
+      (inventory.legacy || []).forEach((l, i) => {
+        const name = typeof l === 'string' ? l : l?.nombre || l?.name || '';
+        if (name) list.push({ key: `legacy:${i}`, name, qty: Number(l?.cantidad || l?.quantity) || 1, lb: null, kind: 'equipo', equippable: false, equipped: false, origin: 'Del bot (sin ficha de objeto)', from: 'legacy', magic: 0, acBonus: 0 });
       });
     }
-    if (inventory) {
-      for (const en of inventory.entries || []) {
-        const it = en.item || {};
-        const w = Number(it.weight);
-        out.push({
-          slug: it.slug, icon: it.icon, name: it.name || it.slug, type: it.type, rarity: it.rarity,
-          quantity: en.quantity || 1, weight: Number.isFinite(w) ? w : null, value: it.value, origin: 'Inventario de la Cripta'
-        });
-      }
-      for (const l of inventory.legacy || []) {
-        const name = typeof l === 'string' ? l : l?.nombre || l?.name || '';
-        if (name) out.push({ name, quantity: Number(l?.cantidad || l?.quantity) || 1, weight: null, type: 'objeto', origin: 'Del bot (sin ficha de objeto)' });
-      }
-    }
-    return out;
+    return list;
+  }
+
+  const matches = (it, k) => ({
+    todo: true, equipado: it.equipped, transportado: !it.equipped, arma: it.kind === 'arma' || !!it.weapon,
+    defensa: it.kind === 'armadura' || it.kind === 'escudo' || it.kind === 'proteccion', equipo: it.kind === 'equipo'
+  })[k];
+  const filterItems = (items) => items.filter((it) => matches(it, invFilter));
+
+  function acPanel() {
+    const ac = d.armorClass;
+    const parts = ac.parts.map((p) => `<span class="ac-part${p.effect ? ' is-effect' : ''}"><span class="ac-part__v">${p.value < 0 ? `−${-p.value}` : p.value}</span><span class="ac-part__l">${esc(p.label)}</span></span>`).join('<span class="ac-op" aria-hidden="true">+</span>');
+    const fx = ac.effects.map((e) => `<button type="button" class="chip" data-effect="${e.id}" aria-pressed="${e.active}" title="${esc(e.text)}">${esc(e.name)}${e.value ? ` <span class="chip__n">+${e.value}</span>` : ''}</button>`).join('');
+    return `<div class="ficha-folio">
+      <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="!mb-0">Defensa</h2>
+        ${ac.auto ? '<span class="text-xs text-silver-muted">Se usa sola la mejor combinación que tenés. Equipá algo para elegir vos.</span>'
+          : canEditSheet() ? '<button type="button" class="text-sm text-silver-soft hover:text-violet-bright px-2 py-1" data-equip-auto>Volver a elegir automáticamente</button>' : ''}</div>
+      <div class="ac-eq" aria-label="Clase de armadura ${ac.ac}: ${esc(ac.detail)}">
+        <span class="ac-total"><span class="col-label">ca</span><span class="ficha-big">${ac.ac}</span></span>
+        <span class="ac-op" aria-hidden="true">=</span>${parts}
+      </div>
+      ${ac.warnings.map((w) => `<p class="inv-warn">${esc(w)}</p>`).join('')}
+      <div class="mt-3"><span class="col-label">efectos activos</span><div class="chips mt-1">${fx}</div>
+        <p class="text-xs text-silver-muted mt-1">Se recuerdan en este navegador; apagalos cuando termine el conjuro.</p></div>
+    </div>`;
+  }
+
+  function itemDetail(sel) {
+    if (!sel) return '<p class="text-sm text-silver-muted mt-3">Tocá un casillero para ver el objeto.</p>';
+    const atk = d.attacks.find((a) => a.item === sel.key);
+    const facts = [
+      KIND_LABEL[sel.kind] + (sel.subcategory ? ` · ${sel.subcategory}` : ''),
+      sel.rarity && sel.rarity !== 'comun' ? RARITY[sel.rarity] : '',
+      sel.weapon ? `${sel.weapon.dice} ${sel.weapon.type}${sel.weapon.props.length ? ` · ${sel.weapon.props.join(', ')}` : ''}` : '',
+      sel.armorInfo ? `CA ${sel.armorInfo.base}${sel.armorInfo.dexMax === 0 ? '' : sel.armorInfo.dexMax ? ' + Des (máx. 2)' : ' + Des'} · ${sel.armorInfo.type}${sel.armorInfo.strength ? ` · Fue ${sel.armorInfo.strength}` : ''}` : '',
+      sel.kind === 'escudo' ? '+2 CA' : '', sel.acBonus ? `+${sel.acBonus} CA` : '', sel.magic ? `mágico ${sign(sel.magic)}` : ''
+    ].filter(Boolean);
+    const buttons = [
+      sel.equippable && canEditSheet() ? `<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-equip="${esc(sel.key)}">${sel.equipped ? 'Quitar' : 'Equipar'}</button>` : '',
+      atk ? d20(`Ataque: ${atk.name}`, atk.toHit) + rollBtn(`Daño: ${atk.name}`, atk.damage) : '',
+      sel.from === 'item' && canEditItems() ? `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-item-edit="${esc(sel.key)}">Editar</button><button type="button" class="text-sm text-silver-muted hover:text-red-200 px-2 py-1" data-item-del="${esc(sel.key)}">Eliminar</button>` : ''
+    ].join('');
+    return `<div class="inv-detail" aria-live="polite">
+      <span class="inv-detail__icon inv-icon">${iconOf(sel)}</span>
+      <div class="min-w-0 grow">
+        <p class="text-white-warm text-lg leading-tight">${esc(sel.name)}${sel.equipped ? ' <span class="ficha-tag ficha-tag--seal">equipado</span>' : ''}</p>
+        <p class="text-sm text-silver-muted">${facts.map(esc).join(' · ')}</p>
+        <p class="text-sm text-silver-soft mt-1">Cantidad ${sel.qty} · Peso ${sel.lb == null ? 'sin dato' : `${lbFmt(sel.lb)} lb c/u (${lbFmt(sel.lb * sel.qty)} lb)`}${sel.price ? ` · Precio ${esc(sel.price)}` : ''}${sel.value ? ` · Valor ${sel.value} blines` : ''}</p>
+        ${sel.desc ? `<div class="mt-2">${clamp(md(sel.desc), 5)}</div>` : ''}
+        <p class="text-xs text-silver-muted mt-1">${esc(sel.origin)}</p>
+        ${buttons ? `<div class="flex flex-wrap items-center gap-2 mt-2">${buttons}</div>` : ''}
+      </div>
+    </div>`;
   }
 
   function renderEquipment() {
-    const items = inventoryItems();
-    const known = items.filter((i) => i.weight != null);
-    const total = known.reduce((sum, i) => sum + i.weight * i.quantity, 0);
+    const items = allItems();
+    const known = items.filter((i) => i.lb != null);
+    const total = known.reduce((sum, i) => sum + i.lb * i.qty, 0);
     const unknown = items.length - known.length;
     const { capacity, pushDragLift } = d.carry;
     const over = total > capacity;
     const pct = Math.min(100, capacity ? (total / capacity) * 100 : 0);
+    const shown = filterItems(items);
     // Múltiplo de 18 para que la grilla cierre completa con 9 columnas (escritorio) y con 6 (móvil)
-    const slotCount = Math.max(COLS * MIN_ROWS, Math.ceil(items.length / 18) * 18);
+    const slotCount = Math.max(COLS * MIN_ROWS, Math.ceil(shown.length / 18) * 18);
     const slots = Array.from({ length: slotCount }, (_, i) => {
-      const it = items[i];
+      const it = shown[i];
       if (!it) return '<li class="inv-slot" data-empty="true" aria-hidden="true"></li>';
-      const label = `${it.name}${it.quantity > 1 ? `, ${it.quantity} unidades` : ''}`;
-      return `<li class="inv-slot" ${it.rarity && it.rarity !== 'comun' ? `data-rarity="${esc(it.rarity)}"` : ''}>
-        <button type="button" class="inv-item" data-inv="${i}" aria-pressed="${selectedSlot === i}" aria-label="${esc(label)}" title="${esc(label)}">
-          <span class="inv-icon">${ICONS.iconFor(it)}</span>
-          ${it.quantity > 1 ? `<span class="inv-qty">${it.quantity}</span>` : ''}
+      const label = `${it.name}${it.qty > 1 ? `, ${it.qty} unidades` : ''}${it.equipped ? ', equipado' : ''}`;
+      return `<li class="inv-slot" ${it.rarity && it.rarity !== 'comun' ? `data-rarity="${esc(it.rarity)}"` : ''} ${it.equipped ? 'data-equipped="true"' : ''}>
+        <button type="button" class="inv-item" data-inv="${esc(it.key)}" aria-pressed="${selectedKey === it.key}" aria-label="${esc(label)}" title="${esc(label)}">
+          <span class="inv-icon">${iconOf(it)}</span>
+          ${it.qty > 1 ? `<span class="inv-qty">${it.qty}</span>` : ''}
+          ${it.equipped ? '<span class="inv-eq" aria-hidden="true"></span>' : ''}
         </button></li>`;
     }).join('');
-    const sel = items[selectedSlot];
-    const detail = sel ? `
-      <div class="inv-detail" aria-live="polite">
-        <span class="inv-detail__icon inv-icon">${ICONS.iconFor(sel)}</span>
-        <div class="min-w-0">
-          <p class="text-white-warm text-lg leading-tight">${esc(sel.name)}</p>
-          <p class="text-sm text-silver-muted">${[sel.type, sel.rarity && RARITY[sel.rarity]].filter(Boolean).map(esc).join(' · ')}</p>
-          <p class="text-sm text-silver-soft mt-1">Cantidad ${sel.quantity} · Peso ${sel.weight == null ? 'sin dato' : `${lbFmt(sel.weight)} lb c/u (${lbFmt(sel.weight * sel.quantity)} lb)`}${sel.value ? ` · Valor ${sel.value} blines` : ''}</p>
-          <p class="text-xs text-silver-muted mt-1">${esc(sel.origin)}</p>
-        </div>
-      </div>` : '<p class="text-sm text-silver-muted">Tocá un casillero para ver el objeto.</p>';
+    const sel = items.find((i) => i.key === selectedKey);
     const status = inventory === null ? '<p class="text-xs text-silver-muted mt-2">Cargando el inventario de la Cripta…</p>'
-      : inventory === false ? '<p class="text-xs text-red-200 mt-2">No se pudo cargar el inventario de la Cripta; se muestra solo el equipo inicial.</p>' : '';
+      : inventory === false ? '<p class="text-xs text-red-200 mt-2">No se pudo cargar el inventario de la Cripta; se muestra solo el equipo de la ficha.</p>' : '';
+    const addBtn = canEditItems() ? '<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-item-new>Añadir objeto</button>'
+      : character.mode === 'CRIPTA' ? '<a href="market.html" class="text-sm text-violet-soft hover:text-violet-bright">Conseguir objetos en el Market →</a>' : '';
+    const chips = INV_FILTERS.map(([k, l]) => `<button type="button" class="chip" data-inv-filter="${k}" aria-pressed="${invFilter === k}">${l} <span class="chip__n">${items.filter((it) => matches(it, k)).length}</span></button>`).join('');
     $('panel-equipo').innerHTML = `
+      ${acPanel()}
       <div class="ficha-folio">
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <h2>Inventario</h2>
-          ${inventory ? `<span class="text-silver-soft"><span class="col-label">blines</span> <strong class="tabular text-white-warm">${Number(inventory.balance || 0).toLocaleString('es-AR')}</strong></span>` : ''}
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="!mb-0">Inventario</h2>
+          <div class="flex flex-wrap items-center gap-3">
+            ${inventory ? `<span class="text-silver-soft"><span class="col-label">blines</span> <strong class="tabular text-white-warm">${Number(inventory.balance || 0).toLocaleString('es-AR')}</strong></span>` : ''}
+            ${addBtn}
+          </div>
         </div>
         <div class="inv-carry ${over ? 'is-over' : ''}">
           <div class="flex flex-wrap justify-between gap-2 text-sm">
@@ -301,22 +716,18 @@
           ${over ? `<p class="inv-warn" role="alert">Sobrecargado: llevás ${lbFmt(total - capacity)} lb de más. Con más peso que tu capacidad de carga (Fuerza × 15) solo podés empujar o arrastrar, y tu velocidad baja a 1,5 m.</p>` : ''}
           <p class="text-xs text-silver-muted mt-1">Capacidad = Fuerza ${d.abilities.find((a) => a.key === 'FUE').score} × 15 lb.${unknown ? ` ${unknown} objeto${unknown > 1 ? 's' : ''} sin peso cargado no suma${unknown > 1 ? 'n' : ''}.` : ''}</p>
         </div>
+        <div class="chips mb-2" role="group" aria-label="Filtrar inventario">${chips}</div>
         <ul class="inv-grid" style="--cols:${COLS}" aria-label="Casilleros de inventario">${slots}</ul>
-        ${detail}
+        ${itemDetail(sel)}
         ${status}
       </div>
-      <div class="ficha-grid-2">
-        <div class="ficha-folio"><h2>Defensa</h2>
-          <p><span class="ficha-big inline">${d.armorClass.ac}</span> <span class="text-silver-soft">CA</span></p>
-          <p class="text-sm text-silver-soft mt-1">${esc(d.armorClass.detail)}</p>
-        </div>
-        <div class="ficha-folio"><h2>Competencias</h2>
-          <ul class="ficha-rows">
-            <li><span class="grow"><span class="text-violet-soft">Armaduras:</span> ${esc(d.proficiencies.armor.join(', ') || 'ninguna')}</span></li>
-            <li><span class="grow"><span class="text-violet-soft">Armas:</span> ${esc(d.proficiencies.weapons.join(', ') || '—')}</span></li>
-          </ul>
-        </div>
+      <div class="ficha-folio"><h2>Competencias</h2>
+        <ul class="ficha-rows">
+          <li><span class="grow"><span class="text-violet-soft">Armaduras:</span> ${esc(d.proficiencies.armor.join(', ') || 'ninguna')}</span></li>
+          <li><span class="grow"><span class="text-violet-soft">Armas:</span> ${esc(d.proficiencies.weapons.join(', ') || '—')}</span></li>
+        </ul>
       </div>`;
+    applyClamps($('panel-equipo'));
   }
 
   async function loadInventory() {
@@ -325,34 +736,241 @@
     } catch {
       inventory = false;
     }
-    if (d && !d.legacy) renderEquipment();
+    if (d && !d.legacy) { derive(); renderHead(); renderEquipment(); renderActions(); }
+  }
+
+  async function setEquipped(list, msg) {
+    try {
+      await saveSheet({ equipped: list });
+      renderHead(); renderEquipment(); renderActions();
+      toast(msg);
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  function toggleEquip(key) {
+    const it = d.items.find((i) => i.key === key);
+    if (!it) return;
+    let on = (d.equippedExplicit ? character.sheet.equipped : d.items.filter((i) => i.equipped).map((i) => i.key)).filter((k) => d.items.some((i) => i.key === k));
+    if (on.includes(key)) on = on.filter((k) => k !== key);
+    else {
+      // Una sola armadura y un solo escudo a la vez
+      if (it.kind === 'armadura' || it.kind === 'escudo') on = on.filter((k) => d.items.find((i) => i.key === k)?.kind !== it.kind);
+      on.push(key);
+    }
+    setEquipped(on, it.equipped ? `${it.name}: quitado` : `${it.name}: equipado`);
+  }
+
+  // ─── Modal para añadir o editar objetos (modo libre) ───
+  const DAMAGE_TYPES = ['contundente', 'cortante', 'perforante', 'ácido', 'frío', 'fuego', 'fuerza', 'necrótico', 'psíquico', 'radiante', 'relámpago', 'trueno', 'veneno'];
+  const GEAR_CATS = ['Equipo de aventuras', 'Herramienta', 'Consumible', 'Poción', 'Pergamino', 'Anillo', 'Amuleto', 'Capa', 'Varita o bastón', 'Objeto maravilloso', 'Tesoro', 'Munición', 'Montura o vehículo'];
+  const ITEM_TABS = [['arma', 'Armas'], ['armadura', 'Armaduras'], ['equipo', 'Equipo de aventuras']];
+  const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+  function openItemDialog(existing) {
+    const it = existing ? { ...existing } : { id: newId(), category: 'arma', qty: 1, proficiency: 'auto' };
+    let tab = it.category === 'escudo' ? 'armadura' : it.category || 'arma';
+    const opt = (v, l, cur) => `<option value="${esc(v)}" ${String(cur ?? '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`;
+    const weaponOpts = ['simple', 'martial'].map((cat) => `<optgroup label="${cat === 'simple' ? 'Armas sencillas' : 'Armas marciales'}">${C.WEAPONS.filter((w) => w.cat === cat).map((w) => opt(w.id, w.name, it.base)).join('')}</optgroup>`).join('');
+    const armorOpts = ['ligera', 'media', 'pesada'].map((t) => `<optgroup label="Armadura ${t}">${C.ARMORS.filter((a) => a.type === t).map((a) => opt(a.id, `${a.name} (CA ${a.base})`, it.base)).join('')}</optgroup>`).join('') + `<optgroup label="Escudo">${opt('escudo', 'Escudo (+2)', it.base)}</optgroup>`;
+    const chk = (name, label, on) => `<label class="check"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}> ${label}</label>`;
+    const num = (name, label, value, attrs = '') => `<label class="block"><span class="col-label block mb-1">${label}</span><input class="ficha-field" name="${name}" type="number" inputmode="decimal" value="${esc(value ?? '')}" ${attrs}></label>`;
+    const dlg = openDialog(`
+      <form id="itemForm" class="ficha-dialog__form" novalidate>
+        <header class="ficha-dialog__head"><h2>${existing ? 'Editar objeto' : 'Añadir objeto'}</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <div class="subtabs px-5 pt-3" role="tablist" aria-label="Tipo de objeto">${ITEM_TABS.map(([k, l]) => `<button type="button" role="tab" class="chip" data-item-tab="${k}" aria-selected="${tab === k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</div>
+        <div class="ficha-dialog__body">
+          <div class="item-top">
+            <div class="item-icon" data-icon-preview aria-hidden="true"></div>
+            <div class="grid gap-3 grow">
+              <div class="grid sm:grid-cols-2 gap-3">
+                <label class="block" data-for="arma"><span class="col-label block mb-1">Objeto base</span><select class="ficha-field" name="baseWeapon"><option value="">— Propio —</option>${weaponOpts}</select></label>
+                <label class="block" data-for="armadura"><span class="col-label block mb-1">Objeto base</span><select class="ficha-field" name="baseArmor"><option value="">— Propio —</option>${armorOpts}</select></label>
+                <label class="block" data-for="equipo"><span class="col-label block mb-1">Categoría</span><select class="ficha-field" name="subcategory">${GEAR_CATS.map((g) => opt(g, g, it.subcategory || GEAR_CATS[0])).join('')}</select></label>
+                <label class="block"><span class="col-label block mb-1">Nombre</span><input class="ficha-field" name="name" required maxlength="80" value="${esc(it.name || '')}" placeholder="Ej.: Espada de la Cripta +1"></label>
+              </div>
+              <label class="block"><span class="col-label block mb-1">Ícono (URL de imagen, opcional)</span><input class="ficha-field" name="icon" maxlength="300" value="${esc(it.icon || '')}" placeholder="https://… o ../images/items/archivo.png"></label>
+            </div>
+          </div>
+          ${mdEditor('desc', 'Descripción', it.desc, 4, 'Qué hace, de dónde salió…')}
+          <fieldset data-for="equipo"><legend>Propiedades</legend>
+            <div class="flex flex-wrap gap-4">${chk('attack', 'Permite atacar', it.attack)}${chk('protection', 'Proporciona protección', it.protection)}</div>
+            <div class="grid sm:grid-cols-3 gap-3 mt-2" data-for="prot">${num('acBonus', 'Bonificador a la CA', it.acBonus ?? 1, 'min="-5" max="10" step="1"')}</div>
+          </fieldset>
+          <fieldset data-for="weapon"><legend>Ataque</legend>
+            <div class="grid sm:grid-cols-4 gap-3">
+              <label class="block"><span class="col-label block mb-1">Categoría</span><select class="ficha-field" name="weaponCat">${opt('simple', 'Sencilla', it.weaponCat)}${opt('martial', 'Marcial', it.weaponCat)}</select></label>
+              <label class="block"><span class="col-label block mb-1">Daño</span><input class="ficha-field" name="dice" maxlength="10" pattern="\\d+d\\d+" value="${esc(it.dice || '')}" placeholder="1d8"></label>
+              <label class="block"><span class="col-label block mb-1">Tipo de daño</span><select class="ficha-field" name="damageType"><option value="">—</option>${DAMAGE_TYPES.map((t) => opt(t, t, it.damageType)).join('')}</select></label>
+              <label class="block"><span class="col-label block mb-1">Competencia</span><select class="ficha-field" name="proficiency">${opt('auto', 'Por defecto', it.proficiency)}${opt('si', 'Sí', it.proficiency)}${opt('no', 'No', it.proficiency)}</select></label>
+            </div>
+            <span class="col-label block mt-3 mb-1">Otras propiedades</span>
+            <div class="flex flex-wrap gap-4 items-center">
+              ${chk('ranged', 'A distancia', it.ranged)}${chk('finesse', 'Sutil', it.finesse)}${chk('ammo', 'Munición', it.ammo)}${chk('thrown', 'Arrojadiza', it.thrown)}
+              <label class="check">Versátil <input class="ficha-field !w-24 !min-h-0 !py-1" name="versatile" maxlength="10" value="${esc(it.versatile || '')}" placeholder="1d10"></label>
+            </div>
+          </fieldset>
+          <fieldset data-for="armadura"><legend>Protección</legend>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <label class="block"><span class="col-label block mb-1">Tipo</span><select class="ficha-field" name="armorType">${opt('ligera', 'Ligera (+Des)', it.armorType)}${opt('media', 'Media (+Des máx. 2)', it.armorType)}${opt('pesada', 'Pesada (sin Des)', it.armorType)}${opt('escudo', 'Escudo (+2)', it.category === 'escudo' ? 'escudo' : '')}</select></label>
+              <span data-for="body-armor">${num('acBase', 'CA base', it.acBase, 'min="0" max="30" step="1"')}</span>
+            </div>
+          </fieldset>
+          <fieldset><legend>Detalles</legend>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              ${num('magic', 'Bonif. mágico', it.magic || '', 'min="-5" max="5" step="1" placeholder="0"')}
+              <label class="block"><span class="col-label block mb-1">Precio</span><input class="ficha-field" name="price" maxlength="40" value="${esc(it.price || '')}" placeholder="15 po"></label>
+              ${num('weight', 'Peso (lb)', it.weight ?? '', 'min="0" max="9999" step="0.01"')}
+              ${num('qty', 'Cantidad', it.qty || 1, 'min="1" max="9999" step="1"')}
+            </div>
+            ${existing ? '' : chk('equipNow', 'Equiparlo al guardar', false)}
+          </fieldset>
+          <p class="hidden text-red-300 text-sm" role="alert" data-error></p>
+        </div>
+        <footer class="ficha-dialog__foot"><button type="button" class="btn-secondary" data-close>Cancelar</button><button type="submit" class="btn-primary">${existing ? 'Guardar cambios' : 'Añadir'}</button></footer>
+      </form>`, { wide: true });
+    const form = dlg.querySelector('form');
+    const f = form.elements;
+
+    const sync = () => {
+      const isShield = f.armorType.value === 'escudo';
+      const weapon = tab === 'arma' || (tab === 'equipo' && f.attack.checked);
+      const show = { arma: tab === 'arma', armadura: tab === 'armadura', equipo: tab === 'equipo', weapon, prot: tab === 'equipo' && f.protection.checked, 'body-armor': tab === 'armadura' && !isShield };
+      form.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !show[el.dataset.for]; });
+      form.querySelectorAll('[data-item-tab]').forEach((b) => { const on = b.dataset.itemTab === tab; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-selected', String(on)); });
+      const kind = tab === 'armadura' ? (isShield ? 'escudo' : 'armadura') : tab === 'arma' ? 'arma' : f.protection.checked ? 'proteccion' : 'equipo';
+      form.querySelector('[data-icon-preview]').innerHTML = iconOf({ name: f.name.value, icon: f.icon.value.trim(), kind });
+    };
+    let lastBaseName = '';
+    const fillFromBase = () => {
+      if (tab === 'arma') {
+        const w = C.WEAPONS.find((x) => x.id === f.baseWeapon.value);
+        if (!w) return;
+        f.weaponCat.value = w.cat; f.dice.value = w.dice; f.damageType.value = w.type;
+        f.ranged.checked = !!w.ranged; f.finesse.checked = !!w.finesse;
+        f.ammo.checked = w.props.some((p) => /munici/.test(p)); f.thrown.checked = w.props.some((p) => /arrojadiza/.test(p));
+        const v = w.props.map((p) => p.match(/vers[aá]til \((\d+d\d+)\)/)).find(Boolean); f.versatile.value = v ? v[1] : '';
+        if (C.ITEM_WEIGHT[w.id] != null) f.weight.value = C.ITEM_WEIGHT[w.id];
+        if (!f.name.value.trim() || f.name.value === lastBaseName) f.name.value = lastBaseName = w.name;
+      } else if (tab === 'armadura') {
+        const id = f.baseArmor.value;
+        if (id === 'escudo') { f.armorType.value = 'escudo'; if (C.ITEM_WEIGHT.escudo != null) f.weight.value = C.ITEM_WEIGHT.escudo; if (!f.name.value.trim() || f.name.value === lastBaseName) f.name.value = lastBaseName = 'Escudo'; return; }
+        const a = C.ARMORS.find((x) => x.id === id);
+        if (!a) return;
+        f.armorType.value = a.type; f.acBase.value = a.base;
+        if (C.ITEM_WEIGHT[a.id] != null) f.weight.value = C.ITEM_WEIGHT[a.id];
+        if (!f.name.value.trim() || f.name.value === lastBaseName) f.name.value = lastBaseName = a.name;
+      }
+    };
+    if (it.category === 'arma' && it.base) f.baseWeapon.value = it.base;
+    if ((it.category === 'armadura' || it.category === 'escudo') && it.base) f.baseArmor.value = it.base;
+    sync();
+
+    form.addEventListener('click', (e) => {
+      const t = e.target.closest('[data-item-tab]');
+      if (t) { tab = t.dataset.itemTab; sync(); }
+    });
+    form.addEventListener('change', (e) => {
+      if (e.target.name === 'baseWeapon' || e.target.name === 'baseArmor') fillFromBase();
+      sync();
+    });
+    form.addEventListener('input', (e) => { if (e.target.name === 'icon' || e.target.name === 'name') sync(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = form.querySelector('[data-error]');
+      const fail = (msg, el) => { err.textContent = msg; err.classList.remove('hidden'); el?.focus(); };
+      const name = f.name.value.trim();
+      if (!name) return fail('Poné un nombre.', f.name);
+      const icon = f.icon.value.trim();
+      if (icon && !MD.safeUrl(icon)) return fail('El ícono tiene que ser una dirección http(s) o una ruta del sitio.', f.icon);
+      const weapon = tab === 'arma' || (tab === 'equipo' && f.attack.checked);
+      if (weapon && f.dice.value.trim() && !/^\d+d\d+$/.test(f.dice.value.trim())) return fail('El daño va como 1d8, 2d6…', f.dice);
+      if (f.versatile.value.trim() && !/^\d+d\d+$/.test(f.versatile.value.trim())) return fail('Versátil va como 1d10.', f.versatile);
+      const n = (el) => (el.value.trim() === '' ? undefined : Number(el.value));
+      const shield = tab === 'armadura' && f.armorType.value === 'escudo';
+      const item = {
+        id: it.id, name, icon: icon || undefined, desc: f.desc.value.trim() || undefined,
+        category: tab === 'armadura' ? (shield ? 'escudo' : 'armadura') : tab,
+        base: (tab === 'arma' ? f.baseWeapon.value : tab === 'armadura' ? f.baseArmor.value : '') || undefined,
+        subcategory: tab === 'equipo' ? f.subcategory.value : undefined,
+        magic: n(f.magic), price: f.price.value.trim() || undefined, weight: n(f.weight), qty: n(f.qty) || 1
+      };
+      if (weapon) Object.assign(item, {
+        attack: true, weaponCat: f.weaponCat.value, dice: f.dice.value.trim() || undefined, damageType: f.damageType.value || undefined,
+        proficiency: f.proficiency.value, ranged: f.ranged.checked, finesse: f.finesse.checked, ammo: f.ammo.checked, thrown: f.thrown.checked,
+        versatile: f.versatile.value.trim() || undefined
+      });
+      if (tab === 'armadura' && !shield) Object.assign(item, { armorType: f.armorType.value, acBase: n(f.acBase) });
+      if (tab === 'equipo' && f.protection.checked) Object.assign(item, { protection: true, acBonus: n(f.acBonus) ?? 1 });
+      for (const k of Object.keys(item)) if (item[k] === undefined || Number.isNaN(item[k])) delete item[k];
+
+      const items = Array.isArray(character.sheet.items) ? character.sheet.items.slice() : [];
+      const i = items.findIndex((x) => x.id === item.id);
+      if (i >= 0) items[i] = item; else items.push(item);
+      const patch = { items };
+      if (f.equipNow?.checked) {
+        const key = `item:${item.id}`;
+        let on = (d.equippedExplicit ? character.sheet.equipped : d.items.filter((x) => x.equipped).map((x) => x.key));
+        if (item.category === 'armadura' || item.category === 'escudo') on = on.filter((k) => d.items.find((x) => x.key === k)?.kind !== item.category);
+        patch.equipped = [...on, key];
+      }
+      const btn = form.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        await saveSheet(patch);
+        selectedKey = `item:${item.id}`;
+        renderHead(); renderEquipment(); renderActions();
+        dlg.close();
+        toast(existing ? 'Objeto actualizado' : 'Objeto añadido');
+      } catch (ex) {
+        fail(ex.message);
+        btn.disabled = false;
+      }
+    });
+  }
+
+  async function deleteItem(key) {
+    const id = key.replace(/^item:/, '');
+    const it = (character.sheet.items || []).find((x) => x.id === id);
+    if (!it || !confirm(`¿Eliminar "${it.name}" de la ficha?`)) return;
+    const patch = { items: character.sheet.items.filter((x) => x.id !== id) };
+    if (Array.isArray(character.sheet.equipped)) patch.equipped = character.sheet.equipped.filter((k) => k !== key);
+    try {
+      await saveSheet(patch);
+      selectedKey = null;
+      renderHead(); renderEquipment(); renderActions();
+      toast('Objeto eliminado');
+    } catch (e) {
+      toast(e.message, 'error');
+    }
   }
 
   // ─────────────── Compañeros ───────────────
-  const canEditCompanions = () => character.editable?.fields?.includes('sheet') && !character.editable?.narrativeOnly;
+  const canEditCompanions = () => canEditBuild();
 
   function renderCompanions() {
     const list = d.companions;
-    const editable = canEditCompanions();
+    const editableC = canEditCompanions();
     const cards = list.map((c, i) => `
       <div class="ficha-companion">
         <div class="flex items-start justify-between gap-2">
           <div><p class="text-white-warm font-semibold">${esc(c.name)}</p><p class="text-sm text-silver-muted">${esc(KIND[c.kind] || c.kind)}${c.type ? ` · ${esc(c.type)}` : ''}</p></div>
-          ${editable ? `<button type="button" data-remove="${i}" class="text-sm text-silver-muted hover:text-red-200 px-2 py-1" aria-label="Quitar a ${esc(c.name)}">Quitar</button>` : ''}
+          ${editableC ? `<button type="button" data-remove="${i}" class="text-sm text-silver-muted hover:text-red-200 px-2 py-1" aria-label="Quitar a ${esc(c.name)}">Quitar</button>` : ''}
         </div>
         <dl><div><dt class="col-label">ca</dt><dd>${esc(c.ac ?? '—')}</dd></div><div><dt class="col-label">pg</dt><dd>${esc(c.hp ?? '—')}</dd></div><div><dt class="col-label">velocidad</dt><dd>${esc(c.speed || '—')}</dd></div></dl>
         ${c.notes ? `<p class="text-sm text-silver-soft mt-2">${esc(c.notes)}</p>` : ''}
       </div>`).join('');
     const suggestions = d.companionSuggestions.map((s) => `
       <li class="flex flex-wrap items-center gap-3 justify-between"><span class="text-silver-soft"><strong class="text-white-warm">${esc(s.name)}</strong> · ${esc(s.text)}</span>
-        ${editable ? `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-suggest="${esc(s.kind)}" data-name="${esc(s.name)}">Agregar</button>` : ''}</li>`).join('');
+        ${editableC ? `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-suggest="${esc(s.kind)}" data-name="${esc(s.name)}">Agregar</button>` : ''}</li>`).join('');
     $('panel-companeros').innerHTML = `
       <div class="ficha-folio">
         <h2>Compañeros</h2>
         ${list.length ? `<div class="ficha-companions">${cards}</div>` : '<p class="text-silver-soft">Sin familiares, mascotas ni monturas.</p>'}
         ${suggestions ? `<h3>Sugeridos por tu ficha</h3><ul class="space-y-2">${suggestions}</ul>` : ''}
       </div>
-      ${editable ? `<form class="ficha-folio" id="companionForm" novalidate>
+      ${editableC ? `<form class="ficha-folio" id="companionForm" novalidate>
         <h2>Agregar compañero</h2>
         <div class="grid sm:grid-cols-2 gap-3">
           <label class="text-sm text-silver-soft">Nombre<input name="name" required maxlength="40" class="ficha-field mt-1"></label>
@@ -373,9 +991,7 @@
 
   async function saveCompanions(companions) {
     try {
-      const updated = await apiClient.updateCharacter(character.shortId, { sheet: { ...character.sheet, companions } });
-      character = { ...character, ...updated, editable: character.editable };
-      d = R.deriveSheet(character);
+      await saveSheet({ companions });
       renderCompanions();
       toast('Compañeros actualizados');
       return true;
@@ -391,7 +1007,7 @@
       <tr>
         <td data-wide><span class="text-white-warm">${esc(a.name)}</span> <span class="text-xs text-silver-muted">${esc(a.kind)}${a.proficient ? '' : ' · sin competencia'}</span></td>
         <td>${d20(`Ataque: ${a.name}`, a.toHit)}</td>
-        <td>${rollBtn(`Daño: ${a.name}`, a.damage)}</td>
+        <td>${rollBtn(`Daño: ${a.name}`, a.damage)}${a.versatile ? ` ${rollBtn(`Daño a dos manos: ${a.name}`, a.versatile)}` : ''}</td>
         <td class="text-sm text-silver-soft">${esc(a.damageType)}${a.props.length ? `<span class="block text-xs text-silver-muted">${esc(a.props.join(', '))}</span>` : ''}</td>
       </tr>`).join('');
     const spellRows = d.spellActions.map((s) => {
@@ -434,9 +1050,10 @@
     if (strip.scrollWidth > strip.clientWidth) { const a = cur.getBoundingClientRect(), b = strip.getBoundingClientRect(); strip.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2); }
     if (focus) cur.focus();
     if (push) history.replaceState(null, '', `${location.pathname}${location.search}#${name}`);
+    applyClamps($(`panel-${name}`));
   }
 
-  function renderAll() {
+  function renderAll(keepTab = false) {
     renderHead();
     if (d.legacy) {
       $('tabs').classList.add('hidden');
@@ -459,6 +1076,7 @@
     renderCompanions();
     renderActions();
     $('attribution').textContent = SP.ATTRIBUTION;
+    if (keepTab) applyClamps(document.querySelector('.ficha-panel:not([hidden])'));
   }
 
   // ─────────────── Arranque ───────────────
@@ -470,7 +1088,8 @@
     }
     try {
       character = await apiClient.getCharacter(ref);
-      d = R.deriveSheet(character);
+      loadEffects();
+      derive();
       document.title = `${character.name} - Ficha - La Cripta`;
       renderAll();
       $('status').classList.add('hidden');
@@ -503,18 +1122,63 @@
       selectTab(TABS[(next + TABS.length) % TABS.length], { focus: true });
     });
     window.addEventListener('hashchange', () => { if (d && !d.legacy) selectTab(location.hash.slice(1), { push: false }); });
+    window.addEventListener('resize', () => { if (d && !d.legacy) applyClamps(document.querySelector('.ficha-panel:not([hidden])')); });
 
-    // Tiradas, espacios de conjuro y compañeros
     $('sheet').addEventListener('click', async (e) => {
       const r = e.target.closest('[data-roll]');
       if (r) return roll(r.dataset.label, r.dataset.roll);
+      const more = e.target.closest('[data-more]');
+      if (more) {
+        const box = more.closest('[data-clamp]');
+        const open = box.dataset.open !== 'true';
+        box.dataset.open = String(open);
+        more.setAttribute('aria-expanded', String(open));
+        more.textContent = open ? 'Ver menos' : 'Ver más';
+        return;
+      }
+      // Rasgos
+      const tf = e.target.closest('[data-trait-filter]');
+      if (tf) { traitFilter = tf.dataset.traitFilter; document.querySelectorAll('[data-trait-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === tf))); return renderTraitList(); }
+      // Trasfondo
+      if (e.target.closest('[data-edit-narrative]')) return openNarrativeDialog();
+      // Equipo
       const inv = e.target.closest('[data-inv]');
       if (inv) {
-        const i = Number(inv.dataset.inv);
-        selectedSlot = selectedSlot === i ? null : i;
+        const k = inv.dataset.inv;
+        selectedKey = selectedKey === k ? null : k;
         renderEquipment();
-        return document.querySelector(`[data-inv="${i}"]`)?.focus();
+        return document.querySelector(`[data-inv="${CSS.escape(k)}"]`)?.focus();
       }
+      const fl = e.target.closest('[data-inv-filter]');
+      if (fl) { invFilter = fl.dataset.invFilter; return renderEquipment(); }
+      const eq = e.target.closest('[data-equip]');
+      if (eq) return toggleEquip(eq.dataset.equip);
+      if (e.target.closest('[data-equip-auto]')) {
+        try { await saveSheet({ equipped: null }); } catch (ex) { return toast(ex.message, 'error'); }
+        renderHead(); renderEquipment(); renderActions();
+        return toast('Equipo elegido automáticamente');
+      }
+      const fx = e.target.closest('[data-effect]');
+      if (fx) {
+        const id = fx.dataset.effect;
+        effects = effects.includes(id) ? effects.filter((x) => x !== id) : [...effects, id];
+        localStorage.setItem(fxKey(), JSON.stringify(effects));
+        derive();
+        renderHead(); renderEquipment();
+        return;
+      }
+      if (e.target.closest('[data-item-new]')) return openItemDialog(null);
+      const ed = e.target.closest('[data-item-edit]');
+      if (ed) return openItemDialog((character.sheet.items || []).find((x) => `item:${x.id}` === ed.dataset.itemEdit));
+      const del = e.target.closest('[data-item-del]');
+      if (del) return deleteItem(del.dataset.itemDel);
+      // Hechizos
+      const sv = e.target.closest('[data-spell-view]');
+      if (sv) { spellView = sv.dataset.spellView; document.querySelectorAll('[data-spell-view]').forEach((b) => b.setAttribute('aria-pressed', String(b === sv))); return renderSpellList(); }
+      const st = e.target.closest('[data-spell-toggle]');
+      if (st) { const k = st.dataset.spellToggle; spellFilter[k] = !spellFilter[k]; st.setAttribute('aria-pressed', String(spellFilter[k])); return renderSpellList(); }
+      const so = e.target.closest('[data-spell-op]');
+      if (so) { so.disabled = true; return applySpellOp(so.dataset.spell, so.dataset.spellOp); }
       const slot = e.target.closest('[data-slot]');
       if (slot) {
         const used = usedSlots();
@@ -528,6 +1192,7 @@
         toast('Espacios de conjuro recuperados');
         return renderSpells();
       }
+      // Compañeros
       const rm = e.target.closest('[data-remove]');
       if (rm) {
         const list = d.companions.filter((_, i) => i !== Number(rm.dataset.remove));
@@ -541,27 +1206,12 @@
         form.elements.name.focus();
       }
     });
+    $('sheet').addEventListener('input', (e) => {
+      if (e.target.id === 'traitSearch') { traitQuery = e.target.value; return renderTraitList(); }
+      const sf = e.target.closest('[data-spell-filter]');
+      if (sf) { spellFilter[sf.dataset.spellFilter] = sf.value; renderSpellList(); }
+    });
     $('sheet').addEventListener('submit', async (e) => {
-      if (e.target.id === 'narrativeForm') {
-        e.preventDefault();
-        const f = e.target.elements;
-        const narrativeData = Object.fromEntries(NARRATIVE.map(([k]) => [k, f[k].value.trim()]));
-        const btn = e.target.querySelector('[type="submit"]');
-        btn.disabled = true;
-        try {
-          // Con el personaje aprobado el backend solo acepta sheet.narrative; si no, va la ficha completa.
-          const sheet = character.editable?.narrativeOnly ? { narrative: narrativeData } : { ...character.sheet, narrative: narrativeData };
-          const updated = await apiClient.updateCharacter(character.shortId, { sheet });
-          character = { ...character, ...updated, editable: character.editable };
-          d = R.deriveSheet(character);
-          renderBackground();
-          toast('Detalles guardados');
-        } catch (err) {
-          toast(err.message, 'error');
-          btn.disabled = false;
-        }
-        return;
-      }
       if (e.target.id !== 'companionForm') return;
       e.preventDefault();
       const f = e.target.elements;

@@ -51,7 +51,7 @@ const handle = (fn) => async (req, res, next) => {
 
 const INVENTORY_SELECT = {
   id: true, quantity: true, equipped: true, equipSlot: true, origin: true, sessionRef: true, createdAt: true,
-  item: { select: { id: true, slug: true, name: true, type: true, rarity: true, weight: true, value: true } }
+  item: { select: { id: true, slug: true, name: true, type: true, rarity: true, weight: true, value: true, description: true, properties: true } }
 };
 
 async function nextVersion(tx, characterId) {
@@ -155,6 +155,9 @@ router.post('/', async (req, res, next) => {
     if (mode === 'CRIPTA') {
       const legal = rules.validateCriptaSheet(parsed.data.sheet, pickSheetFields(parsed.data));
       if (!legal.ok) return res.status(400).json({ error: legal.error, errors: legal.errors });
+    } else if (parsed.data.sheet) {
+      const extras = rules.validateSheetExtras(parsed.data.sheet, mode);
+      if (!extras.ok) return res.status(400).json({ error: extras.error, errors: extras.errors });
     }
 
     if (!(await assertUnderLimit(req.user.id))) {
@@ -219,13 +222,19 @@ router.patch('/:ref', async (req, res, next) => {
     const data = parsed.data;
     if (!Object.keys(data).length) return res.status(400).json({ error: 'Nada para actualizar' });
 
-    // Personaje aprobado: solo se toca sheet.narrative, el resto de la ficha queda intacto.
+    // Personaje aprobado: solo se tocan la narrativa y qué lleva equipado; el resto de la ficha queda intacto.
     if (narrativeOnly && data.sheet) {
       const keys = Object.keys(data.sheet);
-      if (keys.some((k) => k !== 'narrative')) {
-        return res.status(400).json({ error: 'En un personaje aprobado solo podés editar la narrativa' });
+      if (keys.some((k) => k !== 'narrative' && k !== 'equipped')) {
+        return res.status(400).json({ error: 'En un personaje aprobado solo podés editar la narrativa y el equipo que llevás puesto' });
       }
-      data.sheet = { ...(current.sheet || {}), narrative: data.sheet.narrative };
+      const patch = {};
+      for (const k of keys) patch[k] = data.sheet[k];
+      data.sheet = { ...(current.sheet || {}), ...patch };
+    }
+    if (data.sheet) {
+      const extras = rules.validateSheetExtras(data.sheet, current.mode);
+      if (!extras.ok) return res.status(400).json({ error: extras.error, errors: extras.errors });
     }
 
     // Una corrección de un admin sobre ficha ajena exige motivo.
