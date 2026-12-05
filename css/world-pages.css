@@ -1,0 +1,139 @@
+/* Páginas del mundo: Lore (crónica por eras) y Ciudades (atlas). */
+.world-page {
+  --wp-ink: #ece4d3;
+  --wp-muted: #bdb2cc;
+  --wp-faint: #978ca8;
+  --wp-accent: #c0abff;
+  --wp-gold: #d8b878;
+  --wp-line: rgba(192, 171, 255, 0.18);
+  --wp-panel: rgba(18, 14, 24, 0.82);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 9rem 1.25rem 5rem;
+  color: var(--wp-ink);
+}
+
+/* ── Encabezado ── */
+.world-hero { text-align: center; max-width: 44rem; margin: 0 auto 3.5rem; }
+.world-hero__eyebrow {
+  font-family: 'Alegreya Sans SC', sans-serif; font-weight: 700;
+  letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.8rem; color: var(--wp-gold);
+}
+.world-hero__title {
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: clamp(2.8rem, 7vw, 4.5rem); line-height: 1; margin: 0.6rem 0 1.1rem; color: var(--wp-ink);
+  text-shadow: 0 2px 24px rgba(126, 91, 239, 0.35);
+}
+.world-hero__lede { font-size: 1.15rem; line-height: 1.65; color: var(--wp-muted); }
+.world-hero__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.6rem; }
+.world-hero__links a {
+  font-family: 'Alegreya Sans', sans-serif; font-size: 0.95rem; color: var(--wp-accent);
+  padding: 0.4rem 0.95rem; border: 1px solid var(--wp-line); border-radius: 999px;
+  background: rgba(126, 91, 239, 0.08); transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.world-hero__links a:hover { background: rgba(126, 91, 239, 0.2); border-color: rgba(192, 171, 255, 0.45); color: var(--wp-ink); }
+
+.world-loading { color: var(--wp-faint); font-style: italic; text-align: center; padding: 2rem 0; }
+.world-foot { text-align: center; margin-top: 3rem; color: var(--wp-faint); }
+.world-foot a { color: var(--wp-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── Texto de libro (compartido) ── */
+.lore-part + .lore-part { margin-top: 1.8rem; }
+.lore-part__title {
+  font-family: 'Alegreya Sans SC', sans-serif; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--wp-gold); font-size: 1.05rem; margin-bottom: 0.6rem;
+  display: flex; align-items: center; gap: 0.75rem;
+}
+.lore-part__title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(216, 184, 120, 0.4), transparent); }
+.lore-prose { font-size: 1.1rem; line-height: 1.75; color: var(--wp-ink); }
+.lore-prose p + p { margin-top: 0.9rem; }
+.lore-prose h5 { font-family: 'IM Fell English', Georgia, serif; font-size: 1.2rem; color: var(--wp-accent); margin: 1.2rem 0 0.4rem; }
+.lore-prose ul, .lore-prose ol { margin: 0.6rem 0 0.6rem 1.3rem; }
+.lore-prose ul { list-style: none; margin-left: 0.2rem; }
+.lore-prose ul li { position: relative; padding-left: 1.2rem; }
+.lore-prose ul li::before { content: '◆'; position: absolute; left: 0; top: 0.1em; font-size: 0.6em; color: var(--wp-gold); line-height: 2.4; }
+.lore-prose ol { list-style: decimal; }
+.lore-prose li + li { margin-top: 0.35rem; }
+.lore-prose strong, .lore-prose b { color: #fff6e6; font-weight: 700; }
+
+/* ── Lore: índice + eras ── */
+.lore-layout { display: grid; gap: 2.5rem; }
+@media (min-width: 1024px) { .lore-layout { grid-template-columns: 15rem 1fr; align-items: start; } }
+
+.era-index { position: sticky; top: 7rem; padding: 1.2rem 1.1rem; background: var(--wp-panel); border: 1px solid var(--wp-line); border-radius: 14px; backdrop-filter: blur(6px); }
+@media (max-width: 1023px) { .era-index { position: static; } }
+.era-index__title { font-family: 'Alegreya Sans SC', sans-serif; letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.75rem; color: var(--wp-faint); margin-bottom: 0.7rem; }
+.era-index ol { display: grid; gap: 0.2rem; }
+.era-index a { display: flex; gap: 0.7rem; align-items: baseline; padding: 0.45rem 0.55rem; border-radius: 8px; color: var(--wp-muted); line-height: 1.3; transition: background 0.2s, color 0.2s; }
+.era-index a:hover { background: rgba(126, 91, 239, 0.12); color: var(--wp-ink); }
+.era-index a.is-current { background: rgba(126, 91, 239, 0.2); color: var(--wp-ink); }
+.era-index__num { font-family: 'IM Fell English SC', Georgia, serif; color: var(--wp-gold); min-width: 1.8rem; }
+
+.era-list { position: relative; display: grid; gap: 2.5rem; }
+/* El hilo de la historia */
+.era-list::before { content: ''; position: absolute; left: 2.15rem; top: 2rem; bottom: 2rem; width: 1px; background: linear-gradient(var(--wp-gold), rgba(216, 184, 120, 0.05)); opacity: 0.5; }
+@media (max-width: 640px) { .era-list::before { display: none; } }
+
+.era-folio {
+  position: relative; scroll-margin-top: 7rem;
+  background: var(--wp-panel); border: 1px solid var(--wp-line); border-radius: 18px;
+  padding: 2rem clamp(1.25rem, 3vw, 2.5rem) 2.2rem; backdrop-filter: blur(6px);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+}
+.era-folio__head { display: flex; gap: 1.3rem; align-items: flex-start; margin-bottom: 1.2rem; }
+.era-folio__num {
+  flex: none; width: 2.9rem; height: 2.9rem; margin-left: -0.15rem; display: grid; place-items: center;
+  font-family: 'IM Fell English SC', Georgia, serif; font-size: 1.2rem; color: #1a1322;
+  background: radial-gradient(circle at 35% 30%, #f1d9a2, var(--wp-gold) 60%, #9c7d43); border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(18, 14, 24, 0.9), 0 0 18px rgba(216, 184, 120, 0.35);
+}
+.era-folio__when { font-family: 'Alegreya Sans SC', sans-serif; letter-spacing: 0.12em; font-size: 0.85rem; color: var(--wp-gold); }
+.era-folio__title { font-family: 'IM Fell English', Georgia, serif; font-size: clamp(1.7rem, 3.5vw, 2.3rem); line-height: 1.15; margin: 0.2rem 0 0.35rem; }
+.era-folio__event { color: var(--wp-accent); font-style: italic; }
+.era-folio__lede {
+  font-size: 1.2rem; line-height: 1.65; color: var(--wp-ink); padding: 1rem 0 1.4rem; margin-bottom: 1.4rem;
+  border-bottom: 1px solid var(--wp-line);
+}
+.era-folio__lede::first-letter { font-family: 'IM Fell English', Georgia, serif; float: left; font-size: 3.4rem; line-height: 0.85; padding: 0.3rem 0.5rem 0 0; color: var(--wp-gold); }
+
+/* ── Ciudades ── */
+.city-index a { font-family: 'IM Fell English', Georgia, serif; font-size: 1.05rem; }
+.city-list { display: grid; gap: 2rem; }
+@media (min-width: 900px) { .city-list { grid-template-columns: 1fr 1fr; align-items: start; } }
+.city-folio {
+  scroll-margin-top: 7rem; background: var(--wp-panel); border: 1px solid var(--wp-line); border-radius: 18px;
+  padding: 1.8rem clamp(1.25rem, 3vw, 2rem); backdrop-filter: blur(6px); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  position: relative; overflow: hidden;
+}
+.city-folio::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, transparent, var(--wp-gold), transparent); opacity: 0.6; }
+.city-folio__head { display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.city-folio__seal {
+  flex: none; width: 3.2rem; height: 3.2rem; display: grid; place-items: center; border-radius: 12px;
+  font-family: 'IM Fell English SC', Georgia, serif; font-size: 1.7rem; color: var(--wp-gold);
+  background: rgba(216, 184, 120, 0.08); border: 1px solid rgba(216, 184, 120, 0.35);
+}
+.city-folio__kind { font-family: 'Alegreya Sans SC', sans-serif; letter-spacing: 0.14em; font-size: 0.78rem; color: var(--wp-faint); }
+.city-folio__name { font-family: 'IM Fell English', Georgia, serif; font-size: 2rem; line-height: 1.1; }
+.city-folio__lede { font-size: 1.1rem; line-height: 1.65; color: var(--wp-ink); margin-bottom: 1.3rem; }
+
+.city-facts { display: grid; gap: 0.8rem; margin-bottom: 1.3rem; }
+@media (min-width: 560px) { .city-facts { grid-template-columns: 1fr 1fr; } }
+.city-fact { padding: 0.85rem 0.95rem; border-radius: 12px; background: rgba(126, 91, 239, 0.07); border: 1px solid var(--wp-line); }
+.city-fact dt { display: flex; align-items: center; gap: 0.45rem; font-family: 'Alegreya Sans SC', sans-serif; letter-spacing: 0.08em; font-size: 0.82rem; color: var(--wp-gold); margin-bottom: 0.3rem; }
+.city-fact dt svg { width: 1.05rem; height: 1.05rem; flex: none; }
+.city-fact dd { color: var(--wp-muted); line-height: 1.5; font-size: 0.98rem; }
+
+.city-more { border-top: 1px solid var(--wp-line); padding-top: 1rem; }
+.city-more summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center; gap: 0.5rem;
+  font-family: 'Alegreya Sans', sans-serif; font-weight: 500; color: var(--wp-accent);
+}
+.city-more summary::-webkit-details-marker { display: none; }
+.city-more summary::before { content: '▸'; transition: transform 0.2s; }
+.city-more[open] summary::before { transform: rotate(90deg); }
+.city-more summary:hover { color: var(--wp-ink); }
+.city-more__body { margin-top: 1.2rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .city-more summary::before, .era-index a, .world-hero__links a { transition: none; }
+}

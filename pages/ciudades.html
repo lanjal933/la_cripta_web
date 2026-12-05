@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/styles.css">
     <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/world-pages.css">
     <script src="../js/admin/page-admin-system.js"></script>
     <script>
         tailwind.config = {
@@ -60,122 +61,18 @@
         </div>
     </nav>
 
-    <!-- Cities Section -->
-    <section class="px-4 py-16 max-w-7xl mx-auto pt-32 relative">
-        <div class="absolute inset-0 -z-10" style="background: linear-gradient(to bottom, rgba(123, 92, 232, 0.04), rgba(123, 92, 232, 0.06), rgba(123, 92, 232, 0.04)), linear-gradient(to bottom, rgba(5, 4, 8, 0.92), rgba(5, 4, 8, 0.88), rgba(5, 4, 8, 0.92));"></div>
-
-        <div class="text-center mb-12 fade-in">
-            <div class="hero-symbol text-6xl mb-4">🏰</div>
-            <h1 class="header-epic-1 mb-6">CIUDADES</h1>
-            <div class="decorator-line"></div>
+    <main class="world-page">
+        <header class="world-hero">
+            <p class="world-hero__eyebrow">Atlas de Expencior</p>
+            <h1 class="world-hero__title">Ciudades</h1>
+            <p class="world-hero__lede">Quién gobierna, de qué viven, a quién rezan y con qué se defienden. Abrí cada ciudad para leer su historia completa.</p>
+            <nav class="world-hero__links city-index" id="cityIndex" aria-label="Ciudades"></nav>
+        </header>
+        <div class="city-list" id="cities">
+            <p class="world-loading">Desplegando el atlas…</p>
         </div>
-
-        <!-- Search Bar -->
-        <div class="max-w-2xl mx-auto mb-12 fade-in" style="animation-delay: 0.1s;">
-            <div class="card card-compact">
-                <div class="flex items-center gap-3 px-6 py-4">
-                    <span class="icon-arcane text-xl">🔍</span>
-                    <input 
-                        type="text" 
-                        id="citySearchInput" 
-                        placeholder="Buscar ciudades..." 
-                        class="w-full bg-transparent border-0 focus:ring-0 p-0 text-white-warm placeholder:text-silver-muted/70"
-                        oninput="filterCities()"
-                    >
-                </div>
-            </div>
-        </div>
-        
-        <div class="grid grid-cols-1 gap-6" id="citiesContainer">
-            <!-- Las ciudades se cargarán dinámicamente aquí -->
-        </div>
-    </section>
-
-    <script>
-        async function loadCitySections() {
-            const container = document.getElementById('citiesContainer');
-            container.innerHTML = '';
-
-            try {
-                const response = await fetch('../content/ciudades/index.json');
-                const data = await response.json();
-                
-                if (data.items && data.items.length > 0) {
-                    data.items.forEach((city, index) => {
-                        const cityHTML = `
-                            <div id="city${index}" class="card fade-in" data-name="${city.title.toLowerCase()}" style="animation-delay: ${index * 0.1}s;">
-                                <h3 class="font-title text-2xl text-violet-primary mb-4">🏛 ${city.title}</h3>
-                                <div class="mb-3">
-                                    <span class="text-sm text-silver-soft font-semibold">Gobierno:</span>
-                                    <p class="text-sm text-silver-muted">${city.metadata?.gobierno || 'N/A'}</p>
-                                </div>
-                                <div class="mb-3">
-                                    <span class="text-sm text-silver-soft font-semibold">Economía:</span>
-                                    <p class="text-sm text-silver-muted">${city.metadata?.economia || 'N/A'}</p>
-                                </div>
-                                <div class="mb-3">
-                                    <span class="text-sm text-silver-soft font-semibold">Religión:</span>
-                                    <p class="text-sm text-silver-muted">${city.metadata?.religion || 'N/A'}</p>
-                                </div>
-                                <div class="text-sm mt-4">
-                                    <div id="cityContent${index}" class="prose prose-invert max-w-none text-silver-soft city-content" style="max-height: 80px; overflow: hidden; transition: max-height 0.3s ease;">
-                                        ${city.description}
-                                    </div>
-                                </div>
-                                <button 
-                                    onclick="toggleCityContent(${index})" 
-                                    id="cityToggleBtn${index}"
-                                    class="mt-4 w-full btn-secondary"
-                                >
-                                    Ver más
-                                </button>
-                                <a href="${city.path.replace('./', '../')}index.html" class="mt-2 w-full btn-primary block text-center">
-                                    Ver detalles completos
-                                </a>
-                            </div>
-                        `;
-                        container.innerHTML += cityHTML;
-                    });
-                } else {
-                    container.innerHTML = '<p class="text-silver-muted text-center">No hay ciudades disponibles.</p>';
-                }
-            } catch (error) {
-                console.error('Error loading cities:', error);
-                container.innerHTML = '<p class="text-red-400 text-center">Error al cargar las ciudades.</p>';
-            }
-        }
-
-        function toggleCityContent(index) {
-            const content = document.getElementById(`cityContent${index}`);
-            const btn = document.getElementById(`cityToggleBtn${index}`);
-
-            if (content.style.maxHeight === '80px') {
-                content.style.maxHeight = 'none';
-                btn.textContent = 'Ver menos';
-            } else {
-                content.style.maxHeight = '80px';
-                btn.textContent = 'Ver más';
-            }
-        }
-
-        function filterCities() {
-            const searchTerm = document.getElementById('citySearchInput').value.toLowerCase();
-            const cities = document.querySelectorAll('#citiesContainer > div');
-
-            cities.forEach(city => {
-                const cityName = city.getAttribute('data-name');
-                if (cityName.includes(searchTerm)) {
-                    city.style.display = 'block';
-                } else {
-                    city.style.display = 'none';
-                }
-            });
-        }
-
-        document.addEventListener('DOMContentLoaded',function(){
-            loadCitySections();
-        });
-    </script>
+        <p class="world-foot"><a href="mapa.html">Ver las ciudades en el mapa</a> · <a href="lore.html">Leer la crónica</a></p>
+    </main>
 
     <!-- Footer -->
     <footer>
@@ -217,5 +114,6 @@
     <script src="../js/api-config.js"></script>
     <script src="../js/api-client.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/cripta/world-pages.js"></script>
 </body>
 </html>
