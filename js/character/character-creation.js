@@ -181,19 +181,68 @@ function setNextState(phaseId, errors, { blocking = true } = {}) {
 
 // ─────────────── Paso 1: raza ───────────────
 
+// Razas: una tarjeta por raza madre; si tiene subrazas, se abren debajo para elegir una.
+const FAM = window.CriptaRaceFamilies || { familyOf: (n) => n, subraceLabel: (n) => n };
+let openFamily = null;
+
 function renderRaces(filter = '') {
     const grid = $('raceGrid');
     const f = RULES.norm(filter);
-    const list = CAT.RACES.filter((r) => bookOk('race', r.name) && RULES.norm(r.name).includes(f));
-    grid.innerHTML = groupedByBook('race', list, (r) => r.name, (r) => `
-        <button type="button" class="${CARD} heritage-card ${characterState.race === r.name ? CARD_ON.join(' ') : ''}" data-race="${esc(r.name)}" aria-pressed="${characterState.race === r.name}">
-            ${HI ? HI.raceIcon(r.name) : ''}
+    const allowed = CAT.RACES.filter((r) => bookOk('race', r.name));
+    // Familias en el orden del catálogo; el buscador mira la familia y cada subraza.
+    const fams = new Map();
+    for (const r of allowed) {
+        const fam = FAM.familyOf(r.name);
+        (fams.get(fam) || fams.set(fam, []).get(fam)).push(r);
+    }
+    const list = [...fams.entries()]
+        .map(([name, variants]) => ({ name, variants, hits: RULES.norm(name).includes(f) ? variants : variants.filter((v) => RULES.norm(v.name).includes(f)) }))
+        .filter((fam) => fam.hits.length);
+    // Cada familia va en el grupo del primer libro (en el orden del panel) que tenga alguna de sus subrazas.
+    const order = BOOKS ? BOOKS.BOOK_IDS : [];
+    const bookFor = (fam) => fam.variants.map((v) => BOOKS.bookOf('race', v.name)).sort((x, y) => order.indexOf(x) - order.indexOf(y))[0];
+    const selectedFam = characterState.race ? FAM.familyOf(characterState.race) : null;
+    const card = (fam) => {
+        const on = selectedFam === fam.name;
+        const multi = fam.variants.length > 1;
+        const open = multi && (openFamily === fam.name || (f && fam.hits.length < fam.variants.length) || (on && openFamily === null));
+        const sub = on && multi ? FAM.subraceLabel(characterState.race) : '';
+        return `
+        <button type="button" class="${CARD} heritage-card ${on ? CARD_ON.join(' ') : ''}" data-family="${esc(fam.name)}" aria-pressed="${on}" ${multi ? `aria-expanded="${open}"` : ''}>
+            ${HI ? HI.raceIcon(fam.variants[0].name) : ''}
             <span class="heritage-card__body">
-                <h3 class="font-title text-lg text-violet-soft mb-1">${esc(r.name)}</h3>
-                <p class="text-sm text-silver-soft">${esc(r.bonuses)}</p>
+                <h3 class="font-title text-lg text-violet-soft mb-1">${esc(fam.name)}</h3>
+                <p class="text-sm text-silver-soft">${multi ? (sub ? `Subraza: ${esc(sub)}` : `${fam.variants.length} subrazas`) : esc(fam.variants[0].bonuses)}</p>
             </span>
-        </button>`);
-    grid.querySelectorAll('[data-race]').forEach((b) => b.addEventListener('click', () => selectRace(b.dataset.race)));
+        </button>${open ? subracePanel(fam) : ''}`;
+    };
+    grid.innerHTML = groupedByBook('race', list, (fam) => (BOOKS ? fam.variants.find((v) => BOOKS.bookOf('race', v.name) === bookFor(fam)).name : fam.name), card);
+    grid.querySelectorAll('[data-family]').forEach((b) => b.addEventListener('click', () => {
+        const fam = list.find((x) => x.name === b.dataset.family);
+        if (fam.variants.length === 1) { openFamily = null; selectRace(fam.variants[0].name); return; }
+        openFamily = openFamily === fam.name ? '' : fam.name;
+        renderRaces($('raceSearch').value);
+    }));
+    grid.querySelectorAll('[data-race]').forEach((b) => b.addEventListener('click', () => { openFamily = FAM.familyOf(b.dataset.race); selectRace(b.dataset.race); }));
+}
+
+function subracePanel(fam) {
+    const tag = (name) => {
+        const b = BOOKS && BOOKS.byId[BOOKS.bookOf('race', name)];
+        return b ? `<span class="book-tag ${b.srd ? 'book-tag--srd' : ''}">${esc(b.name)}</span>` : '';
+    };
+    return `
+        <div class="subrace-panel col-span-full" role="group" aria-label="Subrazas de ${esc(fam.name)}">
+            <p class="subrace-panel__title">Elegí la subraza de ${esc(fam.name)}</p>
+            <div class="subrace-panel__grid">${fam.variants.map((v) => {
+                const on = characterState.race === v.name;
+                return `<button type="button" class="subrace-option ${on ? 'is-on' : ''}" data-race="${esc(v.name)}" aria-pressed="${on}">
+                    <span class="subrace-option__name">${esc(FAM.subraceLabel(v.name))}</span>
+                    <span class="subrace-option__meta">${esc(v.bonuses)}</span>
+                    ${tag(v.name)}
+                </button>`;
+            }).join('')}</div>
+        </div>`;
 }
 
 function selectRace(name) {

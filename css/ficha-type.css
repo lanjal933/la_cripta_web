@@ -48,3 +48,23 @@
   background: rgba(126, 91, 239, 0.14);
   border: 1px solid rgba(126, 91, 239, 0.3);
 }
+
+/* Subrazas: panel que se abre bajo la raza elegida */
+.subrace-panel {
+  border: 1px solid rgba(126, 91, 239, 0.45);
+  background: rgba(126, 91, 239, 0.07);
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem 1rem;
+}
+.subrace-panel__title { font-size: 0.97rem; color: #c0abff; margin: 0 0 0.6rem; }
+.subrace-panel__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.6rem; }
+.subrace-option {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left;
+  background: #1e1829; border: 1px solid rgba(126, 91, 239, 0.25); border-radius: 0.55rem; padding: 0.6rem 0.75rem;
+  cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+}
+.subrace-option:hover { border-color: rgba(126, 91, 239, 0.7); }
+.subrace-option.is-on { border-color: #7e5bef; background: rgba(126, 91, 239, 0.18); }
+.subrace-option__name { font-family: 'IM Fell English', Georgia, serif; font-size: 1.1rem; color: #ece4d3; }
+.subrace-option__meta { font-size: 0.88rem; color: #bdb2cc; }
+.subrace-option .book-tag { margin-top: 0.25rem; }
