@@ -128,6 +128,7 @@ model User {
   roleGrantedBy   User?     @relation("RoleGrants", fields: [roleGrantedById], references: [id])
   roleGrants      User[]    @relation("RoleGrants")
   roleGrantedAt   DateTime?
+  diaryEntries DiaryEntry[]
 }
 
 model UserSettings {
@@ -552,6 +553,7 @@ model Campaign {
   characters CampaignCharacter[]
   rolls      DiceRoll[]
   encounters Encounter[]
+  diary      DiaryEntry[]
   items      Item[]
   traits     Trait[]
 
@@ -776,4 +778,33 @@ model TurnAction {
   createdAt    DateTime         @default(now())
 
   @@index([encounterId, status])
+}
+
+// ─────────────── Mesa virtual · Etapa 4: diario de campaña ───────────────
+enum DiaryKind {
+  PERSONAL   // solo el autor (el DM no lo ve salvo configuración explícita de la campaña)
+  COMPARTIDO // todos los participantes activos
+  OFICIAL    // registro oficial: lo publica el DM, los jugadores no lo editan
+}
+
+model DiaryEntry {
+  id           String    @id @default(cuid())
+  campaignId   String
+  campaign     Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User      @relation(fields: [authorId], references: [id])
+  kind         DiaryKind @default(PERSONAL)
+  title        String
+  body         String
+  date         DateTime  // fecha del acontecimiento (editable), sin hora
+  time         String?   // "HH:MM" opcional
+  tags         String[]
+  characterIds String[]  // ids de CampaignCharacter relacionados
+  place        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  @@index([campaignId, date])
+  @@index([campaignId, authorId])
 }

@@ -44,6 +44,22 @@
     return `<span class="mc-hand" title="${esc(`${label}: ${h.name}${detail}`)}" tabindex="0"><span class="mc-hand__icon" aria-hidden="true">${icon(h)}</span><span class="mc-hand__name">${esc(h.name)}</span><span class="sr-only">${label}</span></span>`;
   }
 
+  /** XP con la tabla del servidor: «actual / próximo nivel» y el tier; en las fichas libres, solo el número. */
+  function xpStat(ch) {
+    const p = ch.progress;
+    if (!p) return `<div><dt>XP</dt><dd>${ch.xp}</dd></div>`;
+    const tip = p.nextLevel ? `Tier ${p.tier}. Nivel ${p.nextLevel} con ${p.nextXp} XP.${p.canLevelUp ? ' Ya puede subir de nivel.' : p.reason ? ` ${p.reason}` : ''}` : `Tier ${p.tier}. Nivel máximo del servidor.`;
+    return `<div class="mc-xp ${p.canLevelUp ? 'is-up' : ''}" title="${esc(tip)}"><dt>XP</dt><dd>${ch.xp}${p.nextLevel ? `<small>/${p.nextXp}</small>` : ' <small>máx</small>'}${p.canLevelUp ? ' <span aria-label="Puede subir de nivel">⬆</span>' : ''}</dd></div>`;
+  }
+
+  /** Miniatura del PJ de una tirada: se toma de las tarjetas de la mesa. */
+  function rollPortrait(r) {
+    if (!r.character) return '';
+    const cd = state.table?.cards.find((x) => x.linkId === r.character.linkId || x.character.shortId === r.character.shortId);
+    const pic = cd?.character.portrait;
+    return `<span class="roll__pic" aria-hidden="true">${pic ? `<img src="${esc(pic)}" alt="">` : esc(initials(r.character.name || ''))}</span>`;
+  }
+
   function cardHtml(cd) {
     const ch = cd.character;
     const pct = Math.max(0, Math.min(100, Math.round((cd.hp.current / cd.hp.max) * 100)));
@@ -73,7 +89,7 @@
         </button>
         <dl class="mc-stats">
           <div><dt>CA</dt><dd>${ch.ac ?? '—'}</dd></div>
-          <div><dt>XP</dt><dd>${ch.xp}</dd></div>
+          ${xpStat(ch)}
           <div><dt>Blines</dt><dd>${ch.blines ?? '—'}</dd></div>
           <div><dt>Estado</dt><dd class="mc-life mc-life--${cd.life.id}"><span aria-hidden="true">${lifeIcon}</span> ${cd.life.label}</dd></div>
         </dl>
@@ -187,7 +203,7 @@
     return `
       <li class="roll ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''}">
         <div class="roll__top">
-          <span class="roll__who">${esc(r.character?.name || r.user || '')}${r.character ? ` <span class="roll__user">(${esc(r.user || '')})</span>` : ''}</span>
+          <span class="roll__who">${rollPortrait(r)}<span>${esc(r.character?.name || r.user || '')}${r.character ? ` <span class="roll__user">(${esc(r.user || '')})</span>` : ''}</span></span>
           <span class="roll__time">${time(r.at)}</span>
         </div>
         ${r.label ? `<p class="roll__label">${esc(r.label)}</p>` : ''}

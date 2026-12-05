@@ -42,8 +42,8 @@
           ${cb.current ? '<span class="ci__turn">▶ Turno</span>' : ''}
           ${cb.hidden ? '<span class="ci__tag" title="Oculto para los jugadores">🜏 Oculto</span>' : ''}
           ${life ? `<span class="ci__life">${cb.hp ? '♥ ' : ''}${esc(life)}</span>` : ''}
+          ${cb.conditions?.length ? `<span class="ci__conds">${condChips(cb.conditions)}</span>` : ''}
         </button>
-        ${cb.conditions?.length ? `<span class="ci__conds">${condChips(cb.conditions)}</span>` : ''}
       </li>`;
   }
 

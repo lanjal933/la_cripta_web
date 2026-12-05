@@ -104,7 +104,10 @@
     pcInitiative: 'PUBLICA',     // PUBLICA | PRIVADA (jugador + DM)
     creatureInitiative: 'DM',    // DM (oculta) | PUBLICA
     hiddenMode: 'anonimo',       // anonimo («Participante no identificado») | oculto (no aparece)
-    creatureLife: 'banda'        // banda (Ileso/Herido/Malherido/Caído) | numeros | oculta
+    creatureLife: 'banda',       // banda (Ileso/Herido/Malherido/Caído) | numeros | oculta
+    // Etapa 4 · campaña
+    diaryPersonalToDm: false,    // ¿el DM puede leer los diarios personales? (configuración explícita, 9.2)
+    nextSession: null            // { at: 'YYYY-MM-DDTHH:MM', note } próxima sesión programada
   };
   const COMBAT_OPTIONS = {
     approval: { ninguna: 'Sin aprobación: todo se registra solo', recursos: 'Solo las que gastan espacios, cargas o usos', todas: 'Todas las acciones del combate' },
@@ -124,8 +127,19 @@
       defaultVisibility: ['PUBLICA', 'PRIVADA'].includes(s.defaultVisibility) ? s.defaultVisibility : DEFAULT_SETTINGS.defaultVisibility,
       allowPrivateRolls: typeof s.allowPrivateRolls === 'boolean' ? s.allowPrivateRolls : DEFAULT_SETTINGS.allowPrivateRolls,
       multiCharacter: typeof s.multiCharacter === 'boolean' ? s.multiCharacter : DEFAULT_SETTINGS.multiCharacter,
-      ...Object.fromEntries(Object.keys(COMBAT_OPTIONS).map((k) => [k, Object.prototype.hasOwnProperty.call(COMBAT_OPTIONS[k], s[k]) ? s[k] : DEFAULT_SETTINGS[k]]))
+      ...Object.fromEntries(Object.keys(COMBAT_OPTIONS).map((k) => [k, Object.prototype.hasOwnProperty.call(COMBAT_OPTIONS[k], s[k]) ? s[k] : DEFAULT_SETTINGS[k]])),
+      diaryPersonalToDm: typeof s.diaryPersonalToDm === 'boolean' ? s.diaryPersonalToDm : DEFAULT_SETTINGS.diaryPersonalToDm,
+      nextSession: nextSessionOf(s.nextSession)
     };
+  }
+
+  /** Próxima sesión: fecha y hora locales «YYYY-MM-DDTHH:MM» y una nota corta. Cualquier otra cosa → null. */
+  function nextSessionOf(raw) {
+    if (!raw || typeof raw !== 'object' || typeof raw.at !== 'string') return null;
+    const at = raw.at.trim().slice(0, 16);
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at) || isNaN(new Date(at))) return null;
+    const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 200) : '';
+    return { at, note };
   }
 
   /** ¿Qué tiradas puede pedir este rol? El DM elige cualquiera; el jugador, pública o (si se permite) privada. */

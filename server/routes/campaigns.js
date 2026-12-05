@@ -18,6 +18,7 @@ router.use(auth);
 let combat = null;
 
 const CAMPAIGN_ID_RE = /^CA-[2-9A-HJKMNP-Z]{6}$/;
+const CAMPAIGN_STATUS = ['ACTIVA', 'PAUSADA', 'TERMINADA'];
 const handle = (fn) => async (req, res, next) => {
   try {
     await fn(req, res);
@@ -85,7 +86,7 @@ const LINK_SELECT = {
   user: { select: { id: true, username: true } },
   character: {
     select: {
-      id: true, shortId: true, name: true, mode: true, status: true, level: true, xp: true, portrait: true, race: true, class: true, sheet: true,
+      id: true, shortId: true, name: true, mode: true, status: true, level: true, xp: true, weeklyTokens: true, portrait: true, race: true, class: true, sheet: true,
       wallet: { select: { balance: true } },
       inventory: { select: { id: true, quantity: true, equipped: true, item: { select: { id: true, slug: true, name: true, type: true, rarity: true, weight: true, description: true, properties: true, campaignId: true, author: { select: { username: true } } } } } }
     }
@@ -118,6 +119,13 @@ function derive(link) {
   return { d, st: T.normState(link.state, hpMax) };
 }
 
+/** XP según la tabla del servidor (rules.js → PROGRESSION): tier, XP del próximo nivel y si ya puede subir. */
+function progressOf(ch) {
+  if (ch.mode !== 'CRIPTA') return null;
+  const up = R.levelUpStatus({ level: ch.level, xp: ch.xp, weeklyTokens: ch.weeklyTokens });
+  return { tier: R.tierOf(ch.level), nextLevel: up.next ? up.next.level : null, nextXp: up.next ? up.next.xp : null, canLevelUp: up.ok, reason: up.reason || '' };
+}
+
 function card(link, { userId, isDm }) {
   const ch = link.character;
   const { d, st } = derive(link);
@@ -131,6 +139,7 @@ function card(link, { userId, isDm }) {
       origin: ch.mode === 'CRIPTA' ? 'De la Cripta' : 'Libre',
       portrait: ch.portrait, race: ch.race, className: d.className || ch.class,
       xp: ch.xp, blines: ch.wallet ? ch.wallet.balance : null,
+      progress: progressOf(ch),
       ac: d.armorClass ? d.armorClass.ac : null, initiative: d.initiative ?? null, speed: d.speed ?? null
     },
     hp: { current: st.hp, max: st.hpMax, temp: st.temp },
@@ -292,9 +301,18 @@ router.patch('/:ref', handle(async (req, res) => {
     if (data.name.length < 3) throw new HttpError(400, 'El nombre necesita al menos 3 caracteres.');
   }
   if (req.body?.description !== undefined) data.description = str(req.body.description, 1000) || null;
+  if (req.body?.cover !== undefined) {
+    const cover = str(req.body.cover, 500);
+    if (cover && !/^https:\/\/[^\s"'<>]+$/i.test(cover)) throw new HttpError(400, 'La portada tiene que ser un enlace https a una imagen.');
+    data.cover = cover || null;
+  }
+  if (req.body?.status !== undefined) {
+    if (!CAMPAIGN_STATUS.includes(req.body.status)) throw new HttpError(400, 'Estado de campaña desconocido.');
+    data.status = req.body.status;
+  }
   if (req.body?.settings !== undefined) data.settings = T.settingsOf({ ...ctx.settings, ...req.body.settings, selfManage: { ...ctx.settings.selfManage, ...(req.body.settings?.selfManage || {}) } });
   const c = await prisma.campaign.update({ where: { id: ctx.c.id }, data });
-  await audit({ actorId: req.user.id, action: 'campaign.update', entityType: 'Campaign', entityId: c.id, source: 'WEB', campaignRef: c.id, before: { name: ctx.c.name, settings: ctx.settings }, after: { name: c.name, settings: T.settingsOf(c.settings) } });
+  await audit({ actorId: req.user.id, action: 'campaign.update', entityType: 'Campaign', entityId: c.id, source: 'WEB', campaignRef: c.id, before: { name: ctx.c.name, status: ctx.c.status, cover: ctx.c.cover, settings: ctx.settings }, after: { name: c.name, status: c.status, cover: c.cover, settings: T.settingsOf(c.settings) } });
   tableChanged(req, c, { settings: true });
   res.json(presentCampaign(c, { isDm: true }));
 }));
@@ -911,6 +929,8 @@ router.get('/:ref/content/:type(item|trait)/:id/history', handle(async (req, res
 combat = require('./campaignCombat')(router, {
   handle, access, loadLink, card, LINK_SELECT, saveState, emitRoll, presentRoll, str, rng, cleanConditions, tableChanged, io
 });
+// ─────────────── Etapa 4: Home y diario ───────────────
+require('./campaignDiary')(router, { handle, access, tableChanged });
 
 function attachSockets(ioServer) {
   const jwt = require('jsonwebtoken');

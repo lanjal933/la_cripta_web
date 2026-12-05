@@ -39,6 +39,10 @@
       <section class="camp-section">
         <h2 class="camp-h2">Mis campañas</h2>
         ${cards ? `<div class="camp-grid">${cards}</div>` : '<p class="camp-empty">Todavía no estás en ninguna campaña. Pedile a tu DM el enlace de invitación.</p>'}
+        <form id="campCode" class="camp-inline">
+          <label>¿Tenés un código de invitación?<input name="code" required minlength="6" maxlength="80" autocomplete="off" placeholder="Pegá el código o el enlace"></label>
+          <button class="camp-btn" type="submit">Ver invitación</button>
+        </form>
       </section>
       ${data.canCreate ? `
       <section class="camp-section">
@@ -49,6 +53,13 @@
           <button class="btn-primary" type="submit">Crear campaña</button>
         </form>
       </section>` : '<p class="camp-note">Crear campañas es para cuentas con rol DM Cripta.</p>'}`;
+    $('campCode').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = String(new FormData(e.target).get('code') || '').trim();
+      // Acepta el código solo o el enlace entero
+      const code = (raw.match(/[?&]invitar=([^&#\s]+)/) || [])[1] || raw;
+      location.href = `campanas.html?invitar=${encodeURIComponent(code)}`;
+    });
     $('campCreate')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
@@ -87,6 +98,84 @@
     }));
   }
 
+  // ─────────────── Home de la campaña ───────────────
+
+  const when = (d) => new Date(d).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const dayLabel = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  async function renderHome(box, c, goTo) {
+    box.innerHTML = '<p class="camp-empty" role="status">Cargando…</p>';
+    let h;
+    try { h = await A.home(c.shortId); } catch (e) { box.innerHTML = `<p class="camp-empty camp-empty--error" role="alert">${esc(errText(e))}</p>`; return; }
+    const s = h.summary;
+    const next = s.nextSession ? new Date(s.nextSession.at) : null;
+    const stat = (n, label, hint = '') => `<div class="camp-stat"><dt>${esc(label)}</dt><dd>${n}${hint ? ` <span class="camp-hint">${esc(hint)}</span>` : ''}</dd></div>`;
+    const changes = h.activity.filter((a) => a.character);
+    const actRow = (a) => `<li class="camp-act"><span class="camp-act__text"><strong>${esc(a.by)}</strong> ${esc(a.text)}${a.reason ? ` <span class="camp-hint">· ${esc(a.reason)}</span>` : ''}</span><time class="camp-act__when" datetime="${esc(a.at)}">${when(a.at)}</time></li>`;
+    box.innerHTML = `
+      <div class="camp-home">
+        <section class="camp-section camp-home__info">
+          <h2 class="camp-h2">La campaña</h2>
+          ${h.campaign.description ? `<p class="camp-desc">${esc(h.campaign.description)}</p>` : `<p class="camp-note">Sin descripción todavía.${h.isDm ? ' Agregala en Configuración.' : ''}</p>`}
+          <dl class="camp-stats">
+            ${stat(s.players, 'Jugadores')}
+            ${stat(s.characters, 'Personajes', s.pending ? `${s.pending} por aprobar` : '')}
+            ${stat(s.active, 'En uso en la mesa')}
+            ${stat(s.diaryEntries, 'Entradas del diario')}
+          </dl>
+          <p class="camp-next">${next
+            ? `<strong>Próxima sesión:</strong> ${esc(next.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}${s.nextSession.note ? ` · ${esc(s.nextSession.note)}` : ''}`
+            : `Sin próxima sesión programada.${h.isDm ? ' La podés fijar en Configuración.' : ''}`}</p>
+          ${s.combat ? `<p class="camp-next">⚔ ${s.combat.status === 'ACTIVO' ? `Combate en curso: <strong>${esc(s.combat.name)}</strong>, ronda ${s.combat.round}` : `Combate en preparación: <strong>${esc(s.combat.name)}</strong>`} · <a href="mesa.html?c=${esc(c.shortId)}">ir a la mesa</a></p>` : ''}
+        </section>
+
+        ${h.isDm ? `
+        <section class="camp-section">
+          <h2 class="camp-h2">Herramientas del DM</h2>
+          <div class="camp-tools">
+            <a class="camp-tool" href="mesa.html?c=${esc(c.shortId)}"><span aria-hidden="true">🎲</span>Abrir la mesa</a>
+            ${s.combat ? '' : `<form class="camp-tool camp-tool--form" id="campEnc"><label for="campEncName"><span aria-hidden="true">⚔</span>Crear encuentro</label><span class="camp-tool__row"><input id="campEncName" name="name" maxlength="80" placeholder="Nombre del encuentro"><button class="camp-btn" type="submit">Crear</button></span></form>`}
+            <button class="camp-tool" type="button" data-go="personajes" data-focus="campInvite"><span aria-hidden="true">✉</span>Invitar jugadores</button>
+            <button class="camp-tool" type="button" data-go="personajes"><span aria-hidden="true">👥</span>Participantes y personajes${s.pending ? ` <span class="camp-tag camp-tag--wait">${s.pending} por aprobar</span>` : ''}</button>
+            <button class="camp-tool" type="button" data-go="diario"><span aria-hidden="true">📜</span>Escribir en el registro oficial</button>
+            <button class="camp-tool" type="button" data-go="biblioteca"><span aria-hidden="true">📦</span>Objetos y rasgos propios</button>
+          </div>
+        </section>` : ''}
+
+        <section class="camp-section">
+          <h2 class="camp-h2">Últimas entradas del diario <button class="camp-btn camp-btn--ghost" type="button" data-go="diario">Ver el diario</button></h2>
+          ${h.diary.length ? `<ul class="camp-list">${h.diary.map((e) => `
+            <li class="camp-row"><span><strong>${esc(e.title)}</strong>
+              <span class="camp-row__meta">${dayLabel(e.date)} · ${esc(e.kindLabel)} · ${esc(e.author.username)}</span></span></li>`).join('')}</ul>`
+            : '<p class="camp-note">Todavía no hay entradas.</p>'}
+        </section>
+
+        <section class="camp-section">
+          <h2 class="camp-h2">${h.isDm ? 'Últimos cambios de personajes' : 'Últimos cambios de tus personajes'}</h2>
+          ${changes.length ? `<ul class="camp-acts">${changes.slice(0, 8).map(actRow).join('')}</ul>` : '<p class="camp-note">Sin cambios registrados.</p>'}
+        </section>
+
+        ${h.isDm ? `
+        <section class="camp-section">
+          <h2 class="camp-h2">Actividad reciente</h2>
+          ${h.activity.length ? `<ul class="camp-acts">${h.activity.map(actRow).join('')}</ul>` : '<p class="camp-note">Sin actividad todavía.</p>'}
+        </section>` : ''}
+      </div>`;
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-go]');
+      if (!b) return;
+      goTo(b.dataset.go);
+      if (b.dataset.focus) $(b.dataset.focus)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    $('campEnc')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      busy(e.submitter, async () => {
+        await A.combatCreate(c.shortId, { name: String(new FormData(e.target).get('name') || '').trim() || 'Combate' });
+        location.href = `mesa.html?c=${encodeURIComponent(c.shortId)}`;
+      });
+    });
+  }
+
   // ─────────────── Campaña ───────────────
 
   let activeClick = null;
@@ -116,17 +205,33 @@
     const choice = (key, label) => (CO[key] ? `<label class="camp-choice">${esc(label)}<select data-choice="${key}">${Object.entries(CO[key]).map(([v, l]) => `<option value="${v}" ${s[key] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` : '');
     const toggle = (path, label, on, hint = '') => `<label class="camp-switch"><input type="checkbox" data-setting="${path}" ${on ? 'checked' : ''}><span>${esc(label)}${hint ? ` <span class="camp-hint">${esc(hint)}</span>` : ''}</span></label>`;
 
+    const TABS = [
+      ['home', 'Home'], ['diario', 'Diario'], ['personajes', 'Personajes'], ['mesa', 'Mesa'],
+      ...(c.isDm ? [['biblioteca', 'Biblioteca'], ['config', 'Configuración']] : [])
+    ];
+    const tabOf = (id) => (TABS.some(([t]) => t === id) ? id : 'home');
+    let current = tabOf(new URLSearchParams(location.search).get('s'));
+    const ns = s.nextSession || {};
+    const STATUS_OPTS = { ACTIVA: 'Activa', PAUSADA: 'En pausa', TERMINADA: 'Terminada' };
+
     root().innerHTML = `
-      <section class="camp-head">
+      <section class="camp-head ${c.cover ? 'camp-head--cover' : ''}" ${c.cover ? `style="--cover:url('${esc(c.cover)}')"` : ''}>
         <div>
           <p class="camp-eyebrow"><a href="campanas.html">Campañas</a> · ${esc(c.shortId)}</p>
           <h2 class="camp-title">${esc(c.name)}</h2>
-          <p class="camp-card__meta">DM ${esc(c.dm)} · creada el ${fmt(c.createdAt)} · reglas ${esc(c.rules)}</p>
-          ${c.description ? `<p class="camp-desc">${esc(c.description)}</p>` : ''}
+          <p class="camp-card__meta">DM ${esc(c.dm)} · ${esc(STATUS_OPTS[c.status] || c.status)} · creada el ${fmt(c.createdAt)}</p>
         </div>
         <a class="btn-primary camp-open" href="mesa.html?c=${esc(c.shortId)}">Abrir la mesa</a>
       </section>
+      <nav class="camp-tabs" role="tablist" aria-label="Secciones de la campaña">
+        ${TABS.map(([id, label]) => id === 'mesa'
+          ? `<a class="camp-tab" href="mesa.html?c=${esc(c.shortId)}">${label} ↗</a>`
+          : `<button class="camp-tab" type="button" role="tab" id="campTab-${id}" aria-controls="campPane-${id}" aria-selected="${id === current}" data-tab="${id}">${label}</button>`).join('')}
+      </nav>
 
+      <div class="camp-pane" id="campPane-home" role="tabpanel" aria-labelledby="campTab-home" hidden></div>
+      <div class="camp-pane" id="campPane-diario" role="tabpanel" aria-labelledby="campTab-diario" hidden></div>
+      <div class="camp-pane" id="campPane-personajes" role="tabpanel" aria-labelledby="campTab-personajes" hidden>
       <section class="camp-section">
         <h2 class="camp-h2">Personajes</h2>
         ${approved.length ? `<ul class="camp-list">${approved.map(charRow).join('')}</ul>` : '<p class="camp-empty">Todavía no hay personajes aprobados.</p>'}
@@ -153,7 +258,7 @@
           </li>`).join('')}</ul>
       </section>
 
-      ${c.isDm ? `
+        ${c.isDm ? `
       <section class="camp-section">
         <h2 class="camp-h2">Invitaciones</h2>
         <p class="camp-note">Un enlace de invitación nunca da permisos de DM: quien entra lo hace como jugador.</p>
@@ -171,8 +276,28 @@
               ${i.valid ? `<button class="camp-btn" data-copy="${esc(linkUrl(i.code))}">Copiar enlace</button><button class="camp-btn camp-btn--ghost" data-revoke="${i.id}">Revocar</button>` : ''}
             </span>
           </li>`).join('') || '<li class="camp-empty">Sin enlaces todavía.</li>'}</ul>
-      </section>
-
+      </section>` : ''}
+      </div>
+      ${c.isDm ? `
+      <div class="camp-pane" id="campPane-biblioteca" role="tabpanel" aria-labelledby="campTab-biblioteca" hidden>
+        <section class="camp-section" id="campContent"></section>
+      </div>
+      <div class="camp-pane" id="campPane-config" role="tabpanel" aria-labelledby="campTab-config" hidden>
+        <section class="camp-section">
+          <h2 class="camp-h2">Datos de la campaña</h2>
+          <form id="campData" class="camp-form camp-form--wide">
+            <label>Nombre<input name="name" required minlength="3" maxlength="80" value="${esc(c.name)}"></label>
+            <label>Descripción<textarea name="description" rows="3" maxlength="1000">${esc(c.description || '')}</textarea></label>
+            <label>Portada <span class="camp-hint">(enlace https a una imagen, opcional)</span><input name="cover" type="url" maxlength="500" value="${esc(c.cover || '')}" placeholder="https://…"></label>
+            <label>Estado<select name="status">${Object.entries(STATUS_OPTS).map(([v, l]) => `<option value="${v}" ${c.status === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+            <fieldset class="camp-fieldset">
+              <legend>Próxima sesión</legend>
+              <label>Fecha y hora<input name="nextAt" type="datetime-local" value="${esc(ns.at || '')}"></label>
+              <label>Nota <span class="camp-hint">(opcional)</span><input name="nextNote" maxlength="200" value="${esc(ns.note || '')}" placeholder="Ej.: en Discord, traer la ficha al día"></label>
+            </fieldset>
+            <button class="btn-primary" type="submit">Guardar datos</button>
+          </form>
+        </section>
       <section class="camp-section">
         <h2 class="camp-h2">Configuración</h2>
         <h3 class="camp-h3">Auto-gestión: qué pueden cambiar los jugadores de sus propios PJ</h3>
@@ -189,6 +314,10 @@
           ${toggle('allowPrivateRolls', 'Tiradas privadas (jugador + DM)', s.allowPrivateRolls)}
           ${toggle('multiCharacter', 'Un jugador puede usar varios PJ a la vez', s.multiCharacter)}
         </div>
+        <h3 class="camp-h3">Diario</h3>
+        <div class="camp-switches">
+          ${toggle('diaryPersonalToDm', 'Leer los diarios personales de los jugadores', s.diaryPersonalToDm, 'por defecto son privados: avisales antes de activarlo')}
+        </div>
         <h3 class="camp-h3">Combate</h3>
         <div class="camp-choices">
           ${choice('approval', 'Acciones que necesitan tu aprobación')}
@@ -200,10 +329,52 @@
         </div>
         <p class="camp-note">Vos siempre podés editar todo; los cambios quedan registrados con quién, cuándo y el valor anterior.</p>
       </section>
-      <section class="camp-section" id="campContent"></section>` : ''}`;
+      </div>` : ''}`;
 
-    if (c.isDm && $('campContent')) window.CampaignContent?.render($('campContent'), c.shortId);
-    const reload = () => renderCampaign(ref);
+    const loaded = {};
+    function show(id) {
+      current = tabOf(id);
+      TABS.forEach(([t]) => {
+        const pane = $(`campPane-${t}`), tab = $(`campTab-${t}`);
+        if (pane) pane.hidden = t !== current;
+        if (tab) tab.setAttribute('aria-selected', String(t === current));
+      });
+      const url = new URL(location.href);
+      if (current === 'home') url.searchParams.delete('s'); else url.searchParams.set('s', current);
+      history.replaceState(null, '', url);
+      if (loaded[current]) return;
+      loaded[current] = true;
+      if (current === 'home') renderHome($('campPane-home'), c, show);
+      if (current === 'diario') window.CampaignDiary?.render($('campPane-diario'), c.shortId);
+      if (current === 'biblioteca') window.CampaignContent?.render($('campContent'), c.shortId);
+    }
+    root().querySelector('.camp-tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]');
+      if (b) show(b.dataset.tab);
+    });
+    root().querySelector('.camp-tabs').addEventListener('keydown', (e) => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      const tabs = [...root().querySelectorAll('[data-tab]')];
+      const i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus(); show(next.dataset.tab);
+    });
+    show(current);
+    $('campData')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      busy(e.submitter, async () => {
+        const at = String(f.get('nextAt') || '');
+        await A.update(ref, {
+          name: f.get('name'), description: f.get('description'), cover: f.get('cover'), status: f.get('status'),
+          settings: { nextSession: at ? { at, note: f.get('nextNote') } : null }
+        });
+        toast('Datos guardados.');
+        reload();
+      });
+    });
+    function reload() { return renderCampaign(ref); }
     root().addEventListener('click', onClick);
     activeClick = onClick;
     async function onClick(e) {

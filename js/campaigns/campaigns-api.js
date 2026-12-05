@@ -54,6 +54,15 @@
     combatConditions: (c, id, conditions) => apiClient.put(`${base(c)}/combat/combatants/${enc(id)}/conditions`, { conditions }),
     combatReview: (c, id, data) => apiClient.post(`${base(c)}/combat/actions/${enc(id)}/review`, data),
     combatEnd: (c) => apiClient.post(`${base(c)}/combat/end`, {}),
+    // Etapa 4 · Home y diario
+    home: (c) => apiClient.get(`${base(c)}/home`),
+    diary: (c, filters = {}) => {
+      const q = new URLSearchParams(Object.entries(filters).filter(([, v]) => v)).toString();
+      return apiClient.get(`${base(c)}/diary${q ? `?${q}` : ''}`);
+    },
+    diaryCreate: (c, data) => apiClient.post(`${base(c)}/diary`, data),
+    diaryUpdate: (c, id, data) => apiClient.patch(`${base(c)}/diary/${enc(id)}`, data),
+    diaryDelete: (c, id) => apiClient.delete(`${base(c)}/diary/${enc(id)}`),
     rolls: (c, before) => apiClient.get(`${base(c)}/rolls${before ? `?before=${enc(before)}` : ''}`),
 
     /**
