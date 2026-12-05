@@ -13,8 +13,13 @@
 (function () {
   var root = document.documentElement;
   var CACHE = 'criptaWorld';
-  var GATED = ['mapa', 'facciones', 'ciudades', 'ciudades-new', 'lore', 'aventuras', 'aventura-play',
-    'market', 'eventos'];
+  var GATED = ['cripta', 'mapa', 'facciones', 'ciudades', 'ciudades-new', 'lore', 'aventuras', 'aventura-play',
+    'contrahechizo', 'market', 'eventos'];
+  // Páginas de la sección La Cripta: llevan la barra secundaria
+  var SECTION = ['cripta', 'lore', 'mapa', 'ciudades', 'ciudades-new', 'facciones', 'aventuras', 'aventura-play', 'contrahechizo', 'eventos'];
+  var SUBNAV = [['cripta.html', 'Inicio', ['cripta']], ['lore.html', 'Lore', ['lore']], ['mapa.html', 'Mapa', ['mapa']],
+    ['ciudades.html', 'Ciudades', ['ciudades', 'ciudades-new']], ['facciones.html', 'Facciones', ['facciones']],
+    ['aventuras.html', 'Juegos', ['aventuras', 'aventura-play', 'contrahechizo', 'eventos']]];
 
   var page = (location.pathname.split('/').pop() || 'index.html').replace('.html', '');
   var gatedPage = GATED.indexOf(page) !== -1;
@@ -47,13 +52,13 @@
     box.innerHTML =
       '<div class="world-lock__folio">' +
         '<p class="world-lock__seal" aria-hidden="true">✦</p>' +
-        '<h1 id="worldLockTitle" class="world-lock__title">Esta parte del registro está sellada</h1>' +
-        '<p class="world-lock__text">El mapa, las facciones, las ciudades y el lore se abren cuando tenés un ' +
-          '<strong>personaje aprobado</strong> en La Cripta.</p>' +
+        '<h1 id="worldLockTitle" class="world-lock__title">Tenés que tener un personaje activo</h1>' +
+        '<p class="world-lock__text">' + (page === 'market' ? 'El Market' : 'La Cripta (lore, mapa, ciudades, facciones y juegos)') +
+          ' se abre cuando tenés un <strong>personaje aprobado</strong>. Crealo y pedí que lo verifiquen en el Discord.</p>' +
         '<div class="world-lock__actions">' +
           '<a class="btn-primary" href="' + href('creacion-personaje.html') + '">Crear mi personaje</a>' +
           (loggedIn
-            ? '<a class="btn-secondary" href="' + href('cripta.html') + '">Ir a Cripta</a>'
+            ? '<a class="btn-secondary" href="' + href('personajes.html') + '">Ver mis personajes</a>'
             : '<a class="btn-secondary" href="' + href('cuenta.html') + '#entrar" id="worldLockLogin">Ya tengo uno: entrar</a>') +
         '</div>' +
       '</div>';
@@ -73,9 +78,39 @@
     vtt.className = 'nav-link nav-soon';
     vtt.setAttribute('aria-disabled', 'true');
     vtt.innerHTML = 'VTT <small>próximamente</small>';
-    var creation = links.querySelector('a[href*="cripta.html"]') || links.querySelector('a[href*="creacion-personaje"]');
+    var creation = links.querySelector('a[href*="market.html"]');
     if (creation && creation.nextSibling) links.insertBefore(vtt, creation.nextSibling);
     else links.appendChild(vtt);
+  }
+
+  // Barra secundaria de La Cripta: segunda fila de la barra fija
+  function addSubnav() {
+    if (SECTION.indexOf(page) === -1 || document.getElementById('criptaSubnav')) return;
+    var nav = document.querySelector('body > nav.fixed') || document.querySelector('body > nav');
+    if (!nav) return;
+    var bar = document.createElement('div');
+    bar.id = 'criptaSubnav';
+    bar.className = 'cripta-subnav';
+    bar.setAttribute('role', 'navigation');
+    bar.setAttribute('aria-label', 'Secciones de La Cripta');
+    bar.innerHTML = '<div class="cripta-subnav__row">' + SUBNAV.map(function (s) {
+      var on = s[2].indexOf(page) !== -1;
+      return '<a href="' + href(s[0]) + '"' + (on ? ' class="is-active" aria-current="page"' : '') + '>' + s[1] + '</a>';
+    }).join('') + '</div>';
+    nav.appendChild(bar);
+  }
+
+  // Link al panel de admin (libros de contenido) para cuentas ADMIN
+  function addAdminLink(me) {
+    if (!me || me.role !== 'ADMIN' || document.getElementById('navAdmin')) return;
+    var links = document.querySelector('nav .flex.flex-wrap, nav [data-nav-links]');
+    if (!links) return;
+    var a = document.createElement('a');
+    a.id = 'navAdmin';
+    a.href = href('admin-libros.html');
+    a.className = 'nav-link text-sm uppercase tracking-wider' + (page === 'admin-libros' ? ' active' : '');
+    a.textContent = 'Admin';
+    links.appendChild(a);
   }
 
   function check() {
@@ -83,7 +118,7 @@
     if (!token) return setUnlocked(false);
     fetch(API + '/auth/me', { headers: { Authorization: 'Bearer ' + token } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (me) { setUnlocked(!!(me && me.hasApprovedCharacter)); })
+      .then(function (me) { addAdminLink(me); setUnlocked(!!(me && me.hasApprovedCharacter)); })
       // Sin conexión con el backend: se mantiene el último estado conocido.
       .catch(function () { setUnlocked(localStorage.getItem(CACHE) === '1'); });
   }
@@ -102,6 +137,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    addSubnav();
     keepContentBelowNav();
     addVttTeaser();
     check();
