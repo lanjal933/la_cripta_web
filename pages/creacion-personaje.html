@@ -118,6 +118,9 @@
                     <div class="card mb-6">
                         <h2 class="font-title text-3xl text-violet-primary mb-2">Clase</h2>
                         <p class="text-silver-soft mb-6">Tu clase define dados de golpe, salvaciones, competencias, conjuros y equipo inicial.</p>
+                        <div class="mb-6">
+                            <input type="search" id="classSearch" placeholder="Buscar clase…" aria-label="Buscar clase…" class="w-full bg-bg-panel border border-violet-primary/20 rounded-lg px-4 py-3 text-white-warm focus:outline-none focus:border-violet-primary">
+                        </div>
                         <div id="classGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"></div>
                         <div id="classDetails" class="hidden bg-bg-panel rounded-lg p-6 mb-6">
                             <h3 id="selectedClassName" class="font-title text-2xl text-violet-soft mb-4"></h3>
@@ -317,6 +320,7 @@
     <script src="../js/core/cripta-ui.js"></script>
     <script src="../js/character/sheet/catalog.js"></script>
     <script src="../js/character/sheet/books.js"></script>
+    <script src="../js/character/heritage-icons.js"></script>
     <script src="../js/character/sheet/spells.js"></script>
     <script src="../js/character/sheet/rules.js"></script>
     <script src="../js/character/character-creation.js"></script>

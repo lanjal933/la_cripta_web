@@ -35,6 +35,7 @@ const freshState = () => ({
     languages: [],
     additionalLanguages: [],
     equipmentChoices: {},
+    weaponPicks: {},
     currentPhase: 0
 });
 
@@ -54,13 +55,24 @@ const cripta = () => characterState.mode === 'CRIPTA';
 const BOOKS = window.CriptaBooks || null;
 let enabledBooks = null; // null = todavía no se sabe: se muestra todo
 const bookOk = (kind, value) => !BOOKS || !enabledBooks || BOOKS.allowed(kind, value, enabledBooks);
-function bookTag(kind, value) {
-    const b = BOOKS && BOOKS.byId[BOOKS.bookOf(kind, value)];
-    if (!b) return '';
-    return b.srd
-        ? `<span class="book-tag book-tag--srd" title="Licencia abierta: se puede usar libremente">${esc(b.name)}</span>`
-        : `<span class="book-tag" title="${esc(b.name)}">${esc(b.name)}</span>`;
+// Agrupa las tarjetas por libro (en el orden del panel de libros), con un título por grupo.
+function groupedByBook(kind, items, nameOf, cardOf) {
+    if (!BOOKS) return items.map(cardOf).join('');
+    const groups = new Map(BOOKS.BOOKS.map((b) => [b.id, []]));
+    for (const it of items) {
+        const id = BOOKS.bookOf(kind, nameOf(it));
+        (groups.get(id) || groups.set(id, []).get(id)).push(it);
+    }
+    const out = [];
+    for (const [id, list] of groups) {
+        if (!list.length) continue;
+        const b = BOOKS.byId[id];
+        out.push(`<div class="book-group-head col-span-full"><span class="book-group-head__name">${esc(b ? b.name : id)}</span>${b && b.srd ? '<span class="book-tag book-tag--srd">SRD · uso libre</span>' : ''}<span class="book-group-head__count">${list.length}</span></div>`);
+        out.push(...list.map(cardOf));
+    }
+    return out.join('') || '<p class="text-silver-soft col-span-full">No hay resultados.</p>';
 }
+const HI = window.CriptaHeritageIcons || null;
 
 async function loadBooks() {
     if (!BOOKS) return;
@@ -94,6 +106,7 @@ function setupEventListeners() {
     $('startButton').addEventListener('click', startWizard);
     $('raceSearch').addEventListener('input', (e) => renderRaces(e.target.value));
     $('backgroundSearch').addEventListener('input', (e) => renderBackgrounds(e.target.value));
+    $('classSearch')?.addEventListener('input', () => renderClasses());
     document.querySelectorAll('[data-nav]').forEach((btn) => {
         btn.addEventListener('click', () => goToPhase(characterState.currentPhase + Number(btn.dataset.nav)));
     });
@@ -171,12 +184,15 @@ function setNextState(phaseId, errors, { blocking = true } = {}) {
 function renderRaces(filter = '') {
     const grid = $('raceGrid');
     const f = RULES.norm(filter);
-    grid.innerHTML = CAT.RACES.filter((r) => bookOk('race', r.name) && RULES.norm(r.name).includes(f)).map((r) => `
-        <button type="button" class="${CARD} ${characterState.race === r.name ? CARD_ON.join(' ') : ''}" data-race="${esc(r.name)}" aria-pressed="${characterState.race === r.name}">
-            <h3 class="font-title text-lg text-violet-soft mb-1">${esc(r.name)}</h3>
-            <p class="text-sm text-silver-soft">${esc(r.bonuses)}</p>
-            ${bookTag('race', r.name)}
-        </button>`).join('');
+    const list = CAT.RACES.filter((r) => bookOk('race', r.name) && RULES.norm(r.name).includes(f));
+    grid.innerHTML = groupedByBook('race', list, (r) => r.name, (r) => `
+        <button type="button" class="${CARD} heritage-card ${characterState.race === r.name ? CARD_ON.join(' ') : ''}" data-race="${esc(r.name)}" aria-pressed="${characterState.race === r.name}">
+            ${HI ? HI.raceIcon(r.name) : ''}
+            <span class="heritage-card__body">
+                <h3 class="font-title text-lg text-violet-soft mb-1">${esc(r.name)}</h3>
+                <p class="text-sm text-silver-soft">${esc(r.bonuses)}</p>
+            </span>
+        </button>`);
     grid.querySelectorAll('[data-race]').forEach((b) => b.addEventListener('click', () => selectRace(b.dataset.race)));
 }
 
@@ -236,12 +252,16 @@ function casterSummary(cls) {
 }
 
 function renderClasses() {
-    $('classGrid').innerHTML = Object.entries(CAT.CLASSES).filter(([key]) => bookOk('class', key)).map(([key, cls]) => `
-        <button type="button" class="${CARD} ${characterState.class === key ? CARD_ON.join(' ') : ''}" data-class="${key}" aria-pressed="${characterState.class === key}">
-            <h3 class="font-title text-lg text-violet-soft mb-1">${esc(cls.name)}${cls.own ? ' <span class="text-xs text-silver-muted font-body">(de la Cripta)</span>' : ''}</h3>
-            <p class="text-sm text-silver-soft">d${cls.hitDie} · ${esc(casterSummary(cls))}</p>
-            ${bookTag('class', key)}
-        </button>`).join('');
+    const f = RULES.norm($('classSearch')?.value || '');
+    const list = Object.entries(CAT.CLASSES).filter(([key, cls]) => bookOk('class', key) && RULES.norm(cls.name).includes(f));
+    $('classGrid').innerHTML = groupedByBook('class', list, ([key]) => key, ([key, cls]) => `
+        <button type="button" class="${CARD} heritage-card ${characterState.class === key ? CARD_ON.join(' ') : ''}" data-class="${key}" aria-pressed="${characterState.class === key}">
+            ${HI ? HI.classIcon(key) : ''}
+            <span class="heritage-card__body">
+                <h3 class="font-title text-lg text-violet-soft mb-1">${esc(cls.name)}</h3>
+                <p class="text-sm text-silver-soft">d${cls.hitDie} · ${esc(casterSummary(cls))}</p>
+            </span>
+        </button>`);
     $('classGrid').querySelectorAll('[data-class]').forEach((b) => b.addEventListener('click', () => selectClass(b.dataset.class)));
 }
 
@@ -256,6 +276,7 @@ function selectClass(key) {
         characterState.fightingStyle = null;
         characterState.spells = { cantrips: [], known: [], spellbook: [], prepared: [], racialCantrip: characterState.spells.racialCantrip };
         characterState.equipmentChoices = {};
+        characterState.weaponPicks = {};
     }
     renderClasses();
     renderClassDetails();
@@ -284,12 +305,12 @@ function renderClassDetails() {
 
 function renderBackgrounds(filter = '') {
     const f = RULES.norm(filter);
-    $('backgroundGrid').innerHTML = CAT.BACKGROUNDS.filter((b) => bookOk('background', b.name) && RULES.norm(b.name).includes(f)).map((b) => `
+    const list = CAT.BACKGROUNDS.filter((b) => bookOk('background', b.name) && RULES.norm(b.name).includes(f));
+    $('backgroundGrid').innerHTML = groupedByBook('background', list, (b) => b.name, (b) => `
         <button type="button" class="${CARD} ${characterState.background === b.name ? CARD_ON.join(' ') : ''}" data-bg="${esc(b.name)}" aria-pressed="${characterState.background === b.name}">
             <h3 class="font-title text-lg text-violet-soft mb-1">${esc(b.name)}</h3>
             <p class="text-sm text-silver-soft">${esc(b.skills)}</p>
-            ${bookTag('background', b.name)}
-        </button>`).join('');
+        </button>`);
     $('backgroundGrid').querySelectorAll('[data-bg]').forEach((b) => b.addEventListener('click', () => selectBackground(b.dataset.bg)));
 }
 
@@ -736,6 +757,10 @@ function renderLanguages() {
 
 // ─────────────── Paso 8: equipo ───────────────
 
+// Una opción elegida ("Una ballesta ligera y 20 virotes") queda como objetos sueltos.
+const splitItems = (text) => String(text || '').replace(/^\s*-\s*/, '').replace(/[.;]\s*$/, '')
+    .split(/\s*,\s*|\s+[yY]\s+/).map((x) => x.trim()).filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1));
+
 function parseEquipment() {
     const equipment = [];
     const choices = [];
@@ -748,7 +773,7 @@ function parseEquipment() {
             } else if (/\sO\s/.test(line)) {
                 choices.push({ source: 'Clase', options: line.split(/\sO\s/).map((p) => p.replace(/^-/, '').trim()) });
             } else {
-                line.replace(/^-/, '').split(/\sY\s/).map((p) => p.trim()).filter(Boolean).forEach((item) => equipment.push({ item, source: 'Clase' }));
+                splitItems(line).forEach((item) => equipment.push({ item, source: 'Clase' }));
             }
         });
     }
@@ -763,40 +788,111 @@ function parseEquipment() {
     return { equipment, choices };
 }
 
-function renderEquipment() {
+// "Un arma marcial a tu elección", "dos armas sencillas", "cualquier arma cuerpo a cuerpo marcial"…
+const GENERIC_WEAPON = /^(?:(un|una|dos|2|cualquier|cualquier otra)\s+)?armas?\s+(?:(cuerpo a cuerpo)\s+)?(marcial(?:es)?|sencillas?|simples?)(?:\s+(cuerpo a cuerpo))?/i;
+function genericWeapon(text) {
+    const m = RULES.norm(text).match(GENERIC_WEAPON);
+    if (!m) return null;
+    return {
+        count: /^(dos|2)$/.test(m[1] || '') ? 2 : 1,
+        cat: /^marcial/.test(m[3]) ? 'martial' : 'simple',
+        melee: !!(m[2] || m[4])
+    };
+}
+const weaponOptions = (g) => CAT.WEAPONS.filter((w) => w.cat === g.cat && (!g.melee || !w.ranged));
+
+/** Equipo resuelto con lo elegido hasta ahora: objetos sueltos, más las armas genéricas por elegir. */
+function resolvedEquipment() {
     const { equipment, choices } = parseEquipment();
+    const items = [...equipment];
+    const pending = [];
+    choices.forEach((choice, i) => {
+        const o = characterState.equipmentChoices[i];
+        if (o !== undefined && choice.options[o]) splitItems(choice.options[o]).forEach((item) => items.push({ item, source: `${choice.source} (elección)` }));
+        else pending.push(i);
+    });
+    const picks = characterState.weaponPicks || (characterState.weaponPicks = {});
+    const slots = [];
+    items.forEach((it, i) => {
+        const g = genericWeapon(it.item);
+        if (!g) return;
+        for (let k = 0; k < g.count; k++) slots.push({ key: `${it.source}|${it.item}|${k}`, index: i, label: it.item, g });
+    });
+    return { items, choices, pending, slots, picks };
+}
+
+function renderEquipment() {
+    const { items, choices, slots, picks } = resolvedEquipment();
     let html = '';
-    if (equipment.length) {
-        html += `<div class="bg-bg-card rounded-lg p-6">
-            <h3 class="font-title text-xl text-violet-soft mb-4">Equipo fijo</h3>
-            <div class="space-y-2">${equipment.map((eq) => `<div class="bg-bg-panel rounded-lg p-3 flex justify-between items-center gap-3"><span class="text-silver-soft">${esc(eq.item)}</span><span class="text-xs text-violet-bright">${eq.source}</span></div>`).join('')}</div>
-        </div>`;
-    }
     choices.forEach((choice, index) => {
         html += `<div class="bg-bg-card rounded-lg p-6">
-            <h3 class="font-title text-xl text-violet-soft mb-3">Elección de equipo ${index + 1}</h3>
+            <h3 class="font-title text-xl text-violet-soft mb-3">Elegí uno (${esc(choice.source)})</h3>
             <div class="space-y-2">${choice.options.map((opt, o) => {
                 const on = characterState.equipmentChoices[index] === o;
                 return `<button type="button" class="equipment-choice-btn w-full bg-bg-panel border rounded-lg p-3 text-left transition-all ${on ? 'border-violet-primary bg-violet-primary/10' : 'border-violet-primary/20 hover:border-violet-primary'}" data-choice="${index}" data-option="${o}" aria-pressed="${on}">
                     <span class="font-bold text-violet-bright">${String.fromCharCode(65 + o)}.</span> <span class="text-silver-soft">${esc(opt)}</span></button>`;
             }).join('')}</div></div>`;
     });
+    if (slots.length) {
+        html += `<div class="bg-bg-card rounded-lg p-6">
+            <h3 class="font-title text-xl text-violet-soft mb-3">Elegí tus armas</h3>
+            <div class="space-y-3">${slots.map((sl) => `
+                <label class="block">
+                    <span class="block text-sm text-silver-soft mb-1">${esc(sl.label)}</span>
+                    <select class="weapon-pick w-full bg-bg-panel border border-violet-primary/30 rounded-lg px-3 py-2 text-white-warm" data-slot="${esc(sl.key)}">
+                        <option value="">Elegí un arma…</option>
+                        ${weaponOptions(sl.g).map((w) => `<option value="${w.id}" ${picks[sl.key] === w.id ? 'selected' : ''}>${esc(w.name)} (${w.dice} ${esc(w.type)})</option>`).join('')}
+                    </select>
+                </label>`).join('')}</div></div>`;
+    }
+    const finals = buildFinalEquipment();
+    if (finals.length) {
+        html += `<div class="bg-bg-card rounded-lg p-6">
+            <h3 class="font-title text-xl text-violet-soft mb-4">Tu equipo</h3>
+            <div class="space-y-2">${finals.map((eq) => `<div class="bg-bg-panel rounded-lg p-3 flex justify-between items-center gap-3"><span class="text-silver-soft">${esc(eq.item)}</span><span class="text-xs text-violet-bright">${esc(eq.source)}</span></div>`).join('')}</div>
+        </div>`;
+    }
     $('equipmentSummary').innerHTML = html || '<div class="bg-bg-card rounded-lg p-6"><p class="text-silver-soft">No hay equipo especificado para esta combinación.</p></div>';
     $('equipmentSummary').querySelectorAll('.equipment-choice-btn').forEach((b) => b.addEventListener('click', () => {
         characterState.equipmentChoices[Number(b.dataset.choice)] = Number(b.dataset.option);
         renderEquipment(); saveProgress();
     }));
+    $('equipmentSummary').querySelectorAll('.weapon-pick').forEach((sel) => sel.addEventListener('change', () => {
+        if (sel.value) characterState.weaponPicks[sel.dataset.slot] = sel.value;
+        else delete characterState.weaponPicks[sel.dataset.slot];
+        renderEquipment(); saveProgress();
+    }));
+    setNextState('phase5', equipmentErrors(), { blocking: cripta() });
 }
 
+function equipmentErrors() {
+    const { pending, slots, picks } = resolvedEquipment();
+    const errors = [];
+    if (pending.length) errors.push(`Elegí una opción en cada grupo de equipo (faltan ${pending.length}).`);
+    const missing = slots.filter((sl) => !picks[sl.key]).length;
+    if (missing) errors.push(`Elegí qué arma concreta llevás (faltan ${missing}).`);
+    return errors;
+}
+
+/** Equipo final: cada elección queda como un solo objeto y cada arma genérica como el arma elegida. */
 function buildFinalEquipment() {
-    const { equipment, choices } = parseEquipment();
-    const out = [...equipment];
-    choices.forEach((choice, i) => {
-        const o = characterState.equipmentChoices[i];
-        if (o !== undefined && choice.options[o]) out.push({ item: choice.options[o], source: `${choice.source} (elección)` });
-        // Sin elegir: queda la elección entera y se resuelve después desde la ficha.
-        else out.push({ item: choice.options.map((opt, k) => `(${String.fromCharCode(97 + k)}) ${opt}`).join(' o '), source: `${choice.source} (elección)` });
+    const { items, choices, pending, slots, picks } = resolvedEquipment();
+    const byIndex = new Map();
+    slots.forEach((sl) => (byIndex.get(sl.index) || byIndex.set(sl.index, []).get(sl.index)).push(sl));
+    const out = [];
+    items.forEach((it, i) => {
+        const sl = byIndex.get(i);
+        if (!sl) return out.push(it);
+        sl.forEach((one) => {
+            const w = CAT.WEAPONS.find((x) => x.id === picks[one.key]);
+            out.push({ item: w ? w.name : it.item, source: it.source });
+        });
     });
+    // Sin elegir (modo Libre): queda la elección entera y se resuelve después desde la ficha.
+    pending.forEach((i) => out.push({
+        item: choices[i].options.map((opt, k) => `(${String.fromCharCode(97 + k)}) ${opt}`).join(' o '),
+        source: `${choices[i].source} (elección)`
+    }));
     return out;
 }
 

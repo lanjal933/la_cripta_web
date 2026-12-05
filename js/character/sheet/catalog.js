@@ -324,7 +324,7 @@
         { name: 'Estilo de combate', text: 'Adoptás un estilo de combate como especialidad.' },
         { name: 'Tomar aliento', text: 'Acción adicional, 1 vez por descanso corto o largo: recuperás 1d10 + tu nivel de guerrero en puntos de golpe.', action: { kind: 'bonus', label: 'Tomar aliento', roll: '1d10+NIVEL' } }
       ],
-      equipment: "A elegir entre: (a) un arma marcial a tu elección y un escudo o (b) dos armas marciales a tu elección.\nA elegir entre: (a) cinco jabalinas o (b) un arma sencilla cuerpo a cuerpo a tu elección.\nA elegir entre: (a) un paquete de sacerdote o (b) un paquete de explorador.\nCota de mallas y símbolo sagrado (especificar)."
+      equipment: "A elegir entre: (a) una cota de mallas o (b) una armadura de cuero, un arco largo y 20 flechas.\nA elegir entre: (a) un arma marcial a tu elección y un escudo o (b) dos armas marciales a tu elección.\nA elegir entre: (a) una ballesta ligera y 20 virotes o (b) dos hachas de mano.\nA elegir entre: (a) un paquete de explorador de mazmorras o (b) un paquete de explorador."
     },
     Hechicero: {
       name: 'Hechicero', hitDie: 6, saves: ['CON', 'CAR'],
@@ -436,19 +436,19 @@
   // match: expresión sobre el texto del equipo en minúsculas y sin tildes.
   const WEAPONS = [
     { id: 'garrote', name: 'Garrote', cat: SIMPLE, ranged: false, dice: '1d4', type: 'contundente', props: ['ligera'], match: 'garrote' },
-    { id: 'daga', name: 'Daga', cat: SIMPLE, ranged: false, dice: '1d4', type: 'perforante', props: ['sutil', 'ligera', 'arrojadiza (6/60 pies)'], finesse: true, match: 'dagas?\\b' },
+    { id: 'daga', name: 'Daga', cat: SIMPLE, ranged: false, dice: '1d4', type: 'perforante', props: ['sutil', 'ligera', 'arrojadiza (20/60 pies)'], finesse: true, match: 'dagas?\\b' },
     { id: 'granClava', name: 'Gran clava', cat: SIMPLE, ranged: false, dice: '1d8', type: 'contundente', props: ['a dos manos'], match: 'gran clava' },
-    { id: 'hachaDeMano', name: 'Hacha de mano', cat: SIMPLE, ranged: false, dice: '1d6', type: 'cortante', props: ['ligera', 'arrojadiza (6/60 pies)'], match: 'hachas? de manos?' },
-    { id: 'jabalina', name: 'Jabalina', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (9/120 pies)'], match: 'jabalinas?' },
-    { id: 'martilloLigero', name: 'Martillo ligero', cat: SIMPLE, ranged: false, dice: '1d4', type: 'contundente', props: ['ligera', 'arrojadiza (6/60 pies)'], match: 'martillos? ligeros?' },
+    { id: 'hachaDeMano', name: 'Hacha de mano', cat: SIMPLE, ranged: false, dice: '1d6', type: 'cortante', props: ['ligera', 'arrojadiza (20/60 pies)'], match: 'hachas? de manos?' },
+    { id: 'jabalina', name: 'Jabalina', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (30/120 pies)'], match: 'jabalinas?' },
+    { id: 'martilloLigero', name: 'Martillo ligero', cat: SIMPLE, ranged: false, dice: '1d4', type: 'contundente', props: ['ligera', 'arrojadiza (20/60 pies)'], match: 'martillos? ligeros?' },
     { id: 'maza', name: 'Maza', cat: SIMPLE, ranged: false, dice: '1d6', type: 'contundente', props: [], match: '\\bmaza\\b(?! de armas)' },
     { id: 'baston', name: 'Bastón', cat: SIMPLE, ranged: false, dice: '1d6', type: 'contundente', props: ['versátil (1d8)'], match: 'baston' },
     { id: 'hoz', name: 'Hoz', cat: SIMPLE, ranged: false, dice: '1d4', type: 'cortante', props: ['ligera'], match: '\\bhoz\\b' },
-    { id: 'lanza', name: 'Lanza', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (6/60 pies)', 'versátil (1d8)'], match: '\\blanzas?\\b(?! de caballeria)' },
-    { id: 'ballestaLigera', name: 'Ballesta ligera', cat: SIMPLE, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (24/320 pies)', 'recarga', 'a dos manos'], match: 'ballestas? ligeras?' },
-    { id: 'dardo', name: 'Dardo', cat: SIMPLE, ranged: true, dice: '1d4', type: 'perforante', props: ['sutil', 'arrojadiza (6/60 pies)'], finesse: true, match: 'dardos?' },
-    { id: 'arcoCorto', name: 'Arco corto', cat: SIMPLE, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (24/320 pies)', 'a dos manos'], match: 'arcos? cortos?' },
-    { id: 'honda', name: 'Honda', cat: SIMPLE, ranged: true, dice: '1d4', type: 'contundente', props: ['munición (9/120 pies)'], match: '\\bhondas?\\b' },
+    { id: 'lanza', name: 'Lanza', cat: SIMPLE, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (20/60 pies)', 'versátil (1d8)'], match: '\\blanzas?\\b(?! de caballeria)' },
+    { id: 'ballestaLigera', name: 'Ballesta ligera', cat: SIMPLE, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (80/320 pies)', 'recarga', 'a dos manos'], match: 'ballestas? ligeras?' },
+    { id: 'dardo', name: 'Dardo', cat: SIMPLE, ranged: true, dice: '1d4', type: 'perforante', props: ['sutil', 'arrojadiza (20/60 pies)'], finesse: true, match: 'dardos?' },
+    { id: 'arcoCorto', name: 'Arco corto', cat: SIMPLE, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (80/320 pies)', 'a dos manos'], match: 'arcos? cortos?' },
+    { id: 'honda', name: 'Honda', cat: SIMPLE, ranged: true, dice: '1d4', type: 'contundente', props: ['munición (30/120 pies)'], match: '\\bhondas?\\b' },
     { id: 'hachaDeBatalla', name: 'Hacha de batalla', cat: MARTIAL, ranged: false, dice: '1d8', type: 'cortante', props: ['versátil (1d10)'], match: 'hachas? de batalla' },
     { id: 'mangual', name: 'Mangual', cat: MARTIAL, ranged: false, dice: '1d8', type: 'contundente', props: [], match: 'mangual' },
     { id: 'hachaADosManos', name: 'Hacha a dos manos', cat: MARTIAL, ranged: false, dice: '1d12', type: 'cortante', props: ['pesada', 'a dos manos'], match: 'hachas? a dos manos' },
@@ -460,12 +460,12 @@
     { id: 'estoque', name: 'Estoque', cat: MARTIAL, ranged: false, dice: '1d8', type: 'perforante', props: ['sutil'], finesse: true, match: 'estoque' },
     { id: 'cimitarra', name: 'Cimitarra', cat: MARTIAL, ranged: false, dice: '1d6', type: 'cortante', props: ['sutil', 'ligera'], finesse: true, match: 'cimitarra' },
     { id: 'espadaCorta', name: 'Espada corta', cat: MARTIAL, ranged: false, dice: '1d6', type: 'perforante', props: ['sutil', 'ligera'], finesse: true, match: 'espadas? cortas?' },
-    { id: 'tridente', name: 'Tridente', cat: MARTIAL, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (6/60 pies)', 'versátil (1d8)'], match: 'tridente' },
+    { id: 'tridente', name: 'Tridente', cat: MARTIAL, ranged: false, dice: '1d6', type: 'perforante', props: ['arrojadiza (20/60 pies)', 'versátil (1d8)'], match: 'tridente' },
     { id: 'picoDeGuerra', name: 'Pico de guerra', cat: MARTIAL, ranged: false, dice: '1d8', type: 'perforante', props: [], match: 'pico de guerra' },
     { id: 'latigo', name: 'Látigo', cat: MARTIAL, ranged: false, dice: '1d4', type: 'cortante', props: ['sutil', 'alcance'], finesse: true, match: 'latigo' },
-    { id: 'ballestaDeMano', name: 'Ballesta de mano', cat: MARTIAL, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (9/120 pies)', 'ligera', 'recarga'], match: 'ballestas? de mano' },
-    { id: 'ballestaPesada', name: 'Ballesta pesada', cat: MARTIAL, ranged: true, dice: '1d10', type: 'perforante', props: ['munición (30/400 pies)', 'pesada', 'recarga', 'a dos manos'], match: 'ballestas? pesadas?' },
-    { id: 'arcoLargo', name: 'Arco largo', cat: MARTIAL, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (45/600 pies)', 'pesada', 'a dos manos'], match: 'arcos? largos?' }
+    { id: 'ballestaDeMano', name: 'Ballesta de mano', cat: MARTIAL, ranged: true, dice: '1d6', type: 'perforante', props: ['munición (30/120 pies)', 'ligera', 'recarga'], match: 'ballestas? de mano' },
+    { id: 'ballestaPesada', name: 'Ballesta pesada', cat: MARTIAL, ranged: true, dice: '1d10', type: 'perforante', props: ['munición (100/400 pies)', 'pesada', 'recarga', 'a dos manos'], match: 'ballestas? pesadas?' },
+    { id: 'arcoLargo', name: 'Arco largo', cat: MARTIAL, ranged: true, dice: '1d8', type: 'perforante', props: ['munición (150/600 pies)', 'pesada', 'a dos manos'], match: 'arcos? largos?' }
   ];
 
   // Orden importa: lo más específico primero ("cuero tachonado" antes que "cuero").
