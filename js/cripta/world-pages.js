@@ -135,6 +135,7 @@
           <summary>Historia y detalles de ${esc(clean(it.title))}</summary>
           <div class="city-more__body"><p class="world-loading">Abriendo…</p></div>
         </details>
+        ${window.CriptaWorld?.CITY[it.id] ? `<a class="city-folio__page" href="ciudad.html?c=${encodeURIComponent(it.id)}">Residentes, NPCs y más de ${esc(clean(it.title))} →</a>` : ''}
       </article>`).join('');
     document.querySelectorAll('.city-more').forEach((d) => d.addEventListener('toggle', () => {
       if (!d.open || d.dataset.loaded) return;
@@ -146,12 +147,93 @@
     }));
   }
 
+  // ─────────────── Página de una ciudad (ciudad.html?c=<id>) ───────────────
+  // Sale del registro CriptaWorld.CITIES más su entrada en content/ciudades/index.json.
+  async function loadCityPage() {
+    const W = window.CriptaWorld;
+    const id = new URLSearchParams(location.search).get('c');
+    const city = W?.CITY[id];
+    const it = city && (await loadIndex('ciudades')).find((x) => x.id === id);
+    if (!city) {
+      $('cityName').textContent = 'Ciudad desconocida';
+      $('cityGeneral').innerHTML = '<p class="world-loading">Esa ciudad no está en el atlas. <a href="ciudades.html">Ver todas</a></p>';
+      return;
+    }
+    document.title = `${city.name} - La Cripta`;
+    $('cityName').textContent = city.name;
+    $('cityLede').textContent = clean(it?.description || '');
+    $('cityGeneral').innerHTML = `
+      <dl class="city-facts">
+        ${FACTS.filter(([k]) => it?.metadata?.[k]).map(([k, label, svg]) => `
+          <div class="city-fact"><dt>${icon(svg)}${label}</dt><dd>${esc(clean(it.metadata[k]))}</dd></div>`).join('')}
+      </dl>
+      <div class="city-cards">
+        <article class="city-card">
+          <h3>${esc(city.force)}</h3>
+          <p>${esc(city.forceNote)}</p>
+          <p class="city-card__note">Los personajes que viven acá pueden alistarse desde nivel ${W.ENLIST_MIN_LEVEL}. La residencia se marca desde la ficha.</p>
+        </article>
+        <article class="city-card">
+          <h3>Oficios propios</h3>
+          <ul>${city.jobs.map(([, n]) => `<li>${esc(n)}</li>`).join('')}</ul>
+          <p class="city-card__note">Además de los oficios comunes, los NPCs de ${esc(city.name)} pueden tener estos.</p>
+        </article>
+        <article class="city-card" id="cityPulse"><h3>Vida en la ciudad</h3><p class="world-loading">Contando vecinos…</p></article>
+      </div>`;
+
+    // Residentes y cantidad de NPCs (público)
+    apiClient.get(`/public/cities/${encodeURIComponent(id)}`).then((r) => {
+      const enlisted = r.residents.filter((x) => x.enlisted);
+      $('cityPulse').innerHTML = `<h3>Vida en la ciudad</h3>
+        <p><strong>${r.residents.length}</strong> ${r.residents.length === 1 ? 'aventurero vive' : 'aventureros viven'} acá, <strong>${enlisted.length}</strong> ${enlisted.length === 1 ? 'alistado' : 'alistados'}.</p>
+        <p><strong>${r.npcCount}</strong> NPCs de la comunidad.</p>`;
+      $('cityResidents').innerHTML = r.residents.length ? `<ul class="city-residents">${r.residents.map((x) => `
+        <li><a href="ficha.html?pj=${encodeURIComponent(x.shortId)}">
+          <span class="city-residents__name">${esc(x.name)}</span>
+          <span class="city-residents__meta">${esc([x.race, x.class].filter(Boolean).join(' · '))} · nivel ${x.level}</span>
+          ${x.enlisted ? `<span class="city-residents__badge">${esc(r.force)}</span>` : ''}
+        </a></li>`).join('')}</ul>`
+        : `<p class="world-loading">Todavía ningún aventurero vive en ${esc(city.name)}. Marcá la residencia desde la ficha de tu personaje.</p>`;
+    }).catch(() => {
+      $('cityPulse').innerHTML = '<h3>Vida en la ciudad</h3><p class="world-loading">No se pudo contar a los vecinos.</p>';
+      $('cityResidents').innerHTML = '<p class="world-loading">No se pudieron cargar los residentes.</p>';
+    });
+
+    // Pestañas: la historia y los NPCs se cargan al abrirlas
+    let historyLoaded = false, npcsLoaded = false;
+    const show = (tab) => {
+      if (!['general', 'historia', 'residentes', 'npcs'].includes(tab)) tab = 'general';
+      document.querySelectorAll('[data-tab]').forEach((a) => a.setAttribute('aria-selected', String(a.dataset.tab === tab)));
+      document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+      if (tab === 'historia' && !historyLoaded) {
+        historyLoaded = true;
+        $('cityHistory').innerHTML = '<p class="world-loading">Abriendo la historia…</p>';
+        sectionsOf(`../content/ciudades/${encodeURIComponent(id)}/${it?.content?.file || 'index.html'}`)
+          .then((s) => { $('cityHistory').innerHTML = s.length ? sectionsHtml(s) : '<p class="world-loading">Todavía no hay historia escrita.</p>'; })
+          .catch(() => { $('cityHistory').innerHTML = '<p class="world-loading">No se pudo abrir la historia.</p>'; });
+      }
+      if (tab === 'npcs' && !npcsLoaded) {
+        npcsLoaded = true;
+        if (!apiClient.isLoggedIn()) {
+          $('cityNpcs').innerHTML = '<p class="world-loading">Entrá con tu cuenta para ver los NPCs de la ciudad.</p>';
+        } else {
+          $('cityNpcs').innerHTML = `<p class="city-npcs__head">Gente de ${esc(city.name)} creada por la comunidad. <a href="npcs.html#crear">Crear un NPC</a></p><div id="cityNpcList"></div>`;
+          window.CriptaUI?.getMe().then((me) => window.CriptaNpcs.setMe(me?.user || me));
+          window.CriptaNpcs.mountList($('cityNpcList'), { city: id });
+        }
+      }
+    };
+    show(location.hash.slice(1));
+    window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  }
+
   let started = false;
   function start() {
     if (started) return;
     started = true;
     if ($('eras')) loadLore().catch(() => { $('eras').innerHTML = '<p class="world-loading">No se pudo cargar la crónica.</p>'; });
     if ($('cities')) loadCities().catch(() => { $('cities').innerHTML = '<p class="world-loading">No se pudieron cargar las ciudades.</p>'; });
+    if ($('cityPage')) loadCityPage().catch(() => { $('cityGeneral').innerHTML = '<p class="world-loading">No se pudo abrir la ciudad.</p>'; });
   }
   document.addEventListener('cripta:gate', (e) => { if (e.detail.unlocked) start(); });
   document.addEventListener('DOMContentLoaded', () => { if (window.CriptaGate?.isUnlocked()) start(); });

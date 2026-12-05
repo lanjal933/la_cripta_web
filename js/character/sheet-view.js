@@ -116,6 +116,68 @@
       <p class="lvl-progress__note">Nivel ${up.next.level} (tier ${esc(up.next.tier)}): ${c.xp}/${up.next.xp} XP · ${cost}${esc(missing)}</p>
     </div>`;
   }
+  // ─────────────── Residencia y alistamiento ───────────────
+  const W = window.CriptaWorld;
+  function residenceHtml() {
+    const c = character;
+    if (c.mode !== 'CRIPTA' || !W) return '';
+    const city = W.CITY[c.residenceCity];
+    const enlisted = city && c.enlistedCity === city.id;
+    const place = city
+      ? `Vive en <a href="ciudad.html?c=${encodeURIComponent(city.id)}">${esc(city.name)}</a>${enlisted ? ` · alistado en <strong>${esc(city.force)}</strong>` : ''}`
+      : 'Sin ciudad de residencia';
+    const edit = isOwner() && c.status !== 'ARCHIVADO' ? ' <button type="button" class="residence__edit" data-residence>Cambiar</button>' : '';
+    return `<p class="residence">${HOME_ICON}<span>${place}</span>${edit}</p>`;
+  }
+  const HOME_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg>';
+
+  function openResidenceDialog() {
+    const c = character;
+    const can = W.canEnlist(c);
+    const dlg = openDialog(`
+      <form class="ficha-dialog__form" data-residence-form>
+        <header class="ficha-dialog__head"><h2>Residencia de ${esc(c.name)}</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <div class="ficha-dialog__body">
+          <label class="residence-field"><span>Ciudad donde vive</span>
+            <select name="city">
+              <option value="">Ninguna (errante)</option>
+              ${W.CITIES.map((x) => `<option value="${esc(x.id)}" ${x.id === c.residenceCity ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
+            </select>
+          </label>
+          <p class="text-sm text-silver-soft">Mudarse a otra ciudad da de baja el alistamiento.</p>
+          <fieldset class="residence-enlist">
+            <legend>Alistamiento</legend>
+            ${c.enlistedCity
+              ? `<p>Alistado en <strong>${esc(W.CITY[c.enlistedCity]?.force || '')}</strong>.</p><button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-unenlist>Darse de baja</button>`
+              : can.ok
+                ? `<p>${esc(W.CITY[c.residenceCity].forceNote)}</p><button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-enlist>Alistarse en ${esc(W.CITY[c.residenceCity].force)}</button>`
+                : `<p class="text-sm text-silver-soft">${esc(can.reason)}. Desde nivel ${W.ENLIST_MIN_LEVEL} un personaje aprobado puede alistarse en la fuerza de su ciudad.</p>`}
+          </fieldset>
+        </div>
+        <footer class="ficha-dialog__foot"><button type="button" class="btn-secondary" data-close>Cancelar</button><button type="submit" class="btn-primary">Guardar ciudad</button></footer>
+      </form>`);
+    const ref = encodeURIComponent(c.shortId);
+    const apply = (r) => { character = { ...character, ...r, enlist: W.canEnlist({ ...character, ...r }) }; renderAll(true); };
+    dlg.querySelector('[data-residence-form]').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        apply(await apiClient.post(`/characters/${ref}/residence`, { city: e.target.city.value || null }));
+        dlg.close();
+        toast('Residencia guardada');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+    dlg.querySelector('[data-enlist], [data-unenlist]')?.addEventListener('click', async (e) => {
+      const join = e.currentTarget.hasAttribute('data-enlist');
+      if (!join && !confirm(`¿Dar de baja a ${c.name} de ${W.CITY[c.enlistedCity]?.force}?`)) return;
+      try {
+        apply(await apiClient.post(`/characters/${ref}/enlist`, { enlisted: join }));
+        dlg.close();
+        toast(join ? `${c.name} se alistó` : `${c.name} se dio de baja`);
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  }
+
   function headActions() {
     if (shared) return '<div class="ficha-head__actions"><span class="ficha-tag">Vista compartida · solo lectura</span></div>';
     if (!isOwner()) return '';
@@ -227,6 +289,7 @@
             ${c.owner?.username ? `<span>Jugador <strong>${esc(c.owner.username)}</strong></span>` : ''}
           </div>
           ${progressHtml()}
+          ${residenceHtml()}
           ${c.status === 'PENDIENTE' && canEditBuild() ? '<p class="ficha-review-note">En revisión: podés seguir editando para aplicar lo que te recomiende el DM. Siempre ve la última versión.</p>' : ''}
         </div>
         ${headActions()}
@@ -1380,6 +1443,7 @@
       const lu = e.target.closest('[data-level-up]');
       if (lu) return levelUp(lu);
       if (e.target.closest('[data-share]')) return openShareDialog();
+      if (e.target.closest('[data-residence]')) return openResidenceDialog();
       const pk = e.target.closest('[data-pick]');
       if (pk) return pickOption(pk.dataset.pick, Number(pk.dataset.option));
       // Equipo

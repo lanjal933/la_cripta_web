@@ -113,6 +113,7 @@ model User {
   expeditionsDm Expedition[]
   signups       ExpeditionSignup[]
   emailTokens   EmailToken[]
+  npcs          Npc[]
 }
 
 model UserSettings {
@@ -154,6 +155,10 @@ model Character {
   // Enlace público de solo lectura (null = no compartido).
   shareToken     String? @unique
   portrait   String?
+  // Ciudad de residencia (id de server/lib/sheet/world.js) y alistamiento en su fuerza (nivel 5+)
+  residenceCity String?
+  enlistedCity  String?
+  enlistedAt    DateTime?
   // Ficha completa (atributos, competencias, rasgos, conjuros, narrativa).
   sheet      Json            @default("{}")
 
@@ -177,6 +182,7 @@ model Character {
   @@index([ownerId])
   @@index([status])
   @@index([mode])
+  @@index([residenceCity])
 }
 
 model CharacterVersion {
@@ -446,4 +452,25 @@ model ContentBook {
   enabled     Boolean  @default(true)
   updatedById String?
   updatedAt   DateTime @updatedAt
+}
+
+// NPCs comunitarios (creador tipo lego, server/lib/sheet/world.js). `data` tiene todas las elecciones;
+// la parte pública y la oculta se separan al responder. 3 por mes por cuenta (se cuentan también los borrados).
+model Npc {
+  id        String    @id @default(cuid())
+  shortId   String    @unique
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id])
+  name      String
+  city      String?
+  job       String
+  data      Json
+  // Un DM lo puede ocultar si no respeta las normas; el autor lo puede borrar.
+  hiddenAt  DateTime?
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([authorId, createdAt])
+  @@index([city])
 }

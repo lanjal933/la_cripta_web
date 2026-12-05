@@ -6,6 +6,7 @@ const rules = require('../lib/characterRules');
 const contentBooks = require('../lib/contentBooks');
 const { HttpError } = require('../lib/httpError');
 const { changeBlines, validBlinesAmount, MAX_BLINES_CHANGE } = require('../lib/economy');
+const World = require('../lib/sheet/world');
 
 const router = express.Router();
 router.use(auth);
@@ -17,6 +18,7 @@ const CHARACTER_SELECT = {
   id: true, shortId: true, ownerId: true, mode: true, status: true, campaignId: true,
   name: true, race: true, class: true, background: true, level: true, xp: true,
   weeklyTokens: true, weeklyLootWeek: true, shareToken: true,
+  residenceCity: true, enlistedCity: true, enlistedAt: true,
   portrait: true, sheet: true, copiedFromId: true, approvedById: true, approvedAt: true,
   createdAt: true, updatedAt: true,
   owner: { select: { id: true, username: true, discordId: true } },
@@ -35,7 +37,8 @@ function present(c, user) {
     ...(mine ? { shareToken } : {}),
     tier: rules.tierOf(c.level),
     levelUp: c.mode === 'CRIPTA' ? rules.levelUpStatus(c) : null,
-    lootAvailable: c.mode === 'CRIPTA' && c.weeklyLootWeek !== rules.lootWeek()
+    lootAvailable: c.mode === 'CRIPTA' && c.weeklyLootWeek !== rules.lootWeek(),
+    enlist: c.mode === 'CRIPTA' ? World.canEnlist(c) : null
   };
 }
 
@@ -593,6 +596,48 @@ router.post('/:ref/weekly-loot', handle(async (req, res) => {
     id: updated.id, shortId: updated.shortId, name: updated.name, level: updated.level, xp: updated.xp,
     weeklyTokens: updated.weeklyTokens, week, nextReset, canLevelUp: up.ok, levelUp: up
   });
+}));
+
+// ─────────────── Residencia y alistamiento ───────────────
+// El dueño marca la ciudad donde vive su PJ (o null para ninguna). Mudarse da de baja el alistamiento.
+router.post('/:ref/residence', handle(async (req, res) => {
+  const c = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!c || !canView(req.user, c)) throw new HttpError(404, 'Personaje no encontrado');
+  if (c.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño puede elegir dónde vive su personaje');
+  if (c.mode !== 'CRIPTA' || c.status === 'ARCHIVADO') throw new HttpError(409, 'La residencia es para personajes Cripta activos');
+  const city = req.body?.city ?? null;
+  if (city !== null && !World.CITY[city]) throw new HttpError(400, 'Esa ciudad no existe');
+  if (city === c.residenceCity) return res.json({ residenceCity: c.residenceCity, enlistedCity: c.enlistedCity, enlistedAt: c.enlistedAt });
+  const data = { residenceCity: city, ...(c.enlistedCity && c.enlistedCity !== city ? { enlistedCity: null, enlistedAt: null } : {}) };
+  const u = await prisma.character.update({ where: { id: c.id }, data });
+  await audit({
+    actorId: req.user.id, action: 'character.residence', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
+    before: { residenceCity: c.residenceCity, enlistedCity: c.enlistedCity }, after: { residenceCity: u.residenceCity, enlistedCity: u.enlistedCity }
+  });
+  res.json({ residenceCity: u.residenceCity, enlistedCity: u.enlistedCity, enlistedAt: u.enlistedAt, enlist: World.canEnlist(u) });
+}));
+
+// Alistarse (o darse de baja) en la fuerza de la ciudad de residencia: nivel 5+, Cripta aprobado.
+router.post('/:ref/enlist', handle(async (req, res) => {
+  const c = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!c || !canView(req.user, c)) throw new HttpError(404, 'Personaje no encontrado');
+  if (c.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño puede alistar a su personaje');
+  const join = req.body?.enlisted !== false;
+  if (join) {
+    const can = World.canEnlist(c);
+    if (!can.ok) throw new HttpError(409, can.reason);
+  }
+  const data = join
+    ? (c.enlistedCity === c.residenceCity ? {} : { enlistedCity: c.residenceCity, enlistedAt: new Date() })
+    : { enlistedCity: null, enlistedAt: null };
+  const u = Object.keys(data).length ? await prisma.character.update({ where: { id: c.id }, data }) : c;
+  if (u !== c) {
+    await audit({
+      actorId: req.user.id, action: join ? 'character.enlist' : 'character.unenlist', entityType: 'Character', entityId: c.id,
+      source: req.source || 'WEB', before: { enlistedCity: c.enlistedCity }, after: { enlistedCity: u.enlistedCity }
+    });
+  }
+  res.json({ residenceCity: u.residenceCity, enlistedCity: u.enlistedCity, enlistedAt: u.enlistedAt, force: World.CITY[u.enlistedCity]?.force || null });
 }));
 
 // ─────────────── Compartir con enlace ───────────────

@@ -137,3 +137,6 @@
 @media (prefers-reduced-motion: reduce) {
   .city-more summary::before, .era-index a, .world-hero__links a { transition: none; }
 }
+
+/* Enlace a la página propia de cada ciudad */
+.city-folio__page { display: inline-block; margin-top: 1rem; font-family: 'Alegreya Sans', sans-serif; color: var(--wp-accent); text-decoration: underline; text-underline-offset: 3px; }

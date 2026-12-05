@@ -13,12 +13,12 @@
 (function () {
   var root = document.documentElement;
   var CACHE = 'criptaWorld';
-  var GATED = ['cripta', 'mapa', 'facciones', 'ciudades', 'ciudades-new', 'lore', 'aventuras', 'aventura-play',
+  var GATED = ['cripta', 'mapa', 'facciones', 'ciudades', 'ciudades-new', 'ciudad', 'npcs', 'lore', 'aventuras', 'aventura-play',
     'contrahechizo', 'market', 'mercado', 'eventos'];
   // Páginas de la sección La Cripta: llevan la barra secundaria
-  var SECTION = ['cripta', 'lore', 'mapa', 'ciudades', 'ciudades-new', 'facciones', 'aventuras', 'aventura-play', 'contrahechizo', 'eventos'];
+  var SECTION = ['cripta', 'lore', 'mapa', 'ciudades', 'ciudades-new', 'ciudad', 'npcs', 'facciones', 'aventuras', 'aventura-play', 'contrahechizo', 'eventos'];
   var SUBNAV = [['cripta.html', 'Inicio', ['cripta']], ['lore.html', 'Lore', ['lore']], ['mapa.html', 'Mapa', ['mapa']],
-    ['ciudades.html', 'Ciudades', ['ciudades', 'ciudades-new']], ['facciones.html', 'Facciones', ['facciones']],
+    ['ciudades.html', 'Ciudades', ['ciudades', 'ciudades-new', 'ciudad']], ['npcs.html', 'NPCs', ['npcs']], ['facciones.html', 'Facciones', ['facciones']],
     ['aventuras.html', 'Juegos', ['aventuras', 'aventura-play', 'contrahechizo', 'eventos']]];
 
   var page = (location.pathname.split('/').pop() || 'index.html').replace('.html', '');

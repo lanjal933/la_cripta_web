@@ -3,6 +3,7 @@ const express = require('express');
 const prisma = require('../lib/prisma');
 const rules = require('../lib/characterRules');
 const contentBooks = require('../lib/contentBooks');
+const World = require('../lib/sheet/world');
 
 const router = express.Router();
 
@@ -55,6 +56,31 @@ router.get('/books', async (req, res, next) => {
   try {
     res.set('Cache-Control', 'no-store');
     res.json(await contentBooks.listBooks());
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Vida de una ciudad: personajes Cripta aprobados que viven ahí (y si están alistados) y cuántos NPCs tiene.
+// Sin datos de los dueños. Los NPCs se leen con sesión en /api/npcs.
+router.get('/cities/:id', async (req, res, next) => {
+  try {
+    const city = World.CITY[req.params.id];
+    if (!city) return res.status(404).json({ error: 'Ciudad no encontrada' });
+    const [residents, npcCount] = await Promise.all([
+      prisma.character.findMany({
+        where: { residenceCity: city.id, mode: 'CRIPTA', status: 'APROBADO' },
+        select: { shortId: true, name: true, race: true, class: true, level: true, portrait: true, enlistedCity: true, enlistedAt: true },
+        orderBy: [{ level: 'desc' }, { name: 'asc' }],
+        take: 200
+      }),
+      prisma.npc.count({ where: { city: city.id, deletedAt: null, hiddenAt: null } })
+    ]);
+    res.json({
+      id: city.id, name: city.name, force: city.force, forceNote: city.forceNote, enlistMinLevel: World.ENLIST_MIN_LEVEL,
+      residents: residents.map(({ enlistedCity, ...r }) => ({ ...r, enlisted: enlistedCity === city.id })),
+      npcCount
+    });
   } catch (error) {
     next(error);
   }
