@@ -1,4 +1,4 @@
-// pages/mesa.html?c=CA-XXXXXX — Mesa virtual, Etapa 1.
+// pages/mesa.html?c=CA-XXXXXX — Mesa virtual (Etapas 1 y 2; la consola de acciones está en mesa-console.js).
 // Arriba (≈45 %): tarjetas de los PJ de la campaña. Abajo (≈55 %): dados, constructor, resultado e historial.
 // El servidor genera cada tirada y decide permisos; acá solo se arma, se anima y se muestra.
 (function () {
@@ -101,6 +101,7 @@
       box.innerHTML = t.cards.map(cardHtml).join('');
     }
     renderRollingAs();
+    window.MesaConsole?.setCharacter(state.selected);
   }
 
   // ─────────────── Dados ───────────────
@@ -176,6 +177,8 @@
   function rollHtml(r) {
     const [visLabel, visIcon] = VIS[r.visibility] || VIS.PUBLICA;
     const nat = r.terms.length && r.terms[0].kind === 'dice' && r.terms[0].sides === 20 && r.terms[0].count === 1 ? r.terms[0].results[0] : null;
+    const used = r.context?.kind === 'uso';
+    const extra = [r.context?.target ? `→ ${r.context.target}` : '', ...(r.context?.spent || [])].filter(Boolean);
     return `
       <li class="roll ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''}">
         <div class="roll__top">
@@ -183,11 +186,12 @@
           <span class="roll__time">${time(r.at)}</span>
         </div>
         ${r.label ? `<p class="roll__label">${esc(r.label)}</p>` : ''}
-        <div class="roll__body">
+        ${used ? '' : `<div class="roll__body">
           <span class="roll__terms">${termsHtml(r.terms)}</span>
           <span class="roll__total ${nat === 20 ? 'is-crit' : nat === 1 ? 'is-fumble' : ''}" aria-label="Total ${r.total}">${r.total}</span>
-        </div>
-        <p class="roll__meta"><code>${esc(r.formula)}</code> · <span class="roll__vis">${visIcon} ${visLabel}</span>${nat === 20 ? ' · <strong>¡20 natural!</strong>' : nat === 1 ? ' · <strong>1 natural</strong>' : ''}</p>
+        </div>`}
+        ${extra.length ? `<p class="roll__extra">${extra.map(esc).join(' · ')}</p>` : ''}
+        <p class="roll__meta">${used ? 'Uso registrado' : `<code>${esc(r.formula)}</code>`} · <span class="roll__vis">${visIcon} ${visLabel}</span>${nat === 20 ? ' · <strong>¡20 natural!</strong>' : nat === 1 ? ' · <strong>1 natural</strong>' : ''}</p>
       </li>`;
   }
 
@@ -487,6 +491,11 @@
       return;
     }
     renderDiceBar();
+    window.MesaConsole?.init({
+      ref, dialog, termsHtml, replaceCard,
+      visOptions: () => $('mesaVis').innerHTML,
+      pushRolls: (rows) => { let changed = false; for (const r of rows) changed = addRoll(r) || changed; if (changed) renderHistory(); }
+    });
     try {
       await loadTable();
     } catch (e) {
@@ -506,7 +515,7 @@
     A.connect(ref, {
       status: setLive,
       roll: (r) => { if (addRoll(r)) renderHistory(); },
-      table: () => loadTable().catch(() => {})
+      table: (p) => loadTable().then(() => window.MesaConsole?.refresh(p?.content ? null : p?.linkId)).catch(() => {})
     });
     // Respaldo sin socket: refresco periódico
     setInterval(() => {

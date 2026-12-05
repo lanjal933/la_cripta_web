@@ -675,11 +675,23 @@
     for (const it of arr(opts.inventory).filter(isObj)) {
       const c = classifyItem(it.name);
       const p = isObj(it.properties) ? it.properties : {};
-      items.push({
+      const entry = {
         key: `inv:${it.id}`, origin: 'inv', name: String(it.name || ''), slug: it.slug, icon: it.icon, type: it.type, rarity: it.rarity,
         desc: it.description || '', qty: Number(it.qty) || 1, lb: toNum(it.weight), ...c,
         magic: toNum(p.magic) || 0, acBonus: toNum(p.acBonus ?? p.ac) || 0
-      });
+      };
+      // Objeto creado por el DM de una campaña: su daño y propiedades vienen de properties
+      if (p.campaign) {
+        entry.dm = p;
+        if (/^\d+d\d+$/.test(String(p.damage || ''))) {
+          const props = arr(p.weaponProps).map(String).slice(0, 10);
+          entry.weapons = [{ id: 'propia', name: entry.name, cat: p.weaponCat === 'martial' ? 'martial' : 'simple', dice: p.damage, type: String(p.damageType || 'contundente').slice(0, 30),
+            props, ranged: !!p.ranged, finesse: !!p.finesse || props.includes('sutil'), versatile: null }];
+          entry.proficiency = p.proficient === false ? 'no' : 'si';
+        }
+        if (p.itemType === 'escudo') entry.shield = true;
+      }
+      items.push(entry);
     }
     for (const it of items) {
       it.kind = it.armor ? 'armadura' : it.shield ? 'escudo' : it.weapons.length ? 'arma' : it.acBonus ? 'proteccion' : 'equipo';

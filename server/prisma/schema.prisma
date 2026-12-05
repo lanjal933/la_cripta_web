@@ -45,6 +45,7 @@ enum ItemOrigin {
   ADMIN
   MIGRATION
   FREE // solo personajes LIBRE
+  CAMPAIGN // entregado por el DM de una campaña (mesa virtual)
 }
 
 enum ExpeditionStatus {
@@ -119,6 +120,8 @@ model User {
   campaignMemberships CampaignMember[]
   campaignCharacters  CampaignCharacter[]
   diceRolls     DiceRoll[]
+  itemsAuthored  Item[]     @relation("ItemAuthor")
+  traitsAuthored Trait[]    @relation("TraitAuthor")
   // Quién y cuándo asignó el rol global actual (además del AuditLog)
   roleGrantedById String?
   roleGrantedBy   User?     @relation("RoleGrants", fields: [roleGrantedById], references: [id])
@@ -232,10 +235,21 @@ model Item {
   kind            String  @default("item") // item | service (los servicios no ocupan inventario)
   shopCategory    String?
   shopSubcategory String?
+  // Objetos personalizados de una campaña (mesa virtual): campaña y DM que lo creó.
+  // properties.campaign = true marca el formato del DM (daño, cargas, acciones asociadas…).
+  campaignId   String?
+  campaign     Campaign? @relation(fields: [campaignId], references: [id])
+  authorId     String?
+  author       User?     @relation("ItemAuthor", fields: [authorId], references: [id])
+  // Procedencia y licencia: cripta | srd-5.1 | dm | externa
+  source       String   @default("cripta")
+  license      String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   entries InventoryEntry[]
+
+  @@index([campaignId])
 }
 
 model InventoryEntry {
@@ -536,6 +550,8 @@ model Campaign {
   invites    CampaignInvite[]
   characters CampaignCharacter[]
   rolls      DiceRoll[]
+  items      Item[]
+  traits     Trait[]
 
   @@index([dmId])
 }
@@ -595,6 +611,47 @@ model CampaignCharacter {
 }
 
 // Tiradas: se generan en el servidor; el cliente solo anima.
+enum TraitActivation {
+  PASIVO
+  ACCION
+  ADICIONAL
+  REACCION
+  ESPECIAL
+}
+
+/// Rasgo creado por el DM de una campaña. Con characterId aparece en la consola de ese PJ;
+/// sin characterId queda en la biblioteca de la campaña para asignarlo después.
+model Trait {
+  id           String          @id @default(cuid())
+  campaignId   String
+  campaign     Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User            @relation("TraitAuthor", fields: [authorId], references: [id])
+  characterId  String?
+  name         String
+  description  String?
+  // Tipo libre: Rasgo de clase, de especie, Dote, Capacidad especial…
+  kind         String          @default("Rasgo del DM")
+  activation   TraitActivation @default(PASIVO)
+  effect       String?
+  requirements String?
+  restrictions String?
+  // Usos por recuperación (null = sin límite) y cómo se recuperan: corto | largo | dia | ninguna
+  uses         Int?
+  recovery     String?
+  cost         String?
+  roll         String?
+  data         Json            @default("{}")
+  source       String          @default("dm")
+  license      String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
+
+  @@index([campaignId])
+  @@index([characterId])
+}
+
 model DiceRoll {
   id          String         @id @default(cuid())
   campaignId  String

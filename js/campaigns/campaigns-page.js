@@ -179,6 +179,8 @@
           ${toggle('selfManage.temp', 'Puntos de golpe temporales', s.selfManage.temp)}
           ${toggle('selfManage.conditions', 'Condiciones', s.selfManage.conditions)}
           ${toggle('selfManage.hands', 'Objetos en las manos', s.selfManage.hands)}
+          ${toggle('selfManage.slots', 'Espacios de conjuro', s.selfManage.slots, 'lanzar conjuros con espacio y ajustarlos')}
+          ${toggle('selfManage.resources', 'Recursos de clase y usos', s.selfManage.resources, 'furia, ki, cargas, usos de rasgos y descansos')}
         </div>
         <h3 class="camp-h3">Mesa</h3>
         <div class="camp-switches">
@@ -186,8 +188,10 @@
           ${toggle('multiCharacter', 'Un jugador puede usar varios PJ a la vez', s.multiCharacter)}
         </div>
         <p class="camp-note">Vos siempre podés editar todo; los cambios quedan registrados con quién, cuándo y el valor anterior.</p>
-      </section>` : ''}`;
+      </section>
+      <section class="camp-section" id="campContent"></section>` : ''}`;
 
+    if (c.isDm && $('campContent')) window.CampaignContent?.render($('campContent'), c.shortId);
     const reload = () => renderCampaign(ref);
     root().addEventListener('click', onClick);
     activeClick = onClick;

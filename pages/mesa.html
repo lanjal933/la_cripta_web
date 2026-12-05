@@ -70,8 +70,11 @@
             <h2 class="sr-only" id="mesaCardsH">Personajes</h2>
             <div class="mesa-cards" id="mesaCards"><p class="mesa-empty">Cargando la mesa…</p></div>
         </section>
-        <section class="mesa-bottom" aria-label="Dados">
+        <section class="mesa-bottom" aria-label="Consola">
             <div class="mesa-console">
+                <nav class="mesa-tabs" id="mesaTabs" role="tablist" aria-label="Consola del personaje"></nav>
+                <div class="mesa-pane" id="mesaPane" role="tabpanel" hidden></div>
+                <div class="mesa-pane mesa-pane--dice" id="mesaPaneDice" role="tabpanel" aria-labelledby="mtab-dice">
                 <div class="mesa-dice" id="mesaDice" role="group" aria-label="Dados: tocá para sumar"></div>
                 <form class="mesa-builder" id="mesaForm" novalidate>
                     <div class="mesa-builder__row">
@@ -107,6 +110,7 @@
                     </div>
                 </form>
                 <div class="mesa-result" id="mesaResult" aria-live="polite"><p class="res__hint">Elegí dados o escribí una fórmula y tocá Tirar.</p></div>
+                </div>
             </div>
             <aside class="mesa-history" aria-labelledby="mesaHistH">
                 <h2 class="mesa-h3" id="mesaHistH">Historial</h2>
@@ -121,6 +125,7 @@
     <script src="../js/character/item-icons.js"></script>
     <script src="../js/character/sheet/table.js"></script>
     <script src="../js/campaigns/campaigns-api.js"></script>
+    <script src="../js/campaigns/mesa-console.js"></script>
     <script src="../js/campaigns/mesa.js"></script>
 </body>
 </html>

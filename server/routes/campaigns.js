@@ -9,6 +9,7 @@ const { auth } = require('../middleware/auth');
 const rules = require('../lib/characterRules');
 const R = require('../lib/sheet/rules');
 const T = require('../lib/sheet/table');
+const A = require('../lib/vttActions');
 const { HttpError } = require('../lib/httpError');
 
 const router = express.Router();
@@ -84,7 +85,7 @@ const LINK_SELECT = {
     select: {
       id: true, shortId: true, name: true, mode: true, status: true, level: true, xp: true, portrait: true, race: true, class: true, sheet: true,
       wallet: { select: { balance: true } },
-      inventory: { select: { id: true, quantity: true, equipped: true, item: { select: { slug: true, name: true, type: true, rarity: true, weight: true, description: true, properties: true } } } }
+      inventory: { select: { id: true, quantity: true, equipped: true, item: { select: { id: true, slug: true, name: true, type: true, rarity: true, weight: true, description: true, properties: true, campaignId: true, author: { select: { username: true } } } } } }
     }
   }
 };
@@ -102,13 +103,22 @@ function handsOf(d, st) {
 }
 
 /** Tarjeta de la mesa. */
-function card(link, { userId, isDm }) {
+/** Ficha calculada y estado de juego normalizado de un vínculo. */
+function derive(link) {
   const ch = link.character;
-  const inventory = (ch.inventory || []).map((en) => ({ id: en.id, name: en.item?.name, slug: en.item?.slug, type: en.item?.type, rarity: en.item?.rarity, qty: en.quantity, weight: en.item?.weight, description: en.item?.description, properties: en.item?.properties }));
+  const inventory = (ch.inventory || []).map((en) => ({
+    id: en.id, name: en.item?.name, slug: en.item?.slug, type: en.item?.type, rarity: en.item?.rarity, qty: en.quantity, weight: en.item?.weight, description: en.item?.description,
+    properties: en.item?.campaignId ? { ...(en.item.properties || {}), author: en.item.author?.username || null } : en.item?.properties
+  }));
   let d = {};
   try { d = R.deriveSheet(ch, { inventory }) || {}; } catch { d = {}; }
   const hpMax = Number(d.hp) || Number(ch.sheet?.hp?.max ?? ch.sheet?.hpMax) || 1;
-  const st = T.normState(link.state, hpMax);
+  return { d, st: T.normState(link.state, hpMax) };
+}
+
+function card(link, { userId, isDm }) {
+  const ch = link.character;
+  const { d, st } = derive(link);
   const mine = link.userId === userId;
   return {
     linkId: link.id, status: link.status, active: link.active, mine,
@@ -143,15 +153,16 @@ function assertCanEdit(ctx, link, field, userId) {
   if (link.status !== 'APROBADO') throw new HttpError(403, 'El personaje todavía no está aprobado en la campaña.');
 }
 
+const auditView = (x) => ({ hp: x.hp, temp: x.temp, conditions: x.conditions.map((c) => c.id), hands: x.hands, slots: x.slots, res: x.res });
+
 async function saveState(req, ctx, link, before, after, action, reason) {
-  const plain = { hp: after.hp, temp: after.temp, conditions: after.conditions, hands: after.hands, deathSaves: after.deathSaves };
+  const { hpMax, ...plain } = after;
   await prisma.$transaction(async (tx) => {
     await tx.campaignCharacter.update({ where: { id: link.id }, data: { state: plain } });
     await audit({
       actorId: req.user.id, action, entityType: 'CampaignCharacter', entityId: link.id, source: 'VTT',
       campaignRef: ctx.c.id, reason: reason || null,
-      before: { hp: before.hp, temp: before.temp, conditions: before.conditions.map((x) => x.id), hands: before.hands },
-      after: { hp: after.hp, temp: after.temp, conditions: after.conditions.map((x) => x.id), hands: after.hands }
+      before: auditView(before), after: auditView(after)
     }, tx);
   });
   tableChanged(req, ctx.c, { linkId: link.id });
@@ -510,6 +521,357 @@ router.get('/:ref/rolls', handle(async (req, res) => {
 }));
 
 // ─────────────── Socket.io ───────────────
+
+// ─────────────── Etapa 2: consola de acciones ───────────────
+
+const TRAIT_SELECT = { id: true, name: true, description: true, kind: true, activation: true, effect: true, requirements: true, restrictions: true, uses: true, recovery: true, cost: true, roll: true, characterId: true, createdAt: true, updatedAt: true, author: { select: { username: true } } };
+
+async function consoleOf(c, link) {
+  const traits = await prisma.trait.findMany({ where: { campaignId: c.id, characterId: link.character.id, deletedAt: null }, select: TRAIT_SELECT, orderBy: { createdAt: 'asc' } });
+  const { d, st } = derive(link);
+  return { con: A.buildConsole(d, st, { traits }), st };
+}
+
+function assertOwnOrDm(ctx, link, userId) {
+  if (!ctx.isDm && link.userId !== userId) throw new HttpError(403, 'Solo podés usar tus propios personajes.');
+  if (link.status !== 'APROBADO') throw new HttpError(403, 'El personaje todavía no está aprobado en la campaña.');
+}
+
+router.get('/:ref/characters/:linkId/console', handle(async (req, res) => {
+  const ctx = await access(req);
+  const link = await loadLink(ctx.c, req.params.linkId);
+  assertOwnOrDm(ctx, link, req.user.id);
+  const { con } = await consoleOf(ctx.c, link);
+  const self = ctx.settings.selfManage;
+  res.json({
+    ...con, linkId: link.id, character: { shortId: link.character.shortId, name: link.character.name },
+    can: { slots: ctx.isDm || self.slots, resources: ctx.isDm || self.resources, hp: ctx.isDm || self.hp }
+  });
+}));
+
+/** Fórmula fija ("3") o tirada: devuelve lo mismo que T.roll. */
+function rollOrFixed(formula) {
+  const r = T.roll(formula, rng);
+  if (!r.errors.length) return r;
+  const n = Number(String(formula).trim());
+  if (Number.isFinite(n) && Math.abs(n) <= 999) return { errors: [], formula: String(n), terms: [{ kind: 'mod', value: n }], total: n, modifier: n };
+  return r;
+}
+
+router.post('/:ref/characters/:linkId/act', handle(async (req, res) => {
+  const ctx = await access(req);
+  const link = await loadLink(ctx.c, req.params.linkId);
+  assertOwnOrDm(ctx, link, req.user.id);
+  const { con, st } = await consoleOf(ctx.c, link);
+  const entry = con.entries.find((e) => e.id === String(req.body?.entryId || ''));
+  if (!entry) throw new HttpError(404, 'Esa acción no está disponible para este personaje.');
+  if (entry.cost?.slot && !req.body?.ritual) assertCanEdit(ctx, link, 'slots', req.user.id);
+  if (entry.cost?.resource) assertCanEdit(ctx, link, 'resources', req.user.id);
+  const visibility = T.allowedVisibility(req.body?.visibility, { isDm: ctx.isDm, settings: ctx.settings });
+  if (!visibility) throw new HttpError(403, 'No podés hacer ese tipo de tirada en esta campaña.');
+  const spent = A.spend(con, st, entry, { slotLevel: req.body?.slotLevel, ritual: !!req.body?.ritual, amount: req.body?.amount });
+  if (spent.error) throw new HttpError(409, spent.error);
+
+  // Qué tiradas: las elegidas por índice o, si no, todas las que no son opcionales
+  const pick = Array.isArray(req.body?.rolls) ? req.body.rolls.map(Number) : null;
+  const chosen = entry.rolls.filter((r, i) => (pick ? pick.includes(i) : !r.optional));
+  const target = str(req.body?.target, 80) || null;
+  const character = { linkId: link.id, shortId: link.character.shortId, name: link.character.name };
+  const action = { id: entry.id, name: entry.name, cat: entry.cat, catLabel: entry.catLabel };
+  const extra = str(req.body?.extra, 30);
+  const rows = [];
+  const items = chosen.length ? chosen : [{ label: 'Uso', formula: null }];
+  for (const r of items) {
+    let result = { formula: '', terms: [], total: 0, modifier: 0 };
+    if (r.formula) {
+      // Un modificador extra opcional (p. ej. +1d4 de Bendecir) solo se suma a ataques y salvaciones
+      const f = extra && r.kind !== 'damage' && r.kind !== 'heal' ? `${r.formula}${/^[+-]/.test(extra) ? extra : `+${extra}`}` : r.formula;
+      result = rollOrFixed(f);
+      if (result.errors.length) throw new HttpError(400, `${r.label}: ${result.errors[0]}`);
+    }
+    rows.push({
+      campaignId: ctx.c.id, userId: req.user.id, characterId: link.character.id,
+      formula: result.formula, terms: result.terms, total: result.total, visibility,
+      label: `${entry.name} · ${r.formula ? r.label : entry.catLabel}`.slice(0, 120),
+      context: { character, kind: r.formula ? 'accion' : 'uso', action, rollKind: r.kind || null, target, spent: spent.spent.map((x) => x.label), modifier: result.modifier, slotLevel: Number(req.body?.slotLevel) || null, ritual: !!req.body?.ritual }
+    });
+  }
+  const changed = JSON.stringify(spent.state) !== JSON.stringify(st);
+  const created = await prisma.$transaction(async (tx) => {
+    const out = [];
+    for (const data of rows) out.push(await tx.diceRoll.create({ data, include: { user: { select: { username: true } } } }));
+    if (changed) {
+      const { hpMax, ...plain } = spent.state;
+      await tx.campaignCharacter.update({ where: { id: link.id }, data: { state: plain } });
+    }
+    await audit({
+      actorId: req.user.id, action: 'vtt.act', entityType: 'CampaignCharacter', entityId: link.id, source: 'VTT', campaignRef: ctx.c.id,
+      reason: [entry.name, target ? `objetivo: ${target}` : '', ...spent.spent.map((x) => x.label)].filter(Boolean).join(' · ').slice(0, 300),
+      before: changed ? auditView(st) : null, after: changed ? auditView(spent.state) : null
+    }, tx);
+    return out;
+  });
+  const out = created.map((row) => presentRoll({ ...row, character }));
+  for (const r of out) await emitRoll(req, ctx.c, r);
+  if (changed) tableChanged(req, ctx.c, { linkId: link.id });
+  res.status(201).json({ rolls: out, spent: spent.spent });
+}));
+
+router.post('/:ref/characters/:linkId/rest', handle(async (req, res) => {
+  const ctx = await access(req);
+  const link = await loadLink(ctx.c, req.params.linkId);
+  assertOwnOrDm(ctx, link, req.user.id);
+  const type = req.body?.type === 'largo' ? 'largo' : req.body?.type === 'corto' ? 'corto' : null;
+  if (!type) throw new HttpError(400, 'Elegí descanso corto o largo.');
+  assertCanEdit(ctx, link, 'resources', req.user.id);
+  const { con, st } = await consoleOf(ctx.c, link);
+  const r = A.rest(con, st, type);
+  const restored = [...r.restored];
+  // Descanso largo: vida al máximo y sin temporales, solo si quien descansa puede tocar la vida
+  if (type === 'largo' && (ctx.isDm || ctx.settings.selfManage.hp) && !st.deathSaves.dead && (r.state.hp < r.state.hpMax || r.state.temp)) {
+    r.state.hp = r.state.hpMax; r.state.temp = 0; r.state.deathSaves = { ok: 0, fail: 0, dead: false };
+    restored.push('Puntos de golpe');
+  }
+  const out = await saveState(req, ctx, link, st, r.state, `vtt.rest.${type}`, `Descanso ${type}${restored.length ? `: ${restored.join(', ')}` : ''}`);
+  res.json({ restored, card: out });
+}));
+
+/** Ajuste manual: { kind: 'slot' | 'resource', id, used }. */
+router.put('/:ref/characters/:linkId/resources', handle(async (req, res) => {
+  const ctx = await access(req);
+  const link = await loadLink(ctx.c, req.params.linkId);
+  const kind = req.body?.kind === 'slot' ? 'slot' : req.body?.kind === 'resource' ? 'resource' : null;
+  if (!kind) throw new HttpError(400, 'Tipo de ajuste desconocido.');
+  assertCanEdit(ctx, link, kind === 'slot' ? 'slots' : 'resources', req.user.id);
+  const { con, st } = await consoleOf(ctx.c, link);
+  const used = Math.trunc(Number(req.body?.used));
+  const next = JSON.parse(JSON.stringify(st));
+  if (kind === 'slot') {
+    const slot = con.spells?.slots.find((s) => s.level === Math.trunc(Number(req.body?.id)));
+    if (!slot) throw new HttpError(404, 'Ese nivel de espacio no existe para este personaje.');
+    if (!(used >= 0 && used <= slot.total)) throw new HttpError(400, `Usados va de 0 a ${slot.total}.`);
+    next.slots[slot.level] = used;
+  } else {
+    const r = con.resources.find((x) => x.id === String(req.body?.id || ''));
+    if (!r) throw new HttpError(404, 'Ese recurso no existe para este personaje.');
+    if (!(used >= 0 && used <= r.max)) throw new HttpError(400, `Usados va de 0 a ${r.max}.`);
+    next.res[r.id] = used;
+  }
+  const out = await saveState(req, ctx, link, st, T.normState(next, st.hpMax), 'vtt.resources', str(req.body?.reason, 200));
+  res.json(out);
+}));
+
+// ─────────────── Etapa 2: rasgos y objetos del DM ───────────────
+
+const RARITIES = ['comun', 'poco-comun', 'rara', 'muy-rara', 'legendaria', 'artefacto'];
+const ITEM_TYPES = ['arma', 'armadura', 'escudo', 'consumible', 'herramienta', 'objeto-magico', 'otro'];
+const RECOVERIES = Object.keys(A.RECOVERY);
+const intIn = (v, min, max) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
+const formulaOk = (f) => !f || !T.parseFormula(f).errors.length;
+
+/** Personaje aprobado de la campaña a partir de su vínculo (o null si no se manda). */
+async function targetCharacter(c, linkId) {
+  if (!linkId) return null;
+  const link = await prisma.campaignCharacter.findFirst({ where: { id: String(linkId), campaignId: c.id, status: 'APROBADO' }, select: { id: true, characterId: true, character: { select: { name: true } } } });
+  if (!link) throw new HttpError(400, 'Ese personaje no está aprobado en la campaña.');
+  return link;
+}
+
+function traitData(b) {
+  const name = str(b?.name, 80);
+  if (!name) throw new HttpError(400, 'El rasgo necesita un nombre.');
+  if (!(b?.activation in A.ACTIVATIONS)) throw new HttpError(400, 'Elegí la activación: pasivo, acción, acción adicional, reacción o especial.');
+  const uses = b?.uses === '' || b?.uses == null ? null : intIn(b.uses, 1, 99);
+  if (b?.uses !== '' && b?.uses != null && uses == null) throw new HttpError(400, 'Los usos van de 1 a 99 (vacío = sin límite).');
+  const recovery = uses ? (RECOVERIES.includes(b?.recovery) ? b.recovery : 'largo') : null;
+  const roll = str(b?.roll, 60);
+  if (!formulaOk(roll)) throw new HttpError(400, 'La tirada del rasgo no es una fórmula válida (por ejemplo 2d6+3).');
+  return {
+    name, description: str(b?.description, 4000) || null, kind: str(b?.kind, 60) || 'Rasgo del DM', activation: b.activation,
+    effect: str(b?.effect, 2000) || null, requirements: str(b?.requirements, 300) || null, restrictions: str(b?.restrictions, 300) || null,
+    uses, recovery, cost: str(b?.cost, 120) || null, roll: roll || null
+  };
+}
+
+function itemData(b) {
+  const name = str(b?.name, 80);
+  if (!name) throw new HttpError(400, 'El objeto necesita un nombre.');
+  const itemType = ITEM_TYPES.includes(b?.itemType) ? b.itemType : 'otro';
+  const damage = str(b?.damage, 10);
+  if (damage && !/^\d{1,2}d\d{1,3}$/.test(damage)) throw new HttpError(400, 'El daño va como dado, por ejemplo 1d8.');
+  if (itemType === 'arma' && !damage) throw new HttpError(400, 'Un arma necesita su dado de daño.');
+  const image = str(b?.image, 300);
+  if (image && !/^https:\/\//.test(image)) throw new HttpError(400, 'La imagen tiene que ser un enlace https.');
+  const actions = (Array.isArray(b?.actions) ? b.actions : []).slice(0, 5).map((a) => {
+    const roll = str(a?.roll, 60);
+    if (!formulaOk(roll)) throw new HttpError(400, `La tirada de «${str(a?.name, 60) || 'acción'}» no es válida.`);
+    return { activation: a?.activation in A.ACTIVATIONS ? a.activation : 'ACCION', name: str(a?.name, 60) || 'Usar', text: str(a?.text, 1000), roll, charges: intIn(a?.charges, 0, 20) || 0 };
+  }).filter((a) => a.name);
+  const charges = intIn(b?.charges, 0, 99) || 0;
+  const properties = {
+    campaign: true, itemType, image: image || null,
+    damage: damage || null, damageType: damage ? str(b?.damageType, 30) || 'contundente' : null,
+    weaponCat: b?.weaponCat === 'martial' ? 'martial' : 'simple', ranged: !!b?.ranged, finesse: !!b?.finesse,
+    weaponProps: str(Array.isArray(b?.weaponProps) ? b.weaponProps.join(', ') : b?.weaponProps, 200).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 10),
+    magic: intIn(b?.magic, -5, 5) || 0, acBonus: intIn(b?.acBonus, -5, 10) || 0,
+    bonuses: str(b?.bonuses, 300) || null, charges, recovery: charges ? (RECOVERIES.includes(b?.recovery) ? b.recovery : 'dia') : null,
+    requirements: str(b?.requirements, 300) || null, effects: str(b?.effects, 2000) || null, restrictions: str(b?.restrictions, 300) || null,
+    rarity: RARITIES.includes(b?.rarity) ? b.rarity : 'comun', actions
+  };
+  const weight = Number(b?.weight);
+  return {
+    name, description: str(b?.description, 4000) || null, type: itemType, rarity: properties.rarity,
+    weight: Number.isFinite(weight) && weight >= 0 && weight <= 9999 ? weight : 0,
+    properties, requirements: properties.requirements ? { text: properties.requirements } : {}
+  };
+}
+
+const ITEM_SELECT = { id: true, name: true, description: true, type: true, rarity: true, weight: true, properties: true, active: true, createdAt: true, updatedAt: true, author: { select: { username: true } },
+  entries: { select: { id: true, quantity: true, character: { select: { id: true, shortId: true, name: true } } } } };
+const presentItem = (it) => ({ ...it, weight: Number(it.weight), holders: (it.entries || []).map((e) => ({ entryId: e.id, qty: e.quantity, ...e.character })), entries: undefined });
+
+router.get('/:ref/content', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const [traits, items, links] = await Promise.all([
+    prisma.trait.findMany({ where: { campaignId: ctx.c.id, deletedAt: null }, select: TRAIT_SELECT, orderBy: { createdAt: 'desc' } }),
+    prisma.item.findMany({ where: { campaignId: ctx.c.id, active: true }, select: ITEM_SELECT, orderBy: { createdAt: 'desc' } }),
+    prisma.campaignCharacter.findMany({ where: { campaignId: ctx.c.id, status: 'APROBADO' }, select: { id: true, characterId: true, character: { select: { name: true, shortId: true } } } })
+  ]);
+  const byChar = Object.fromEntries(links.map((l) => [l.characterId, l]));
+  res.json({
+    traits: traits.map((t) => ({ ...t, linkId: byChar[t.characterId]?.id || null, characterName: byChar[t.characterId]?.character.name || null })),
+    items: items.map(presentItem),
+    characters: links.map((l) => ({ linkId: l.id, name: l.character.name, shortId: l.character.shortId })),
+    options: { activations: A.ACTIVATIONS, recoveries: A.RECOVERY, rarities: RARITIES, itemTypes: ITEM_TYPES }
+  });
+}));
+
+const traitAudit = (t) => (t ? { name: t.name, kind: t.kind, activation: t.activation, uses: t.uses, recovery: t.recovery, characterId: t.characterId, description: t.description, effect: t.effect } : null);
+
+router.post('/:ref/traits', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const data = traitData(req.body);
+  const target = await targetCharacter(ctx.c, req.body?.linkId);
+  const t = await prisma.$transaction(async (tx) => {
+    const row = await tx.trait.create({ data: { ...data, campaignId: ctx.c.id, authorId: req.user.id, characterId: target?.characterId || null }, select: TRAIT_SELECT });
+    await audit({ actorId: req.user.id, action: 'trait.create', entityType: 'Trait', entityId: row.id, source: 'VTT', campaignRef: ctx.c.id, after: traitAudit(row), reason: target ? `Para ${target.character.name}` : null }, tx);
+    return row;
+  });
+  tableChanged(req, ctx.c, { content: true });
+  res.status(201).json(t);
+}));
+
+router.patch('/:ref/traits/:id', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const before = await prisma.trait.findFirst({ where: { id: String(req.params.id), campaignId: ctx.c.id, deletedAt: null }, select: TRAIT_SELECT });
+  if (!before) throw new HttpError(404, 'Rasgo no encontrado');
+  const data = traitData({ ...before, ...req.body });
+  const target = 'linkId' in (req.body || {}) ? await targetCharacter(ctx.c, req.body.linkId) : undefined;
+  const t = await prisma.$transaction(async (tx) => {
+    const row = await tx.trait.update({ where: { id: before.id }, data: { ...data, ...(target !== undefined ? { characterId: target?.characterId || null } : {}) }, select: TRAIT_SELECT });
+    await audit({ actorId: req.user.id, action: 'trait.update', entityType: 'Trait', entityId: row.id, source: 'VTT', campaignRef: ctx.c.id, before: traitAudit(before), after: traitAudit(row), reason: str(req.body?.reason, 200) || null }, tx);
+    return row;
+  });
+  tableChanged(req, ctx.c, { content: true });
+  res.json(t);
+}));
+
+router.delete('/:ref/traits/:id', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const before = await prisma.trait.findFirst({ where: { id: String(req.params.id), campaignId: ctx.c.id, deletedAt: null }, select: TRAIT_SELECT });
+  if (!before) throw new HttpError(404, 'Rasgo no encontrado');
+  await prisma.$transaction(async (tx) => {
+    await tx.trait.update({ where: { id: before.id }, data: { deletedAt: new Date() } });
+    await audit({ actorId: req.user.id, action: 'trait.delete', entityType: 'Trait', entityId: before.id, source: 'VTT', campaignRef: ctx.c.id, before: traitAudit(before) }, tx);
+  });
+  tableChanged(req, ctx.c, { content: true });
+  res.json({ ok: true });
+}));
+
+const itemAudit = (it) => (it ? { name: it.name, type: it.type, rarity: it.rarity, properties: it.properties } : null);
+
+router.post('/:ref/items', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const data = itemData(req.body);
+  const it = await prisma.$transaction(async (tx) => {
+    const row = await tx.item.create({
+      data: { ...data, slug: `camp-${ctx.c.shortId.toLowerCase()}-${crypto.randomBytes(4).toString('hex')}`, campaignId: ctx.c.id, authorId: req.user.id, source: 'dm', forSale: false, kind: 'item' },
+      select: ITEM_SELECT
+    });
+    await audit({ actorId: req.user.id, action: 'item.create', entityType: 'Item', entityId: row.id, source: 'VTT', campaignRef: ctx.c.id, after: itemAudit(row) }, tx);
+    return row;
+  });
+  res.status(201).json(presentItem(it));
+}));
+
+async function campaignItem(c, id) {
+  const it = await prisma.item.findFirst({ where: { id: String(id), campaignId: c.id, active: true }, select: ITEM_SELECT });
+  if (!it) throw new HttpError(404, 'Objeto no encontrado en esta campaña');
+  return it;
+}
+
+router.patch('/:ref/items/:id', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const before = await campaignItem(ctx.c, req.params.id);
+  const data = itemData({ ...before.properties, ...before, ...req.body });
+  const it = await prisma.$transaction(async (tx) => {
+    const row = await tx.item.update({ where: { id: before.id }, data, select: ITEM_SELECT });
+    await audit({ actorId: req.user.id, action: 'item.update', entityType: 'Item', entityId: row.id, source: 'VTT', campaignRef: ctx.c.id, before: itemAudit(before), after: itemAudit(row), reason: str(req.body?.reason, 200) || null }, tx);
+    return row;
+  });
+  tableChanged(req, ctx.c, { content: true });
+  res.json(presentItem(it));
+}));
+
+router.delete('/:ref/items/:id', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const before = await campaignItem(ctx.c, req.params.id);
+  if (before.entries.length) throw new HttpError(409, 'Primero retiralo de los personajes que lo tienen.');
+  await prisma.$transaction(async (tx) => {
+    await tx.item.update({ where: { id: before.id }, data: { active: false } });
+    await audit({ actorId: req.user.id, action: 'item.delete', entityType: 'Item', entityId: before.id, source: 'VTT', campaignRef: ctx.c.id, before: itemAudit(before) }, tx);
+  });
+  res.json({ ok: true });
+}));
+
+router.post('/:ref/items/:id/give', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const it = await campaignItem(ctx.c, req.params.id);
+  const target = await targetCharacter(ctx.c, req.body?.linkId);
+  if (!target) throw new HttpError(400, 'Elegí a qué personaje se lo das.');
+  const qty = intIn(req.body?.qty ?? 1, 1, 99);
+  if (!qty) throw new HttpError(400, 'La cantidad va de 1 a 99.');
+  await prisma.$transaction(async (tx) => {
+    const entry = await tx.inventoryEntry.create({ data: { characterId: target.characterId, itemId: it.id, quantity: qty, origin: 'CAMPAIGN', sessionRef: ctx.c.shortId } });
+    await audit({ actorId: req.user.id, action: 'inventory.grant', entityType: 'Character', entityId: target.characterId, source: 'VTT', campaignRef: ctx.c.id, after: { item: it.name, itemId: it.id, entryId: entry.id, qty }, reason: str(req.body?.reason, 200) || `Objeto de campaña: ${it.name}` }, tx);
+  });
+  tableChanged(req, ctx.c, { linkId: target.id });
+  res.status(201).json(presentItem(await campaignItem(ctx.c, it.id)));
+}));
+
+router.post('/:ref/items/:id/take', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const it = await campaignItem(ctx.c, req.params.id);
+  const entry = it.entries.find((e) => e.id === String(req.body?.entryId || ''));
+  if (!entry) throw new HttpError(404, 'Ese personaje no tiene este objeto.');
+  await prisma.$transaction(async (tx) => {
+    await tx.inventoryEntry.delete({ where: { id: entry.id } });
+    await audit({ actorId: req.user.id, action: 'inventory.remove', entityType: 'Character', entityId: entry.character.id, source: 'VTT', campaignRef: ctx.c.id, before: { item: it.name, itemId: it.id, entryId: entry.id, qty: entry.quantity }, reason: str(req.body?.reason, 200) || null }, tx);
+  });
+  const link = await prisma.campaignCharacter.findFirst({ where: { campaignId: ctx.c.id, characterId: entry.character.id }, select: { id: true } });
+  tableChanged(req, ctx.c, { linkId: link?.id });
+  res.json(presentItem(await campaignItem(ctx.c, it.id)));
+}));
+
+router.get('/:ref/content/:type(item|trait)/:id/history', handle(async (req, res) => {
+  const ctx = await access(req, 'dm');
+  const entityType = req.params.type === 'item' ? 'Item' : 'Trait';
+  const rows = await prisma.auditLog.findMany({
+    where: { entityType, entityId: String(req.params.id), campaignRef: ctx.c.id }, orderBy: { createdAt: 'desc' }, take: 50,
+    select: { action: true, before: true, after: true, reason: true, createdAt: true, actor: { select: { username: true } } }
+  });
+  res.json(rows.map((r) => ({ action: r.action, before: r.before, after: r.after, reason: r.reason, at: r.createdAt, by: r.actor?.username || 'Sistema' })));
+}));
 
 /** Autentica el socket con el mismo JWT de la web y lo une a su sala personal y a las campañas donde es miembro. */
 function attachSockets(ioServer) {

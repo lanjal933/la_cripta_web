@@ -89,10 +89,12 @@
     hp: 'Vida actual',
     temp: 'Puntos de golpe temporales',
     conditions: 'Condiciones',
-    hands: 'Objetos en las manos'
+    hands: 'Objetos en las manos',
+    slots: 'Espacios de conjuro',
+    resources: 'Recursos de clase y usos'
   };
   const DEFAULT_SETTINGS = {
-    selfManage: { hp: false, temp: false, conditions: false, hands: true },
+    selfManage: { hp: false, temp: false, conditions: false, hands: true, slots: true, resources: true },
     defaultVisibility: 'PUBLICA',
     allowPrivateRolls: true,     // jugador + DM
     multiCharacter: false        // ¿un jugador puede tener varios PJ activos a la vez?
@@ -135,6 +137,17 @@
 
   const int = (v) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : NaN);
 
+  /** { clave: entero ≥ 0 } con claves válidas (máx. 60). */
+  function counters(raw, keyRe) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [k, v] of Object.entries(raw).slice(0, 60)) {
+      const n = int(v);
+      if (keyRe.test(k) && Number.isFinite(n) && n > 0) out[k] = Math.min(9999, n);
+    }
+    return out;
+  }
+
   /** Estado normalizado: vida actual (null = llena), temporales, condiciones, manos y salvaciones de muerte. */
   function normState(raw, hpMax) {
     const s = raw && typeof raw === 'object' ? raw : {};
@@ -146,7 +159,11 @@
       temp: Math.max(0, int(s.temp) || 0),
       conditions: Array.isArray(s.conditions) ? s.conditions.filter((c) => c && typeof c === 'object' && typeof c.id === 'string').slice(0, 20) : [],
       hands: { main: typeof s.hands?.main === 'string' ? s.hands.main : null, off: typeof s.hands?.off === 'string' ? s.hands.off : null },
-      deathSaves: { ok: Math.min(3, Math.max(0, int(ds.ok) || 0)), fail: Math.min(3, Math.max(0, int(ds.fail) || 0)), dead: !!ds.dead || (int(ds.fail) || 0) >= 3 }
+      deathSaves: { ok: Math.min(3, Math.max(0, int(ds.ok) || 0)), fail: Math.min(3, Math.max(0, int(ds.fail) || 0)), dead: !!ds.dead || (int(ds.fail) || 0) >= 3 },
+      // Etapa 2: espacios de conjuro usados por nivel, recursos usados por id y última reacción
+      slots: counters(s.slots, /^[1-9]$/),
+      res: counters(s.res, /^[a-z0-9:_-]{1,80}$/i),
+      reactionAt: typeof s.reactionAt === 'string' ? s.reactionAt.slice(0, 40) : null
     };
   }
 
