@@ -8,6 +8,7 @@ const { audit } = require('../lib/audit');
 const F = require('../lib/creatures/format');
 const L = require('../lib/creatures/library');
 const { HttpError } = require('../lib/httpError');
+const ROLES = require('../lib/roles');
 
 const REF_RE = /^(srd|cripta|db):([a-zA-Z0-9_-]{1,60})$/;
 
@@ -19,7 +20,8 @@ module.exports = function mountCreatures(router, h) {
     const co = await prisma.campaignMember.findMany({ where: { campaignId: c.id, status: 'ACTIVO', role: { in: ['DM', 'CO_DM'] } }, select: { userId: true } });
     return [...new Set([c.dmId, ...co.map((m) => m.userId)])];
   }
-  const rowsWhere = async (c) => ({ deletedAt: null, OR: [{ campaignId: c.id }, { shared: true, authorId: { in: await dmIds(c) } }] });
+  // De la campaña, compartidas por sus DMs y la biblioteca global de Cripta20 (sin campaña)
+  const rowsWhere = async (c) => ({ deletedAt: null, OR: [{ campaignId: c.id }, { shared: true, authorId: { in: await dmIds(c) } }, { campaignId: null }] });
   const ROW_INCLUDE = { author: { select: { username: true } } };
 
   /** Resuelve una referencia de la biblioteca a su ficha completa (o 404). */
@@ -47,7 +49,7 @@ module.exports = function mountCreatures(router, h) {
     res.json({
       items: items.map(L.listItem), total: all.length,
       filters: { types: F.TYPES, sizes: F.SIZES, environments: F.ENVIRONMENTS, crs: Object.keys(F.XP_BY_CR) },
-      attribution: L.SRD_ATTRIBUTION
+      attribution: L.SRD_ATTRIBUTION, can: ROLES.capabilities(req.user)
     });
   }));
 
@@ -55,7 +57,7 @@ module.exports = function mountCreatures(router, h) {
     const ctx = await access(req, 'dm');
     const e = await resolve(ctx.c, req.params.cref);
     const { row, ...entry } = e;
-    res.json({ ...entry, speedText: F.speedText(e.data.speed), initMod: F.mod(e.data.abilities.des), skillsInfo: F.SKILLS, abilitiesInfo: F.ABILITIES, environmentsInfo: F.ENVIRONMENTS });
+    res.json({ ...entry, can: ROLES.capabilities(req.user), speedText: F.speedText(e.data.speed), initMod: F.mod(e.data.abilities.des), skillsInfo: F.SKILLS, abilitiesInfo: F.ABILITIES, environmentsInfo: F.ENVIRONMENTS });
   }));
 
   function cleanSheet(body) {
@@ -66,6 +68,7 @@ module.exports = function mountCreatures(router, h) {
 
   router.post('/:ref/creatures', handle(async (req, res) => {
     const ctx = await access(req, 'dm');
+    ROLES.requireAdvanced(req.user);
     const data = cleanSheet(req.body);
     const row = await prisma.$transaction(async (tx) => {
       const r = await tx.creature.create({ data: { ...L.columnsOf(data), data, campaignId: ctx.c.id, authorId: req.user.id, shared: !!req.body?.shared, source: 'Propia', license: null } });
@@ -78,6 +81,7 @@ module.exports = function mountCreatures(router, h) {
   // Duplicar: una copia propia de la campaña, que se puede modificar sin tocar la plantilla.
   router.post('/:ref/creatures/:cref/duplicate', handle(async (req, res) => {
     const ctx = await access(req, 'dm');
+    ROLES.requireAdvanced(req.user);
     const src = await resolve(ctx.c, req.params.cref);
     const name = str(req.body?.name, 80) || `${src.data.name} (copia)`;
     const data = cleanSheet({ data: { ...src.data, name } });
@@ -85,7 +89,7 @@ module.exports = function mountCreatures(router, h) {
       const r = await tx.creature.create({
         data: {
           ...L.columnsOf(data), data, campaignId: ctx.c.id, authorId: req.user.id, shared: false,
-          source: src.origin === 'srd' ? 'SRD 5.1 (adaptada)' : src.origin === 'cripta' ? 'La Cripta (adaptada)' : src.source,
+          source: src.origin === 'srd' ? 'SRD 5.1 (adaptada)' : src.origin === 'cripta' || src.origin === 'global' ? 'La Cripta (adaptada)' : src.source,
           license: src.license, basedOn: src.basedOn && src.ref.startsWith('db:') ? src.basedOn : src.ref
         }
       });
@@ -100,12 +104,13 @@ module.exports = function mountCreatures(router, h) {
     if (!m || m[1] !== 'db') throw new HttpError(400, 'Solo se modifican las criaturas propias. Duplicala primero.');
     const row = await prisma.creature.findFirst({ where: { id: m[2], deletedAt: null } });
     if (!row) throw new HttpError(404, 'Criatura no encontrada.');
-    if (row.campaignId !== ctx.c.id) throw new HttpError(403, 'Esa criatura es de otra campaña: duplicala para cambiarla acá.');
+    if (row.campaignId !== ctx.c.id) throw new HttpError(403, row.campaignId ? 'Esa criatura es de otra campaña: duplicala para cambiarla acá.' : 'Es de la biblioteca global de Cripta20: duplicala para cambiarla acá.');
     return row;
   }
 
   router.patch('/:ref/creatures/:cref', handle(async (req, res) => {
     const ctx = await access(req, 'dm');
+    ROLES.requireAdvanced(req.user);
     const row = await ownRow(ctx, req.params.cref);
     const upd = {};
     if (req.body?.data !== undefined) { const data = cleanSheet(req.body); Object.assign(upd, L.columnsOf(data), { data }); }
@@ -120,6 +125,7 @@ module.exports = function mountCreatures(router, h) {
 
   router.delete('/:ref/creatures/:cref', handle(async (req, res) => {
     const ctx = await access(req, 'dm');
+    ROLES.requireAdvanced(req.user);
     const row = await ownRow(ctx, req.params.cref);
     await prisma.$transaction(async (tx) => {
       await tx.creature.update({ where: { id: row.id }, data: { deletedAt: new Date() } });

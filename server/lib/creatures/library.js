@@ -23,9 +23,9 @@ const BY_REF = new Map(BUILTIN.map((e) => [e.ref, e]));
 function fromRow(row, campaignId) {
   const { data } = F.normalize(row.data);
   return {
-    ref: `db:${row.id}`, origin: row.campaignId === campaignId ? 'campaign' : 'shared', data,
+    ref: `db:${row.id}`, origin: row.campaignId == null ? 'global' : row.campaignId === campaignId ? 'campaign' : 'shared', data,
     source: row.source, license: row.license, attribution: row.basedOn && row.basedOn.startsWith('srd:') ? SRD_ATTRIBUTION : null,
-    editable: row.campaignId === campaignId, shared: row.shared, basedOn: row.basedOn, author: row.author?.username, updatedAt: row.updatedAt
+    editable: campaignId != null && row.campaignId === campaignId, shared: row.shared, basedOn: row.basedOn, author: row.author?.username, updatedAt: row.updatedAt
   };
 }
 
@@ -41,7 +41,7 @@ function cleanFilters(q = {}) {
     size: F.SIZES.includes(q.size) ? q.size : null,
     env: F.ENVIRONMENTS[q.env] ? q.env : null,
     crMin: num(q.crMin), crMax: num(q.crMax),
-    origin: ['srd', 'cripta', 'campaign', 'shared'].includes(q.origin) ? q.origin : null
+    origin: ['srd', 'cripta', 'campaign', 'shared', 'global'].includes(q.origin) ? q.origin : null
   };
 }
 function matches(e, f) {

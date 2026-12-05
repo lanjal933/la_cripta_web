@@ -37,31 +37,34 @@
 
     function draw() {
       const { traits, items } = state.data;
+      const adv = !!state.data.can?.createContent;
+      const ifAdv = (h) => (adv ? h : '');
       box.innerHTML = `
         <h2 class="camp-h2">Objetos y rasgos de la campaña</h2>
         <p class="camp-note">Lo que crees acá queda asociado a esta campaña. Los rasgos asignados y los objetos entregados aparecen solos en la consola del personaje. Los jugadores no pueden modificarlos.</p>
-        <h3 class="camp-h3">Rasgos <button class="camp-btn" type="button" data-new="trait">Nuevo rasgo</button></h3>
+        ${adv ? '' : '<p class="camp-note camp-note--warn">Crear, duplicar o editar criaturas, objetos y rasgos propios es del rol DM CRIPTA AVANZADO. Podés usar el bestiario en tus combates igual; si necesitás crear contenido, pedíselo a la administración de Cripta20.</p>'}
+        <h3 class="camp-h3">Rasgos ${ifAdv('<button class="camp-btn" type="button" data-new="trait">Nuevo rasgo</button>')}</h3>
         <ul class="camp-list">${traits.map((t) => `
           <li class="camp-row">
             <span><strong>${esc(t.name)}</strong> <span class="cx__tag cx__tag--${ACT_CSS[t.activation]}">${ACT[t.activation]}</span>
               <span class="camp-row__meta">${esc(t.kind)} · ${t.characterName ? `para <strong>${esc(t.characterName)}</strong>` : 'sin asignar'}${t.uses ? ` · ${t.uses} ${t.uses === 1 ? 'uso' : 'usos'} (${esc(REC[t.recovery] || '')})` : ''} · ${esc(t.author?.username || '')}, ${when(t.updatedAt)}</span></span>
             <span class="camp-row__actions">
-              <button class="camp-btn" data-edit-trait="${t.id}">Editar</button>
+              ${ifAdv(`<button class="camp-btn" data-edit-trait="${t.id}">Editar</button>`)}
               <button class="camp-btn camp-btn--ghost" data-hist="trait" data-id="${t.id}" data-name="${esc(t.name)}">Historial</button>
-              <button class="camp-btn camp-btn--ghost" data-del-trait="${t.id}" data-name="${esc(t.name)}">Eliminar</button>
+              ${ifAdv(`<button class="camp-btn camp-btn--ghost" data-del-trait="${t.id}" data-name="${esc(t.name)}">Eliminar</button>`)}
             </span>
           </li>`).join('') || '<li class="camp-empty">Todavía no creaste rasgos.</li>'}</ul>
-        <h3 class="camp-h3">Objetos <button class="camp-btn" type="button" data-new="item">Nuevo objeto</button></h3>
+        <h3 class="camp-h3">Objetos ${ifAdv('<button class="camp-btn" type="button" data-new="item">Nuevo objeto</button>')}</h3>
         <ul class="camp-list">${items.map((it) => `
           <li class="camp-row">
             <span><strong>${esc(it.name)}</strong>
               <span class="camp-row__meta">${esc(TYPE[it.type] || it.type)} · ${esc(RARITY[it.rarity] || it.rarity)}${it.properties?.damage ? ` · ${esc(it.properties.damage)} ${esc(it.properties.damageType || '')}` : ''}${it.properties?.charges ? ` · ${it.properties.charges} cargas` : ''} · ${esc(it.author?.username || '')}, ${when(it.updatedAt)}</span>
-              ${it.holders.length ? `<span class="camp-row__meta">Lo tienen: ${it.holders.map((h) => `${esc(h.name)}${h.qty > 1 ? ` ×${h.qty}` : ''} <button class="mesa-link" data-take="${it.id}" data-entry="${h.entryId}" data-name="${esc(h.name)}">retirar</button>`).join(' · ')}</span>` : ''}</span>
+              ${it.holders.length ? `<span class="camp-row__meta">Lo tienen: ${it.holders.map((h) => `${esc(h.name)}${h.qty > 1 ? ` ×${h.qty}` : ''}${ifAdv(` <button class="mesa-link" data-take="${it.id}" data-entry="${h.entryId}" data-name="${esc(h.name)}">retirar</button>`)}`).join(' · ')}</span>` : ''}</span>
             <span class="camp-row__actions">
-              <button class="camp-btn" data-give="${it.id}" data-name="${esc(it.name)}">Entregar</button>
-              <button class="camp-btn camp-btn--ghost" data-edit-item="${it.id}">Editar</button>
+              ${ifAdv(`<button class="camp-btn" data-give="${it.id}" data-name="${esc(it.name)}">Entregar</button>
+              <button class="camp-btn camp-btn--ghost" data-edit-item="${it.id}">Editar</button>`)}
               <button class="camp-btn camp-btn--ghost" data-hist="item" data-id="${it.id}" data-name="${esc(it.name)}">Historial</button>
-              <button class="camp-btn camp-btn--ghost" data-del-item="${it.id}" data-name="${esc(it.name)}" ${it.holders.length ? 'disabled title="Retiralo primero de los personajes que lo tienen"' : ''}>Eliminar</button>
+              ${ifAdv(`<button class="camp-btn camp-btn--ghost" data-del-item="${it.id}" data-name="${esc(it.name)}" ${it.holders.length ? 'disabled title="Retiralo primero de los personajes que lo tienen"' : ''}>Eliminar</button>`)}
             </span>
           </li>`).join('') || '<li class="camp-empty">Todavía no creaste objetos.</li>'}</ul>`;
     }

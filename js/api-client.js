@@ -116,8 +116,29 @@ class APIClient {
   finishExpedition(id, data) { return this.post(`/expeditions/${encodeURIComponent(id)}/finish`, data); }
 
   // ─── Admin ───
-  adminUsers(q = '') { return this.get(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`); }
-  adminSetRole(id, role, reason) { return this.put(`/admin/users/${encodeURIComponent(id)}/role`, { role, reason }); }
+  // Etapa 6: el servidor verifica en cada ruta que la cuenta sea ADMIN.
+  adminQuery(params = {}) {
+    const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+    return qs ? `?${qs}` : '';
+  }
+  adminSummary() { return this.get('/admin/summary'); }
+  adminUsers(q = '', role = '') { return this.get(`/admin/users${this.adminQuery({ q, role })}`); }
+  adminRoleHistory(id) { return this.get(`/admin/users/${encodeURIComponent(id)}/roles`); }
+  adminSetRole(id, role, reason, confirmAdmin = false) {
+    return this.put(`/admin/users/${encodeURIComponent(id)}/role`, { role, reason, confirmAdmin });
+  }
+  adminCampaigns(params = {}) { return this.get(`/admin/campaigns${this.adminQuery(params)}`); }
+  adminDeleteCampaign(id, reason) {
+    return this.request(`/admin/campaigns/${encodeURIComponent(id)}`, { method: 'DELETE', body: JSON.stringify({ reason }) });
+  }
+  adminRestoreCampaign(id) { return this.post(`/admin/campaigns/${encodeURIComponent(id)}/restore`, {}); }
+  adminCreatures(params = {}) { return this.get(`/admin/creatures${this.adminQuery(params)}`); }
+  adminCreature(cref) { return this.get(`/admin/creatures/${encodeURIComponent(cref)}`); }
+  adminCreateCreature(data) { return this.post('/admin/creatures', data); }
+  adminPromoteCreature(ref, name) { return this.post('/admin/creatures/promote', { ref, name }); }
+  adminUpdateCreature(cref, data) { return this.patch(`/admin/creatures/${encodeURIComponent(cref)}`, data); }
+  adminDeleteCreature(cref) { return this.delete(`/admin/creatures/${encodeURIComponent(cref)}`); }
+  adminAudit(params = {}) { return this.get(`/admin/audit${this.adminQuery(params)}`); }
 
   async get(endpoint) {
     return this.request(endpoint, { method: 'GET' });

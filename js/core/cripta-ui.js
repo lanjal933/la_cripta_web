@@ -78,7 +78,7 @@
 
   // Diálogo de confirmación accesible (<dialog> nativo). Con `reason`, pide motivo (mín. 3 caracteres).
   // Devuelve Promise<{ ok: boolean, reason?: string }>.
-  function confirmDialog({ title, body = '', confirmLabel = 'Confirmar', danger = false, reason = false }) {
+  function confirmDialog({ title, body = '', confirmLabel = 'Confirmar', danger = false, reason = false, reasonLabel = 'Motivo (lo verá el jugador)' }) {
     return new Promise((resolve) => {
       const dlg = document.createElement('dialog');
       dlg.className = 'rounded-xl border border-violet-primary/40 bg-bg-panel text-white-warm p-0 w-[min(92vw,30rem)] backdrop:bg-black/70 backdrop:backdrop-blur-sm';
@@ -88,7 +88,7 @@
           ${body ? `<p class="text-silver-soft leading-relaxed">${esc(body)}</p>` : ''}
           ${reason ? `
             <div>
-              <label for="dlgReason" class="block text-sm text-violet-soft mb-1">Motivo (lo verá el jugador)</label>
+              <label for="dlgReason" class="block text-sm text-violet-soft mb-1">${esc(reasonLabel)}</label>
               <textarea id="dlgReason" rows="3" maxlength="500" class="w-full bg-bg-card border border-violet-primary/30 rounded-lg px-3 py-2 text-white-warm focus:outline-none focus:border-violet-soft focus:ring-2 focus:ring-violet-primary/40"></textarea>
               <p id="dlgReasonErr" class="hidden text-red-300 text-sm mt-1" role="alert">Escribí un motivo de al menos 3 caracteres.</p>
             </div>` : ''}
@@ -149,6 +149,7 @@
     slot.innerHTML = `
       ${link('campanas.html', 'Campañas')}
       ${me.role !== 'PLAYER' ? link('panel-dm.html', 'Panel DM') : ''}
+      ${me.role === 'ADMIN' ? link('admin.html', 'Panel ADMIN') : ''}
       <span class="flex items-center gap-2 text-sm text-silver-soft">
         ${me.avatar ? `<img src="${esc(me.avatar)}" alt="" class="w-6 h-6 rounded-full border border-violet-primary/40">` : ''}
         <span>${esc(me.username)}</span>

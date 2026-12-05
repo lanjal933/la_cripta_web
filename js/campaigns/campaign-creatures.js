@@ -7,7 +7,8 @@
   const { esc, toast, confirm } = window.CriptaUI;
   const CS = () => window.CreatureSheet;
   const errText = (e) => e?.message || 'Algo salió mal.';
-  const ORIGIN = { campaign: 'De la campaña', shared: 'Compartida', srd: 'SRD 5.1', cripta: 'La Cripta' };
+  const ORIGIN = { campaign: 'De la campaña', shared: 'Compartida', global: 'Biblioteca Cripta20', srd: 'SRD 5.1', cripta: 'La Cripta' };
+  const ADV_NOTE = 'Crear, duplicar o editar criaturas, objetos y rasgos propios es del rol DM CRIPTA AVANZADO. Podés usar el bestiario en tus combates igual; si necesitás crear contenido, pedíselo a la administración de Cripta20.';
 
   function dialog(title, body) {
     const d = document.createElement('dialog');
@@ -26,9 +27,10 @@
       <div class="crl">
         <div class="crl__head">
           <h2 class="camp-h2">Criaturas</h2>
-          <button class="btn-primary" type="button" data-new>Crear criatura</button>
+          <button class="btn-primary" type="button" data-new hidden>Crear criatura</button>
         </div>
         <p class="camp-note">Bestiario del SRD 5.1, criaturas originales de La Cripta y las que crees o dupliques. Para cambiar una del bestiario, duplicala: la copia es de esta campaña y la plantilla original no se toca.</p>
+        <p class="camp-note camp-note--warn" data-adv hidden>${esc(ADV_NOTE)}</p>
         <form class="crl__filters" role="search" aria-label="Filtrar criaturas">
           <label class="crl__q">Buscar<input name="q" type="search" maxlength="60" placeholder="Nombre o tipo…" autocomplete="off"></label>
           <label>Tipo<select name="type"><option value="">Todos</option>${CS().TYPES.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>
@@ -52,6 +54,8 @@
         const r = await A.creatures(ref, st.filters);
         if (my !== st.seq) return;
         st.items = r.items;
+        const adv = !!r.can?.createContent;
+        $('[data-new]').hidden = !adv; $('[data-adv]').hidden = adv;
         $('[data-count]').textContent = `${r.items.length} de ${r.total} criaturas`;
         $('[data-list]').innerHTML = r.items.length ? r.items.map((m) => `
           <li class="crl__item">
@@ -71,8 +75,8 @@
       const d = dialog(full.data.name, `
         ${CS().html(full)}
         <div class="crl__actions">
-          <button type="button" class="camp-btn" data-dup>Duplicar en la campaña</button>
-          ${full.editable ? `
+          ${full.can?.createContent ? '<button type="button" class="camp-btn" data-dup>Duplicar en la campaña</button>' : ''}
+          ${full.editable && full.can?.createContent ? `
             <button type="button" class="camp-btn" data-edit>Editar</button>
             <label class="camp-switch"><input type="checkbox" data-share ${full.shared ? 'checked' : ''}><span>Compartir con mis otras campañas</span></label>
             <button type="button" class="camp-btn camp-btn--ghost" data-del>Borrar</button>` : full.origin === 'shared' ? `<span class="camp-hint">Compartida por ${esc(full.author || 'otro DM')}: duplicala para cambiarla acá.</span>` : ''}

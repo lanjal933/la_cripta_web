@@ -4,7 +4,7 @@
   const $ = (id) => document.getElementById(id);
   let me = null;
 
-  const ROLE_LABEL = { PLAYER: 'Jugador', DM: 'DM Cripta', DM_AVANZADO: 'DM Cripta avanzado', ADMIN: 'Admin' };
+  const ROLE_LABEL = { PLAYER: 'Jugador', DM: 'DM CRIPTA', DM_AVANZADO: 'DM CRIPTA AVANZADO', ADMIN: 'ADMIN' };
   const fmtDate = (d) => new Date(d).toLocaleString('es-AR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   // ─────────────── Tabs ───────────────

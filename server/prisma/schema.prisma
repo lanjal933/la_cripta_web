@@ -817,10 +817,11 @@ model DiaryEntry {
 
 // Etapa 5 · Biblioteca de criaturas del DM (11.4). Las del SRD viven en código (lib/creatures/srd-bestiary.js);
 // acá van las creadas o duplicadas por el DM. Pertenecen a la campaña; `shared` las deja usar en otras campañas del autor.
+// Etapa 6 · Sin campaña (campaignId null) = biblioteca global de Cripta20: la administra el ADMIN y la ven todas las campañas.
 model Creature {
   id          String    @id @default(cuid())
-  campaignId  String
-  campaign    Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaignId  String?
+  campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   authorId    String
   author      User      @relation(fields: [authorId], references: [id])
   name        String

@@ -11,6 +11,7 @@ const R = require('../lib/sheet/rules');
 const T = require('../lib/sheet/table');
 const A = require('../lib/vttActions');
 const { HttpError } = require('../lib/httpError');
+const ROLES = require('../lib/roles');
 
 const router = express.Router();
 router.use(auth);
@@ -793,7 +794,8 @@ router.get('/:ref/content', handle(async (req, res) => {
     traits: traits.map((t) => ({ ...t, linkId: byChar[t.characterId]?.id || null, characterName: byChar[t.characterId]?.character.name || null })),
     items: items.map(presentItem),
     characters: links.map((l) => ({ linkId: l.id, name: l.character.name, shortId: l.character.shortId })),
-    options: { activations: A.ACTIVATIONS, recoveries: A.RECOVERY, rarities: RARITIES, itemTypes: ITEM_TYPES }
+    options: { activations: A.ACTIVATIONS, recoveries: A.RECOVERY, rarities: RARITIES, itemTypes: ITEM_TYPES },
+    can: ROLES.capabilities(req.user)
   });
 }));
 
@@ -801,6 +803,7 @@ const traitAudit = (t) => (t ? { name: t.name, kind: t.kind, activation: t.activ
 
 router.post('/:ref/traits', handle(async (req, res) => {
   const ctx = await access(req, 'dm');
+  ROLES.requireAdvanced(req.user);
   const data = traitData(req.body);
   const target = await targetCharacter(ctx.c, req.body?.linkId);
   const t = await prisma.$transaction(async (tx) => {
@@ -814,6 +817,7 @@ router.post('/:ref/traits', handle(async (req, res) => {
 
 router.patch('/:ref/traits/:id', handle(async (req, res) => {
   const ctx = await access(req, 'dm');
+  ROLES.requireAdvanced(req.user);
   const before = await prisma.trait.findFirst({ where: { id: String(req.params.id), campaignId: ctx.c.id, deletedAt: null }, select: TRAIT_SELECT });
   if (!before) throw new HttpError(404, 'Rasgo no encontrado');
   const data = traitData({ ...before, ...req.body });
@@ -829,6 +833,7 @@ router.patch('/:ref/traits/:id', handle(async (req, res) => {
 
 router.delete('/:ref/traits/:id', handle(async (req, res) => {
   const ctx = await access(req, 'dm');
+  ROLES.requireAdvanced(req.user);
   const before = await prisma.trait.findFirst({ where: { id: String(req.params.id), campaignId: ctx.c.id, deletedAt: null }, select: TRAIT_SELECT });
   if (!before) throw new HttpError(404, 'Rasgo no encontrado');
   await prisma.$transaction(async (tx) => {
@@ -843,6 +848,7 @@ const itemAudit = (it) => (it ? { name: it.name, type: it.type, rarity: it.rarit
 
 router.post('/:ref/items', handle(async (req, res) => {
   const ctx = await access(req, 'dm');
+  ROLES.requireAdvanced(req.user);
   const data = itemData(req.body);
   const it = await prisma.$transaction(async (tx) => {
     const row = await tx.item.create({
@@ -863,6 +869,7 @@ async function campaignItem(c, id) {
 
 router.patch('/:ref/items/:id', handle(async (req, res) => {
   const ctx = await access(req, 'dm');
+  ROLES.requireAdvanced(req.user);
   const before = await campaignItem(ctx.c, req.params.id);
   const data = itemData({ ...before.properties, ...before, ...req.body });
   const it = await prisma.$transaction(async (tx) => {
@@ -876,6 +883,7 @@ router.patch('/:ref/items/:id', handle(async (req, res) => {
 
 router.delete('/:ref/items/:id', handle(async (req, res) => {
   const ctx = await access(req, 'dm');
+  ROLES.requireAdvanced(req.user);
   const before = await campaignItem(ctx.c, req.params.id);
   if (before.entries.length) throw new HttpError(409, 'Primero retiralo de los personajes que lo tienen.');
   await prisma.$transaction(async (tx) => {
@@ -887,6 +895,7 @@ router.delete('/:ref/items/:id', handle(async (req, res) => {
 
 router.post('/:ref/items/:id/give', handle(async (req, res) => {
   const ctx = await access(req, 'dm');
+  ROLES.requireAdvanced(req.user);
   const it = await campaignItem(ctx.c, req.params.id);
   const target = await targetCharacter(ctx.c, req.body?.linkId);
   if (!target) throw new HttpError(400, 'Elegí a qué personaje se lo das.');
@@ -902,6 +911,7 @@ router.post('/:ref/items/:id/give', handle(async (req, res) => {
 
 router.post('/:ref/items/:id/take', handle(async (req, res) => {
   const ctx = await access(req, 'dm');
+  ROLES.requireAdvanced(req.user);
   const it = await campaignItem(ctx.c, req.params.id);
   const entry = it.entries.find((e) => e.id === String(req.body?.entryId || ''));
   if (!entry) throw new HttpError(404, 'Ese personaje no tiene este objeto.');

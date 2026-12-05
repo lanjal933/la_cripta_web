@@ -33,6 +33,7 @@
 .camp-desc { color: var(--cm-muted); margin-top: 0.5rem; white-space: pre-line; max-width: 42rem; }
 .camp-note { color: var(--cm-faint); font-size: 0.92rem; margin: 0.5rem 0; }
 .camp-note a { color: var(--cm-accent); text-decoration: underline; }
+.camp-note--warn { color: var(--cm-ink); border-left: 3px solid #d8a54a; background: rgba(216,165,74,0.08); padding: 0.5rem 0.75rem; border-radius: 4px; }
 .camp-hint { color: var(--cm-faint); font-size: 0.85em; font-weight: 400; }
 .camp-empty { color: var(--cm-muted); text-align: center; padding: 1.5rem 0.5rem; display: grid; gap: 0.8rem; justify-items: center; }
 .camp-empty--error { color: #f0a29c; }
@@ -653,6 +654,7 @@ html:has(body.mesa-body) { font-size: 110%; }
 .crl__meta { font-size: 0.8rem; color: var(--cm-faint); }
 .crl__src { font-size: 0.75rem; color: var(--cm-muted); }
 .crl__src--campaign, .crl__src--shared { color: var(--cm-ok); }
+.crl__src--global { color: var(--cm-gold); }
 .crl__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.8rem; }
 .crl__actions--sticky { position: sticky; bottom: -1px; background: var(--cm-panel-2); padding: 0.6rem 0; justify-content: flex-end; border-top: 1px solid var(--cm-line); }
 
@@ -681,3 +683,28 @@ html:has(body.mesa-body) { font-size: 110%; }
 .dmn__head { display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
 .dmn__body { white-space: pre-wrap; margin: 0.35rem 0; color: var(--cm-muted); }
 .dmn__actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+/* ───────────────────────── Panel ADMIN (Etapa 6) ───────────────────────── */
+.adm-root { max-width: 64rem; }
+.adm-filters { margin: 0 0 1rem; }
+.adm-filters input[type="search"] { min-width: 12rem; }
+.adm-role { display: inline-block; justify-self: start; width: max-content; font-family: var(--cm-label); font-size: 0.78rem; letter-spacing: 0.04em; padding: 0.1rem 0.55rem; border-radius: 999px; border: 1px solid var(--cm-line); color: var(--cm-muted); }
+.adm-role--DM { color: var(--cm-accent); border-color: rgba(192, 171, 255, 0.45); }
+.adm-role--DM_AVANZADO { color: var(--cm-gold); border-color: rgba(216, 184, 120, 0.5); }
+.adm-role--ADMIN { color: var(--cm-low); border-color: rgba(226, 112, 106, 0.5); }
+.adm-danger { color: var(--cm-low) !important; border-color: rgba(226, 112, 106, 0.45) !important; }
+.adm-danger:hover { background: rgba(226, 112, 106, 0.12) !important; }
+.adm-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.adm-log > span:first-child { min-width: 0; }
+.adm-details summary { cursor: pointer; color: var(--cm-accent); font-size: 0.85rem; margin-top: 0.2rem; }
+.adm-details { max-width: 100%; overflow-x: auto; }
+.adm-diff { margin-top: 0.4rem; border-collapse: collapse; font-size: 0.82rem; width: 100%; border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; backdrop-filter: none; }
+.adm-diff thead { background: transparent; }
+.adm-diff th, .adm-diff td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid var(--cm-line); vertical-align: top; overflow-wrap: anywhere; }
+.adm-diff thead th { color: var(--cm-faint); font-family: var(--cm-label); }
+.adm-diff tbody th { color: var(--cm-muted); }
+.adm-more { text-align: center; margin-top: 0.8rem; }
+@media (max-width: 640px) {
+  .adm-filters label, .adm-filters input[type="search"], .camp-root .adm-filters select { width: 100%; min-width: 0; }
+  .camp-row__actions select { flex: 1 1 10rem; }
+}
