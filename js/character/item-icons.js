@@ -28,14 +28,35 @@
 
   /** Palabra clave en el nombre → ícono (el primero que coincide gana) */
   const BY_NAME = [
+    // Muy específicos: ganan aunque el nombre diga también "poción", "caja", "tinta"…
+    [/aliento|vapor|humo|niebla/, 'aliento'], [/tatuaje/, 'tatuaje'], [/runa|runic|encantamiento/, 'arma-runica'],
+    [/escudo (magico|arcano|de fuerza)|egida/, 'escudo-magico'], [/pluma/, 'pluma'], [/yesca|yesquero|pedernal/, 'yesquero'],
+    [/herramienta|\bkit\b|utensilios|instrumentos de/, 'herramientas'], [/catalejo|telescopio|lupa/, 'catalejo'], [/reloj/, 'reloj'],
+    [/balanza/, 'balanza'], [/pistola|revolver/, 'pistola'], [/mosquete|trabuco|rifle/, 'mosquete'], [/chakram/, 'chakram'],
+    [/nunchaku/, 'nunchaku'], [/khopesh|kopesh|espada gancho/, 'espada-gancho'], [/cetro/, 'cetro'], [/pico de guerra/, 'picoDeGuerra'], [/abrojo/, 'trampa'],
     [/libro de conjuros|grimorio/, 'libro-conjuros'], [/pocion de curacion|curacion/, 'pocion-curacion'], [/veneno/, 'veneno'],
     [/agua bendita/, 'agua-bendita'], [/pocion|elixir/, 'pocion'], [/odre|cantimplora/, 'odre'], [/frasco|vial|aceite|tinta/, 'frasco'],
     [/pergamino|carta/, 'pergamino'], [/mapa/, 'mapa'], [/libro|tomo|diario/, 'libro'], [/anillo/, 'anillo'], [/collar|amuleto|colgante/, 'collar'],
-    [/gema|diamante|rubi|esmeralda|joya/, 'gema'], [/moneda|bolsa|monedero|po\b/, 'monedas'], [/cofre|caja/, 'cofre'],
+    [/gema|diamante|rubi|esmeralda|joya/, 'gema'], [/moneda|bolsa|monedero|\bpo\b/, 'monedas'], [/cofre|caja/, 'cofre'],
     [/paquete|mochila|morral/, 'mochila'], [/antorcha/, 'antorcha'], [/racion|comida/, 'raciones'], [/carcaj/, 'carcaj'],
     [/flecha|virote|municion/, 'flechas'], [/flauta|gaita/, 'flauta'], [/tambor/, 'tambor'], [/instrumento|laud|lira|violin/, 'instrumento'],
     [/simbolo sagrado|relicario|emblema/, 'simbolo-sagrado'], [/varita/, 'varita'], [/orbe|cristal|foco/, 'orbe'], [/baston arcano|cayado/, 'baston-arcano'],
-    [/dados|naipes|baraja/, 'dados'], [/casco|yelmo/, 'casco'], [/capa|manto/, 'capa'], [/bota/, 'botas'], [/guante|guantelete/, 'guantes']
+    [/dados|naipes|baraja/, 'dados'], [/casco|yelmo/, 'casco'], [/capa|manto/, 'capa'], [/bota/, 'botas'], [/guante|guantelete/, 'guantes'],
+    // Genéricos: solo si nada de arriba coincidió
+    [/sombrero|gorro|capucha/, 'sombrero'], [/tunica|ropa|vestido|vestimenta|traje|uniforme/, 'ropa'], [/dragon/, 'dragon'],
+    [/luna|lunar|estrella/, 'luna'], [/totem|idolo|fetiche/, 'totem'], [/muerdago|planta|semilla|hierba|flor|maceta/, 'planta'],
+    [/llave|cerradura|ganzua/, 'llave'], [/sello|lacre/, 'sello'], [/espejo/, 'espejo'], [/campana/, 'campana'],
+    [/linterna|lampara|farol|vela\b|velas/, 'linterna'], [/cuerda|soga|lazo/, 'cuerda'], [/cadena|grillete|esposas/, 'cadena'],
+    [/garfio|arpeo/, 'garfio'], [/\bred\b/, 'red'], [/trampa|cepo/, 'trampa'], [/tienda|saco de dormir|petate|manta\b/, 'campamento'],
+    [/cana de pescar|pesca|anzuelo/, 'pesca'], [/cuerno/, 'cuerno'], [/jarra|botella|taza|copa|cerveza|vino/, 'jarra'],
+    [/muneca|marioneta|titere|juguete/, 'muneca'], [/\bpala\b|\bpico\b|palanca/, 'pala'], [/barril|tonel/, 'barril'],
+    [/canasta|cesta|cuenco|olla/, 'canasta'], [/polvora|bomba|granada/, 'polvora'], [/\bbalas?\b|perdigon/, 'balas'],
+    [/pincho|puas/, 'pinchos'],
+    // Armas del catálogo nombradas sin id (objetos cargados a mano)
+    [/daga|cuchillo/, 'daga'], [/espadon|mandoble/, 'espadon'], [/estoque|florete/, 'estoque'], [/cimitarra|sable/, 'cimitarra'],
+    [/espada corta/, 'espadaCorta'], [/espada/, 'espadaLarga'], [/hacha de mano/, 'hachaDeMano'], [/hacha/, 'hachaDeBatalla'], [/martillo/, 'martilloDeGuerra'],
+    [/maza|clava|garrote/, 'maza'], [/lanza|pica|guja|alabarda/, 'lanza'], [/tridente/, 'tridente'], [/latigo/, 'latigo'],
+    [/ballesta/, 'ballestaLigera'], [/arco/, 'arcoCorto'], [/honda/, 'honda'], [/baston/, 'baston']
   ];
 
   /** Tipo → ícono genérico */
