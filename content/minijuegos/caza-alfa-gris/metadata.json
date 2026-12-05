@@ -1,13 +1,20 @@
 {
   "id": "caza-alfa-gris",
   "title": "La Caza del Alfa Gris",
-  "description": "Un minijuego de combate táctico inspirado en D&D 5e donde un Paladín nivel 4 enfrenta a una manada de lobos liderada por un Alfa en un bosque nocturno.",
+  "description": "Combate en solitario con reglas de 5e: un paladín de nivel 4 contra una manada de lobos liderada por un lobo terrible, en un bosque de noche.",
   "category": "minijuegos",
   "order": 2,
   "created": "2026-06-14T00:00:00Z",
-  "updated": "2026-06-14T00:00:00Z",
+  "updated": "2026-12-04T00:00:00Z",
   "published": true,
-  "tags": ["combate", "tactico", "dnd", "paladin", "lobos", "fantasia"],
+  "tags": [
+    "combate",
+    "tactico",
+    "5e",
+    "srd",
+    "paladin",
+    "lobos"
+  ],
   "thumbnail": "",
   "author": "Admin",
   "content": {
@@ -17,7 +24,7 @@
   "metadata": {
     "type": "juego",
     "difficulty": "Medio",
-    "genre": "Combate Táctico",
+    "genre": "Combate táctico 5e",
     "players": "1",
     "duration": "20-40 minutos"
   }

@@ -162,6 +162,15 @@ const RESEND_COOLDOWN_MS = 60 * 1000;
 // Hash de relleno para que "no existe ese correo" tarde lo mismo que "contraseña incorrecta"
 const DUMMY_HASH = bcrypt.hashSync('relleno-para-tiempo-constante', 12);
 
+// Correos que reciben rol ADMIN al entrar (como ADMIN_DISCORD_IDS para Discord)
+const adminEmails = () => (process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+async function promoteIfAdminEmail(user) {
+  if (user.role === 'ADMIN' || !user.emailVerifiedAt || !adminEmails().includes(user.email)) return user;
+  const u = await prisma.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
+  await audit({ actorId: null, action: 'user.role.change', entityType: 'User', entityId: u.id, source: 'SYSTEM', before: { role: user.role }, after: { role: 'ADMIN' }, reason: 'ADMIN_EMAILS' });
+  return u;
+}
+
 const hashToken = (raw) => crypto.createHash('sha256').update(raw).digest('hex');
 const frontBase = () => (process.env.FRONTEND_URL || 'http://localhost:8080').split(',')[0].trim().replace(/\/$/, '');
 const normEmail = (e) => String(e).trim().toLowerCase();
@@ -251,7 +260,8 @@ router.post('/verify-email', async (req, res, next) => {
       return u;
     });
     if (!user) return res.status(400).json({ error: 'El enlace no es válido, ya se usó o venció. Pedí uno nuevo.' });
-    res.json({ token: signUserToken(user), username: user.username });
+    const final = await promoteIfAdminEmail(user);
+    res.json({ token: signUserToken(final), username: final.username });
   } catch (error) {
     next(error);
   }
@@ -282,7 +292,7 @@ router.post('/login-email', async (req, res, next) => {
     if (!user.emailVerifiedAt) {
       return res.status(403).json({ error: 'Todavía no confirmaste tu correo. Revisá tu bandeja (y spam) o pedí otro enlace.', needsVerification: true });
     }
-    res.json({ token: signUserToken(user) });
+    res.json({ token: signUserToken(await promoteIfAdminEmail(user)) });
   } catch (error) {
     next(error);
   }

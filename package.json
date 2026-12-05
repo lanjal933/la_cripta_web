@@ -4,6 +4,7 @@
   "description": "Sistema de contenido basado en carpetas con descubrimiento automático",
   "scripts": {
     "dev": "node server-dev.js",
+    "test": "node --test tests/*.test.js",
     "generate-index": "node scripts/index-generator.js",
     "migrate": "node scripts/migrate-content.js",
     "init": "node scripts/index-generator.js --init"

@@ -264,7 +264,7 @@
                 
                 <p>En el fondo del foso, hay una plataforma de piedra flotante. Sobre ella, hay un pedestal con la Llave Roja: un cristal tallado en forma de llave que brilla con luz carmesí intensa. Pero la llave no está desprotegida.</p>
                 
-                <p>Un Helmed Horror (CR 4) flota sobre el pedestal, su armadura negra brillando con runas de poder. El constructo no se mueve, pero su presencia es abrumadora. Este es el guardián de la Llave Roja.</p>
+                <p>Un centinela rúnico, una armadura vacía animada por la magia del cetro, flota sobre el pedestal; sus placas negras brillan con runas de poder. El constructo no se mueve, pero su presencia es abrumadora. Este es el guardián de la Llave Roja.</p>
                 
                 <p>Las inscripciones en las paredes advierten: "La Llave Roja abre el camino al poder. Pero el poder corrompe. Solo quienes comprenden el precio pueden tomarla sin ser consumidos."</p>
             </div>
@@ -274,7 +274,7 @@
             <h2 class="section-title">💬 Espacio de Roleo</h2>
             <div class="narrative-text">
                 <p>¿Qué hacen los personajes?</p>
-                <p>¿Deberíais combatir al Helmed Horror? ¿Hay alguna forma de evitar el combate? ¿Qué significan las inscripciones sobre el "precio" del poder? ¿Estáis preparados para tomar la Llave Roja?</p>
+                <p>¿Deberíais combatir al centinela rúnico? ¿Hay alguna forma de evitar el combate? ¿Qué significan las inscripciones sobre el "precio" del poder? ¿Estáis preparados para tomar la Llave Roja?</p>
                 <p>Este es un momento crítico para obtener la segunda llave.</p>
             </div>
         </div>
@@ -283,7 +283,7 @@
             <h2 class="section-title">⚡ Opciones</h2>
             <div class="choice-container">
                 <div class="choice" onclick="selectChoice('combate')">
-                    <strong>⚔️ Combatir al Helmed Horror</strong><br>
+                    <strong>⚔️ Combatir al centinela rúnico</strong><br>
                     <small>Tomar la llave por la fuerza</small>
                 </div>
                 <div class="choice" onclick="selectChoice('inscripciones')">
@@ -344,28 +344,28 @@
                 dc: 0,
                 skill: null,
                 success: "",
-                failure: "El Helmed Horror (CR 4) os ataca. Debeis combatir en la Cámara de Combate. Si ganáis, podéis tomar la Llave Roja. El constructo es formidable, pero no invencible.",
-                next: "camara-combate-helmed-horror/index.html"
+                failure: "El centinela rúnico os ataca. Debeis combatir en la Cámara de Combate. Si ganáis, podéis tomar la Llave Roja. El constructo es formidable, pero no invencible.",
+                next: "camara-combate-centinela-runico/index.html"
             },
             inscripciones: {
                 dc: 15,
                 skill: "Investigación",
-                success: "Las inscripciones revelan que el Helmed Horror responde al código: 'El poder sin sabiduría es destrucción'. Si pronunciáis estas palabras, el constructo se apartará y permitirá que toméis la llave.",
+                success: "Las inscripciones revelan que el centinela rúnico responde al código: 'El poder sin sabiduría es destrucción'. Si pronunciáis estas palabras, el constructo se apartará y permitirá que toméis la llave.",
                 failure: "Las inscripciones son demasiado complejas. No encontráis el código específico para comunicaros con el guardián.",
                 next: "escenario-14.html"
             },
             persuasion: {
                 dc: 16,
                 skill: "Persuasión",
-                success: "El Helmed Horror os escucha. Su casco se abre ligeramente y una voz resuena: 'Sois dignos. Tomad la llave, pero recordad: el poder tiene un precio.' El constructo se aparta.",
-                failure: "El Helmed Horror no responde a vuestras palabras. Su casco se cierra y el constructo se prepara para el combate.",
+                success: "El centinela rúnico os escucha. Su casco se abre ligeramente y una voz resuena: 'Sois dignos. Tomad la llave, pero recordad: el poder tiene un precio.' El constructo se aparta.",
+                failure: "El centinela rúnico no responde a vuestras palabras. Su casco se cierra y el constructo se prepara para el combate.",
                 next: "escenario-14.html"
             },
             robar: {
                 dc: 18,
                 skill: "Sigilo",
-                success: "Con movimientos increíblemente sigilosos, lográis tomar la Llave Roja sin activar al Helmed Horror. El constructo permanece inerte, ignorando vuestra presencia.",
-                failure: "Al intentar tomar la llave, el Helmed Horror detecta vuestra presencia y se activa. Debeis combatir.",
+                success: "Con movimientos increíblemente sigilosos, lográis tomar la Llave Roja sin activar al centinela rúnico. El constructo permanece inerte, ignorando vuestra presencia.",
+                failure: "Al intentar tomar la llave, el centinela rúnico detecta vuestra presencia y se activa. Debeis combatir.",
                 next: "escenario-14.html"
             }
         };

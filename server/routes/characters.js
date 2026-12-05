@@ -1,7 +1,7 @@
 const express = require('express');
 const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
-const { auth, requireRole } = require('../middleware/auth');
+const { auth, requireRole, requireBot } = require('../middleware/auth');
 const rules = require('../lib/characterRules');
 const contentBooks = require('../lib/contentBooks');
 const { HttpError } = require('../lib/httpError');
@@ -618,6 +618,42 @@ router.delete('/:ref/share', handle(async (req, res) => {
     await audit({ actorId: req.user.id, action: 'character.unshare', entityType: 'Character', entityId: c.id, source: req.source || 'WEB' });
   }
   res.json({ shareToken: null });
+}));
+
+// ─────────────── Verificación desde Discord ───────────────
+// /verificar_personaje en el bot: el bot ya comprobó el rol de verificador y el canal;
+// acá se sella el personaje (queda APROBADO y se abre la Cripta completa en la web).
+const VERIFIABLE = ['BORRADOR', 'PENDIENTE', 'SIN_APROBAR'];
+
+router.post('/verify-by-dni', requireBot, handle(async (req, res) => {
+  const dni = String(req.body?.dni || '').trim().toUpperCase();
+  if (!rules.SHORT_ID_RE.test(dni)) throw new HttpError(400, 'DNI inválido: tiene que ser como CR-7K3P9Q');
+  const result = await prisma.$transaction(async (tx) => {
+    const c = await tx.character.findUnique({ where: { shortId: dni }, include: { owner: { select: { id: true, username: true, discordId: true } } } });
+    if (!c) throw new HttpError(404, `No existe un personaje con DNI ${dni}`);
+    if (c.mode !== 'CRIPTA') throw new HttpError(409, `${c.name} no es un personaje Cripta (es ${c.mode === 'LIBRE' ? 'Libre' : 'de campaña'})`);
+    if (c.status === 'APROBADO') throw new HttpError(409, `${c.name} ya está verificado`);
+    if (!VERIFIABLE.includes(c.status)) throw new HttpError(409, `${c.name} está ${c.status.toLowerCase()} y no se puede verificar`);
+    if (c.ownerId === req.user.id && !rules.atLeast(req.user, 'ADMIN')) throw new HttpError(403, 'No podés verificar tu propio personaje');
+
+    const r = await tx.character.updateMany({
+      where: { id: c.id, status: c.status },
+      data: { status: 'APROBADO', approvedById: req.user.id, approvedAt: new Date() }
+    });
+    if (r.count === 0) throw new HttpError(409, 'El personaje cambió mientras se verificaba, probá de nuevo');
+    const updated = await tx.character.findUnique({ where: { id: c.id } });
+    await saveVersion(tx, updated, 'Verificado en Discord', req.user.id);
+    await audit({
+      actorId: req.user.id, action: 'character.approve', entityType: 'Character', entityId: c.id, source: 'BOT',
+      before: { status: c.status }, after: { status: 'APROBADO' }, reason: 'Verificado con /verificar_personaje'
+    }, tx);
+    await tx.notification.create({
+      data: { userId: c.ownerId, type: 'character.approve', title: 'Personaje verificado',
+              message: `${c.name} (${c.shortId}) fue verificado: ya tenés la Cripta completa.` }
+    });
+    return { shortId: c.shortId, name: c.name, previousStatus: c.status, owner: c.owner };
+  });
+  res.json(result);
 }));
 
 // ─────────────── Blines (DM+) ───────────────

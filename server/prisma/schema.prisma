@@ -210,6 +210,11 @@ model Item {
   properties   Json     @default("{}")
   requirements Json     @default("{}")
   active       Boolean  @default(true)
+  // Tienda: lo que se puede comprar con blines en el Market
+  forSale         Boolean @default(false)
+  kind            String  @default("item") // item | service (los servicios no ocupan inventario)
+  shopCategory    String?
+  shopSubcategory String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

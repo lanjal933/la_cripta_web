@@ -68,6 +68,7 @@ app.use('/api/expeditions', require('./routes/expeditions'));
 app.use('/api/loot', require('./routes/loot'));
 app.use('/api/stats', require('./routes/stats'));
 app.use('/api/public', require('./routes/public'));
+app.use('/api/market', require('./routes/market'));
 
 // Socket.IO connection handling
 io.on('connection', (socket) => {

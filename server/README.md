@@ -47,6 +47,16 @@ tocó el botón con `X-Discord-User: <id>` (y `X-Discord-Username`). Si ese usua
 pueda publicar expediciones, un admin tiene que darle rol `DM` en el Panel DM → Usuarios y roles.
 Las peticiones del bot no cuentan para el límite de pedidos.
 
+### Catálogo del Market
+
+```bash
+node scripts/seed-market.js   # carga o actualiza los 177 objetos (idempotente)
+```
+
+`GET /api/market` lista el catálogo; `POST /api/market/buy` `{ characterId, slug, quantity?, idempotencyKey? }`
+compra con un personaje Cripta aprobado propio: descuenta blines y agrega el objeto al inventario
+en una sola transacción (los servicios no ocupan inventario). El bot lo ve en `/ver_pj` e `/inventario`.
+
 ### Importar los personajes del bot
 
 ```bash

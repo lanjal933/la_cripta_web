@@ -1,580 +1,193 @@
-# CONTRÂHECHIZÖ
+# CONTRAHECHIZO
 
-### El deporte mágico de reacción, precisión y caos arcano
+### El deporte de los magos
 
-*"Dos equipos. Una esfera de magia. Cero piedad."*
+*"Dos equipos. Una esfera de magia. Una red."*
+
+Juego de mesa para 2 a 8 personas, sin DM. Se juega en una cuadrícula con fichas y dados de 20, 6 y 8 caras. También se puede jugar en la web de La Cripta (Juegos → Minijuegos), dos contra dos en el mismo dispositivo o contra la Cripta.
 
 ---
 
-# ¿Qué es CONTRÂHECHIZÖ?
+# Objetivo
 
-Tipo: Minijuego Repetible (juego de mesa)
-Requiere: de 4 o 6 jugadores recomendados. No requiere DM
-Precio: Gratis
+Hacer que la pelota toque el suelo del campo rival, o que el rival la mande afuera o contra la red.
 
-Contrâhechizö es un deporte mágico jugado entre dos equipos utilizando Varitas de Contrahechizo.
-
-No es necesario ser lanzador de conjuros para participar. Las varitas están encantadas específicamente para interactuar con una esfera mágica utilizada como pelota de juego.
-
-El objetivo es simple:
-
-**Lograr que el hechizo toque el suelo dentro del campo enemigo... aunque aveces choque al oponente**
+Gana el primer equipo que llega a los puntos pactados (5 en un partido rápido, 10 en uno estándar, 15 en uno de campeonato), o el que deja al rival sin jugadores.
 
 ---
 
 # Equipos
 
-* 2 equipos.
-* Recomendado: entre 2 y 4 jugadores por equipo.
-* Cada jugador posee:
-
-  * 1 Varita de Contrahechizo.
-  * 3 vidas.
-
-Cuando un jugador pierde sus 3 vidas:
-
-* Queda eliminado.
-* No puede volver a entrar hasta finalizar el partido.
+* Dos equipos de 1 a 4 jugadores cada uno (lo recomendado es 2 contra 2).
+* Cada jugador tiene una varita y **3 vidas**. Quien pierde la tercera queda eliminado hasta el final del partido.
 
 ---
 
-# Campo de Juego
+# La cancha
 
-Cada casilla representa:
+* Cada casilla mide 5 pies.
+* Cada campo mide **7 casillas de ancho por 8 de fondo**. Los dos campos están separados por la red, que mide 5 pies de alto.
+* La pelota ocupa una casilla y tiene una **altura**: 0, 5, 10, 15 o 20 pies. Nunca sube de 20 pies.
+* Un jugador ocupa una casilla. Dos jugadores no pueden compartir casilla. Nadie cruza la red.
 
-* 5 pies.
-
-La cancha está dividida por una barrera mágica central.
-
-Tamaño recomendado:
-
-* 9 casillas de ancho.
-* 12 casillas de largo por lado.
-
-La pelota siempre ocupa:
-
-* 1 casilla horizontal.
-* Una altura determinada sobre el suelo.
-(te deje un campo de juego mas abajo para que uses en olwbear rodeo)
----
-
-# La "Pelota"
-
-La pelota es un hechizo estabilizado.
-
-Puede adoptar cualquier apariencia:
-
-* Bola de fuego.
-* Esfera de agua.
-* Cráneo espectral.
-* Relámpago comprimido.
-* Orbe sombrío.
-
-La apariencia no modifica las reglas.
+Posición inicial (al empezar y después de cada punto): los jugadores de cada equipo se reparten en la tercera fila de su campo contando desde la red, separados entre sí.
 
 ---
 
-# Sistema de Turnos
+# Saque
 
-No existen iniciativas.
-
-El control del turno depende de qué lado de la cancha valla a ocupar la pelota.
-
-## Funcionamiento
-
-1. Un equipo tiene el control porque la pelota está en su campo.
-2. Los jugadores de ese equipo actúan.
-3. Si una acción hace que la pelota cruce la red y entre en el campo rival:
-
-   * El turno termina inmediatamente.
-   * El equipo rival obtiene el control.
-4. Los jugadores del nuevo equipo pueden actuar.
-
-Todos los integrantes de un mismo equipo comparten el turno.
-
-Pueden actuar en cualquier orden.
-
-Incluso pueden realizar acciones de forma coordinada durante el mismo turno.
-
-Ejemplo:
-
-Turno 1.
-La pelota se dirige el campo enemigo (lo sabemos por las tiradas y la posición final).
-* Un jugador usa una acción para acercarse.
-* Otro jugador utiliza un Contrahechizo.
-* Un tercero utiliza Reinvocar.
-* La pelota se acerca 5 pies a su dirección
-
-Turno 2.
-La pelota se dirige el campo enemigo (lo sabemos por las tiradas y la posición final).
-* Un jugador usa una acción para acercarse.
-* Otro jugador utiliza un Contrahechizo.
-* Un jugador usa una acción para acercarse.
-* La pelota se acerca 5 pies a su dirección
-Se envia la pelota al otro lado
-
-Se reinicia turno para el otro equipo
-Turno 1...
-
-Todo ocurre dentro del mismo turno de equipo.
+* Al empezar, saca el equipo que gane una tirada de d20. Después de cada punto, saca el equipo que **perdió** ese punto.
+* El equipo que saca pone la pelota en cualquier casilla de su última fila, a **15 pies** de altura, y empieza su turno.
 
 ---
 
-# Movimiento
+# Turnos
 
-Cada jugador dispone de:
+No hay iniciativa: **juega el equipo en cuyo campo está la pelota**.
 
-**1 casilla de movimiento (5 pies) por turno.**
-
-Puede utilizarla:
-
-* Antes de actuar.
-* Después de actuar.
-* Entre acciones.
+1. **Gravedad.** Al empezar cada turno de equipo, la pelota baja 5 pies. El turno del saque es la excepción.
+2. Si la pelota llega a **0 pies**, toca el suelo: punto para el rival. Antes de eso, un jugador del equipo que esté en la casilla de la pelota o junto a ella puede **lanzarse** (ver más abajo).
+3. Cada jugador del equipo tiene, en ese turno, **3 casillas de movimiento** y **1 acción**. Pueden actuar en el orden que quieran, y cada uno puede moverse antes o después de su acción.
+4. En cuanto la pelota termina en el campo rival, el turno termina y empieza el del rival.
+5. Si el equipo termina su turno con la pelota todavía en su campo, vuelve a jugar el mismo equipo, con un turno nuevo (y la gravedad vuelve a bajar la pelota). Demorar cuesta altura.
 
 ---
 
-# Economía de Acciones
+# Tiradas
 
-Cada jugador dispone de:
-
-**4 acciones por turno.**
-
-Las acciones disponibles son:
-
-* Contrahechizo.
-* Golpe de Varita.
-* Preparar.
-* Reinvocar.
+* **Modo simple:** todas las tiradas son 1d20 sin modificadores.
+* **Modo profesional:** se juega con personajes de 5e y se suma el modificador de característica: Contrahechizo (Sabiduría), Golpe de varita (Destreza), Preparar (Inteligencia), Reinvocar (Inteligencia), Lanzarse (Destreza), Pelotazo (Constitución).
+* **Acciones encadenadas:** cada acción sobre la pelota que tu equipo ya hizo en este mismo turno da **−1** a la siguiente (la segunda tiene −1, la tercera −2…).
+* Hacia adelante quiere decir siempre **hacia el campo rival**.
 
 ---
 
-# Altura de la Pelota
+# Acción: Contrahechizo
 
-La pelota mantiene su altura durante toda su trayectoria.
+Un disparo de la varita que empuja la pelota desde lejos.
 
-Cuando faltan exactamente 10 pies para llegar a su destino:
+* Se puede usar desde cualquier distancia, pero da **−2 por cada 10 pies completos** de distancia más allá de los primeros 10.
+* No se puede usar si hay otro jugador (de cualquier equipo) en una casilla de la línea recta entre vos y la pelota.
+* No cambia la altura de la pelota.
 
-**Desciende automáticamente 5 pies.**
+| Resultado | Efecto |
+|---|---|
+| 5 o menos | Falla. La pelota no se mueve. |
+| 6 a 10 | Avanza 3 casillas hacia adelante. |
+| 11 a 19 | Avanza 4 casillas hacia adelante. |
+| 20 o más | Avanza 5 casillas hacia adelante y elegís si se desvía una casilla a un lado. |
 
-Ejemplo:
-
-* La pelota es enviada a 15 pies de altura.
-* Recorre casi toda la trayectoria a 15 pies.
-* Al entrar en los últimos 10 pies de recorrido:
-
-  * Baja a 10 pies.
-* Finaliza su movimiento.
-
----
-
-# ACCIÓN: CONTRAHECHIZO
-
-Uso ilimitado.
-
-La varita dispara energía para empujar la pelota.
-
-## Alcance
-
-Puede utilizarse desde cualquier lugar de la cancha.
-
-Sin embargo:
-
-Por cada 15 pies de distancia entre el jugador y la pelota:
-
--2 al resultado de la tirada.
-
-Ejemplo:
-
-* 25 pies → -2.
-* 35 pies → -4.
-* 45 pies → -6.
-
-Si se esta a 5 pies de la pelota es un penalizador de -3
-(Solo si estas a 10 pies ósea 2 casillas de distancia de la pelota esta no te da penalizador
- ## Bloqueo por otro jugaor
-
-.No puede utilizarse si otro jugador está exactamente entre el lanzador y la pelota.
-
-Los aliados también bloquean.
-
-## Tirada
-
-### Modo Simple
-
-1d20
-
-### Modo Profesional
-
-1d20 + modificador de Sabiduría
-
-## Resultado
-
-### 1-5
-
-Fallo.
-
-La pelota continúa su trayectoria sin alteraciones.
-
-### 6-10
-
-Impacto débil.
-
-La pelota avanza 15 pies.
-
-Luego se tira 1d6 para definir curvatura:
-
-* 1-2 → una casilla a la izquierda.
-* 3-4 → recto.
-* 5-6 → una casilla a la derecha.
-
-### 11-19
-
-Impacto normal.
-
-La pelota avanza 20 pies.
-
-Luego se tira 1d6:
-
-* 1-2 → una casilla a la izquierda.
-* 3-4 → recto.
-* 5-6 → una casilla a la derecha.
-
-### 20
-
-Impacto perfecto.
-
-La pelota avanza 25 pies.
-
-El jugador decide:
-
-* Izquierda.
-* Derecha.
-* Recto.
-
-## Contrahechizos Encadenados
-
-Varios jugadores pueden intentar afectar la misma pelota durante un mismo turno.
-
-Cada intento adicional recibe:
-
--1 acumulativo.
-
-Ejemplo:
-
-* Primer intento: sin penalizador.
-* Segundo intento: -1.
-* Tercer intento: -2.
-* Cuarto intento: -3.
+Si no sacaste 20 o más, tirá 1d6 para el desvío al final del recorrido: 1–2 una casilla a la izquierda, 3–4 recta, 5–6 una casilla a la derecha (izquierda y derecha vistas desde tu campo).
 
 ---
 
-# ACCIÓN: GOLPE DE VARITA
+# Acción: Golpe de varita
 
-El jugador rodea la varita con un campo de fuerza temporal y golpea directamente la pelota.
+Un golpe directo, más potente y más arriesgado.
 
-## Requisito
+* La pelota tiene que estar en tu casilla o junto a ella, y a **10 pies o menos** de altura.
+* Antes de moverse, la pelota sube a 10 pies si estaba más baja.
 
-Estar a 5 pies o menos de la pelota.
+| Resultado | Efecto |
+|---|---|
+| 1 natural, o 4 o menos | Falla: la pelota cae al suelo. Punto para el rival. |
+| 5 a 10 | Avanza 3 casillas hacia adelante. |
+| 11 a 15 | Avanza 4 casillas hacia adelante. |
+| 16 a 19 | Avanza 5 casillas hacia adelante. |
+| 20 o más | Avanza 6 casillas hacia adelante y elegís si se desvía una casilla a un lado. |
 
-## Tirada
-
-### Modo Simple
-
-1d20
-
-### Modo Profesional
-
-1d20 + modificador de Destreza
-
-## Resultado
-
-### 1-3
-
-Fallo.
-
-La pelota cae.
-
-Punto para el equipo rival.
-
-### 4-10
-
-Golpe débil.
-
-La pelota avanza 10 pies.
-
-### 11-15
-
-Golpe normal.
-
-La pelota avanza 15 pies.
-
-### 16-19
-
-Golpe fuerte.
-
-La pelota avanza 20 pies.
-
-### 20
-
-Golpe muy fuerte.
-
-La pelota avanza 20 pies.
-
-Además el jugador elige:
-
-* Izquierda.
-* Derecha.
-* Recto.
+Fuera del 20 o más, el desvío se tira con 1d6 igual que en el Contrahechizo.
 
 ---
 
-# ACCIÓN: PREPARAR
+# Acción: Preparar
 
-El jugador pronuncia:
+Pronunciás *"Levitar"* y la pelota gana altura.
 
-**"Levitar"**
+* La pelota tiene que estar a **10 pies o menos** de vos (2 casillas).
 
-y fuerza a la pelota a ganar altura. Te podes encontrar máximo a 10 pies de la pelota
-
-## Tirada
-
-### Modo Simple
-
-1d20
-
-### Modo Profesional
-
-1d20 + modificador de Inteligencia
-
-## Resultado
-
-### 1-5
-
-Fallo.
-
-La pelota cae inmediatamente.
-
-### 6-19
-
-Éxito.
-
-La pelota gana 10 pies de altura.
-
-### 20
-
-Éxito crítico.
-
-La pelota gana 15 pies de altura.
+| Resultado | Efecto |
+|---|---|
+| 5 o menos | Falla: la pelota baja 5 pies. Si llega a 0, toca el suelo y es punto para el rival. |
+| 6 a 19 | Sube 10 pies (máximo 20). |
+| 20 o más | Sube 15 pies (máximo 20). |
 
 ---
 
-# ACCIÓN: REINVOCAR
+# Acción: Reinvocar
 
-El jugador reorganiza la estructura mágica de la pelota.
+Deshacés la pelota y la volvés a formar en otro lugar de tu campo.
 
-## Usos
+* La pelota tiene que estar a 10 pies o menos de vos.
+* **Una vez por punto y por equipo.**
+* Declarás una casilla de **tu campo** a 3 casillas o menos de donde está la pelota. La altura no cambia.
 
-1 uso.
-
-Recupera el uso tras 2 rondas completas.
-
-## Requisito
-
-Estar a 10 pies o menos de la pelota.
-
-## Procedimiento
-
-El jugador declara:
-
-* Casilla objetivo.
-* Altura objetivo.
-
-La altura mínima es de 10 pies.
-
-## Tirada
-
-1d100
-
-### 1
-
-Fallo.
-
-La acción se pierde.
-
-### 2-49
-
-Interferencia mágica.
-
-La pelota aparece en la posición opuesta del campo respecto al lugar indicado.
-
-### 50-99
-
-Éxito.
-
-La pelota aparece exactamente donde fue declarada.
-
-### 100
-
-Éxito crítico.
-
-La pelota aparece:
-
-* En el lugar indicado.
-* 5 pies más baja de lo declarado.
-
-# Acciones Especiales 
-cuentan como acciones comunes:
-* Tirarse: Puedes tirate al suelo gastando de 5 a 10 pies, esto hará que puedas golpear una pelota que esta a 5 pies del suelo. Levantarte cuesta una accion de un turno (5 pies de movimiento). Estar derribado hace que todas tus acciones somaticas peguen con desventaja (todas menos reinvocar).
-* Escudo Humano: Puedes usar tu cuerpo como escudo para evitar que una pelota toque tu área. Salvas con ventaja. Podes convinarlo con tirarse pero salvas normal la constitución
-
+| Resultado | Efecto |
+|---|---|
+| 5 o menos | Falla. La pelota no se mueve. |
+| 6 a 14 | Aparece desviada una casilla: tirá 1d8 para la dirección (1 adelante, y de ahí en sentido horario). Si el desvío la dejaría fuera de la cancha o del otro lado de la red, se queda en la casilla declarada. |
+| 15 o más | Aparece exactamente en la casilla declarada. |
 
 ---
 
-# Impactos Contra Jugadores
+# Cómo se mueve la pelota
 
-Si la pelota atraviesa una casilla ocupada por un jugador y este no logra detenerla:
-
-Debe realizar una tirada de resistencia.
-
-## Modo Simple
-
-1d20
-
-## Modo Profesional
-
-1d20 + modificador de Constitución
-
-## Resultado
-
-### 1-10
-
-Pierde 1 vida.
-
-### 11-20
-
-Resiste el impacto.
+* La pelota avanza en línea recta hacia adelante, casilla por casilla. El desvío lateral se aplica al final.
+* **La red:** para pasar al campo rival, la pelota tiene que cruzar la red a **10 pies o más** de altura. Si cruza más baja, choca contra la red y es punto para el rival de quien la golpeó.
+* **Afuera:** si la pelota termina fuera de la cancha (por el fondo o por un costado), es punto para el equipo que **no** la tocó por última vez.
+* **Pelotazo:** si la pelota termina en la casilla de un jugador rival, ese jugador tira una salvación (d20) con **CD 12**. Si falla, pierde una vida. La pelota sigue en juego en esa casilla.
 
 ---
 
-# Puntuación
+# Lanzarse
 
-Un equipo obtiene 1 punto cuando:
+Cuando la gravedad iba a dejar la pelota en 0 pies, un jugador del equipo que está en la casilla de la pelota o junto a ella puede lanzarse para salvarla: tirada de d20 con **CD 12**.
 
-* La pelota toca el suelo en el campo enemigo.
-* La pelota sale fuera de los límites por una acción rival.
-* Un rival falla una acción y provoca que la pelota caiga.
+* **Éxito:** la pelota se queda a 5 pies y el turno sigue. El jugador queda derribado: en este turno no se puede mover (sí puede usar su acción).
+* **Fallo:** la pelota toca el suelo. Punto para el rival.
 
----
-
-# Victoria
-
-Formatos recomendados:
-
-## Partido Rápido
-
-5 puntos.
-
-## Partido Estándar
-
-10 puntos.
-
-## Partido de Campeonato
-
-15 puntos.
+Solo un jugador puede lanzarse cada vez.
 
 ---
 
-# Posiciones Oficiales (Variante opcional)
+# Puntos
 
-Cada jugador puede elegir una especialización.
+Un equipo suma un punto cuando:
+
+* La pelota toca el suelo del campo rival (por la gravedad, un Golpe de varita fallido o un Preparar fallido).
+* El rival la manda contra la red.
+* El rival la manda afuera.
+
+Después de cada punto, todos vuelven a su posición inicial, saca el equipo que perdió el punto y Reinvocar vuelve a estar disponible. Las vidas no se recuperan.
 
 ---
 
-## INTERCEPTOR
+# Posiciones (variante opcional, solo en mesa)
+
+Cada jugador puede elegir una especialidad al empezar el partido.
+
+## Interceptor
 
 *"Si la ves venir, ya es tarde."*
 
-Especialista en cobertura y defensa.
+* Puede lanzarse estando a 10 pies de la pelota (en vez de junto a ella).
+* Una vez por punto, puede hacer un Golpe de varita con la pelota a 10 pies de él.
 
-### Pasiva: Paso Relámpago
-
-Una vez por turno puede moverse 5 pies hacia la pelota.
-
-No consume movimiento.
-
-### Habilidad: Intercepción Imposible
-
-1 vez cada 2 rondas.
-
-Puede realizar Golpe de Varita a una distancia de hasta 10 pies.
-
----
-
-## DISTORSIONADOR
+## Distorsionador
 
 *"Nadie sabe dónde caerá."*
 
-Especialista en trayectorias impredecibles.
+* Cuando tira el d6 de desvío, puede elegir el resultado en vez de tirarlo.
 
-### Pasiva: Efecto Curvo
-
-Cuando modifica la dirección de la pelota puede volver a tirar el dado de dirección.
-
-Debe aceptar el nuevo resultado.
-
-### Habilidad: Giro Arcano
-
-1 vez por ronda.
-
-Después de impactar la pelota puede desplazar su destino una casilla adicional hacia la izquierda o derecha.
-
----
-
-## INVOCADOR
+## Invocador
 
 *"El caos también es una estrategia."*
 
-Especialista en Reinvocar.
-
-### Pasiva: Memoria Arcana
-
-Al utilizar Reinvocar:
-
-Los resultados entre 2 y 19 pasan a contar como éxito normal.
-
-### Habilidad: Reinvocación Forzada
-
-1 vez por partido.
-
-Puede ignorar completamente la tirada de Reinvocar.
-
-La pelota aparece exactamente donde declaró.
+* Su Reinvocar no cuenta para el límite de una vez por punto del equipo (pero él solo puede usarlo una vez por punto).
+* Sus Reinvocar a 6 o más aparecen exactamente en la casilla declarada.
 
 ---
 
-# Modos de Juego
+# En la web
 
-## Modo Simple
-
-No requiere personajes de D&D.
-
-Todas las tiradas se realizan sin modificadores.
-
----
-
-## Modo Profesional
-
-Se juega utilizando personajes de D&D.
-
-Se añaden modificadores de característica:
-
-* Contrahechizo → Sabiduría.
-* Golpe de Varita → Destreza.
-* Preparar → Inteligencia.
-* Reinvocar → Inteligencia.
-* Resistir Impactos → Constitución.
-
-# Cancha:
-[Poner imagen imágenes/contrahechizo_cancha]
-Esta es una canhca que pueden usar para su juego de contrahechizo, obvio pueden usar las sullas personalizadas. La red mide 5 pies, en caso que por algún motivo la pelota valla recta hacia la red es punto para el equipo contrario al que tiro la pelota
+La versión de La Cripta usa el modo simple, sin posiciones, en partidos de 2 contra 2 hasta 5 puntos. Las tiradas quedan a la vista en el registro.

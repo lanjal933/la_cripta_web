@@ -1,0 +1,335 @@
+/**
+ * Interfaz del Contrahechizo (pages/contrahechizo.html).
+ * Las reglas salen de extras/Contraechizo_minijuego.txt y las aplica js/adventure/contrahechizo-minigame.js.
+ */
+(function () {
+  'use strict';
+  var CH = window.CriptaContrahechizo;
+  var $app, m, opts = { mode: 'duel', target: 5 }, ui = {}, aiTimer = null;
+  var TEAM = { A: 'Equipo Hueso', B: 'Equipo Lacre' };
+  var RULES_URL = '../extras/Contraechizo_minijuego.txt';
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function isAI(team) { return opts.mode === 'ai' && team === 'B'; }
+
+  // ───────────── Reglas (del .txt) ─────────────
+
+  function inline(s) {
+    return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+  }
+  function renderRules(txt) {
+    var out = [], lines = txt.replace(/\r/g, '').split('\n'), list = null, table = null;
+    function close() {
+      if (list) { out.push('</ul>'); list = null; }
+      if (table) { out.push('</tbody></table>'); table = null; }
+    }
+    lines.forEach(function (l) {
+      var t = l.trim();
+      if (/^\|/.test(t)) {
+        var cells = t.replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); });
+        if (cells.every(function (c) { return /^-+$/.test(c); })) return;
+        if (!table) { if (list) { out.push('</ul>'); list = null; } out.push('<table class="ch-table"><thead><tr>' + cells.map(function (c) { return '<th>' + inline(c) + '</th>'; }).join('') + '</tr></thead><tbody>'); table = true; return; }
+        out.push('<tr>' + cells.map(function (c) { return '<td>' + inline(c) + '</td>'; }).join('') + '</tr>');
+        return;
+      }
+      if (/^[*-] /.test(t)) { if (table) { out.push('</tbody></table>'); table = null; } if (!list) { out.push('<ul>'); list = true; } out.push('<li>' + inline(t.slice(2)) + '</li>'); return; }
+      close();
+      if (!t || t === '---') return;
+      var h = /^(#{1,3}) (.*)$/.exec(t);
+      if (h) { var lvl = h[1].length; if (lvl === 1 && /^CONTRAHECHIZO$/.test(h[2])) return; out.push('<h' + (lvl + 1) + ' class="ch-rules__h' + lvl + '">' + inline(h[2]) + '</h' + (lvl + 1) + '>'); return; }
+      out.push('<p>' + inline(t) + '</p>');
+    });
+    close();
+    return out.join('');
+  }
+  function loadRules(into) {
+    fetch(RULES_URL, { cache: 'no-cache' }).then(function (r) { return r.text(); })
+      .then(function (t) { into.innerHTML = renderRules(t); })
+      .catch(function () { into.innerHTML = '<p>No se pudieron cargar las reglas.</p>'; });
+  }
+
+  // ───────────── Inicio ─────────────
+
+  function renderStart() {
+    stopAI();
+    $app.innerHTML =
+      '<header class="cx-top"><a class="cx-back" href="aventuras.html">← Volver a Juegos</a></header>' +
+      '<main class="cx-start ruled">' +
+        '<p class="col-label">Minijuego · el deporte de los magos</p>' +
+        '<h1 class="cx-title">Contrahechizo</h1>' +
+        '<p class="cx-lede">Dos equipos, una esfera de energía arcana y una red. Con la varita la empujás, la golpeás, la hacés subir o la deshacés y la rehacés en otro lugar. Gana quien la haga caer en el campo rival.</p>' +
+        '<p class="cx-lede">Dos contra dos en el mismo dispositivo, en modo simple: solo se tira el d20, sin personajes.</p>' +
+        '<fieldset class="cx-mode"><legend class="cx-h2">¿Contra quién?</legend>' +
+          '<label class="cx-radio"><input type="radio" name="ch-mode" value="duel" checked> <span><strong>Otra persona</strong> — se pasan el dispositivo cuando cambia el turno.</span></label>' +
+          '<label class="cx-radio"><input type="radio" name="ch-mode" value="ai"> <span><strong>La Cripta</strong> — vos llevás al ' + TEAM.A + ' y la IA al ' + TEAM.B + '.</span></label>' +
+        '</fieldset>' +
+        '<fieldset class="cx-mode"><legend class="cx-h2">¿Hasta cuántos puntos?</legend>' +
+          [3, 5, 7].map(function (n) { return '<label class="cx-radio ch-inline"><input type="radio" name="ch-target" value="' + n + '"' + (n === 5 ? ' checked' : '') + '> <span><strong>' + n + '</strong></span></label>'; }).join('') +
+        '</fieldset>' +
+        '<details class="cx-howto"><summary>Reglas completas</summary><div class="ch-rules" id="ch-rules"><p class="cx-muted">Cargando reglas…</p></div></details>' +
+        '<div class="cx-start__actions"><button class="btn-primary cx-btn-lg" id="ch-go">Empezar el partido</button></div>' +
+      '</main>' + credits();
+    loadRules($('ch-rules'));
+    $('ch-go').addEventListener('click', function () {
+      opts.mode = (document.querySelector('input[name="ch-mode"]:checked') || {}).value || 'duel';
+      opts.target = +((document.querySelector('input[name="ch-target"]:checked') || {}).value || 5);
+      startMatch();
+    });
+  }
+
+  function credits() {
+    return '<footer class="cx-credits"><p>Contrahechizo es un juego original de la comunidad de La Cripta. Las reglas completas están en <a class="cx-link" href="' + RULES_URL + '">el reglamento</a>.</p></footer>';
+  }
+
+  // ───────────── Partido ─────────────
+
+  function startMatch() {
+    var first = Math.random() < 0.5 ? 'A' : 'B';
+    var names = { A1: 'Hueso 1', A2: 'Hueso 2', B1: 'Lacre 1', B2: 'Lacre 2' };
+    m = CH.createMatch({ perTeam: 2, target: opts.target, firstServe: first, names: names, teamNames: { A: TEAM.A, B: TEAM.B } });
+    ui = { selected: null, mode: null, log: [] };
+    m.on(function (e) { ui.log.push(e); });
+    $app.innerHTML =
+      '<header class="cx-top cx-top--game"><a class="cx-back" href="aventuras.html">← Salir</a>' +
+        '<div class="cx-top__title"><span class="col-label">Minijuego</span><span class="cx-top__name">Contrahechizo</span></div>' +
+        '<button class="cx-link" id="ch-restart">Reiniciar</button></header>' +
+      '<div class="ch-score" id="ch-score"></div>' +
+      '<div class="cx-layout">' +
+        '<section class="cx-boardwrap"><div class="cx-board ch-court" id="ch-board" style="--w:' + m.state.w + ';--h:' + m.state.h + '"></div><p class="cx-status" id="ch-status" aria-live="polite"></p></section>' +
+        '<aside class="cx-side"><div class="cx-controls" id="ch-controls"></div></aside>' +
+        '<section class="cx-logwrap"><h2 class="cx-h2">Registro</h2><ol class="cx-log" id="ch-log"></ol></section>' +
+      '</div>' +
+      '<div class="cx-modal" id="ch-modal" hidden></div>' + credits();
+    $('ch-restart').addEventListener('click', renderStart);
+    $('ch-board').addEventListener('click', onBoard);
+    info('Sorteo: saca el ' + TEAM[first] + '.');
+    m.start();
+    refresh();
+  }
+
+  function info(text) { ui.log.push({ type: 'info', text: text }); }
+
+  function pickDefault() {
+    var s = m.state;
+    if (!s.turn || isAI(s.turn.team)) { ui.selected = null; return; }
+    var mine = m.alive(s.turn.team);
+    var cur = mine.find(function (p) { return p.id === ui.selected; });
+    if (!cur || (cur.acted && cur.moved >= 3)) {
+      ui.selected = (mine.find(function (p) { return !p.acted; }) || cur || mine[0] || {}).id || null;
+    }
+  }
+
+  function refresh() {
+    pickDefault();
+    renderScore(); renderBoard(); renderControls(); renderLog(); renderPending();
+    scheduleAI();
+  }
+
+  function setStatus(t, tone) { var s = $('ch-status'); if (s) { s.textContent = t || ''; s.dataset.tone = tone || ''; } }
+
+  function renderScore() {
+    var s = m.state, t = s.turn ? s.turn.team : (s.pending && s.pending.team);
+    $('ch-score').innerHTML =
+      '<div class="ch-score__team' + (t === 'B' ? ' is-turn' : '') + '"><span class="cx-seal cx-seal--foe cx-seal--sm" aria-hidden="true">L</span><span>' + TEAM.B + (isAI('B') ? ' <span class="cx-muted">· la Cripta</span>' : '') + '</span><strong class="ch-score__n">' + s.score.B + '</strong></div>' +
+      '<div class="ch-score__mid"><span class="col-label">a ' + s.target + ' puntos</span>' + (s.turn ? '<span>Turno del ' + TEAM[s.turn.team] + '</span>' : '') + '</div>' +
+      '<div class="ch-score__team' + (t === 'A' ? ' is-turn' : '') + '"><span class="cx-seal cx-seal--hero cx-seal--sm" aria-hidden="true">H</span><span>' + TEAM.A + '</span><strong class="ch-score__n">' + s.score.A + '</strong></div>';
+  }
+
+  function cellsHighlight() {
+    var s = m.state, hl = {};
+    if (s.pending && s.pending.type === 'saque' && !isAI(s.pending.team)) {
+      var row = s.pending.team === 'A' ? s.h - 1 : 0;
+      s.pending.columns.forEach(function (x) { hl[x + ',' + row] = 'valid'; });
+      return hl;
+    }
+    if (!ui.selected || s.pending) return hl;
+    if (ui.mode === 'reinvocar') {
+      var p = m.get(ui.selected);
+      for (var x = 0; x < s.w; x++) for (var y = 0; y < s.h; y++) if (!m.whyNot(p.id, 'reinvocar', { target: { x: x, y: y } })) hl[x + ',' + y] = 'valid';
+      return hl;
+    }
+    var r = m.reachable(ui.selected);
+    Object.keys(r).forEach(function (k) { hl[k] = 'reach'; });
+    return hl;
+  }
+
+  function renderBoard() {
+    var s = m.state, $b = $('ch-board'), hl = cellsHighlight(), html = '';
+    for (var y = 0; y < s.h; y++) for (var x = 0; x < s.w; x++) {
+      var cls = 'cx-cell';
+      if (y === s.half - 1) cls += ' ch-cell--net-above';
+      if (y === s.half) cls += ' ch-cell--net-below';
+      if (y < s.half) cls += ' ch-cell--b';
+      if (hl[x + ',' + y]) cls += ' cx-cell--' + hl[x + ',' + y];
+      html += '<div class="' + cls + '" data-x="' + x + '" data-y="' + y + '"></div>';
+    }
+    s.players.forEach(function (p) {
+      if (p.out) return;
+      var cls = 'cx-token ' + (p.team === 'A' ? 'cx-token--hero' : 'cx-token--foe');
+      if (ui.selected === p.id) cls += ' is-selected';
+      if (s.turn && s.turn.team === p.team && !p.acted) cls += ' is-active';
+      html += '<div class="' + cls + '" style="--x:' + p.x + ';--y:' + p.y + ';--s:1" title="' + esc(p.name) + '">' +
+        '<span class="cx-token__seal">' + (p.team === 'A' ? 'H' : 'L') + p.id.slice(1) + '</span>' +
+        '<span class="ch-lives" aria-label="' + p.lives + ' vidas">' + '<i></i>'.repeat(p.lives) + '</span></div>';
+    });
+    if (!(s.pending && s.pending.type === 'saque')) {
+      html += '<div class="ch-ball" style="--x:' + s.ball.x + ';--y:' + s.ball.y + '" title="Pelota a ' + s.ball.h + ' pies"><span>' + s.ball.h + '</span></div>';
+    }
+    $b.innerHTML = html;
+    $b.classList.toggle('is-targeting', ui.mode === 'reinvocar' || !!(s.pending && s.pending.type === 'saque'));
+  }
+
+  function onBoard(ev) {
+    var c = ev.target.closest('.cx-cell');
+    if (!c || m.state.over) return;
+    var x = +c.dataset.x, y = +c.dataset.y, s = m.state;
+    if (s.pending && s.pending.type === 'saque') {
+      if (isAI(s.pending.team)) return;
+      if (y === (s.pending.team === 'A' ? s.h - 1 : 0) && m.answer(x)) { ui.selected = null; refresh(); }
+      return;
+    }
+    if (s.pending || !s.turn || isAI(s.turn.team)) return;
+    var who = m.occupant(x, y);
+    if (ui.mode === 'reinvocar') {
+      var r = m.act(ui.selected, 'reinvocar', { target: { x: x, y: y } });
+      if (!r.ok) { setStatus(r.why, 'error'); return; }
+      ui.mode = null; setStatus(''); refresh(); return;
+    }
+    if (who && who.team === s.turn.team) { ui.selected = who.id; setStatus(''); refresh(); return; }
+    if (ui.selected) {
+      var mv = m.move(ui.selected, x, y);
+      if (!mv.ok) setStatus(mv.why, 'error'); else setStatus('');
+      refresh();
+    }
+  }
+
+  function renderControls() {
+    var s = m.state, $c = $('ch-controls');
+    if (s.over) { $c.innerHTML = '<p class="cx-note">Terminó el partido.</p>'; return; }
+    if (!s.turn) { $c.innerHTML = '<p class="cx-wait">' + (s.pending && s.pending.type === 'saque' ? (isAI(s.pending.team) ? 'La Cripta elige dónde sacar…' : 'Saca el ' + TEAM[s.pending.team] + ': tocá una casilla de tu última fila.') : '') + '</p>'; return; }
+    if (isAI(s.turn.team)) { $c.innerHTML = '<p class="cx-wait">Juega la Cripta…</p>'; return; }
+    var mine = m.alive(s.turn.team);
+    var p = m.get(ui.selected);
+    var html = '<p class="col-label">Turno del ' + TEAM[s.turn.team] + (s.turn.serve ? ' · saque' : '') + '</p>' +
+      '<div class="ch-pick">' + mine.map(function (q) {
+        return '<button class="cx-group' + (q.id === ui.selected ? ' is-open' : '') + '" data-pick="' + q.id + '">' + esc(q.name) + (q.acted ? ' · ya actuó' : '') + '</button>';
+      }).join('') + '</div>';
+    if (p) {
+      html += '<ul class="cx-econ ch-econ">' +
+        '<li class="cx-econ__item' + (!p.acted ? ' is-on' : '') + '"><span class="cx-econ__dot"></span><span class="cx-econ__label">acción</span></li>' +
+        '<li class="cx-econ__item cx-econ__item--move' + (3 - p.moved > 0 ? ' is-on' : '') + '"><span class="cx-econ__label">movimiento</span><span class="cx-num">' + Math.max(0, 3 - p.moved) + ' casillas</span></li>' +
+        '<li class="cx-econ__item"><span class="cx-econ__label">vidas</span><span class="cx-num">' + p.lives + '</span></li>' +
+        '<li class="cx-econ__item"><span class="cx-econ__label">pelota</span><span class="cx-num">' + m.distance(p.id) * 5 + ' pies</span></li>' +
+        '</ul>';
+      if (p.prone) html += '<p class="cx-note">Está derribado: este turno no se mueve.</p>';
+      if (ui.mode === 'reinvocar') {
+        html += '<div class="cx-targeting"><p><strong>Reinvocar:</strong> tocá una casilla de tu campo a 3 o menos de la pelota.</p><button class="btn-secondary" id="ch-cancel">Cancelar</button></div>';
+      } else {
+        html += '<ul class="cx-options">' + Object.keys(CH.ACTIONS).map(function (k) {
+          var a = CH.ACTIONS[k], why = m.whyNot(p.id, k);
+          return '<li><button class="cx-opt" data-act="' + k + '"' + (why ? ' disabled' : '') + '><span class="cx-opt__top"><span class="cx-opt__name">' + a.name + '</span><span class="cx-opt__cost">acción</span></span>' +
+            '<span class="cx-opt__desc">' + esc(a.hint) + '</span>' + (why ? '<span class="cx-opt__why">' + esc(why) + '</span>' : '') + '</button></li>';
+        }).join('') + '</ul>';
+      }
+    }
+    html += '<button class="btn-primary cx-end" id="ch-end">Terminar turno</button>' +
+      '<p class="cx-hint">Tocá a un jugador de tu equipo para elegirlo y una casilla marcada para moverlo. Si terminás el turno con la pelota en tu campo, vuelve a jugar tu equipo y la pelota baja 5 pies.</p>';
+    $c.innerHTML = html;
+    $c.querySelectorAll('[data-pick]').forEach(function (b) { b.addEventListener('click', function () { ui.selected = b.dataset.pick; ui.mode = null; refresh(); }); });
+    $c.querySelectorAll('[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.act;
+        if (k === 'reinvocar') { ui.mode = 'reinvocar'; setStatus('Elegí dónde rehacer la pelota.'); refresh(); return; }
+        var r = m.act(ui.selected, k);
+        if (!r.ok) setStatus(r.why, 'error'); else setStatus('');
+        refresh();
+      });
+    });
+    var cancel = $('ch-cancel'); if (cancel) cancel.addEventListener('click', function () { ui.mode = null; setStatus(''); refresh(); });
+    $('ch-end').addEventListener('click', function () { ui.mode = null; ui.selected = null; m.endTurn(); setStatus(''); refresh(); });
+  }
+
+  // ───────────── Decisiones y final ─────────────
+
+  function renderPending() {
+    var s = m.state, $m = $('ch-modal'), pd = s.pending;
+    if (s.over) return renderEnd();
+    if (!pd || pd.type === 'saque' || isAI(pd.team)) { $m.hidden = true; $m.innerHTML = ''; return; }
+    var title, text, buttons;
+    if (pd.type === 'lanzarse') {
+      title = '¡La pelota está por tocar el suelo!';
+      text = 'Un jugador del ' + TEAM[pd.team] + ' que está junto a la pelota puede lanzarse: d20 contra CD 12. Si sale bien, la pelota queda a 5 pies y ese jugador no se mueve este turno.';
+      buttons = pd.candidates.map(function (id) { return '<button class="btn-primary" data-ans="' + id + '">Se lanza ' + esc(m.get(id).name) + '</button>'; }).join('') +
+        '<button class="btn-secondary" data-ans="">Nadie se lanza</button>';
+    } else if (pd.type === 'lateral') {
+      title = '¡20 o más!';
+      text = esc(m.get(pd.actor).name) + ' manda la pelota ' + pd.squares + ' casillas adelante y elige hacia dónde se desvía (visto desde su campo).';
+      buttons = '<button class="btn-primary" data-ans="0">Recta</button><button class="btn-secondary" data-ans="-1">Una casilla a la izquierda</button><button class="btn-secondary" data-ans="1">Una casilla a la derecha</button>';
+    } else return;
+    $m.innerHTML = '<div class="cx-dialog ruled" role="dialog" aria-modal="true" aria-labelledby="ch-dlg-t"><p class="col-label">Decisión · ' + TEAM[pd.team] + '</p><h2 class="cx-dialog__title" id="ch-dlg-t">' + title + '</h2><p class="cx-dialog__text">' + text + '</p><div class="cx-dialog__actions">' + buttons + '</div></div>';
+    $m.hidden = false;
+    $m.querySelectorAll('[data-ans]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.dataset.ans;
+        m.answer(pd.type === 'lateral' ? +v : (v || null));
+        refresh();
+      });
+    });
+    var first = $m.querySelector('button'); if (first) first.focus();
+  }
+
+  function renderEnd() {
+    var s = m.state, $m = $('ch-modal');
+    var humanWon = opts.mode === 'ai' ? s.winner === 'A' : true;
+    $m.innerHTML = '<div class="cx-dialog cx-dialog--end ruled" role="dialog" aria-modal="true" aria-labelledby="ch-end-t">' +
+      '<span class="seal stamp" aria-hidden="true"></span>' +
+      '<p class="col-label">Fin del partido</p><h2 class="cx-dialog__title" id="ch-end-t">Gana el ' + TEAM[s.winner] + '</h2>' +
+      '<p class="cx-dialog__text">' + s.score.A + ' a ' + s.score.B + '. ' + (opts.mode === 'ai' ? (humanWon ? 'Le ganaste a la Cripta.' : 'Esta vez ganó la Cripta.') : '') + '</p>' +
+      '<div class="cx-dialog__actions"><button class="btn-primary" id="ch-again">Jugar de nuevo</button><a class="btn-secondary" href="aventuras.html">Volver a Juegos</a></div></div>';
+    $m.hidden = false;
+    $('ch-again').addEventListener('click', function () { $m.hidden = true; startMatch(); });
+  }
+
+  // ───────────── Registro ─────────────
+
+  function logLine(e) {
+    var who = e.actor && m.get(e.actor);
+    switch (e.type) {
+      case 'turn': return '<li class="cx-log__e cx-log__e--round"><span class="cx-log__turn">turno del ' + TEAM[e.team].toLowerCase() + (e.serve ? ' · saque' : '') + '</span></li>';
+      case 'action': return '<li class="cx-log__e"><span class="cx-log__what">' + esc(who.name) + ' usa ' + esc(e.name) + '.</span></li>';
+      case 'roll':
+        var mods = (e.mods || []).map(function (x) { return '<span class="cx-mod">' + (x.value >= 0 ? '+' : '−') + Math.abs(x.value) + '</span> <span class="cx-tag">' + esc(x.label) + '</span>'; }).join(' ');
+        return '<li class="cx-log__e"><span class="cx-log__what">' + esc(e.label) + (who ? ' · ' + esc(who.name) : '') + '</span><span class="cx-roll"><span class="cx-die' + (e.die ? '' : ' cx-die--d20') + '">' + e.natural + '</span> ' + mods +
+          (e.die ? ' <span class="cx-tag">d' + e.die + '</span>' + (e.text ? ' <span class="cx-out">' + esc(e.text) + '</span>' : '') : ' = <span class="cx-total">' + e.total + '</span>' + (e.dc ? ' <span class="cx-mod">contra CD ' + e.dc + '</span> <span class="cx-out ' + (e.total >= e.dc ? 'cx-out--ok">supera' : 'cx-out--ko">falla') + '</span>' : '')) + '</span></li>';
+      case 'point': return '<li class="cx-log__e cx-log__e--narrative"><strong>Punto para el ' + TEAM[e.team] + '.</strong> ' + esc(e.reason) + ' <span class="cx-num">' + e.score.A + ' – ' + e.score.B + '</span></li>';
+      case 'over': return '<li class="cx-log__e cx-log__e--grave">Gana el ' + TEAM[e.winner] + '. ' + esc(e.reason) + '</li>';
+      case 'info': return '<li class="cx-log__e">' + esc(e.text) + '</li>';
+      case 'serve': return '<li class="cx-log__e cx-log__e--reaction">Saca el ' + TEAM[e.team] + '.</li>';
+      default: return '';
+    }
+  }
+  function renderLog() {
+    var $l = $('ch-log');
+    $l.innerHTML = ui.log.map(logLine).join('');
+    $l.scrollTop = $l.scrollHeight;
+  }
+
+  // ───────────── IA ─────────────
+
+  function stopAI() { if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; } }
+  function scheduleAI() {
+    stopAI();
+    var s = m.state;
+    if (s.over) return;
+    var team = s.pending ? s.pending.team : s.turn && s.turn.team;
+    if (!isAI(team)) return;
+    aiTimer = setTimeout(function () { aiTimer = null; CH.aiStep(m); refresh(); }, 700);
+  }
+
+  function init() {
+    $app = $('contrahechizo-app');
+    renderStart();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+/**
+ * Carga el catálogo del Market (data/market-seed.json) en la tabla Item.
+ *   node scripts/seed-market.js
+ * Idempotente: actualiza precio, descripción y categoría; nunca borra objetos ni inventarios.
+ * El slug sale del nombre, así "Daga" del Market y "Daga" de un cofre son el mismo objeto.
+ */
+require('dotenv').config();
+const prisma = require('../lib/prisma');
+const { slugify } = require('../lib/loot');
+const seed = require('../data/market-seed.json');
+
+// Servicios: se pagan pero no ocupan inventario
+const SERVICE = (i) => i.category === 'servicios' || ['Servicios', 'Personalización de Armas', 'Mejoras y Reparaciones'].includes(i.subcategory);
+// Peso aproximado (lb) por tipo, al estilo del SRD, hasta cargar el peso real de cada objeto
+const WEIGHT = {
+  'Armas Simples': 2, 'Armas Marciales': 4, 'Armas a Distancia': 2, 'Armas Especiales': 3,
+  'Armaduras Ligeras': 10, 'Armaduras Medias': 20, 'Armaduras Pesadas': 55, 'Escudos': 6,
+  'Aventurería Básica': 2, 'Utilidades y Herramientas': 3, 'Escritura y Navegación': 1, 'Consumibles Mundanos': 0.5,
+  'Equipamiento para Monturas': 10
+};
+const TYPE = { armas: 'arma', armaduras: 'armadura', objetos: 'objeto', baratijas: 'baratija', monturas: 'montura', servicios: 'servicio' };
+
+async function main() {
+  const counts = {};
+  const used = new Set();
+  for (const i of seed.items) {
+    let slug = slugify(i.name);
+    if (used.has(slug)) slug = `${slug}-${i.category}`;
+    used.add(slug);
+    const kind = SERVICE(i) ? 'service' : 'item';
+    const weight = kind === 'service' || i.category === 'monturas' && i.subcategory !== 'Equipamiento para Monturas'
+      ? 0 : (WEIGHT[i.subcategory] ?? (i.category === 'baratijas' ? 0.5 : 1));
+    const data = {
+      name: i.name, description: i.description || null, value: i.price, type: TYPE[i.category] || 'objeto',
+      weight, forSale: true, kind, shopCategory: i.category, shopSubcategory: i.subcategory || null,
+      properties: { marketId: i.id, weightEstimated: true }
+    };
+    await prisma.item.upsert({ where: { slug }, update: data, create: { slug, ...data } });
+    counts[i.category] = (counts[i.category] || 0) + 1;
+  }
+  console.log('Catálogo cargado:', JSON.stringify(counts));
+}
+
+main().catch((e) => { console.error(e); process.exitCode = 1; }).finally(() => prisma.$disconnect());

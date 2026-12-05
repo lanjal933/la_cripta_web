@@ -14,7 +14,7 @@
   var root = document.documentElement;
   var CACHE = 'criptaWorld';
   var GATED = ['mapa', 'facciones', 'ciudades', 'ciudades-new', 'lore', 'aventuras', 'aventura-play',
-    'market', 'guide', 'guide-view', 'eventos'];
+    'market', 'eventos'];
 
   var page = (location.pathname.split('/').pop() || 'index.html').replace('.html', '');
   var gatedPage = GATED.indexOf(page) !== -1;
@@ -33,6 +33,7 @@
     if (on) localStorage.setItem(CACHE, '1'); else localStorage.removeItem(CACHE);
     root.classList.add('gate-ready');
     if (gatedPage && !on) renderLock();
+    document.dispatchEvent(new CustomEvent('cripta:gate', { detail: { unlocked: on } }));
   }
 
   function renderLock() {
@@ -52,7 +53,7 @@
         '<div class="world-lock__actions">' +
           '<a class="btn-primary" href="' + href('creacion-personaje.html') + '">Crear mi personaje</a>' +
           (loggedIn
-            ? '<a class="btn-secondary" href="' + href('mis-personajes.html') + '">Ver mis personajes</a>'
+            ? '<a class="btn-secondary" href="' + href('cripta.html') + '">Ir a Cripta</a>'
             : '<a class="btn-secondary" href="' + href('cuenta.html') + '#entrar" id="worldLockLogin">Ya tengo uno: entrar</a>') +
         '</div>' +
       '</div>';
@@ -72,7 +73,7 @@
     vtt.className = 'nav-link nav-soon';
     vtt.setAttribute('aria-disabled', 'true');
     vtt.innerHTML = 'VTT <small>próximamente</small>';
-    var creation = links.querySelector('a[href*="creacion-personaje"]');
+    var creation = links.querySelector('a[href*="cripta.html"]') || links.querySelector('a[href*="creacion-personaje"]');
     if (creation && creation.nextSibling) links.insertBefore(vtt, creation.nextSibling);
     else links.appendChild(vtt);
   }
@@ -87,7 +88,21 @@
       .catch(function () { setUnlocked(localStorage.getItem(CACHE) === '1'); });
   }
 
+  // La barra fija cambia de alto (celular, login): el contenido siempre arranca debajo.
+  // Vive acá porque world-gate se carga en todas las páginas.
+  function keepContentBelowNav() {
+    var nav = document.querySelector('body > nav.fixed');
+    if (!nav || !window.ResizeObserver) return;
+    var first = nav.nextElementSibling;
+    while (first && (first.tagName === 'SCRIPT' || first.id === 'worldLock' || first.classList.contains('premium-bg') || first.classList.contains('flash-overlay'))) {
+      first = first.nextElementSibling;
+    }
+    if (!first) return;
+    new ResizeObserver(function () { first.style.paddingTop = (nav.offsetHeight + 16) + 'px'; }).observe(nav);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    keepContentBelowNav();
     addVttTeaser();
     check();
   });
