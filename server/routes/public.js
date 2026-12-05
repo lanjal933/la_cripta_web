@@ -2,6 +2,7 @@
 const express = require('express');
 const prisma = require('../lib/prisma');
 const rules = require('../lib/characterRules');
+const contentBooks = require('../lib/contentBooks');
 
 const router = express.Router();
 
@@ -44,6 +45,16 @@ router.get('/characters/:token', async (req, res, next) => {
       },
       inventory: { entries: inventory, legacy: [] }
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Libros de contenido y si están activos (el asistente oculta lo que sale de libros apagados).
+router.get('/books', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await contentBooks.listBooks());
   } catch (error) {
     next(error);
   }

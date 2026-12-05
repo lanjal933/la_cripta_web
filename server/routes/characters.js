@@ -3,6 +3,7 @@ const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
 const { auth, requireRole } = require('../middleware/auth');
 const rules = require('../lib/characterRules');
+const contentBooks = require('../lib/contentBooks');
 const { HttpError } = require('../lib/httpError');
 const { changeBlines, validBlinesAmount, MAX_BLINES_CHANGE } = require('../lib/economy');
 
@@ -165,6 +166,10 @@ router.post('/', async (req, res, next) => {
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });
     if (!parsed.data.name) return res.status(400).json({ error: 'El nombre es obligatorio' });
 
+    // Raza, clase y trasfondo tienen que salir de libros activados por un admin.
+    const bookErrors = await contentBooks.disabledChoiceErrors(parsed.data);
+    if (bookErrors.length) return res.status(400).json({ error: bookErrors[0], errors: bookErrors });
+
     // Un personaje Cripta nace con una ficha legal de nivel 1.
     if (mode === 'CRIPTA') {
       const legal = rules.validateCriptaSheet(parsed.data.sheet, pickSheetFields(parsed.data));
@@ -250,6 +255,10 @@ router.patch('/:ref', async (req, res, next) => {
       const patch = {};
       for (const k of keys) patch[k] = data.sheet[k];
       data.sheet = { ...(current.sheet || {}), ...patch };
+    }
+    if (!rules.atLeast(req.user, 'ADMIN')) {
+      const bookErrors = await contentBooks.disabledChoiceErrors(data, current);
+      if (bookErrors.length) return res.status(400).json({ error: bookErrors[0], errors: bookErrors });
     }
     if (data.sheet) {
       const extras = rules.validateSheetExtras(data.sheet, current.mode);

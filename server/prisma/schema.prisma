@@ -434,3 +434,11 @@ model Notification {
   @@index([userId])
   @@index([isRead])
 }
+
+// Libros de contenido (server/lib/sheet/books.js). Sin fila = activado.
+model ContentBook {
+  id          String   @id
+  enabled     Boolean  @default(true)
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}

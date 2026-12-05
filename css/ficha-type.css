@@ -4,3 +4,20 @@
 .type-up .text-base { font-size: 1.06rem; line-height: 1.6rem; }
 .type-up p, .type-up li, .type-up dd { line-height: 1.6; }
 .type-up .md { font-size: 1.05rem; }
+
+/* Etiqueta del libro de origen en las tarjetas del asistente */
+.book-tag {
+  display: inline-block;
+  margin-top: 0.45rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid rgba(192, 192, 210, 0.3);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  color: #b9b7c8;
+  line-height: 1.4;
+}
+.book-tag--srd {
+  border-color: rgba(110, 200, 140, 0.55);
+  color: #8fdcab;
+  background: rgba(110, 200, 140, 0.08);
+}

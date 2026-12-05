@@ -50,6 +50,35 @@ const classObj = () => RULES.findClass(characterState.class);
 const bgObj = () => RULES.findBackground(characterState.background);
 const cripta = () => characterState.mode === 'CRIPTA';
 
+// Libros de contenido: un admin los activa o desactiva; lo que sale de un libro apagado no se ofrece.
+const BOOKS = window.CriptaBooks || null;
+let enabledBooks = null; // null = todavía no se sabe: se muestra todo
+const bookOk = (kind, value) => !BOOKS || !enabledBooks || BOOKS.allowed(kind, value, enabledBooks);
+function bookTag(kind, value) {
+    const b = BOOKS && BOOKS.byId[BOOKS.bookOf(kind, value)];
+    if (!b) return '';
+    return b.srd
+        ? `<span class="book-tag book-tag--srd" title="Licencia abierta: se puede usar libremente">${esc(b.name)}</span>`
+        : `<span class="book-tag" title="${esc(b.name)}">${esc(b.name)}</span>`;
+}
+
+async function loadBooks() {
+    if (!BOOKS) return;
+    try {
+        const res = await fetch(`${API_BASE_URL}/public/books`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const list = await res.json();
+        enabledBooks = new Set(list.filter((b) => b.enabled).map((b) => b.id));
+    } catch (e) {
+        return; // sin conexión: el servidor igual valida al guardar
+    }
+    // Si lo elegido salía de un libro que se apagó, se vuelve a elegir.
+    for (const kind of ['race', 'class', 'background']) {
+        if (characterState[kind] && !bookOk(kind, characterState[kind])) characterState[kind] = null;
+    }
+    renderCurrentPhase();
+}
+
 const CARD = 'bg-bg-card border border-violet-primary/20 rounded-lg p-4 cursor-pointer hover:border-violet-primary/50 transition-all text-left w-full';
 const CARD_ON = ['border-violet-primary', 'bg-violet-primary/10'];
 
@@ -58,6 +87,7 @@ const CARD_ON = ['border-violet-primary', 'bg-violet-primary/10'];
 document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
     loadProgress();
+    loadBooks();
 });
 
 function setupEventListeners() {
@@ -141,10 +171,11 @@ function setNextState(phaseId, errors, { blocking = true } = {}) {
 function renderRaces(filter = '') {
     const grid = $('raceGrid');
     const f = RULES.norm(filter);
-    grid.innerHTML = CAT.RACES.filter((r) => RULES.norm(r.name).includes(f)).map((r) => `
+    grid.innerHTML = CAT.RACES.filter((r) => bookOk('race', r.name) && RULES.norm(r.name).includes(f)).map((r) => `
         <button type="button" class="${CARD} ${characterState.race === r.name ? CARD_ON.join(' ') : ''}" data-race="${esc(r.name)}" aria-pressed="${characterState.race === r.name}">
             <h3 class="font-title text-lg text-violet-soft mb-1">${esc(r.name)}</h3>
             <p class="text-sm text-silver-soft">${esc(r.bonuses)}</p>
+            ${bookTag('race', r.name)}
         </button>`).join('');
     grid.querySelectorAll('[data-race]').forEach((b) => b.addEventListener('click', () => selectRace(b.dataset.race)));
 }
@@ -205,10 +236,11 @@ function casterSummary(cls) {
 }
 
 function renderClasses() {
-    $('classGrid').innerHTML = Object.entries(CAT.CLASSES).map(([key, cls]) => `
+    $('classGrid').innerHTML = Object.entries(CAT.CLASSES).filter(([key]) => bookOk('class', key)).map(([key, cls]) => `
         <button type="button" class="${CARD} ${characterState.class === key ? CARD_ON.join(' ') : ''}" data-class="${key}" aria-pressed="${characterState.class === key}">
             <h3 class="font-title text-lg text-violet-soft mb-1">${esc(cls.name)}${cls.own ? ' <span class="text-xs text-silver-muted font-body">(de la Cripta)</span>' : ''}</h3>
             <p class="text-sm text-silver-soft">d${cls.hitDie} · ${esc(casterSummary(cls))}</p>
+            ${bookTag('class', key)}
         </button>`).join('');
     $('classGrid').querySelectorAll('[data-class]').forEach((b) => b.addEventListener('click', () => selectClass(b.dataset.class)));
 }
@@ -252,10 +284,11 @@ function renderClassDetails() {
 
 function renderBackgrounds(filter = '') {
     const f = RULES.norm(filter);
-    $('backgroundGrid').innerHTML = CAT.BACKGROUNDS.filter((b) => RULES.norm(b.name).includes(f)).map((b) => `
+    $('backgroundGrid').innerHTML = CAT.BACKGROUNDS.filter((b) => bookOk('background', b.name) && RULES.norm(b.name).includes(f)).map((b) => `
         <button type="button" class="${CARD} ${characterState.background === b.name ? CARD_ON.join(' ') : ''}" data-bg="${esc(b.name)}" aria-pressed="${characterState.background === b.name}">
             <h3 class="font-title text-lg text-violet-soft mb-1">${esc(b.name)}</h3>
             <p class="text-sm text-silver-soft">${esc(b.skills)}</p>
+            ${bookTag('background', b.name)}
         </button>`).join('');
     $('backgroundGrid').querySelectorAll('[data-bg]').forEach((b) => b.addEventListener('click', () => selectBackground(b.dataset.bg)));
 }

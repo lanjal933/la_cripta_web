@@ -1,0 +1,28 @@
+/* Panel admin: libros de contenido */
+body { background: var(--leather); color: var(--ink); font-family: var(--font-text); min-height: 100vh; }
+.libros-wrap { max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }
+.libros-header { border-bottom: 1px solid var(--rule); background: var(--folio); padding: 1rem 0; margin-bottom: 1.5rem; }
+.libros-header__row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.libros-header h1 { font-family: var(--font-display); font-size: 1.9rem; color: var(--seal-ink); margin: 0; }
+.libros-header a { color: var(--seal-ink); font-family: var(--font-ui); }
+.libros-intro { font-size: 1.05rem; line-height: 1.6; margin-bottom: 0.75rem; max-width: 52rem; }
+.libros-legend { font-family: var(--font-ui); font-size: 0.95rem; color: #bdb2cc; display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; margin-bottom: 1rem; }
+.libros-status { font-family: var(--font-ui); min-height: 1.5rem; color: #bdb2cc; }
+.libros-status.is-error { color: var(--blood); }
+.libros-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 1rem; padding-bottom: 3rem; }
+
+.book-card { background: var(--folio); border: 1px solid rgba(126, 91, 239, 0.3); border-radius: 0.75rem; padding: 1rem 1.1rem; transition: opacity 0.2s var(--ease-out), border-color 0.2s var(--ease-out); }
+.book-card.is-off { opacity: 0.62; border-color: rgba(185, 163, 255, 0.12); }
+.book-card__head { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; }
+.book-card h2 { font-family: var(--font-display); font-size: 1.25rem; line-height: 1.25; color: var(--ink); margin: 0 0 0.35rem; }
+.book-card__note { font-size: 0.97rem; color: #bdb2cc; margin: 0.5rem 0 0; line-height: 1.5; }
+.book-card__note a { color: var(--seal-ink); }
+.book-card__list { margin-top: 0.55rem; font-family: var(--font-ui); font-size: 0.95rem; }
+.book-card__list summary { cursor: pointer; color: var(--seal-ink); }
+.book-card__list p { margin: 0.35rem 0 0; color: #d9d0e4; line-height: 1.5; }
+
+.book-pill { display: inline-block; padding: 0.08rem 0.55rem; border: 1px solid rgba(192, 192, 210, 0.3); border-radius: 999px; font-family: var(--font-ui); font-size: 0.82rem; color: #bdb2cc; }
+.book-pill--srd { border-color: rgba(110, 200, 140, 0.55); color: #8fdcab; background: rgba(110, 200, 140, 0.08); }
+
+.book-switch { display: flex; align-items: center; gap: 0.45rem; font-family: var(--font-ui); font-size: 0.9rem; white-space: nowrap; cursor: pointer; }
+.book-switch input { width: 1.15rem; height: 1.15rem; accent-color: var(--seal-hi); cursor: pointer; }

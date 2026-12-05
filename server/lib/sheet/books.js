@@ -1,0 +1,125 @@
+// Libros de contenido de La Cripta: de qué libro sale cada raza, trasfondo y clase del asistente.
+// Módulo compartido: lo usan el backend (require) y el navegador (window.CriptaBooks).
+// La copia de js/character/sheet/ se genera con `node server/scripts/sync-sheet.js`; no la edites a mano.
+//
+// `srd: true` marca los libros con licencia abierta (CC-BY-4.0): su contenido se puede publicar.
+// El resto son libros con copyright o creaciones de terceros: acá solo se registra el nombre del
+// libro y a qué libro pertenece cada opción, nunca su texto. Un admin los activa o desactiva
+// desde el panel (pages/admin-libros.html); lo que sale de un libro apagado no aparece al crear.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CriptaBooks = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const N20 = 'https://nivel20.com/games/dnd-5/rulebooks/';
+
+  /** Orden = orden en el panel. `kind`: srd (licencia abierta), oficial (WotC con copyright), terceros, propio. */
+  const BOOKS = [
+    { id: 'srd51', name: 'SRD 5.1', kind: 'srd', srd: true, license: 'CC-BY-4.0', url: 'https://www.dndbeyond.com/srd',
+      note: 'Documento de referencia de 2014. Libre de usar citando a Wizards of the Coast.' },
+    { id: 'srd52', name: 'SRD 5.2', kind: 'srd', srd: true, license: 'CC-BY-4.0', url: 'https://www.dndbeyond.com/srd',
+      note: 'Documento de referencia de 2024 (suma Goliat, Orco y los trasfondos Criminal, Erudito y Soldado).' },
+    { id: 'phb', name: 'Manual del jugador', kind: 'oficial', url: N20 + '7-manual-de-jugador' },
+    { id: 'tasha', name: 'Caldero de Tasha para todo', kind: 'oficial', url: N20 + '159-caldero-de-tasha-para-todo' },
+    { id: 'scag', name: 'Guía del aventurero de la costa de la espada', kind: 'oficial', url: N20 + '24-guia-del-aventurero-de-la-costa-de-la-espada' },
+    { id: 'xanathar', name: 'Guía de Xanathar para todo', kind: 'oficial', url: N20 + '57-guia-del-xanathar-para-todo' },
+    { id: 'fizban', name: 'La tesorería de dragones de Fizban', kind: 'oficial', url: N20 + '404-la-tesoreria-de-dragones-de-fizban' },
+    { id: 'motm', name: 'Mordenkainen presenta: Monstruos del Multiverso', kind: 'oficial', url: N20 + '784-mordenkainen-presenta-monstruos-del-multiverso' },
+    { id: 'vrgr', name: 'Guía de Van Richten para Ravenloft', kind: 'oficial', url: N20 + '316-guia-de-van-richten-para-ravenloft' },
+    { id: 'celulas', name: 'Diario del Explorador: La Isla de las Células Muertas', kind: 'terceros', url: N20 + '707-diario-del-explorador-la-isla-de-las-celulas-muertas',
+      note: 'Creación de Zafa en Nivel20.' },
+    { id: 'otros', name: 'Otros libros oficiales', kind: 'oficial',
+      note: 'Spelljammer, Ravnica, Plane Shift y Mordenkainen: tomo de enemigos.' },
+    { id: 'homebrew', name: 'Homebrew de la comunidad', kind: 'terceros',
+      note: 'Razas y variantes creadas por la comunidad (incluye las de Zafa) y la clase Pugilista.' }
+  ];
+  const BOOK_IDS = BOOKS.map((b) => b.id);
+  const byId = Object.fromEntries(BOOKS.map((b) => [b.id, b]));
+
+  // ─────────────── Razas ───────────────
+  const RACE_BOOK = {
+    // SRD 5.1
+    'Alto Elfo': 'srd51', 'Dracónido': 'srd51', 'Enano de las colinas': 'srd51', 'Gnomo de las Rocas': 'srd51',
+    'Humano': 'srd51', 'Mediano Pies Ligeros': 'srd51', 'Semielfo': 'srd51', 'Semiorco': 'srd51', 'Tiefling': 'srd51',
+    // SRD 5.2
+    'Goliat': 'srd52', 'Orco': 'srd52',
+    // Manual del jugador
+    'Elfo de los bosques': 'phb', 'Elfo Drow (oscuro)': 'phb', 'Enano de las Montañas': 'phb', 'Gnomo de los Bosques': 'phb',
+    'Humano (Alternativo)': 'phb', 'Mediano Fornido': 'phb',
+    // Costa de la Espada
+    'Enanos grises (Duergar)': 'scag', 'Gnomo de las Profundidades( Svirfneblins)': 'scag', 'Medianos Fantasagaces': 'scag',
+    'Semi Elfo de bosque (Máscara de la naturaleza)': 'scag', 'Semi Elfo del bosque (entrenamiento de armas élficas)': 'scag',
+    'Semi Elfo del bosque (Pies veloces)': 'scag', 'Semi Elfo Drow (costa de la espada)': 'scag', 'Semielfo Marino (costa de la espada)': 'scag',
+    'Semielfo Solar/Lunar (Entrenamiento con armas élficas)': 'scag', 'Semielfo Solar/Lunar (Truco)': 'scag', 'Tiefling Variante': 'scag',
+    // Fizban
+    'Dracónido Cromático': 'fizban', 'Dracónido Gema': 'fizban', 'Dracónido Metálico': 'fizban',
+    // Monstruos del Multiverso
+    'Aarakocra': 'motm', 'Aasimar': 'motm', 'Cambiante': 'motm', 'Centauro': 'motm', 'Duergar': 'motm', 'Eladrin': 'motm',
+    'Elfo Marino': 'motm', 'Firbolg': 'motm', 'Genasi de agua': 'motm', 'Genasi de aire': 'motm', 'Genasi de fuego': 'motm',
+    'Genasi de tierra': 'motm', 'Githyanki': 'motm', 'Githzerai': 'motm', 'Gnomo de las Profundidades': 'motm', 'Goblin': 'motm',
+    'Hada': 'motm', 'Hobgoblin': 'motm', 'Hombre lagarto': 'motm', 'Kenku': 'motm', 'Kobold': 'motm', 'Liebren': 'motm',
+    'Minotauro': 'motm', 'Osgo': 'motm', 'Sátiro': 'motm', 'Shadar-Kai': 'motm', 'Tabaxi': 'motm', 'Tortoga': 'motm',
+    'Triton': 'motm', 'Yuan-ti': 'motm',
+    // Van Richten
+    'Dhampiro': 'vrgr', 'Renacido': 'vrgr', 'Sangre Maléfica': 'vrgr',
+    // Células Muertas
+    'Decapitado': 'celulas', 'Cazador Cerúleo': 'celulas',
+    // Otros oficiales: Spelljammer, Ravnica, Plane Shift, Tomo de enemigos
+    'Autognomo': 'otros', 'Elfo Astral': 'otros', 'Giff': 'otros', 'Hadozee': 'otros', 'Plasmoide': 'otros', 'Vedalken': 'otros',
+    'Aven (Cabeza de Búho)': 'otros', 'Aven (Cabeza de Halcón)': 'otros', 'Aven (Cabeza de Serpentario)': 'otros',
+    'Tiefling Asmodeus': 'otros', 'Tiefling Baalzebul': 'otros', 'Tiefling Dispater': 'otros', 'Tiefling Fierna': 'otros',
+    'Tiefling Glasya': 'otros', 'Tiefling Levintus': 'otros', 'Tiefling Mammon': 'otros', 'Tiefling Mefistofeles': 'otros',
+    'Tiefling Zariel': 'otros'
+    // Lo que no figura acá (Arakne, Kitsune, Cánidos, variantes "(zafa)", etc.) es homebrew.
+  };
+
+  // ─────────────── Trasfondos ───────────────
+  const BACKGROUND_BOOK = {
+    'Acolito': 'srd51',
+    'Criminal': 'srd52', 'Erudito': 'srd52', 'Soldado': 'srd52',
+    'Artesano Gremial': 'phb', 'Artista': 'phb', 'Charlatan': 'phb', 'Ermitaño': 'phb', 'Forastero Errante': 'phb',
+    'Heroe de Pueblo': 'phb', 'Huerfano': 'phb', 'Marinero': 'phb', 'Noble': 'phb',
+    'Artesano de Clan': 'scag', 'Cortesano': 'scag', 'Guardia de la Ciudad': 'scag', 'Guardia de la Ciudad (Variante Investigador)': 'scag',
+    'Mercenario Veterano': 'scag', 'Miembro de la Tribu Uthgardt': 'scag', 'Noble Waterdeep': 'scag',
+    'Atormentado': 'vrgr', 'Investigador': 'vrgr',
+    'Vagabundo Astral': 'otros'
+  };
+  const BACKGROUND_PREFIX = [
+    ['Agente de una faccion', 'scag'], ['Caballero de la Orden', 'scag'], ['Caza Recompensas urbano', 'scag'],
+    ['Erudito Enclaustado', 'scag'], ['Heredero', 'scag']
+  ];
+
+  // ─────────────── Clases (clave del catálogo) ───────────────
+  const CLASS_BOOK = {
+    Barbaro: 'srd51', Bardo: 'srd51', Brujo: 'srd51', Clerigo: 'srd51', Druida: 'srd51', Explorador: 'srd51',
+    Guerrero: 'srd51', Hechicero: 'srd51', Mago: 'srd51', Monje: 'srd51', Paladin: 'srd51', Picaro: 'srd51',
+    Artifice: 'tasha', Pugilista: 'homebrew'
+  };
+  const CLASS_NAMES = {
+    'Bárbaro': 'Barbaro', 'Clérigo': 'Clerigo', 'Paladín': 'Paladin', 'Pícaro': 'Picaro', 'Artífice': 'Artifice'
+  };
+
+  /** Libro de una opción del asistente. kind: 'race' | 'background' | 'class'. Devuelve null si el valor está vacío. */
+  function bookOf(kind, value) {
+    if (!value || typeof value !== 'string') return null;
+    if (kind === 'race') return RACE_BOOK[value] || 'homebrew';
+    if (kind === 'background') {
+      if (BACKGROUND_BOOK[value]) return BACKGROUND_BOOK[value];
+      const p = BACKGROUND_PREFIX.find(([pre]) => value.startsWith(pre));
+      return p ? p[1] : 'homebrew';
+    }
+    if (kind === 'class') return CLASS_BOOK[value] || CLASS_BOOK[CLASS_NAMES[value]] || 'homebrew';
+    return null;
+  }
+
+  /** ¿Está permitida la opción con este conjunto de libros activos? (Set o array de ids) */
+  function allowed(kind, value, enabled) {
+    const id = bookOf(kind, value);
+    if (!id) return true;
+    const set = enabled instanceof Set ? enabled : new Set(enabled || BOOK_IDS);
+    return set.has(id);
+  }
+
+  return { BOOKS, BOOK_IDS, byId, RACE_BOOK, BACKGROUND_BOOK, CLASS_BOOK, bookOf, allowed };
+});

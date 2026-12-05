@@ -1,6 +1,8 @@
 const express = require('express');
 const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
+const contentBooks = require('../lib/contentBooks');
+const Books = require('../lib/sheet/books');
 const { auth, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
@@ -56,6 +58,43 @@ router.put('/users/:id/role', async (req, res, next) => {
 
     if (!updated) return res.status(404).json({ error: 'User not found' });
     res.json(updated);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─────────────── Libros de contenido ───────────────
+
+router.get('/books', async (req, res, next) => {
+  try {
+    res.json(await contentBooks.listBooks());
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Activar o desactivar un libro. Queda auditado.
+router.put('/books/:id', async (req, res, next) => {
+  try {
+    const book = Books.byId[req.params.id];
+    if (!book) return res.status(404).json({ error: 'Libro desconocido' });
+    const { enabled } = req.body || {};
+    if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'enabled tiene que ser true o false' });
+
+    await prisma.$transaction(async (tx) => {
+      const before = await tx.contentBook.findUnique({ where: { id: book.id } });
+      await tx.contentBook.upsert({
+        where: { id: book.id },
+        create: { id: book.id, enabled, updatedById: req.user.id },
+        update: { enabled, updatedById: req.user.id }
+      });
+      await audit({
+        actorId: req.user.id, action: enabled ? 'book.enable' : 'book.disable', entityType: 'ContentBook', entityId: book.id,
+        source: req.source || 'WEB', before: { enabled: before ? before.enabled : true }, after: { enabled }
+      }, tx);
+    });
+    contentBooks.invalidate();
+    res.json(await contentBooks.listBooks());
   } catch (error) {
     next(error);
   }
