@@ -108,8 +108,8 @@ const optionalAuth = (req, res, next) => {
 // Solo el bot (con o sin usuario)
 const requireBot = (req, res, next) => (req.isBot ? next() : res.status(403).json({ error: 'Bot only' }));
 
-// Jerarquía: ADMIN ⊇ DM ⊇ PLAYER
-const ROLE_RANK = { PLAYER: 0, DM: 1, ADMIN: 2 };
+// Jerarquía: ADMIN ⊇ DM_AVANZADO ⊇ DM ⊇ PLAYER
+const ROLE_RANK = { PLAYER: 0, DM: 1, DM_AVANZADO: 2, ADMIN: 3 };
 
 // Exige un rol mínimo. Usar siempre después de `auth`.
 const requireRole = (minRole) => (req, res, next) => {

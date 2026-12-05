@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const sheetRules = require('./sheet/rules');
 
-const ROLE_RANK = { PLAYER: 0, DM: 1, ADMIN: 2 };
+const ROLE_RANK = { PLAYER: 0, DM: 1, DM_AVANZADO: 2, ADMIN: 3 };
 const atLeast = (user, role) => ROLE_RANK[user.role] >= ROLE_RANK[role];
 
 // ─────────────── DNI Cripta ───────────────

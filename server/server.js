@@ -70,8 +70,12 @@ app.use('/api/stats', require('./routes/stats'));
 app.use('/api/public', require('./routes/public'));
 app.use('/api/market', require('./routes/market'));
 app.use('/api/npcs', require('./routes/npcs'));
+app.use('/api/campaigns', require('./routes/campaigns'));
 
 // Socket.IO connection handling
+// Mesa virtual: sockets autenticados con el JWT, sala por usuario y por campaña
+require('./routes/campaigns').attachSockets(io);
+
 io.on('connection', (socket) => {
   socket.on('join-matchmaking', () => socket.join('matchmaking'));
   socket.on('leave-matchmaking', () => socket.leave('matchmaking'));

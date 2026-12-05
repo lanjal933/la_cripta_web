@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mesa - La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+        <link rel="stylesheet" href="../css/campaigns.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"IM Fell English"', 'Georgia', 'serif'],
+                        'body': ['"Alegreya"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm mesa-body">
+    <div class="absolute inset-0 -z-10" style="background-image: url('../images/mundo_pc.png'); background-size: cover; background-position: center center; background-repeat: no-repeat; background-attachment: fixed; filter: contrast(1.05) saturate(1.05) brightness(0.92) hue-rotate(5deg);"></div>
+    <div id="flashOverlay" class="flash-overlay"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">✦ LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider">La Cripta</a>
+                    <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
+                    <a href="mercado.html" class="nav-link text-sm uppercase tracking-wider">Mercado</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="mesa" id="mesaMain">
+        <div class="mesa-bar">
+            <a class="mesa-link" id="mesaBack" href="campanas.html">← Campaña</a>
+            <h1 class="mesa-title" id="mesaTitle">Mesa</h1>
+            <span class="mesa-role" id="mesaRole"></span>
+            <span class="mesa-live" id="mesaLive" data-on="false" role="status"></span>
+        </div>
+        <section class="mesa-top" aria-labelledby="mesaCardsH">
+            <h2 class="sr-only" id="mesaCardsH">Personajes</h2>
+            <div class="mesa-cards" id="mesaCards"><p class="mesa-empty">Cargando la mesa…</p></div>
+        </section>
+        <section class="mesa-bottom" aria-label="Dados">
+            <div class="mesa-console">
+                <div class="mesa-dice" id="mesaDice" role="group" aria-label="Dados: tocá para sumar"></div>
+                <form class="mesa-builder" id="mesaForm" novalidate>
+                    <div class="mesa-builder__row">
+                        <label class="mesa-field mesa-field--formula">Fórmula
+                            <input id="mesaFormula" autocomplete="off" spellcheck="false" maxlength="60" placeholder="1d20 + 4" aria-describedby="mesaFormulaErr">
+                        </label>
+                        <div class="mesa-field mesa-field--mod">
+                            <label for="mesaMod">Modificador</label>
+                            <div class="mesa-stepper">
+                                <button type="button" id="mesaModMinus" aria-label="Restar 1">−</button>
+                                <input id="mesaMod" type="number" min="-100" max="100" value="0">
+                                <button type="button" id="mesaModPlus" aria-label="Sumar 1">+</button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="res__err" id="mesaFormulaErr" aria-live="polite"></p>
+                    <div class="mesa-builder__row">
+                        <label class="mesa-field mesa-field--grow">Descripción <span class="mesa-hint">(opcional)</span>
+                            <input id="mesaLabel" maxlength="120" placeholder="Ataque con espada larga">
+                        </label>
+                        <label class="mesa-field">Visibilidad
+                            <select id="mesaVis"></select>
+                        </label>
+                    </div>
+                    <p class="mesa-as" id="mesaAs"></p>
+                    <div class="mesa-builder__row mesa-builder__actions">
+                        <button class="mesa-roll" id="mesaRoll" type="submit" disabled>Tirar</button>
+                        <button class="mesa-link" id="mesaClear" type="button">Limpiar</button>
+                        <span class="mesa-quick">Rápidas:
+                            <button type="button" class="mesa-chip" data-quick="1d20">1d20</button>
+                            <button type="button" class="mesa-chip" data-quick="1d100">1d100</button>
+                        </span>
+                    </div>
+                </form>
+                <div class="mesa-result" id="mesaResult" aria-live="polite"><p class="res__hint">Elegí dados o escribí una fórmula y tocá Tirar.</p></div>
+            </div>
+            <aside class="mesa-history" aria-labelledby="mesaHistH">
+                <h2 class="mesa-h3" id="mesaHistH">Historial</h2>
+                <ol class="mesa-history__list" id="mesaHistory"></ol>
+            </aside>
+        </section>
+    </main>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/character/item-icons.js"></script>
+    <script src="../js/character/sheet/table.js"></script>
+    <script src="../js/campaigns/campaigns-api.js"></script>
+    <script src="../js/campaigns/mesa.js"></script>
+</body>
+</html>

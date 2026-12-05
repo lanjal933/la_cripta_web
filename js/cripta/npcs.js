@@ -8,7 +8,7 @@
   const toast = (m, t) => (window.CriptaUI?.toast ? window.CriptaUI.toast(m, t) : alert(m));
   const signed = W.signed;
   let me = null;
-  const isDm = () => me && (me.role === 'DM' || me.role === 'ADMIN');
+  const isDm = () => me && ['DM', 'DM_AVANZADO', 'ADMIN'].includes(me.role);
 
   // ─────────────── Tarjeta y ficha ───────────────
   function cardHtml(n) {

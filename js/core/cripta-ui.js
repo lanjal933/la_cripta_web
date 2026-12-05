@@ -133,7 +133,7 @@
 
     const slot = document.createElement('div');
     slot.id = 'authNav';
-    slot.className = 'flex items-center gap-4';
+    slot.className = 'flex flex-wrap items-center justify-center gap-4';
     links.appendChild(slot);
 
     const here = location.pathname.split('/').pop();
@@ -147,6 +147,7 @@
       return;
     }
     slot.innerHTML = `
+      ${link('campanas.html', 'Campañas')}
       ${me.role !== 'PLAYER' ? link('panel-dm.html', 'Panel DM') : ''}
       <span class="flex items-center gap-2 text-sm text-silver-soft">
         ${me.avatar ? `<img src="${esc(me.avatar)}" alt="" class="w-6 h-6 rounded-full border border-violet-primary/40">` : ''}

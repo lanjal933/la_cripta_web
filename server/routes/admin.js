@@ -8,7 +8,7 @@ const { auth, requireRole } = require('../middleware/auth');
 const router = express.Router();
 router.use(auth, requireRole('ADMIN'));
 
-const ROLES = ['PLAYER', 'DM', 'ADMIN'];
+const ROLES = ['PLAYER', 'DM', 'DM_AVANZADO', 'ADMIN'];
 
 // Buscar usuarios por nombre o Discord ID
 router.get('/users', async (req, res, next) => {
@@ -18,7 +18,7 @@ router.get('/users', async (req, res, next) => {
       where: q
         ? { OR: [{ username: { contains: q, mode: 'insensitive' } }, { discordId: q }] }
         : undefined,
-      select: { id: true, discordId: true, username: true, avatar: true, role: true, createdAt: true },
+      select: { id: true, discordId: true, username: true, avatar: true, role: true, createdAt: true, roleGrantedAt: true, roleGrantedBy: { select: { username: true } } },
       orderBy: { createdAt: 'desc' },
       take: 50
     });
@@ -46,7 +46,7 @@ router.put('/users/:id/role', async (req, res, next) => {
       const user = await tx.user.update({
         where: { id: target.id },
         // Cambiar el rol invalida las sesiones abiertas del usuario.
-        data: { role, tokenVersion: { increment: 1 } },
+        data: { role, tokenVersion: { increment: 1 }, roleGrantedById: req.user.id, roleGrantedAt: new Date() },
         select: { id: true, username: true, role: true }
       });
       await audit({

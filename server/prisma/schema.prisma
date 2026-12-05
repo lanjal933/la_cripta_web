@@ -11,7 +11,8 @@ datasource db {
 
 enum Role {
   PLAYER
-  DM
+  DM           // DM CRIPTA
+  DM_AVANZADO  // DM CRIPTA AVANZADO: además crea objetos, rasgos y criaturas
   ADMIN
 }
 
@@ -114,6 +115,15 @@ model User {
   signups       ExpeditionSignup[]
   emailTokens   EmailToken[]
   npcs          Npc[]
+  campaignsDm   Campaign[]          @relation("CampaignDm")
+  campaignMemberships CampaignMember[]
+  campaignCharacters  CampaignCharacter[]
+  diceRolls     DiceRoll[]
+  // Quién y cuándo asignó el rol global actual (además del AuditLog)
+  roleGrantedById String?
+  roleGrantedBy   User?     @relation("RoleGrants", fields: [roleGrantedById], references: [id])
+  roleGrants      User[]    @relation("RoleGrants")
+  roleGrantedAt   DateTime?
 }
 
 model UserSettings {
@@ -178,6 +188,7 @@ model Character {
   inventory InventoryEntry[]
   wallet    Wallet?
   signups   ExpeditionSignup[]
+  campaignLinks CampaignCharacter[]
 
   @@index([ownerId])
   @@index([status])
@@ -473,4 +484,132 @@ model Npc {
 
   @@index([authorId, createdAt])
   @@index([city])
+}
+
+// ─────────────────────────── Campañas y mesa virtual ───────────────────────────
+// Propuesta: side-session-notes/mesa-virtual-propuesta.md. Etapa 1: campañas mínimas, mesa y dados.
+
+enum CampaignRole {
+  DM
+  CO_DM
+  PLAYER
+}
+
+enum MemberStatus {
+  PENDIENTE  // pidió entrar con una invitación sin ingreso automático
+  ACTIVO
+  EXPULSADO
+}
+
+enum LinkStatus {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+  RETIRADO
+}
+
+enum RollVisibility {
+  PUBLICA  // todos los de la campaña
+  DM       // solo el DM (y co-DMs)
+  PRIVADA  // quien tira + el DM
+}
+
+model Campaign {
+  id          String    @id @default(cuid())
+  // Código corto legible para la URL, ej. CA-7K3P9Q
+  shortId     String    @unique
+  name        String
+  description String?
+  cover       String?
+  dmId        String
+  dm          User      @relation("CampaignDm", fields: [dmId], references: [id])
+  // Versión de reglas fijada: no se mezclan mecánicas de ediciones distintas.
+  rules       String    @default("5e-2014")
+  // Auto-gestión por campo, visibilidad de tiradas por defecto, varios PJ por jugador… (server/lib/sheet/table.js)
+  settings    Json      @default("{}")
+  status      String    @default("ACTIVA")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  members    CampaignMember[]
+  invites    CampaignInvite[]
+  characters CampaignCharacter[]
+  rolls      DiceRoll[]
+
+  @@index([dmId])
+}
+
+model CampaignMember {
+  id         String       @id @default(cuid())
+  campaignId String
+  campaign   Campaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User         @relation(fields: [userId], references: [id])
+  role       CampaignRole @default(PLAYER)
+  status     MemberStatus @default(ACTIVO)
+  inviteId   String?
+  joinedAt   DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([campaignId, userId])
+  @@index([userId])
+}
+
+model CampaignInvite {
+  id          String    @id @default(cuid())
+  campaignId  String
+  campaign    Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  code        String    @unique
+  expiresAt   DateTime?
+  maxUses     Int?
+  uses        Int       @default(0)
+  // true: entra directo; false: queda PENDIENTE hasta que el DM lo acepte
+  autoJoin    Boolean   @default(true)
+  revokedAt   DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+
+  @@index([campaignId])
+}
+
+// Un PJ dentro de una campaña. La ficha no se duplica: acá solo vive el estado de juego
+// de esta campaña (vida, temporales, condiciones, manos…) en `state`.
+model CampaignCharacter {
+  id          String     @id @default(cuid())
+  campaignId  String
+  campaign    Campaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  characterId String
+  character   Character  @relation(fields: [characterId], references: [id])
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  status      LinkStatus @default(PENDIENTE)
+  // "Usar este personaje": el PJ activo del jugador en la mesa
+  active      Boolean    @default(false)
+  state       Json       @default("{}")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([campaignId, characterId])
+  @@index([userId])
+}
+
+// Tiradas: se generan en el servidor; el cliente solo anima.
+model DiceRoll {
+  id          String         @id @default(cuid())
+  campaignId  String
+  campaign    Campaign       @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User           @relation(fields: [userId], references: [id])
+  characterId String?
+  formula     String
+  // [{ kind:'dice', count, sides, sign, results:[…] }, { kind:'mod', value }]
+  terms       Json
+  total       Int
+  visibility  RollVisibility @default(PUBLICA)
+  label       String?
+  context     Json?
+  createdAt   DateTime       @default(now())
+
+  @@index([campaignId, createdAt])
 }
