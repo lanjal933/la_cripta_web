@@ -7,6 +7,8 @@ const { audit } = require('../lib/audit');
 const T = require('../lib/sheet/table');
 const C = require('../lib/vttCombat');
 const { HttpError } = require('../lib/httpError');
+const F = require('../lib/creatures/format');
+const CR = require('../lib/creatures/rolls');
 
 const UNKNOWN = 'Participante no identificado';
 const LIVE = { in: ['PREPARANDO', 'ACTIVO'] };
@@ -157,15 +159,27 @@ module.exports = function mountCombat(router, h) {
     await reply(req, res, ctx, 201);
   }));
 
-  function creatureInput(b) {
-    const name = str(b?.name, 60);
-    if (name.length < 2) throw new HttpError(400, 'La criatura necesita un nombre.');
+  /**
+   * Datos de la criatura a agregar. Con `creatureRef` la ficha sale de la biblioteca (resuelta acá, en el servidor)
+   * y se copia al participante: lo que se cambie en el combate no toca la plantilla.
+   * Las criaturas entran ocultas salvo que el DM diga lo contrario.
+   */
+  async function creatureInput(c, b) {
     const n = (v, min, max, def) => { const x = Math.trunc(Number(v)); return Number.isFinite(x) ? Math.min(max, Math.max(min, x)) : def; };
+    const has = (k) => b?.[k] !== undefined && b[k] !== '' && b[k] !== null;
+    let sheet = null, lib = null;
+    if (b?.creatureRef) { lib = await h.resolveCreature(c, String(b.creatureRef)); sheet = lib.data; }
+    const name = str(b?.name, 60) || sheet?.name || '';
+    if (name.length < 2) throw new HttpError(400, 'La criatura necesita un nombre.');
     return {
-      name, hpMax: n(b?.hpMax, 1, 9999, 1), ac: n(b?.ac, 0, 40, 10), initMod: n(b?.initMod, -10, 20, 0), speed: n(b?.speed, 0, 300, 30),
-      count: n(b?.count, 1, 20, 1), hidden: !!b?.hidden,
-      creatureRef: /^[a-z]+:[a-zA-Z0-9-]{1,60}$/.test(String(b?.creatureRef || '')) ? b.creatureRef : null,
-      source: str(b?.source, 40) || 'dm', license: str(b?.license, 80) || null, notes: str(b?.notes, 500) || null
+      name, sheet, rollHp: !!b?.rollHp && !!sheet?.hpDice,
+      hpMax: n(has('hpMax') ? b.hpMax : sheet?.hp, 1, 9999, 1), ac: n(has('ac') ? b.ac : sheet?.ac, 0, 40, 10),
+      initMod: n(has('initMod') ? b.initMod : sheet ? F.mod(sheet.abilities.des) : 0, -10, 20, 0),
+      speed: n(has('speed') ? b.speed : sheet?.speed?.walk, 0, 300, 30),
+      count: n(b?.count, 1, 20, 1), hidden: b?.hidden === undefined ? true : !!b.hidden,
+      creatureRef: lib ? lib.ref : null,
+      source: lib ? lib.source : str(b?.source, 40) || 'dm', license: lib ? lib.license : str(b?.license, 80) || null,
+      attribution: lib?.attribution || null, notes: str(b?.notes, 500) || null
     };
   }
 
@@ -216,7 +230,7 @@ module.exports = function mountCombat(router, h) {
         await audit({ actorId: req.user.id, action: 'vtt.combat.add', entityType: 'Encounter', entityId: enc.id, source: 'VTT', campaignRef: ctx.c.id, after: { name: cb.name, kind: 'PJ' } }, tx);
         return;
       }
-      const x = creatureInput(req.body);
+      const x = await creatureInput(ctx.c, req.body);
       const taken = enc.combatants.filter((c) => c.kind === 'CRIATURA').map((c) => c.name);
       let cur = { ...enc, combatants: [...enc.combatants] };
       for (let i = 1; i <= x.count; i++) {
@@ -224,11 +238,12 @@ module.exports = function mountCombat(router, h) {
         let name = base;
         for (let k = 2; taken.includes(name); k++) name = `${base} (${k})`;
         taken.push(name);
+        const hp = x.rollHp ? Math.max(1, T.roll(x.sheet.hpDice, rng).total) : x.hpMax;
         let cb = await tx.combatant.create({
           data: {
             encounterId: enc.id, kind: 'CRIATURA', creatureRef: x.creatureRef, name, hidden: x.hidden, initMod: x.initMod, order: cur.combatants.length,
-            state: { hp: x.hpMax, hpMax: x.hpMax, ac: x.ac, conditions: [], turn: C.freshTurn() },
-            data: { speed: x.speed, source: x.source, license: x.license, notes: x.notes }
+            state: { hp, hpMax: hp, ac: x.ac, conditions: [], turn: C.freshTurn() },
+            data: { speed: x.speed, source: x.source, license: x.license, attribution: x.attribution, notes: x.notes, sheet: x.sheet }
           }
         });
         if (enc.status === 'ACTIVO') { const r = await rollFor(req, ctx, cur, cb, tx, null); cb = r.cb; rolls.push(r.roll); }
@@ -239,6 +254,38 @@ module.exports = function mountCombat(router, h) {
     });
     await emitAll(req, ctx.c, rolls);
     await reply(req, res, ctx, 201);
+  }));
+
+  /**
+   * Tirada del DM desde la ficha de una criatura: ataque (+ daño), daño, salvación, prueba o habilidad.
+   * Por defecto la ve solo el DM; si la hace pública y la criatura está oculta, el resto no ve su nombre.
+   */
+  router.post('/:ref/combat/combatants/:id/roll', handle(async (req, res) => {
+    const ctx = await access(req, 'dm');
+    const enc = await mustLive(ctx.c);
+    const cb = combatantOf(enc, req.params.id);
+    const sheet = cb.data?.sheet;
+    if (cb.kind !== 'CRIATURA' || !sheet) throw new HttpError(400, 'Este participante no tiene ficha de criatura.');
+    let plan;
+    try { plan = CR.plan(sheet, req.body, rng); } catch (e) { throw new HttpError(400, e.message); }
+    const visibility = req.body?.visibility === 'PUBLICA' ? 'PUBLICA' : 'DM';
+    const shown = visibility === 'PUBLICA' ? (publicName(cb, ctx.settings) || UNKNOWN) : cb.name;
+    const rows = [];
+    await prisma.$transaction(async (tx) => {
+      for (const p of plan) {
+        const row = await tx.diceRoll.create({
+          data: {
+            campaignId: ctx.c.id, userId: req.user.id, formula: p.formula, terms: p.terms, total: p.total, visibility,
+            label: `${shown} · ${p.label}`.slice(0, 120),
+            context: { kind: 'accion', rollKind: p.rollKind, combatant: visibility === 'PUBLICA' && cb.hidden ? null : { id: cb.id, name: cb.name }, modifier: p.modifier, ...(p.extra || {}) }
+          },
+          include: { user: { select: { username: true } } }
+        });
+        rows.push(presentRoll(row));
+      }
+    });
+    await emitAll(req, ctx.c, rows);
+    res.status(201).json({ rolls: rows });
   }));
 
   router.patch('/:ref/combat/combatants/:id', handle(async (req, res) => {

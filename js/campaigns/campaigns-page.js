@@ -122,7 +122,10 @@
             ${stat(s.characters, 'Personajes', s.pending ? `${s.pending} por aprobar` : '')}
             ${stat(s.active, 'En uso en la mesa')}
             ${stat(s.diaryEntries, 'Entradas del diario')}
+            ${stat(s.sessions.held, 'Sesiones jugadas', s.sessions.last ? `última: ${new Date(s.sessions.last.endedAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}` : '')}
           </dl>
+          ${s.sessions.current ? `<p class="camp-next camp-next--live">● <strong>Sesión ${s.sessions.current.number} en curso</strong> desde las ${esc(new Date(s.sessions.current.startedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }))}</p>` : ''}
+          ${s.sessions.last?.summary ? `<p class="camp-next"><strong>Sesión ${s.sessions.last.number}:</strong> ${esc(s.sessions.last.summary)}</p>` : ''}
           <p class="camp-next">${next
             ? `<strong>Próxima sesión:</strong> ${esc(next.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}${s.nextSession.note ? ` · ${esc(s.nextSession.note)}` : ''}`
             : `Sin próxima sesión programada.${h.isDm ? ' La podés fijar en Configuración.' : ''}`}</p>
@@ -133,14 +136,19 @@
         <section class="camp-section">
           <h2 class="camp-h2">Herramientas del DM</h2>
           <div class="camp-tools">
+            ${s.sessions.current
+              ? `<form class="camp-tool camp-tool--form" id="campSessEnd"><label for="campSessSum"><span aria-hidden="true">⏹</span>Terminar la sesión ${s.sessions.current.number}</label><span class="camp-tool__row"><input id="campSessSum" name="summary" maxlength="2000" placeholder="Resumen corto (opcional)"><button class="camp-btn" type="submit">Terminar</button></span></form>`
+              : `<button class="camp-tool" type="button" id="campSessStart"><span aria-hidden="true">▶</span>Iniciar la sesión ${s.sessions.held + 1}</button>`}
             <a class="camp-tool" href="mesa.html?c=${esc(c.shortId)}"><span aria-hidden="true">🎲</span>Abrir la mesa</a>
             ${s.combat ? '' : `<form class="camp-tool camp-tool--form" id="campEnc"><label for="campEncName"><span aria-hidden="true">⚔</span>Crear encuentro</label><span class="camp-tool__row"><input id="campEncName" name="name" maxlength="80" placeholder="Nombre del encuentro"><button class="camp-btn" type="submit">Crear</button></span></form>`}
             <button class="camp-tool" type="button" data-go="personajes" data-focus="campInvite"><span aria-hidden="true">✉</span>Invitar jugadores</button>
             <button class="camp-tool" type="button" data-go="personajes"><span aria-hidden="true">👥</span>Participantes y personajes${s.pending ? ` <span class="camp-tag camp-tag--wait">${s.pending} por aprobar</span>` : ''}</button>
             <button class="camp-tool" type="button" data-go="diario"><span aria-hidden="true">📜</span>Escribir en el registro oficial</button>
-            <button class="camp-tool" type="button" data-go="biblioteca"><span aria-hidden="true">📦</span>Objetos y rasgos propios</button>
+            <button class="camp-tool" type="button" data-go="biblioteca"><span aria-hidden="true">🐉</span>Criaturas</button>
+            <button class="camp-tool" type="button" data-go="biblioteca" data-focus="campContent"><span aria-hidden="true">📦</span>Objetos y rasgos propios</button>
           </div>
-        </section>` : ''}
+        </section>
+        <section class="camp-section" id="campDmNotes"></section>` : ''}
 
         <section class="camp-section">
           <h2 class="camp-h2">Últimas entradas del diario <button class="camp-btn camp-btn--ghost" type="button" data-go="diario">Ver el diario</button></h2>
@@ -161,11 +169,18 @@
           ${h.activity.length ? `<ul class="camp-acts">${h.activity.map(actRow).join('')}</ul>` : '<p class="camp-note">Sin actividad todavía.</p>'}
         </section>` : ''}
       </div>`;
-    box.addEventListener('click', (e) => {
+    box.onclick = (e) => {
       const b = e.target.closest('[data-go]');
       if (!b) return;
       goTo(b.dataset.go);
-      if (b.dataset.focus) $(b.dataset.focus)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (b.dataset.focus) setTimeout(() => $(b.dataset.focus)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    };
+    if (h.isDm) window.CampaignCreatures?.renderNotes($('campDmNotes'), c.shortId);
+    const rehome = () => renderHome(box, c, goTo);
+    $('campSessStart')?.addEventListener('click', (e) => busy(e.currentTarget, async () => { await A.sessionStart(c.shortId); toast('Sesión iniciada.'); rehome(); }));
+    $('campSessEnd')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      busy(e.submitter, async () => { await A.sessionEnd(c.shortId, String(new FormData(e.target).get('summary') || '')); toast('Sesión terminada.'); rehome(); });
     });
     $('campEnc')?.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -280,6 +295,7 @@
       </div>
       ${c.isDm ? `
       <div class="camp-pane" id="campPane-biblioteca" role="tabpanel" aria-labelledby="campTab-biblioteca" hidden>
+        <section class="camp-section" id="campCreatures"></section>
         <section class="camp-section" id="campContent"></section>
       </div>
       <div class="camp-pane" id="campPane-config" role="tabpanel" aria-labelledby="campTab-config" hidden>
@@ -346,7 +362,7 @@
       loaded[current] = true;
       if (current === 'home') renderHome($('campPane-home'), c, show);
       if (current === 'diario') window.CampaignDiary?.render($('campPane-diario'), c.shortId);
-      if (current === 'biblioteca') window.CampaignContent?.render($('campContent'), c.shortId);
+      if (current === 'biblioteca') { window.CampaignCreatures?.render($('campCreatures'), c.shortId); window.CampaignContent?.render($('campContent'), c.shortId); }
     }
     root().querySelector('.camp-tabs').addEventListener('click', (e) => {
       const b = e.target.closest('[data-tab]');

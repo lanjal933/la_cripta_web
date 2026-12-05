@@ -591,3 +591,93 @@ html:has(body.mesa-body) { font-size: 110%; }
   .camp-stats { grid-template-columns: 1fr 1fr; }
   .camp-stat dd { font-size: 1.25rem; }
 }
+
+/* ─────────────── Etapa 5 · Ficha de criatura ─────────────── */
+.crs { background: linear-gradient(180deg, rgba(40, 30, 22, 0.55), rgba(24, 18, 30, 0.75)); border: 1px solid rgba(216, 184, 120, 0.35); border-radius: 10px; padding: 1rem 1.1rem; color: var(--cm-ink); font-size: 0.95rem; line-height: 1.45; }
+.crs__head { display: flex; gap: 0.9rem; align-items: center; }
+.crs__img { width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: 8px; border: 1px solid var(--cm-line); }
+.crs__name { font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif; font-size: 1.6rem; color: #e9c98a; line-height: 1.1; }
+.crs__meta { font-style: italic; color: var(--cm-muted); }
+.crs__rule { height: 2px; margin: 0.6rem 0; background: linear-gradient(90deg, rgba(216, 184, 120, 0.75), rgba(216, 184, 120, 0)); }
+.crs__line { margin: 0.15rem 0; }
+.crs__line strong, .crs__bname { color: #e9c98a; }
+.crs__pb { color: var(--cm-faint); font-size: 0.85em; margin-left: 0.4rem; }
+.crs__abs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.3rem; text-align: center; }
+.crs__abs dt { font-family: var(--cm-label); font-weight: 700; color: #e9c98a; letter-spacing: 0.05em; }
+.crs__abs dd { font-size: 0.95rem; }
+.crs__h { font-family: var(--cm-label); font-size: 1.1rem; color: #e9c98a; border-bottom: 1px solid rgba(216, 184, 120, 0.45); margin: 0.9rem 0 0.4rem; padding-bottom: 0.1rem; }
+.crs__block { margin: 0.35rem 0; }
+.crs__block em { color: var(--cm-muted); }
+.crs__foot { margin-top: 0.8rem; font-size: 0.8rem; color: var(--cm-faint); display: grid; gap: 0.25rem; }
+.crs__foot summary { cursor: pointer; }
+.crs__roll { font: inherit; color: var(--cm-accent); background: rgba(126, 91, 239, 0.14); border: 1px solid rgba(192, 171, 255, 0.35); border-radius: 6px; padding: 0 0.35rem; cursor: pointer; }
+.crs__roll:hover, .crs__roll:focus-visible { background: rgba(126, 91, 239, 0.32); color: #fff; outline: none; }
+.crs__roll:disabled { opacity: 0.6; cursor: wait; }
+@media (max-width: 520px) { .crs__abs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .crs__name { font-size: 1.35rem; } }
+
+/* Mesa: ficha en el detalle del participante */
+.mc-sheet { margin-top: 1rem; }
+.mc-sheet__bar { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.6rem; }
+.mc-sheet__bar label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--cm-faint); }
+.mc-sheet__rolls { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+.mc-roll { display: grid; grid-template-columns: 1fr auto; gap: 0 0.6rem; align-items: center; padding: 0.4rem 0.6rem; border-radius: 8px; background: rgba(30, 24, 41, 0.9); border: 1px solid var(--cm-line); }
+.mc-roll__label { font-weight: 700; }
+.mc-roll__f { grid-column: 1; color: var(--cm-faint); font-size: 0.8rem; }
+.mc-roll__t { grid-column: 2; grid-row: 1 / span 2; font-size: 1.5rem; color: var(--cm-gold); }
+.mc-roll small { grid-column: 1 / -1; color: var(--cm-muted); }
+.mc-roll.is-crit { border-color: var(--cm-ok); }
+.mc-roll.is-fumble { border-color: var(--cm-low); }
+.mesa-link { background: none; border: 0; color: var(--cm-accent); text-decoration: underline; cursor: pointer; font: inherit; padding: 0; }
+
+/* Mesa: agregar criatura */
+.mesa-dlg:has(.addc), .mesa-dlg:has(.mc-sheet), .mesa-dlg:has(.cre-form), .mesa-dlg:has(.crs) { width: min(96vw, 52rem); }
+.addc__filters, .crl__filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.6rem; }
+.addc__filters label, .crl__filters label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--cm-faint); gap: 0.15rem; }
+.addc__q, .crl__q { flex: 1 1 12rem; }
+.addc__list { list-style: none; padding: 0; margin: 0 0 0.8rem; max-height: 16rem; overflow-y: auto; display: grid; gap: 0.3rem; border: 1px solid var(--cm-line); border-radius: 8px; padding: 0.35rem; }
+.addc__item { width: 100%; display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 0.4rem 0.6rem; border-radius: 6px; background: rgba(30, 24, 41, 0.7); border: 1px solid transparent; color: var(--cm-ink); cursor: pointer; }
+.addc__item:hover, .addc__item:focus-visible { border-color: var(--cm-line); outline: none; }
+.addc__item.is-on { border-color: var(--cm-gold); background: rgba(216, 184, 120, 0.12); }
+.addc__name { font-weight: 700; }
+.addc__meta { grid-column: 1; font-size: 0.8rem; color: var(--cm-faint); }
+.addc__src { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 0.75rem; color: var(--cm-muted); }
+.addc__pick { margin-bottom: 0.8rem; }
+
+/* Biblioteca: lista de criaturas */
+.crl__head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.crl__list { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.4rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.crl__open { width: 100%; height: 100%; display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.6rem; text-align: left; padding: 0.55rem 0.7rem; border-radius: 8px; background: var(--cm-panel-2); border: 1px solid var(--cm-line); color: var(--cm-ink); cursor: pointer; }
+.crl__open:hover, .crl__open:focus-visible { border-color: rgba(216, 184, 120, 0.55); outline: none; }
+.crl__cr { grid-row: 1 / span 3; align-self: center; font-family: var(--cm-label); font-weight: 700; color: var(--cm-gold); min-width: 3.2rem; text-align: center; }
+.crl__name { font-weight: 700; }
+.crl__meta { font-size: 0.8rem; color: var(--cm-faint); }
+.crl__src { font-size: 0.75rem; color: var(--cm-muted); }
+.crl__src--campaign, .crl__src--shared { color: var(--cm-ok); }
+.crl__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.8rem; }
+.crl__actions--sticky { position: sticky; bottom: -1px; background: var(--cm-panel-2); padding: 0.6rem 0; justify-content: flex-end; border-top: 1px solid var(--cm-line); }
+
+/* Editor de criaturas */
+.cre { display: grid; gap: 0.8rem; }
+.cre-sec { border: 1px solid var(--cm-line); border-radius: 8px; padding: 0.6rem 0.8rem; }
+.cre-sec legend { font-family: var(--cm-label); color: var(--cm-gold); padding: 0 0.3rem; }
+.cre label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--cm-faint); gap: 0.15rem; }
+.cre label.camp-switch, .cre label.condd__opt { flex-direction: row; align-items: center; }
+.cre input, .cre select, .cre textarea { width: 100%; }
+.cre-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.4rem; }
+.cre-row > label { flex: 0 1 7rem; }
+.cre-row > .cre-grow { flex: 1 1 12rem; }
+.cre-abs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
+.cre-ab > span { font-family: var(--cm-label); font-weight: 700; color: var(--cm-gold); }
+.cre-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.4rem; }
+.cre-env { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; margin: 0.4rem 0; }
+.cre-block { border: 1px dashed var(--cm-line); border-radius: 8px; padding: 0.5rem; margin-bottom: 0.5rem; }
+@media (max-width: 560px) { .cre-abs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cre-row > label { flex: 1 1 45%; } }
+
+/* Home: sesión en curso y notas del DM */
+.camp-next--live strong { color: var(--cm-ok); }
+.dmn { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.dmn__item { border: 1px solid var(--cm-line); border-radius: 8px; padding: 0.6rem 0.8rem; background: var(--cm-panel-2); }
+.dmn__item.is-pinned { border-color: rgba(216, 184, 120, 0.55); }
+.dmn__head { display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+.dmn__body { white-space: pre-wrap; margin: 0.35rem 0; color: var(--cm-muted); }
+.dmn__actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }

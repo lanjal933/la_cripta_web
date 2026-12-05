@@ -36,6 +36,12 @@ function activityText(a, names) {
   if (a.action === 'vtt.combat.create') return `preparó el combate «${n.name || 'Combate'}»`;
   if (a.action === 'vtt.combat.start') return 'empezó un combate';
   if (a.action === 'vtt.combat.end') return 'terminó un combate';
+  if (a.action === 'campaign.session.start') return `empezó la sesión ${n.number ?? ''}`.trim();
+  if (a.action === 'campaign.session.end') return `terminó la sesión ${n.number ?? ''}`.trim();
+  if (a.action === 'campaign.creature.create') return `creó la criatura «${n.name || 'sin nombre'}»`;
+  if (a.action === 'campaign.creature.duplicate') return `duplicó la criatura «${n.name || 'sin nombre'}»`;
+  if (a.action === 'campaign.creature.update') return `modificó la criatura «${n.name || b.name || 'sin nombre'}»`;
+  if (a.action === 'campaign.creature.delete') return `borró la criatura «${b.name || 'sin nombre'}»`;
   return null;
 }
 
@@ -43,7 +49,7 @@ function activityText(a, names) {
 const CHARACTER_TYPES = ['CampaignCharacter', 'Character'];
 
 module.exports = function mountDiary(router, h) {
-  const { handle, access, tableChanged } = h;
+  const { handle, access, tableChanged, sessionsInfo } = h;
 
   const viewerOf = (req, ctx) => ({ userId: req.user.id, isDm: ctx.isDm, settings: ctx.settings });
 
@@ -77,13 +83,15 @@ module.exports = function mountDiary(router, h) {
     const activityWhere = isDm
       ? { campaignRef: c.id, AND: [{ NOT: { action: { in: ['vtt.act', 'campaign.diary.update', 'campaign.diary.delete'] } } }, { OR: [{ NOT: { action: { startsWith: 'vtt.combat.' } } }, { action: { in: ['vtt.combat.create', 'vtt.combat.start', 'vtt.combat.end'] } }] }] }
       : { campaignRef: c.id, entityType: { in: CHARACTER_TYPES }, entityId: { in: [...myLinkIds, ...myCharIds] }, NOT: { action: 'vtt.act' } };
-    const [players, diaryCount, diary, activity, combat, dm] = await Promise.all([
+    const [players, diaryCount, diary, activity, combat, dm, sessions, dmNotes] = await Promise.all([
       prisma.campaignMember.count({ where: { campaignId: c.id, status: 'ACTIVO', role: 'PLAYER' } }),
       prisma.diaryEntry.count({ where: { campaignId: c.id, ...D.readableWhere(viewer) } }),
       prisma.diaryEntry.findMany({ where: { campaignId: c.id, ...D.readableWhere(viewer) }, include: ENTRY_INCLUDE, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], take: 5 }),
       prisma.auditLog.findMany({ where: activityWhere, include: { actor: { select: { username: true } } }, orderBy: { createdAt: 'desc' }, take: 15 }),
       prisma.encounter.findFirst({ where: { campaignId: c.id, status: { in: ['PREPARANDO', 'ACTIVO'] } }, select: { name: true, status: true, round: true } }),
-      prisma.user.findUnique({ where: { id: c.dmId }, select: { username: true } })
+      prisma.user.findUnique({ where: { id: c.dmId }, select: { username: true } }),
+      sessionsInfo(c),
+      isDm ? prisma.dmNote.findMany({ where: { campaignId: c.id, deletedAt: null }, orderBy: [{ pinned: 'desc' }, { updatedAt: 'desc' }], take: 3, select: { id: true, title: true, pinned: true, updatedAt: true } }) : null
     ]);
     const approved = links.filter((l) => l.status === 'APROBADO');
     res.json({
@@ -93,8 +101,9 @@ module.exports = function mountDiary(router, h) {
         players, characters: approved.length,
         active: (await prisma.campaignCharacter.count({ where: { campaignId: c.id, status: 'APROBADO', active: true } })),
         pending: isDm ? links.filter((l) => l.status === 'PENDIENTE').length : undefined,
-        diaryEntries: diaryCount, nextSession: ctx.settings.nextSession, combat
+        diaryEntries: diaryCount, nextSession: ctx.settings.nextSession, combat, sessions
       },
+      dmNotes: dmNotes || undefined,
       diary: diary.map((e) => present(e, viewer, names)),
       activity: activity.map((a) => ({ at: a.createdAt, by: a.actor?.username || 'Sistema', text: activityText(a, names), reason: a.reason || null, character: CHARACTER_TYPES.includes(a.entityType) })).filter((a) => a.text)
     });

@@ -129,6 +129,9 @@ model User {
   roleGrants      User[]    @relation("RoleGrants")
   roleGrantedAt   DateTime?
   diaryEntries DiaryEntry[]
+  creatures    Creature[]
+  dmNotes      DmNote[]
+  gameSessions GameSession[]
 }
 
 model UserSettings {
@@ -554,6 +557,9 @@ model Campaign {
   rolls      DiceRoll[]
   encounters Encounter[]
   diary      DiaryEntry[]
+  creatures  Creature[]
+  sessions   GameSession[]
+  dmNotes    DmNote[]
   items      Item[]
   traits     Trait[]
 
@@ -807,4 +813,64 @@ model DiaryEntry {
 
   @@index([campaignId, date])
   @@index([campaignId, authorId])
+}
+
+// Etapa 5 · Biblioteca de criaturas del DM (11.4). Las del SRD viven en código (lib/creatures/srd-bestiary.js);
+// acá van las creadas o duplicadas por el DM. Pertenecen a la campaña; `shared` las deja usar en otras campañas del autor.
+model Creature {
+  id          String    @id @default(cuid())
+  campaignId  String
+  campaign    Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  authorId    String
+  author      User      @relation(fields: [authorId], references: [id])
+  name        String
+  type        String
+  size        String
+  cr          String
+  crValue     Float
+  environment String[]
+  data        Json      // ficha completa normalizada (lib/creatures/format.js)
+  shared      Boolean   @default(false)
+  source      String    @default("Propia")
+  license     String?
+  basedOn     String?   // ref de la plantilla original ("srd:lobo" o "db:<id>")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([campaignId])
+  @@index([authorId, shared])
+}
+
+// Etapa 5 · Sesiones de juego (inicio y fin)
+model GameSession {
+  id          String    @id @default(cuid())
+  campaignId  String
+  campaign    Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  number      Int
+  startedById String
+  startedBy   User      @relation(fields: [startedById], references: [id])
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  summary     String?
+
+  @@unique([campaignId, number])
+  @@index([campaignId, startedAt])
+}
+
+// Etapa 5 · Notas privadas del DM (las ven solo el DM y los co-DM)
+model DmNote {
+  id         String    @id @default(cuid())
+  campaignId String
+  campaign   Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User      @relation(fields: [authorId], references: [id])
+  title      String
+  body       String
+  pinned     Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  @@index([campaignId, pinned])
 }

@@ -925,12 +925,14 @@ router.get('/:ref/content/:type(item|trait)/:id/history', handle(async (req, res
 }));
 
 /** Autentica el socket con el mismo JWT de la web y lo une a su sala personal y a las campañas donde es miembro. */
+// ─────────────── Etapa 5: herramientas del DM (criaturas, sesiones, notas) ───────────────
+const dmTools = require('./campaignCreatures')(router, { handle, access, str, tableChanged });
 // ─────────────── Etapa 3: combate ───────────────
 combat = require('./campaignCombat')(router, {
-  handle, access, loadLink, card, LINK_SELECT, saveState, emitRoll, presentRoll, str, rng, cleanConditions, tableChanged, io
+  handle, access, loadLink, card, LINK_SELECT, saveState, emitRoll, presentRoll, str, rng, cleanConditions, tableChanged, io, resolveCreature: dmTools.resolve
 });
 // ─────────────── Etapa 4: Home y diario ───────────────
-require('./campaignDiary')(router, { handle, access, tableChanged });
+require('./campaignDiary')(router, { handle, access, tableChanged, sessionsInfo: dmTools.sessionsInfo });
 
 function attachSockets(ioServer) {
   const jwt = require('jsonwebtoken');

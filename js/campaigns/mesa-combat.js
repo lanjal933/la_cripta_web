@@ -255,44 +255,83 @@
     });
   }
 
-  function bestiary() {
-    const S = window.CriptaSRD;
-    if (!S) return [];
-    const mod = (v) => Math.floor(((Number(v) || 10) - 10) / 2);
-    return [...Object.keys(S.MONSTERS).map((k) => ['srd', k]), ...Object.keys(S.OWN).map((k) => ['cripta', k])].map(([src, k]) => {
-      const m = S.monster(k);
-      return m && { ref: `${src}:${k}`, name: m.name, hp: m.hp, ac: m.ac, speed: m.speed, init: mod(m.abilities?.des), cr: m.cr, type: m.creatureType, src };
-    }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  }
-
+  /** Agregar criaturas desde la biblioteca de la campaña (SRD, La Cripta y las propias) o a mano. Entran ocultas. */
   function openAddCreature() {
-    const list = bestiary();
+    const CS = window.CreatureSheet;
     const d = st.shared.dialog('Agregar criatura', `
-      <form class="condd">
-        ${list.length ? `<label>Desde el bestiario <span class="mesa-hint">(opcional)</span><select name="pick"><option value="">Criatura propia…</option>${list.map((m) => `<option value="${esc(m.ref)}">${esc(m.name)} · VD ${esc(m.cr)} · ${m.src === 'srd' ? 'SRD 5.1' : 'Cripta'}</option>`).join('')}</select></label>` : ''}
-        <div class="condd__row">
-          <label>Nombre <input name="name" maxlength="60" required></label>
-          <label>Cantidad <input name="count" type="number" min="1" max="20" value="1"></label>
-        </div>
-        <div class="condd__row">
-          <label>Puntos de golpe <input name="hpMax" type="number" min="1" max="9999" value="10" required></label>
-          <label>CA <input name="ac" type="number" min="0" max="40" value="12"></label>
-          <label>Mod. de iniciativa <input name="initMod" type="number" min="-10" max="20" value="0"></label>
-          <label>Velocidad (pies) <input name="speed" type="number" min="0" max="300" value="30"></label>
-        </div>
-        <label class="camp-switch"><input type="checkbox" name="hidden"><span>Oculta para los jugadores</span></label>
-        <label>Notas para el DM <span class="mesa-hint">(opcional)</span><input name="notes" maxlength="500"></label>
-        <p class="mesa-note" data-lic>${list.length ? 'Las criaturas del bestiario usan material del SRD 5.1 (CC BY 4.0) o son originales de La Cripta.' : ''}</p>
-        <p class="res__err" data-err role="alert"></p>
-        <div class="hpd__btns"><button class="hpd__b">Agregar</button></div>
-      </form>`);
-    const form = d.querySelector('form');
-    let picked = null;
-    form.elements.pick?.addEventListener('change', () => {
-      picked = list.find((m) => m.ref === form.elements.pick.value) || null;
-      if (!picked) return;
-      form.elements.name.value = picked.name; form.elements.hpMax.value = picked.hp; form.elements.ac.value = picked.ac;
-      form.elements.initMod.value = picked.init; form.elements.speed.value = picked.speed || 30;
+      <div class="addc">
+        <form class="addc__filters" data-f="filters" role="search" aria-label="Buscar en la biblioteca">
+          <label class="addc__q">Buscar<input name="q" type="search" maxlength="60" placeholder="Nombre o tipo…" autocomplete="off"></label>
+          <label>Tipo<select name="type"><option value="">Todos</option>${CS.TYPES.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>
+          <label>Tamaño<select name="size"><option value="">Todos</option>${CS.SIZES.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>
+          <label>Entorno<select name="env"><option value="">Todos</option>${Object.entries(CS.ENVIRONMENTS).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select></label>
+          <label>VD mín.<select name="crMin"><option value="">—</option>${CS.CRS.map((c) => `<option>${c}</option>`).join('')}</select></label>
+          <label>VD máx.<select name="crMax"><option value="">—</option>${CS.CRS.map((c) => `<option>${c}</option>`).join('')}</select></label>
+          <label>Origen<select name="origin"><option value="">Todos</option><option value="campaign">De la campaña</option><option value="shared">Compartidas</option><option value="srd">SRD 5.1</option><option value="cripta">La Cripta</option></select></label>
+        </form>
+        <ul class="addc__list" data-list aria-live="polite"><li class="mesa-empty">Cargando…</li></ul>
+        <div class="addc__pick" data-pick hidden></div>
+        <form class="condd" data-f="add">
+          <p class="mesa-note" data-picked>Elegí una criatura de la lista o cargá una a mano.</p>
+          <div class="condd__row">
+            <label>Nombre en el combate <input name="name" maxlength="60" required></label>
+            <label>Cantidad <input name="count" type="number" min="1" max="20" value="1"></label>
+          </div>
+          <div class="condd__row">
+            <label>Puntos de golpe <input name="hpMax" type="number" min="1" max="9999" value="10" required></label>
+            <label>CA <input name="ac" type="number" min="0" max="40" value="12"></label>
+            <label>Mod. de iniciativa <input name="initMod" type="number" min="-10" max="20" value="0"></label>
+            <label>Velocidad (pies) <input name="speed" type="number" min="0" max="300" value="30"></label>
+          </div>
+          <label class="camp-switch"><input type="checkbox" name="hidden" checked><span>Oculta para los jugadores (se revela desde su ficha)</span></label>
+          <label class="camp-switch" data-rollhp hidden><input type="checkbox" name="rollHp"><span>Tirar los puntos de golpe de cada una</span></label>
+          <label>Notas para el DM <span class="mesa-hint">(opcional)</span><input name="notes" maxlength="500"></label>
+          <p class="res__err" data-err role="alert"></p>
+          <div class="hpd__btns"><button class="hpd__b">Agregar al combate</button></div>
+        </form>
+      </div>`, { wide: true });
+    const ff = d.querySelector('[data-f="filters"]');
+    const form = d.querySelector('[data-f="add"]');
+    const listEl = d.querySelector('[data-list]');
+    const pickEl = d.querySelector('[data-pick]');
+    let picked = null, items = [], timer = null, seq = 0;
+
+    async function search() {
+      const my = ++seq;
+      const f = Object.fromEntries(new FormData(ff));
+      try {
+        const r = await A.creatures(st.ref, f);
+        if (my !== seq) return;
+        items = r.items;
+        listEl.innerHTML = items.length ? items.slice(0, 80).map((m) => `
+          <li><button type="button" class="addc__item ${picked?.ref === m.ref ? 'is-on' : ''}" data-ref="${esc(m.ref)}" aria-pressed="${picked?.ref === m.ref}">
+            <span class="addc__name">${esc(m.name)}</span>
+            <span class="addc__meta">VD ${esc(m.cr)} · ${esc(m.type)} ${esc(m.size.toLowerCase())} · CA ${m.ac} · PG ${m.hp}</span>
+            <span class="addc__src">${esc(m.origin === 'campaign' ? 'Campaña' : m.origin === 'shared' ? 'Compartida' : m.origin === 'cripta' ? 'La Cripta' : 'SRD 5.1')}</span>
+          </button></li>`).join('') + (items.length > 80 ? `<li class="mesa-empty">Y ${items.length - 80} más: afiná la búsqueda.</li>` : '')
+          : '<li class="mesa-empty">Ninguna criatura coincide.</li>';
+      } catch (ex) { listEl.innerHTML = `<li class="mesa-empty">${esc(errText(ex))}</li>`; }
+    }
+    ff.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 200); });
+    ff.addEventListener('submit', (e) => e.preventDefault());
+    listEl.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-ref]');
+      if (!b) return;
+      try {
+        const full = await A.creature(st.ref, b.dataset.ref);
+        picked = full;
+        const x = full.data;
+        form.elements.name.value = x.name; form.elements.hpMax.value = x.hp; form.elements.ac.value = x.ac;
+        form.elements.initMod.value = full.initMod; form.elements.speed.value = x.speed.walk || 0;
+        d.querySelector('[data-rollhp]').hidden = !x.hpDice;
+        d.querySelector('[data-picked]').innerHTML = `Elegida: <strong>${esc(x.name)}</strong> (VD ${esc(x.cr)}). Su ficha completa se copia al combate; lo que cambies ahí no toca la biblioteca. <button type="button" class="mesa-link" data-x="toggle-sheet">Ver ficha</button>`;
+        pickEl.innerHTML = CS.html(full);
+        pickEl.hidden = true;
+        listEl.querySelectorAll('.addc__item').forEach((y) => { const on = y.dataset.ref === full.ref; y.classList.toggle('is-on', on); y.setAttribute('aria-pressed', String(on)); });
+      } catch (ex) { d.querySelector('[data-err]').textContent = errText(ex); }
+    });
+    d.addEventListener('click', (e) => {
+      if (e.target.closest('[data-x="toggle-sheet"]')) pickEl.hidden = !pickEl.hidden;
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -300,13 +339,13 @@
       e.submitter.disabled = true;
       try {
         await A.combatAdd(st.ref, {
-          kind: 'CRIATURA', name: f.get('name'), count: Number(f.get('count')), hpMax: Number(f.get('hpMax')), ac: Number(f.get('ac')),
-          initMod: Number(f.get('initMod')), speed: Number(f.get('speed')), hidden: f.get('hidden') === 'on', notes: f.get('notes') || undefined,
-          creatureRef: picked?.ref, source: picked ? (picked.src === 'srd' ? 'SRD 5.1' : 'cripta') : 'dm', license: picked?.src === 'srd' ? 'CC BY 4.0' : undefined
+          kind: 'CRIATURA', creatureRef: picked?.ref, name: f.get('name'), count: Number(f.get('count')), hpMax: Number(f.get('hpMax')), ac: Number(f.get('ac')),
+          initMod: Number(f.get('initMod')), speed: Number(f.get('speed')), hidden: f.get('hidden') === 'on', rollHp: f.get('rollHp') === 'on', notes: f.get('notes') || undefined
         });
-        d.close(); await load();
+        d.close(); toast(f.get('hidden') === 'on' ? 'Criatura agregada (oculta para los jugadores).' : 'Criatura agregada.'); await load();
       } catch (ex) { d.querySelector('[data-err]').textContent = errText(ex); e.submitter.disabled = false; }
     });
+    search();
   }
 
   function openAddPc() {
@@ -341,6 +380,16 @@
         ${dm && cb.data?.notes ? `<dt>Notas</dt><dd>${esc(cb.data.notes)}</dd>` : ''}
       </dl>
       ${fx ? `<h3 class="mesa-h3">Condiciones</h3><ul class="econ-warn">${fx}</ul>` : ''}
+      ${dm && cb.kind === 'CRIATURA' ? `
+      <section class="mc-sheet" aria-label="Ficha de la criatura">
+        ${cb.data?.sheet ? `
+        <div class="mc-sheet__bar">
+          <label>Tirada<select data-rmode><option value="normal">Normal</option><option value="ventaja">Con ventaja</option><option value="desventaja">Con desventaja</option></select></label>
+          <label>La ven<select data-rvis><option value="DM">Solo el DM</option><option value="PUBLICA">Todos${cb.hidden ? ' (sin el nombre)' : ''}</option></select></label>
+        </div>
+        <div data-sheet>${window.CreatureSheet.html({ data: cb.data.sheet, source: cb.data.source, license: cb.data.license, attribution: cb.data.attribution }, { roll: true })}</div>
+        <ul class="mc-sheet__rolls" data-rolls aria-live="polite"></ul>` : cb.creatureRef ? '<p class="mesa-note" data-libsheet>Cargando la ficha de la biblioteca…</p>' : '<p class="mesa-note">Criatura cargada a mano: no tiene ficha. Podés armarle una en Campaña → Biblioteca → Criaturas.</p>'}
+      </section>` : ''}
       ${dm ? `
       <div class="hpd__btns">
         ${idx > 0 ? '<button type="button" class="hpd__b" data-x="up">↑ Subir</button>' : ''}
@@ -362,9 +411,25 @@
       </form>
       <button type="button" class="hpd__b" data-x="conds">Condiciones…</button>` : '<p class="mesa-note">La vida y las condiciones de los personajes se cambian desde su tarjeta.</p>'}` : ''}
       <p class="res__err" data-err role="alert"></p>`, { wide: dm });
+    // Criaturas agregadas antes de la Etapa 5: su ficha se muestra desde la biblioteca (sin tiradas)
+    const lib = d.querySelector('[data-libsheet]');
+    if (lib) A.creature(st.ref, cb.creatureRef).then((full) => { lib.outerHTML = window.CreatureSheet.html(full); }).catch(() => { lib.textContent = 'No se pudo cargar la ficha.'; });
     const err = d.querySelector('[data-err]');
     const run = async (fn) => { try { await fn(); await load(); return true; } catch (ex) { err.textContent = errText(ex); return false; } };
     d.addEventListener('click', async (e) => {
+      const rbtn = e.target.closest('[data-cr-roll]');
+      if (rbtn) {
+        rbtn.disabled = true;
+        try {
+          const spec = JSON.parse(rbtn.dataset.crRoll);
+          const r = await A.combatRoll(st.ref, cb.id, { ...spec, mode: d.querySelector('[data-rmode]').value, visibility: d.querySelector('[data-rvis]').value });
+          const out = d.querySelector('[data-rolls]');
+          out.insertAdjacentHTML('afterbegin', r.rolls.map((x) => `<li class="mc-roll ${x.context?.crit ? 'is-crit' : ''} ${x.context?.fumble ? 'is-fumble' : ''}"><span class="mc-roll__label">${esc(x.label.split(' · ').slice(1).join(' · ') || x.label)}</span><span class="mc-roll__f">${esc(x.formula)}${x.terms.filter((t) => t.results).map((t) => ` [${t.results.join(', ')}]`).join('')}</span><strong class="mc-roll__t">${x.total}</strong>${x.context?.types ? `<small>${esc(x.context.types.join(' + '))}</small>` : ''}</li>`).join(''));
+          while (out.children.length > 6) out.lastElementChild.remove();
+        } catch (ex) { err.textContent = errText(ex); }
+        rbtn.disabled = false;
+        return;
+      }
       const b = e.target.closest('[data-x]');
       if (!b) return;
       b.disabled = true;

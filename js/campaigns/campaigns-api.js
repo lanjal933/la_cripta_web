@@ -63,6 +63,24 @@
     diaryCreate: (c, data) => apiClient.post(`${base(c)}/diary`, data),
     diaryUpdate: (c, id, data) => apiClient.patch(`${base(c)}/diary/${enc(id)}`, data),
     diaryDelete: (c, id) => apiClient.delete(`${base(c)}/diary/${enc(id)}`),
+    // Etapa 5 · herramientas del DM
+    creatures: (c, filters = {}) => {
+      const q = new URLSearchParams(Object.entries(filters).filter(([, v]) => v !== '' && v != null)).toString();
+      return apiClient.get(`${base(c)}/creatures${q ? `?${q}` : ''}`);
+    },
+    creature: (c, ref) => apiClient.get(`${base(c)}/creatures/${enc(ref)}`),
+    creatureCreate: (c, data) => apiClient.post(`${base(c)}/creatures`, data),
+    creatureDuplicate: (c, ref, name) => apiClient.post(`${base(c)}/creatures/${enc(ref)}/duplicate`, name ? { name } : {}),
+    creatureUpdate: (c, ref, data) => apiClient.patch(`${base(c)}/creatures/${enc(ref)}`, data),
+    creatureDelete: (c, ref) => apiClient.delete(`${base(c)}/creatures/${enc(ref)}`),
+    combatRoll: (c, id, data) => apiClient.post(`${base(c)}/combat/combatants/${enc(id)}/roll`, data),
+    sessions: (c) => apiClient.get(`${base(c)}/sessions`),
+    sessionStart: (c) => apiClient.post(`${base(c)}/sessions/start`, {}),
+    sessionEnd: (c, summary) => apiClient.post(`${base(c)}/sessions/end`, { summary }),
+    dmNotes: (c) => apiClient.get(`${base(c)}/dm-notes`),
+    dmNoteCreate: (c, data) => apiClient.post(`${base(c)}/dm-notes`, data),
+    dmNoteUpdate: (c, id, data) => apiClient.patch(`${base(c)}/dm-notes/${enc(id)}`, data),
+    dmNoteDelete: (c, id) => apiClient.delete(`${base(c)}/dm-notes/${enc(id)}`),
     rolls: (c, before) => apiClient.get(`${base(c)}/rolls${before ? `?before=${enc(before)}` : ''}`),
 
     /**
