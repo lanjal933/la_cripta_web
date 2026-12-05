@@ -8,6 +8,8 @@
   const CS = () => window.CreatureSheet;
   const errText = (e) => e?.message || 'Algo salió mal.';
   const ORIGIN = { campaign: 'De la campaña', shared: 'Compartida', global: 'Biblioteca Cripta20', srd: 'SRD 5.1', cripta: 'La Cripta' };
+  const LABELS = { SRD_5_1: 'SRD 5.1', SRD_5_2_1: 'SRD 5.2.1', CRIPTA_ORIGINAL: 'Cripta20 Original', DM_CUSTOM: 'Personalizado por DM', EXTERNAL_AUTHORIZED: 'Fuente externa autorizada' };
+  const labelTag = (l) => (l ? `<span class="adm-label adm-label--${esc(l.key)}">${esc(l.text)}</span>` : '');
   const ADV_NOTE = 'Crear, duplicar o editar criaturas, objetos y rasgos propios es del rol DM CRIPTA AVANZADO. Podés usar el bestiario en tus combates igual; si necesitás crear contenido, pedíselo a la administración de Cripta20.';
 
   function dialog(title, body) {
@@ -29,7 +31,7 @@
           <h2 class="camp-h2">Criaturas</h2>
           <button class="btn-primary" type="button" data-new hidden>Crear criatura</button>
         </div>
-        <p class="camp-note">Bestiario del SRD 5.1, criaturas originales de La Cripta y las que crees o dupliques. Para cambiar una del bestiario, duplicala: la copia es de esta campaña y la plantilla original no se toca.</p>
+        <p class="camp-note">Bestiario del SRD 5.1, criaturas originales de La Cripta, la biblioteca global de Cripta20 y las que crees o dupliques. Para cambiar una del bestiario, duplicala: la copia es de esta campaña y la plantilla original no se toca. <a href="licencias.html">Fuentes y licencias</a>.</p>
         <p class="camp-note camp-note--warn" data-adv hidden>${esc(ADV_NOTE)}</p>
         <form class="crl__filters" role="search" aria-label="Filtrar criaturas">
           <label class="crl__q">Buscar<input name="q" type="search" maxlength="60" placeholder="Nombre o tipo…" autocomplete="off"></label>
@@ -39,6 +41,7 @@
           <label>VD mín.<select name="crMin"><option value="">—</option>${CS().CRS.map((c) => `<option>${c}</option>`).join('')}</select></label>
           <label>VD máx.<select name="crMax"><option value="">—</option>${CS().CRS.map((c) => `<option>${c}</option>`).join('')}</select></label>
           <label>Origen<select name="origin"><option value="">Todos</option>${Object.entries(ORIGIN).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+          <label>Procedencia<select name="label"><option value="">Todas</option>${Object.entries(LABELS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
           <button class="camp-btn camp-btn--ghost" type="reset">Limpiar</button>
         </form>
         <p class="camp-hint" data-count aria-live="polite"></p>
@@ -63,7 +66,7 @@
               <span class="crl__cr" title="Valor de desafío">VD ${esc(m.cr)}</span>
               <span class="crl__name">${esc(m.name)}</span>
               <span class="crl__meta">${esc(m.type)} ${esc(m.size.toLowerCase())} · CA ${m.ac} · PG ${m.hp} · ${m.xp.toLocaleString('es-AR')} PX</span>
-              <span class="crl__src crl__src--${m.origin}">${ORIGIN[m.origin]}${m.shared && m.origin === 'campaign' ? ' · compartida' : ''}</span>
+              <span class="crl__src crl__src--${m.origin}">${ORIGIN[m.origin]}${m.shared && m.origin === 'campaign' ? ' · compartida' : ''} ${labelTag(m.label)}</span>
             </button>
           </li>`).join('') : '<li class="camp-empty">Ninguna criatura coincide con los filtros.</li>';
       } catch (e) { $('[data-list]').innerHTML = `<li class="camp-empty camp-empty--error" role="alert">${esc(errText(e))}</li>`; }
@@ -78,6 +81,7 @@
           ${full.can?.createContent ? '<button type="button" class="camp-btn" data-dup>Duplicar en la campaña</button>' : ''}
           ${full.editable && full.can?.createContent ? `
             <button type="button" class="camp-btn" data-edit>Editar</button>
+            <button type="button" class="camp-btn camp-btn--ghost" data-versions>Historial</button>
             <label class="camp-switch"><input type="checkbox" data-share ${full.shared ? 'checked' : ''}><span>Compartir con mis otras campañas</span></label>
             <button type="button" class="camp-btn camp-btn--ghost" data-del>Borrar</button>` : full.origin === 'shared' ? `<span class="camp-hint">Compartida por ${esc(full.author || 'otro DM')}: duplicala para cambiarla acá.</span>` : ''}
         </div>
@@ -88,6 +92,7 @@
           try { const r = await A.creatureDuplicate(ref, full.ref); toast('Criatura duplicada en la campaña.'); d.close(); await load(); openEditor(r.ref); } catch (ex) { err.textContent = errText(ex); }
         }
         if (e.target.closest('[data-edit]')) { d.close(); openEditor(full.ref); }
+        if (e.target.closest('[data-versions]')) { d.close(); openVersions(full); }
         if (e.target.closest('[data-del]')) {
           const ok = await confirm({ title: 'Borrar criatura', body: `«${full.data.name}» deja de estar en la biblioteca. Las que ya están en un combate no cambian.`, confirmLabel: 'Borrar', danger: true });
           if (!ok.ok) return;
@@ -97,6 +102,29 @@
       d.querySelector('[data-share]')?.addEventListener('change', async (e) => {
         try { await A.creatureUpdate(ref, full.ref, { shared: e.target.checked }); toast(e.target.checked ? 'Ahora la podés usar en tus otras campañas.' : 'Ya no se comparte.'); await load(); }
         catch (ex) { err.textContent = errText(ex); e.target.checked = !e.target.checked; }
+      });
+    }
+
+    // Historial de cambios (Etapa 7): cada guardado es una versión y se puede volver a cualquiera
+    async function openVersions(full) {
+      const d = dialog(`Historial · ${full.data.name}`, '<ul class="camp-list" data-v><li class="camp-empty">Cargando…</li></ul>');
+      const fmt = (x) => new Date(x).toLocaleString('es-AR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+      try {
+        const r = await A.creatureVersions(ref, full.ref);
+        d.querySelector('[data-v]').innerHTML = r.versions.map((v) => `
+          <li class="camp-row"><span>
+            <strong>Versión ${v.version}${v.version === r.current ? ' <span class="camp-hint">(actual)</span>' : ''}</strong>
+            <span class="camp-row__meta">${fmt(v.at)} · ${esc(v.by)} · VD ${esc(v.cr ?? '—')} · CA ${esc(v.ac ?? '—')} · PG ${esc(v.hp ?? '—')}</span>
+            ${v.note ? `<span class="camp-row__meta">${esc(v.note)}</span>` : ''}
+          </span>${v.version === r.current ? '' : `<span class="camp-row__actions"><button class="camp-btn camp-btn--ghost" type="button" data-restore="${v.version}">Volver a esta</button></span>`}</li>`).join('') || '<li class="camp-empty">Todavía no hay cambios guardados.</li>';
+      } catch (e) { d.querySelector('[data-v]').innerHTML = `<li class="camp-empty camp-empty--error">${esc(errText(e))}</li>`; }
+      d.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-restore]');
+        if (!b) return;
+        const ok = await confirm({ title: `Volver a la versión ${b.dataset.restore}`, body: 'Se guarda como una versión nueva: no se pierde nada del historial. Las criaturas que ya están en un combate no cambian.', confirmLabel: 'Restaurar' });
+        if (!ok.ok) return;
+        b.disabled = true;
+        try { await A.creatureRestore(ref, full.ref, b.dataset.restore); toast('Versión restaurada.'); d.close(); await load(); openSheet(full.ref); } catch (ex) { toast(errText(ex), 'error'); b.disabled = false; }
       });
     }
 

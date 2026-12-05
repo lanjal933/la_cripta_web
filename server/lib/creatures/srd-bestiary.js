@@ -620,6 +620,236 @@ const SRD_CREATURES = {
     description: 'El más orgulloso y codicioso de los dragones cromáticos. Su guarida está en un volcán.',
     behavior: 'Se cree el dueño del mundo: humilla antes de destruir y nunca perdona un robo.',
     habitat: ['montana', 'colinas'], loot: 'Tesoro de guarida adulta: miles de monedas, obras de arte y varios objetos mágicos.'
+  },
+  momia: {
+    name: 'Momia', size: 'Mediano', type: 'muerto viviente', alignment: 'legal malvado',
+    ac: 11, acNote: 'armadura natural', hp: 58, hpDice: '9d8+18', speed: { walk: 20 }, abilities: ab(16, 8, 15, 6, 10, 12),
+    saves: { sab: 2 }, vulnerable: ['fuego'], resist: [BPS], immune: ['necrótico', 'veneno'],
+    conditionImmune: ['hechizado', 'agotamiento', 'asustado', 'paralizado', 'envenenado'],
+    senses: 'visión en la oscuridad 60 pies', passive: 10, languages: 'los que sabía en vida', cr: '3',
+    actions: [
+      t('Ataque múltiple', 'Puede usar su Mirada terrible y hace un ataque con el puño podrido.'),
+      melee('Puño podrido', 5, [d('2d6+3', 'contundente'), d('3d6', 'necrótico')], 'Si el objetivo es una criatura, hace una salvación de Constitución CD 12 o queda maldito con la podredumbre de momia: no puede recuperar puntos de golpe y su máximo baja 10 (3d6) cada 24 horas. Si llega a 0, muere y su cuerpo se vuelve polvo. La maldición dura hasta que la quite levantar maldición u otra magia.'),
+      t('Mirada terrible', 'Elige una criatura que pueda ver a 60 pies o menos. Si el objetivo ve a la momia, hace una salvación de Sabiduría CD 11 o queda asustado hasta el final del próximo turno de la momia. Si falla por 5 o más, también queda paralizado ese tiempo. Si la supera, queda inmune a la Mirada terrible de todas las momias (no de los señores momia) durante 24 horas.', { save: { ability: 'sab', dc: 11 } })
+    ],
+    description: 'Un cadáver embalsamado con ritos oscuros para custodiar una tumba para siempre.',
+    behavior: 'Lenta y paciente: no deja la tumba que cuida y persigue a quien se llevó algo de ella.',
+    habitat: ['desierto', 'mazmorra'], loot: 'Ofrendas funerarias: joyas y vasijas por 2d6 × 25 po.'
+  },
+  fantasma: {
+    name: 'Fantasma', size: 'Mediano', type: 'muerto viviente', alignment: 'cualquiera',
+    ac: 11, hp: 45, hpDice: '10d8', speed: { walk: 0, fly: 40, hover: true }, abilities: ab(7, 13, 10, 10, 12, 17),
+    resist: ['ácido', 'fuego', 'relámpago', 'trueno', BPS], immune: ['frío', 'necrótico', 'veneno'],
+    conditionImmune: ['hechizado', 'agotamiento', 'asustado', 'agarrado', 'paralizado', 'petrificado', 'envenenado', 'derribado', 'apresado'],
+    senses: 'visión en la oscuridad 60 pies', passive: 11, languages: 'los que sabía en vida', cr: '4',
+    traits: [
+      t('Visión etérea', 'Ve 60 pies dentro del Plano Etéreo cuando está en el Material, y al revés.'),
+      INCORPOREAL
+    ],
+    actions: [
+      melee('Toque marchitador', 5, [d('4d6+3', 'necrótico')]),
+      t('Forma etérea', 'Entra en el Plano Etéreo desde el Material, o al revés. Se lo ve en el Material mientras está en la Frontera Etérea, y al revés, pero no puede afectar ni ser afectado por nada del otro plano.'),
+      t('Rostro horripilante', 'Cada criatura que no sea muerta viviente, a 60 pies o menos que pueda ver al fantasma hace una salvación de Sabiduría CD 13 o queda asustada durante 1 minuto. Si falla por 5 o más, también envejece 1d4 × 10 años. Repite la salvación al final de cada uno de sus turnos. Si la supera o el efecto termina, queda inmune a este Rostro durante 24 horas. El envejecimiento se revierte con restablecimiento mayor dentro de las 24 horas.', { save: { ability: 'sab', dc: 13 } }),
+      t('Posesión', 'Un humanoide a 5 pies o menos que el fantasma pueda ver hace una salvación de Carisma CD 13 o queda poseído: el fantasma desaparece y el objetivo queda incapacitado y bajo su control. El fantasma usa las estadísticas del objetivo salvo Inteligencia, Sabiduría, Carisma e inmunidades a estados. La posesión termina si el cuerpo llega a 0 puntos de golpe, si el fantasma la termina como acción adicional o si es expulsado.', { recharge: '6', save: { ability: 'car', dc: 13 } })
+    ],
+    description: 'El alma de alguien que murió con un asunto pendiente y no puede irse.',
+    behavior: 'Repite su tragedia una y otra vez; ataca a quien interrumpe y se calma si lo ayudan a cerrar su historia.',
+    habitat: ['urbano', 'mazmorra', 'pantano'], loot: 'El objeto que lo ata al mundo: una carta, un anillo, un retrato.'
+  },
+  banshee: {
+    name: 'Banshee', size: 'Mediano', type: 'muerto viviente', alignment: 'caótico malvado',
+    ac: 12, hp: 58, hpDice: '13d8', speed: { walk: 0, fly: 40, hover: true }, abilities: ab(1, 14, 10, 12, 11, 17),
+    saves: { sab: 2, car: 5 }, resist: ['ácido', 'fuego', 'relámpago', 'trueno', BPS], immune: ['frío', 'necrótico', 'veneno'],
+    conditionImmune: ['hechizado', 'agotamiento', 'asustado', 'agarrado', 'paralizado', 'petrificado', 'envenenado', 'derribado', 'apresado'],
+    senses: 'visión en la oscuridad 60 pies', passive: 10, languages: 'común, élfico', cr: '4',
+    traits: [
+      t('Detectar vida', 'Percibe mágicamente a las criaturas vivas a 5 millas o menos. Sabe en qué dirección están, pero no dónde exactamente.'),
+      INCORPOREAL
+    ],
+    actions: [
+      melee('Toque corruptor', 4, [d('3d6+2', 'necrótico')]),
+      t('Rostro horripilante', 'Cada criatura que no sea muerta viviente, a 60 pies o menos que pueda ver a la banshee hace una salvación de Sabiduría CD 13 o queda asustada durante 1 minuto. Repite la salvación al final de cada uno de sus turnos, con desventaja si la banshee está a la vista. Si la supera o el efecto termina, queda inmune a este Rostro durante 24 horas.', { save: { ability: 'sab', dc: 13 } }),
+      t('Lamento', 'Suelta un lamento desgarrador, siempre que no esté bajo la luz del sol. No afecta a constructos ni muertos vivientes. Cada criatura a 30 pies o menos que la pueda oír hace una salvación de Constitución CD 13: si falla queda a 0 puntos de golpe; si la supera recibe 10 (3d6) de daño psíquico.', { uses: '1/día', save: { ability: 'con', dc: 13 }, damage: [d('3d6', 'psíquico')] })
+    ],
+    description: 'El espíritu de una elfa que en vida fue bella y cruel, condenada a llorar lo que perdió.',
+    behavior: 'Odia a los vivos y su belleza; guarda el lamento para cuando el grupo está junto.',
+    habitat: ['bosque', 'pantano', 'mazmorra'], loot: 'Un espejo de plata y joyas élficas por 3d6 × 10 po.'
+  },
+  ettin: {
+    name: 'Ettin', size: 'Grande', type: 'gigante', alignment: 'caótico malvado',
+    ac: 12, acNote: 'armadura natural', hp: 85, hpDice: '10d10+30', speed: { walk: 40 }, abilities: ab(21, 8, 17, 6, 10, 8),
+    skills: { percepcion: 4 }, senses: 'visión en la oscuridad 60 pies', passive: 14, languages: 'gigante, orco', cr: '4',
+    traits: [
+      t('Dos cabezas', 'Tiene ventaja en las pruebas de Sabiduría (Percepción) y en las salvaciones contra quedar cegado, hechizado, ensordecido, asustado, aturdido o inconsciente.'),
+      t('Despierto', 'Cuando una de sus cabezas duerme, la otra está despierta.')
+    ],
+    actions: [
+      t('Ataque múltiple', 'Hace dos ataques: uno con el hacha de guerra y otro con el lucero del alba.'),
+      melee('Hacha de guerra', 7, [d('2d8+5', 'cortante')]),
+      melee('Lucero del alba', 7, [d('2d8+5', 'perforante')])
+    ],
+    description: 'Un gigante de dos cabezas que nunca se ponen de acuerdo en nada.',
+    behavior: 'Las cabezas discuten hasta que algo se mueve; entonces atacan las dos a la vez.',
+    habitat: ['colinas', 'montana', 'subterraneo'], loot: 'Un saco con 2d10 × 10 pp y huesos roídos.'
+  },
+  elementalTierra: {
+    name: 'Elemental de tierra', size: 'Grande', type: 'elemental', alignment: 'neutral',
+    ac: 17, acNote: 'armadura natural', hp: 126, hpDice: '12d10+60', speed: { walk: 30, burrow: 30 }, abilities: ab(20, 8, 20, 5, 10, 5),
+    vulnerable: ['trueno'], resist: [BPS], immune: ['veneno'], conditionImmune: ['agotamiento', 'paralizado', 'petrificado', 'envenenado', 'inconsciente'],
+    senses: 'visión en la oscuridad 60 pies, sentido de la vibración 60 pies', passive: 10, languages: 'terrano', cr: '5',
+    traits: [
+      t('Deslizarse en la tierra', 'Puede excavar a través de tierra y piedra no mágicas sin removerlas ni dejar túnel.'),
+      t('Monstruo de asedio', 'Hace el doble de daño a objetos y estructuras.')
+    ],
+    actions: [t('Ataque múltiple', 'Hace dos ataques de golpe.'), melee('Golpe', 8, [d('2d8+5', 'contundente')], '', '10 pies')],
+    description: 'Una mole de roca viva del Plano Elemental de la Tierra.',
+    behavior: 'Emerge del suelo bajo los enemigos y vuelve a hundirse si lo rodean.',
+    habitat: ['montana', 'subterraneo', 'planar'], loot: 'Geodas y gemas en bruto por 2d4 × 50 po.'
+  },
+  golemCarne: {
+    name: 'Gólem de carne', size: 'Mediano', type: 'constructo', alignment: 'neutral',
+    ac: 9, hp: 93, hpDice: '11d8+44', speed: { walk: 30 }, abilities: ab(19, 9, 18, 6, 10, 5),
+    immune: ['relámpago', 'veneno', 'contundente, perforante y cortante de ataques no mágicos que no sean de adamantina'],
+    conditionImmune: ['hechizado', 'agotamiento', 'asustado', 'paralizado', 'petrificado', 'envenenado'],
+    senses: 'visión en la oscuridad 60 pies', passive: 10, languages: 'entiende los idiomas de su creador, pero no habla', cr: '5',
+    traits: [
+      t('Furia', 'Cuando empieza su turno con 40 puntos de golpe o menos, tira 1d6. Con un 6 entra en furia: ataca a la criatura más cercana que vea, o a un objeto si no hay ninguna. Dura hasta que lo destruyan o recupere todos sus puntos de golpe. Su creador puede calmarlo hablándole (Persuasión CD 15, a 60 pies o menos).'),
+      t('Aversión al fuego', 'Si recibe daño de fuego, tiene desventaja en las tiradas de ataque y las pruebas de característica hasta el final de su próximo turno.'),
+      t('Forma inmutable', 'Es inmune a cualquier conjuro o efecto que altere su forma.'),
+      t('Absorber relámpagos', 'Cuando recibiría daño de relámpago, en cambio recupera esa cantidad de puntos de golpe.'),
+      t('Resistencia a la magia', 'Tiene ventaja en las salvaciones contra conjuros y otros efectos mágicos.'),
+      t('Armas mágicas', 'Sus ataques con armas son mágicos.')
+    ],
+    actions: [t('Ataque múltiple', 'Hace dos ataques de golpe.'), melee('Golpe', 7, [d('2d8+4', 'contundente')])],
+    description: 'Partes de cadáveres cosidas y animadas con un rayo y un ritual prohibido.',
+    behavior: 'Obedece a su creador sin pensar, hasta que el dolor lo vuelve loco.',
+    habitat: ['urbano', 'mazmorra'], loot: 'Herramientas de cirujano y notas de alquimia por 100 po.'
+  },
+  hidra: {
+    name: 'Hidra', size: 'Enorme', type: 'monstruosidad', alignment: 'sin alineamiento',
+    ac: 15, acNote: 'armadura natural', hp: 172, hpDice: '15d12+75', speed: { walk: 30, swim: 30 }, abilities: ab(20, 12, 20, 2, 10, 7),
+    skills: { percepcion: 6 }, senses: 'visión en la oscuridad 60 pies', passive: 16, languages: '—', cr: '8',
+    traits: [
+      t('Contener la respiración', 'Puede contener la respiración durante 1 hora.'),
+      t('Varias cabezas', 'Tiene cinco cabezas. Si recibe 25 o más de daño en un solo turno, pierde una. Si se queda sin cabezas, muere. Al final de su turno le crecen dos cabezas por cada una perdida desde su último turno, salvo que haya recibido daño de fuego desde entonces. Recupera 10 puntos de golpe por cada cabeza nueva.'),
+      t('Cabezas reactivas', 'Por cada cabeza que tenga además de la primera, recibe una reacción extra que solo puede usar en ataques de oportunidad.'),
+      t('Despierta', 'Mientras duerme, al menos una de sus cabezas está despierta.')
+    ],
+    actions: [
+      t('Ataque múltiple', 'Hace tantos ataques de mordisco como cabezas tenga.'),
+      melee('Mordisco', 8, [d('1d10+5', 'perforante')], '', '10 pies')
+    ],
+    description: 'Una serpiente gigante de muchas cabezas que vuelven a crecer cuando las cortan.',
+    behavior: 'Nunca se retira: cuantas más cabezas le cortan, más furiosa se pone. Solo el fuego la frena.',
+    habitat: ['pantano', 'costa'], loot: 'Restos de víctimas en el fondo del pantano: 4d10 × 10 po en objetos.'
+  },
+  giganteEscarcha: {
+    name: 'Gigante de escarcha', size: 'Enorme', type: 'gigante', alignment: 'neutral malvado',
+    ac: 15, acNote: 'armadura de retazos', hp: 138, hpDice: '12d12+60', speed: { walk: 40 }, abilities: ab(23, 9, 21, 9, 10, 12),
+    saves: { con: 8, sab: 3, car: 4 }, skills: { atletismo: 9, percepcion: 3 }, immune: ['frío'], passive: 13, languages: 'gigante', cr: '8',
+    actions: [
+      t('Ataque múltiple', 'Hace dos ataques con el hacha a dos manos.'),
+      melee('Hacha a dos manos', 9, [d('3d12+6', 'cortante')], '', '10 pies'),
+      ranged('Roca', 9, '60/240', [d('4d10+6', 'contundente')])
+    ],
+    description: 'Saqueadores de las tierras heladas que viven para la guerra y el botín.',
+    behavior: 'Respeta solo la fuerza: desafía al más fuerte del grupo y desprecia a los magos.',
+    habitat: ['artico', 'montana'], loot: 'Trofeos de batalla y 3d6 × 25 po en piezas de plata.'
+  },
+  giganteFuego: {
+    name: 'Gigante de fuego', size: 'Enorme', type: 'gigante', alignment: 'legal malvado',
+    ac: 18, acNote: 'armadura de placas', hp: 162, hpDice: '13d12+78', speed: { walk: 30 }, abilities: ab(25, 9, 23, 10, 14, 13),
+    saves: { des: 3, con: 10, car: 5 }, skills: { atletismo: 11, percepcion: 6 }, immune: ['fuego'], passive: 16, languages: 'gigante', cr: '9',
+    actions: [
+      t('Ataque múltiple', 'Hace dos ataques con el espadón.'),
+      melee('Espadón', 11, [d('6d6+7', 'cortante')], '', '10 pies'),
+      ranged('Roca', 11, '60/240', [d('4d10+7', 'contundente')])
+    ],
+    description: 'Herreros y conquistadores disciplinados que viven en fortalezas dentro de volcanes.',
+    behavior: 'Pelea en formación con sus esclavos al frente; toma prisioneros para que trabajen en la forja.',
+    habitat: ['montana', 'subterraneo'], loot: 'Armas forjadas de calidad y 2d6 × 50 po.'
+  },
+  golemPiedra: {
+    name: 'Gólem de piedra', size: 'Grande', type: 'constructo', alignment: 'sin alineamiento',
+    ac: 17, acNote: 'armadura natural', hp: 178, hpDice: '17d10+85', speed: { walk: 30 }, abilities: ab(22, 9, 20, 3, 11, 1),
+    immune: ['veneno', 'psíquico', 'contundente, perforante y cortante de ataques no mágicos que no sean de adamantina'],
+    conditionImmune: ['hechizado', 'agotamiento', 'asustado', 'paralizado', 'petrificado', 'envenenado'],
+    senses: 'visión en la oscuridad 120 pies', passive: 10, languages: 'entiende los idiomas de su creador, pero no habla', cr: '10',
+    traits: [
+      t('Forma inmutable', 'Es inmune a cualquier conjuro o efecto que altere su forma.'),
+      t('Resistencia a la magia', 'Tiene ventaja en las salvaciones contra conjuros y otros efectos mágicos.'),
+      t('Armas mágicas', 'Sus ataques con armas son mágicos.')
+    ],
+    actions: [
+      t('Ataque múltiple', 'Hace dos ataques de golpe.'),
+      melee('Golpe', 10, [d('3d8+6', 'contundente')]),
+      t('Lentitud', 'Elige una o más criaturas que vea a 10 pies o menos. Cada una hace una salvación de Sabiduría CD 17 o, durante 1 minuto, no puede usar reacciones, su velocidad se reduce a la mitad, no puede hacer más de un ataque en su turno y solo puede usar una acción o una acción adicional, no las dos. Repite la salvación al final de cada uno de sus turnos.', { recharge: '5-6', save: { ability: 'sab', dc: 17 } })
+    ],
+    description: 'Una estatua enorme tallada y animada para custodiar un lugar sagrado.',
+    behavior: 'Cumple su orden al pie de la letra: no persigue más allá de lo que custodia.',
+    habitat: ['mazmorra', 'urbano'], loot: 'La runa de control de su pecho, que vale 500 po para un mago.'
+  },
+  vampiro: {
+    name: 'Vampiro', size: 'Mediano', type: 'muerto viviente', subtype: 'cambiaformas', alignment: 'legal malvado',
+    ac: 16, acNote: 'armadura natural', hp: 144, hpDice: '17d8+68', speed: { walk: 30 }, abilities: ab(18, 18, 18, 17, 15, 18),
+    saves: { des: 9, sab: 7, car: 9 }, skills: { percepcion: 7, sigilo: 9 }, resist: ['necrótico', BPS],
+    senses: 'visión en la oscuridad 120 pies', passive: 17, languages: 'los que sabía en vida', cr: '13',
+    traits: [
+      t('Cambiaformas', 'Si no está a la luz del sol ni en agua corriente, puede usar su acción para convertirse en un murciélago Diminuto, en una nube de niebla Mediana o volver a su forma real.'),
+      t('Resistencia legendaria', 'Si falla una tirada de salvación, puede elegir superarla.', { uses: '3/día' }),
+      t('Escape brumoso', 'Si llega a 0 puntos de golpe fuera de su lugar de descanso, se convierte en niebla y vuelve a su ataúd en 2 horas. Allí queda paralizado hasta recuperar 1 punto de golpe, 1 hora después.'),
+      t('Regeneración', 'Recupera 20 puntos de golpe al comienzo de su turno si tiene al menos 1 y no está a la luz del sol ni en agua corriente. Si recibe daño radiante o de agua bendita, este rasgo no funciona al comienzo de su próximo turno.'),
+      t('Trepar como araña', 'Puede trepar por superficies difíciles, incluso cabeza abajo por el techo, sin hacer pruebas.'),
+      t('Debilidades del vampiro', 'No puede entrar a una vivienda sin invitación. Recibe 20 de daño de ácido si termina su turno en agua corriente. Una estaca de madera en el corazón lo paraliza mientras esté clavada si está incapacitado en su lugar de descanso. Recibe 20 de daño radiante si empieza su turno a la luz del sol, y ahí tiene desventaja en ataques y pruebas de característica.')
+    ],
+    actions: [
+      t('Ataque múltiple', 'Solo en forma de vampiro. Hace dos ataques, solo uno de ellos con el mordisco.'),
+      melee('Golpe sin armas', 9, [d('1d8+4', 'contundente')], 'En lugar de hacer daño, puede agarrar al objetivo (CD 18 para escapar).'),
+      melee('Mordisco', 9, [d('1d6+4', 'perforante'), d('3d6', 'necrótico')], 'Solo contra una criatura dispuesta, agarrada, incapacitada o apresada por el vampiro. El máximo de puntos de golpe del objetivo baja tanto como el daño necrótico, y el vampiro recupera esa cantidad. Si un humanoide muere así y lo entierran, se levanta como engendro vampírico.'),
+      t('Hechizar', 'Un humanoide que vea a 30 pies o menos hace una salvación de Sabiduría CD 17 o queda hechizado por el vampiro: lo considera un amigo de confianza. Dura 24 horas o hasta que el vampiro muera, cambie de plano o lo dañe.', { save: { ability: 'sab', dc: 17 } }),
+      t('Hijos de la noche', 'Llama mágicamente a 2d4 enjambres de murciélagos o ratas, o a 3d6 lobos si está al aire libre. Llegan en 1d4 asaltos y obedecen al vampiro durante 1 hora.', { uses: '1/día' })
+    ],
+    legendary: {
+      count: 3,
+      intro: 'Puede hacer 3 acciones legendarias, elegidas de las opciones de abajo. Solo puede usar una a la vez y solo al final del turno de otra criatura. Recupera las acciones legendarias gastadas al comienzo de su turno.',
+      actions: [
+        t('Moverse', 'Se mueve hasta su velocidad sin provocar ataques de oportunidad.', { cost: 1 }),
+        t('Golpe sin armas', 'Hace un ataque de golpe sin armas.', { cost: 1 }),
+        t('Mordisco', 'Hace un ataque de mordisco.', { cost: 2 })
+      ]
+    },
+    description: 'Un noble no muerto que se alimenta de sangre y gobierna desde las sombras.',
+    behavior: 'Prefiere hechizar y dividir al grupo antes que pelear; huye como niebla si la noche le juega en contra.',
+    habitat: ['urbano', 'mazmorra'], loot: 'La riqueza de toda una vida: 6d6 × 100 po en arte y joyas, y algún objeto mágico.'
+  },
+  lich: {
+    name: 'Liche', size: 'Mediano', type: 'muerto viviente', alignment: 'cualquiera malvado',
+    ac: 17, acNote: 'armadura natural', hp: 135, hpDice: '18d8+54', speed: { walk: 30 }, abilities: ab(11, 16, 16, 20, 14, 16),
+    saves: { con: 10, int: 12, sab: 9 }, skills: { arcanos: 18, historia: 12, perspicacia: 9, percepcion: 9 },
+    resist: ['frío', 'relámpago', 'necrótico'], immune: ['veneno', BPS], conditionImmune: ['hechizado', 'agotamiento', 'asustado', 'paralizado', 'envenenado'],
+    senses: 'visión verdadera 120 pies', passive: 19, languages: 'común y hasta cinco idiomas más', cr: '21',
+    traits: [
+      t('Resistencia legendaria', 'Si falla una tirada de salvación, puede elegir superarla.', { uses: '3/día' }),
+      t('Rejuvenecer', 'Si tiene filacteria, al ser destruido obtiene un cuerpo nuevo en 1d10 días, con todos sus puntos de golpe, que aparece a 5 pies o menos de la filacteria.'),
+      t('Lanzamiento de conjuros', 'Es lanzador de nivel 18. Su característica es Inteligencia (CD de salvación 20, +12 al ataque con conjuros). Trucos (a voluntad): mano de mago, prestidigitación, rayo de escarcha. Nivel 1 (4 espacios): detectar magia, proyectil mágico, escudo, onda atronadora. Nivel 2 (3 espacios): detectar pensamientos, invisibilidad, flecha ácida de Melf, imagen especular. Nivel 3 (3 espacios): animar a los muertos, contrahechizo, disipar magia, bola de fuego. Nivel 4 (3 espacios): plaga, puerta dimensional. Nivel 5 (3 espacios): nube aniquiladora, escudriñar. Nivel 6 (1 espacio): desintegrar, globo de invulnerabilidad. Nivel 7 (1 espacio): dedo de la muerte, desplazamiento entre planos. Nivel 8 (1 espacio): dominar monstruo, palabra de poder aturdir. Nivel 9 (1 espacio): palabra de poder matar.'),
+      t('Resistencia a expulsar', 'Tiene ventaja en las salvaciones contra efectos que expulsan muertos vivientes.')
+    ],
+    actions: [
+      melee('Toque paralizante', 12, [d('3d6', 'frío')], 'El objetivo hace una salvación de Constitución CD 18 o queda paralizado durante 1 minuto. Repite la salvación al final de cada uno de sus turnos.')
+    ],
+    legendary: {
+      count: 3,
+      intro: 'Puede hacer 3 acciones legendarias, elegidas de las opciones de abajo. Solo puede usar una a la vez y solo al final del turno de otra criatura. Recupera las acciones legendarias gastadas al comienzo de su turno.',
+      actions: [
+        t('Truco', 'Lanza un truco.', { cost: 1 }),
+        t('Toque paralizante', 'Usa su Toque paralizante.', { cost: 2 }),
+        t('Mirada aterradora', 'Fija la mirada en una criatura que vea a 10 pies o menos. El objetivo hace una salvación de Sabiduría CD 18 contra esta magia o queda asustado durante 1 minuto. Repite la salvación al final de cada uno de sus turnos. Si la supera o el efecto termina, queda inmune a la mirada del liche durante 24 horas.', { cost: 2, save: { ability: 'sab', dc: 18 } }),
+        t('Perturbar la vida', 'Cada criatura que no sea muerta viviente, a 20 pies o menos hace una salvación de Constitución CD 18 contra esta magia: recibe 21 (6d6) de daño necrótico si falla, o la mitad si la supera.', { cost: 3, save: { ability: 'con', dc: 18, half: true }, damage: [d('6d6', 'necrótico')] })
+      ]
+    },
+    description: 'Un hechicero que cambió su alma por la inmortalidad y la guarda en una filacteria.',
+    behavior: 'Planea durante siglos: nunca pelea sin preparar el terreno, y si pierde, vuelve.',
+    habitat: ['mazmorra', 'planar'], loot: 'Biblioteca arcana, varios objetos mágicos poderosos y el lugar donde esconde la filacteria.'
   }
 };
 

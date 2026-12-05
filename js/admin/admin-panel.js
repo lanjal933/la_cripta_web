@@ -20,6 +20,11 @@
   };
   const ASSIGNABLE = ['PLAYER', 'DM', 'DM_AVANZADO'];
   const ORIGIN = { global: 'Biblioteca Cripta20', srd: 'SRD 5.1', cripta: 'La Cripta' };
+  // Etiquetas de procedencia (16)
+  const LABELS = { SRD_5_1: 'SRD 5.1', SRD_5_2_1: 'SRD 5.2.1', CRIPTA_ORIGINAL: 'Cripta20 Original', EXTERNAL_AUTHORIZED: 'Fuente externa autorizada', PENDING: 'Pendiente de revisión' };
+  const STATUS = { PENDING: 'Pendiente de revisión', APPROVED: 'Aprobada', REJECTED: 'Rechazada' };
+  const labelTag = (l) => (l ? `<span class="adm-label adm-label--${esc(l.key)}">${esc(l.text)}</span>` : '');
+  const statusTag = (st) => `<span class="adm-label adm-label--${st === 'APPROVED' ? 'OK' : st === 'REJECTED' ? 'NO' : 'PENDING'}">${esc(STATUS[st] || st)}</span>`;
   const ACTION = {
     'user.role.change': 'Cambio de rol', 'campaign.create': 'Campaña creada', 'campaign.delete': 'Campaña eliminada', 'campaign.restore': 'Campaña restaurada',
     'campaign.update': 'Configuración de campaña', 'campaign.join': 'Entró a una campaña', 'campaign.member.status': 'Estado de un miembro',
@@ -29,9 +34,11 @@
     'item.create': 'Objeto creado', 'item.update': 'Objeto modificado', 'item.delete': 'Objeto borrado', 'inventory.grant': 'Objeto entregado', 'inventory.remove': 'Objeto retirado', 'inventory.add': 'Objeto agregado',
     'trait.create': 'Rasgo creado', 'trait.update': 'Rasgo modificado', 'trait.delete': 'Rasgo borrado',
     'character.create': 'Personaje creado', 'character.approve': 'Personaje aprobado', 'character.xp': 'Experiencia', 'character.level_up': 'Subida de nivel',
-    'campaign.session.start': 'Sesión iniciada', 'campaign.session.end': 'Sesión terminada', 'vtt.combat.start': 'Combate iniciado', 'vtt.combat.end': 'Combate terminado'
+    'campaign.session.start': 'Sesión iniciada', 'campaign.session.end': 'Sesión terminada', 'vtt.combat.start': 'Combate iniciado', 'vtt.combat.end': 'Combate terminado',
+    'admin.source.create': 'Fuente registrada', 'admin.source.update': 'Fuente modificada', 'admin.source.status': 'Estado de una fuente',
+    'admin.creature.review': 'Revisión de criatura', 'admin.creature.restore': 'Criatura global restaurada', 'campaign.creature.restore': 'Criatura restaurada'
   };
-  const TABS = [['resumen', 'Resumen'], ['roles', 'Gestión de roles'], ['auditoria', 'Auditoría'], ['campanas', 'Campañas'], ['biblioteca', 'Biblioteca global']];
+  const TABS = [['resumen', 'Resumen'], ['roles', 'Gestión de roles'], ['auditoria', 'Auditoría'], ['campanas', 'Campañas'], ['biblioteca', 'Biblioteca global'], ['revision', 'Revisión'], ['fuentes', 'Fuentes y licencias']];
 
   let me = null;
   let summary = null;
@@ -88,7 +95,7 @@
     const pane = old.cloneNode(false);
     old.replaceWith(pane);
     pane.setAttribute('aria-labelledby', `admTab-${id}`);
-    ({ resumen: renderSummary, roles: renderRoles, auditoria: renderAudit, campanas: renderCampaigns, biblioteca: renderLibrary })[id](pane);
+    ({ resumen: renderSummary, roles: renderRoles, auditoria: renderAudit, campanas: renderCampaigns, biblioteca: renderLibrary, revision: renderReview, fuentes: renderSources })[id](pane);
   }
 
   // ─────────────── Resumen ───────────────
@@ -103,6 +110,7 @@
         <div class="camp-stat"><dt>Campañas activas</dt><dd>${s.campaigns}${s.deletedCampaigns ? ` <span class="camp-hint">${s.deletedCampaigns} eliminadas</span>` : ''}</dd></div>
         <div class="camp-stat"><dt>Biblioteca global</dt><dd>${s.globalCreatures} <span class="camp-hint">criaturas propias</span></dd></div>
         <div class="camp-stat"><dt>Auditoría (7 días)</dt><dd>${s.auditsLastWeek}</dd></div>
+        <div class="camp-stat"><dt>Para revisar</dt><dd>${s.pendingReview || 0} <span class="camp-hint">criaturas · ${s.pendingSources || 0} fuentes</span></dd></div>
       </dl>
       <h3 class="camp-h3">Qué habilita cada rol</h3>
       <ul class="camp-list">${Object.keys(ROLE_LABEL).map((r) => `<li class="camp-row"><span>${roleTag(r)}<span class="camp-row__meta">${ROLE_HELP[r]}</span></span></li>`).join('')}</ul>
@@ -341,6 +349,7 @@
         <label>VD mín.<select name="crMin"><option value="">—</option>${CS().CRS.map((c) => `<option>${c}</option>`).join('')}</select></label>
         <label>VD máx.<select name="crMax"><option value="">—</option>${CS().CRS.map((c) => `<option>${c}</option>`).join('')}</select></label>
         <label>Origen<select name="origin"><option value="">Todos</option>${Object.entries(ORIGIN).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+        <label>Procedencia<select name="label"><option value="">Todas</option>${Object.entries(LABELS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
         <button class="camp-btn camp-btn--ghost" type="reset">Limpiar</button>
       </form>
       <p class="camp-hint" data-count aria-live="polite"></p>
@@ -359,7 +368,7 @@
               <span class="crl__cr">VD ${esc(m.cr)}</span>
               <span class="crl__name">${esc(m.name)}</span>
               <span class="crl__meta">${esc(m.type)} ${esc(String(m.size || '').toLowerCase())} · CA ${m.ac} · PG ${m.hp} · ${Number(m.xp || 0).toLocaleString('es-AR')} PX</span>
-              <span class="crl__src crl__src--${esc(m.origin)}">${ORIGIN[m.origin] || esc(m.origin)}</span>
+              <span class="crl__src crl__src--${esc(m.origin)}">${ORIGIN[m.origin] || esc(m.origin)} ${labelTag(m.label)}</span>
             </button>
           </li>`).join('') || '<li class="camp-empty">Ninguna criatura coincide con los filtros.</li>';
       } catch (e) { $('[data-list]', pane).innerHTML = `<li class="camp-empty camp-empty--error" role="alert">${esc(errText(e))}</li>`; }
@@ -369,10 +378,14 @@
       try { full = await api.adminCreature(cref); } catch (e) { return toast(errText(e), 'error'); }
       const isGlobal = full.ref.startsWith('db:');
       const d = dialog(full.data.name, `
+        ${isGlobal ? `<div class="adm-review">${labelTag(full.label)} ${statusTag(full.review)} <span class="camp-hint">Versión ${full.version || 1}</span>
+          ${full.reviewNote ? `<p class="camp-row__meta">Nota de revisión: ${esc(full.reviewNote)}</p>` : ''}
+          ${validationHtml(full.validation)}</div>` : `<div class="adm-review">${labelTag(full.label)}</div>`}
         ${CS().html(full)}
         <div class="crl__actions">
           ${isGlobal ? `
             <button type="button" class="camp-btn" data-edit>Editar</button>
+            <button type="button" class="camp-btn camp-btn--ghost" data-versions>Historial</button>
             <button type="button" class="camp-btn camp-btn--ghost adm-danger" data-del>Borrar de la biblioteca global</button>`
             : '<button type="button" class="camp-btn" data-promote>Pasar a la biblioteca global</button>'}
         </div>
@@ -381,6 +394,9 @@
       d.addEventListener('click', async (e) => {
         const b = e.target.closest('button');
         if (e.target.closest('[data-edit]')) { d.close(); openEditor(full); }
+        if (e.target.closest('[data-versions]')) {
+          versionsDialog(full.data.name, () => api.adminCreatureVersions(full.ref), (v) => api.adminRestoreCreatureVersion(full.ref, v), async () => { d.close(); await load(); openSheet(full.ref); });
+        }
         if (e.target.closest('[data-promote]')) {
           b.disabled = true;
           try { const r = await api.adminPromoteCreature(full.ref); toast('Copiada a la biblioteca global.'); d.close(); await load(); openSheet(r.ref); }
@@ -393,9 +409,17 @@
         }
       });
     }
-    function openEditor(full) {
+    async function openEditor(full) {
+      let sources = [];
+      try { sources = (await api.adminSources()).sources.filter((x) => x.status !== 'REJECTED'); } catch (e) { return toast(errText(e), 'error'); }
+      const current = full?.sourceId || (full?.label?.key === 'SRD_5_1' ? 'builtin:srd-5.1' : 'builtin:cripta-original');
       const d = dialog(full ? `Editar ${full.data.name}` : 'Nueva criatura global', `
         <form class="cre-form" novalidate>
+          <fieldset class="cre-sec"><legend>Procedencia</legend>
+            <label>Fuente<select name="sourceId">${sources.map((x) => `<option value="${esc(x.id)}" ${x.id === current ? 'selected' : ''}>${esc(x.name)} · ${esc(x.kindLabel)}${x.status === 'PENDING' ? ' (fuente pendiente)' : ''}</option>`).join('')}</select></label>
+            <p class="camp-hint">Si sale de una fuente externa o del SRD 5.2.1, queda «Pendiente de revisión» y no se ve en las campañas hasta que la apruebes en Revisión. Las fuentes se cargan en «Fuentes y licencias».</p>
+            ${full ? '<label>Motivo del cambio <span class="camp-hint">(opcional, queda en el historial)</span><input name="note" maxlength="200"></label>' : ''}
+          </fieldset>
           ${CS().editorHtml(full?.data || {})}
           <p class="res__err" data-err role="alert"></p>
           <div class="crl__actions crl__actions--sticky">
@@ -410,11 +434,14 @@
         const btn = e.submitter;
         const data = CS().readEditor(f);
         if (data.name.length < 2) { $('[data-err]', d).textContent = 'La criatura necesita un nombre.'; return; }
+        const sourceId = f.elements.sourceId.value;
+        const note = f.elements.note?.value || '';
         btn.disabled = true;
         try {
-          if (full) await api.adminUpdateCreature(full.ref, { data });
-          else await api.adminCreateCreature({ data });
-          toast(full ? 'Criatura actualizada.' : 'Criatura creada en la biblioteca global.');
+          let review = null;
+          if (full) await api.adminUpdateCreature(full.ref, { data, note, ...(sourceId !== current ? { sourceId } : {}) });
+          else review = (await api.adminCreateCreature({ data, sourceId })).review;
+          toast(full ? 'Criatura actualizada.' : review === 'PENDING' ? 'Creada: queda pendiente de revisión.' : 'Criatura creada en la biblioteca global.');
           d.close(); await load();
         } catch (ex) { $('[data-err]', d).textContent = errText(ex); btn.disabled = false; }
       });
@@ -428,6 +455,169 @@
     form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 200); });
     form.addEventListener('submit', (e) => e.preventDefault());
     form.addEventListener('reset', () => setTimeout(apply, 0));
+    load();
+  }
+
+  // ─────────────── Validación e historial (compartidos) ───────────────
+
+  function validationHtml(v) {
+    if (!v) return '';
+    const list = (arr, cls) => (arr.length ? `<ul class="adm-val adm-val--${cls}">${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+    return `<div class="adm-validation">${v.ok ? '<p class="adm-val-ok">Pasa la validación: se puede publicar.</p>' : '<p class="adm-val-bad">No se puede publicar todavía:</p>'}${list(v.errors, 'err')}${v.warnings.length ? `<p class="camp-hint">Para revisar:</p>${list(v.warnings, 'warn')}` : ''}</div>`;
+  }
+
+  async function versionsDialog(name, loadFn, restoreFn, after) {
+    const d = dialog(`Historial · ${name}`, '<ul class="camp-list" data-v><li class="camp-empty">Cargando…</li></ul>', false);
+    async function draw() {
+      try {
+        const r = await loadFn();
+        $('[data-v]', d).innerHTML = r.versions.map((v) => `
+          <li class="camp-row"><span>
+            <strong>Versión ${v.version}${v.version === r.current ? ' <span class="camp-hint">(actual)</span>' : ''}</strong>
+            <span class="camp-row__meta">${fmt(v.at)} · ${esc(v.by)} · ${esc(v.name)} · VD ${esc(v.cr ?? '—')} · CA ${esc(v.ac ?? '—')} · PG ${esc(v.hp ?? '—')}</span>
+            ${v.note ? `<span class="camp-row__meta">${esc(v.note)}</span>` : ''}
+          </span>${v.version === r.current ? '' : `<span class="camp-row__actions"><button class="camp-btn camp-btn--ghost" type="button" data-restore="${v.version}">Volver a esta</button></span>`}</li>`).join('')
+          || '<li class="camp-empty">Todavía no hay cambios guardados.</li>';
+      } catch (e) { $('[data-v]', d).innerHTML = `<li class="camp-empty camp-empty--error">${esc(errText(e))}</li>`; }
+    }
+    d.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-restore]');
+      if (!b) return;
+      const ok = await confirm({ title: `Volver a la versión ${b.dataset.restore}`, body: 'Se guarda como una versión nueva: no se pierde nada del historial.', confirmLabel: 'Restaurar' });
+      if (!ok.ok) return;
+      b.disabled = true;
+      try { await restoreFn(b.dataset.restore); toast('Versión restaurada.'); d.close(); after?.(); } catch (ex) { toast(errText(ex), 'error'); b.disabled = false; }
+    });
+    draw();
+  }
+
+  // ─────────────── Revisión ───────────────
+
+  function renderReview(pane) {
+    pane.innerHTML = `
+      <h2 class="camp-h2">Revisión de contenido</h2>
+      <p class="camp-note">Las criaturas globales que salen de fuentes externas o del SRD 5.2.1 esperan acá. Solo se pueden aprobar si pasan la validación (fuente aprobada, licencia y atribución). Hasta entonces no aparecen en las campañas.</p>
+      <form class="camp-inline adm-filters" aria-label="Estado">
+        <label>Estado<select name="status"><option value="PENDING">Pendientes</option><option value="REJECTED">Rechazadas</option></select></label>
+      </form>
+      <ul class="camp-list" data-queue aria-live="polite"><li class="camp-empty">Cargando…</li></ul>`;
+    const form = $('form', pane);
+    async function load() {
+      try {
+        const rows = await api.adminReview(form.elements.status.value);
+        $('[data-queue]', pane).innerHTML = rows.map((c) => `
+          <li class="camp-row adm-log" data-ref="${esc(c.ref)}" data-name="${esc(c.name)}">
+            <span>
+              <strong>${esc(c.name)}</strong> <span class="camp-hint">VD ${esc(c.cr)}</span>
+              <span class="camp-row__meta">Fuente: ${esc(c.sourceName || '—')} · ${esc(c.author || '—')}, ${fmt(c.updatedAt)}</span>
+              ${c.reviewNote ? `<span class="camp-row__meta">Nota: ${esc(c.reviewNote)}</span>` : ''}
+              ${validationHtml(c.validation)}
+            </span>
+            <span class="camp-row__actions">
+              <button class="camp-btn camp-btn--ghost" type="button" data-see>Ver ficha</button>
+              <button class="camp-btn" type="button" data-approve ${c.validation.ok ? '' : 'disabled title="Corregí lo que marca la validación"'}>Aprobar</button>
+              ${c.review === 'REJECTED' ? '' : '<button class="camp-btn camp-btn--ghost adm-danger" type="button" data-reject>Rechazar</button>'}
+            </span>
+          </li>`).join('') || `<li class="camp-empty">${form.elements.status.value === 'PENDING' ? 'No hay nada pendiente de revisión.' : 'No hay criaturas rechazadas.'}</li>`;
+      } catch (e) { $('[data-queue]', pane).innerHTML = `<li class="camp-empty camp-empty--error" role="alert">${esc(errText(e))}</li>`; }
+    }
+    pane.addEventListener('click', async (e) => {
+      const row = e.target.closest('[data-ref]');
+      if (!row) return;
+      if (e.target.closest('[data-see]')) {
+        try { const full = await api.adminCreature(row.dataset.ref); dialog(full.data.name, `<div class="adm-review">${labelTag(full.label)} ${statusTag(full.review)}${validationHtml(full.validation)}</div>${CS().html(full)}`); }
+        catch (ex) { toast(errText(ex), 'error'); }
+      }
+      if (e.target.closest('[data-approve]')) {
+        const ok = await confirm({ title: `Aprobar «${row.dataset.name}»`, body: 'Va a aparecer en la biblioteca de todas las campañas.', confirmLabel: 'Aprobar' });
+        if (!ok.ok) return;
+        try { await api.adminReviewCreature(row.dataset.ref, 'APPROVED', ''); toast('Criatura aprobada.'); load(); } catch (ex) { toast(errText(ex), 'error'); }
+      }
+      if (e.target.closest('[data-reject]')) {
+        const ok = await confirm({ title: `Rechazar «${row.dataset.name}»`, body: 'No se va a ver en las campañas. Escribí por qué:', confirmLabel: 'Rechazar', danger: true, reason: true, reasonLabel: 'Motivo (queda en la auditoría)' });
+        if (!ok.ok) return;
+        try { await api.adminReviewCreature(row.dataset.ref, 'REJECTED', ok.reason || ''); toast('Criatura rechazada.'); load(); } catch (ex) { toast(errText(ex), 'error'); }
+      }
+    });
+    form.addEventListener('change', load);
+    load();
+  }
+
+  // ─────────────── Fuentes y licencias ───────────────
+
+  function renderSources(pane) {
+    pane.innerHTML = `
+      <div class="crl__head">
+        <h2 class="camp-h2">Fuentes y licencias</h2>
+        <button class="btn-primary" type="button" data-new-source>Registrar fuente</button>
+      </div>
+      <p class="camp-note">De dónde sale cada contenido, con qué licencia y qué atribución exige. Una fuente nueva queda pendiente hasta que la apruebes; sin fuente aprobada, sus criaturas no se pueden publicar. No registres un libro entero como liberado solo porque incluye algunas criaturas del SRD. El registro público está en <a href="licencias.html">Fuentes y licencias</a>.</p>
+      <ul class="camp-list" data-sources aria-live="polite"><li class="camp-empty">Cargando…</li></ul>`;
+    let kinds = {};
+    async function load() {
+      try {
+        const r = await api.adminSources();
+        kinds = r.kinds;
+        $('[data-sources]', pane).innerHTML = r.sources.map((x) => `
+          <li class="camp-row adm-log" data-src="${esc(x.id)}" data-name="${esc(x.name)}">
+            <span>
+              <strong>${esc(x.name)}</strong> <span>${labelTag({ key: x.kind, text: x.kindLabel })} ${statusTag(x.status)}${x.builtin ? ' <span class="camp-hint">incluida</span>' : ''}</span>
+              <span class="camp-row__meta">Licencia: ${esc(x.license)}${x.author ? ` · Autor: ${esc(x.author)}` : ''}${x.version ? ` · Versión ${esc(x.version)}` : ''} · ${x.creatures} criaturas</span>
+              ${x.url ? `<span class="camp-row__meta"><a class="camp-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a></span>` : ''}
+              ${x.attribution ? `<details class="adm-details"><summary>Atribución</summary><p class="camp-row__meta">${esc(x.attribution)}</p></details>` : ''}
+              ${x.notes ? `<span class="camp-row__meta">${esc(x.notes)}</span>` : ''}
+            </span>
+            ${x.builtin ? '' : `<span class="camp-row__actions">
+              <button class="camp-btn camp-btn--ghost" type="button" data-edit-source>Editar</button>
+              ${x.status === 'APPROVED' ? '' : '<button class="camp-btn" type="button" data-status="APPROVED">Aprobar</button>'}
+              ${x.status === 'REJECTED' ? '' : '<button class="camp-btn camp-btn--ghost adm-danger" type="button" data-status="REJECTED">Rechazar</button>'}
+            </span>`}
+          </li>`).join('');
+        pane._sources = r.sources;
+      } catch (e) { $('[data-sources]', pane).innerHTML = `<li class="camp-empty camp-empty--error" role="alert">${esc(errText(e))}</li>`; }
+    }
+    function sourceForm(x) {
+      const d = dialog(x ? `Editar ${x.name}` : 'Registrar fuente', `
+        <form class="camp-form adm-form" novalidate>
+          <label>Nombre<input name="name" required maxlength="120" value="${esc(x?.name || '')}"></label>
+          <label>Tipo<select name="kind">${Object.entries(kinds).map(([k, l]) => `<option value="${k}" ${k === (x?.kind || 'EXTERNAL_AUTHORIZED') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+          <label>Autor o editorial<input name="author" maxlength="120" value="${esc(x?.author || '')}"></label>
+          <label>Licencia o permiso de uso<input name="license" required maxlength="120" placeholder="CC BY 4.0, permiso escrito del autor…" value="${esc(x?.license || '')}"></label>
+          <label>Atribución requerida <span class="camp-hint">(obligatoria si la licencia es CC BY)</span><textarea name="attribution" rows="4" maxlength="2000">${esc(x?.attribution || '')}</textarea></label>
+          <label>Enlace <span class="camp-hint">(https://, para comprobar el permiso)</span><input name="url" type="url" maxlength="500" value="${esc(x?.url || '')}"></label>
+          <label>Versión<input name="version" maxlength="40" value="${esc(x?.version || '')}"></label>
+          <label>Notas<textarea name="notes" rows="2" maxlength="2000">${esc(x?.notes || '')}</textarea></label>
+          ${x?.status === 'APPROVED' ? '<p class="camp-hint">Si cambiás el tipo, la licencia, la atribución o el enlace, la fuente vuelve a quedar pendiente.</p>' : ''}
+          <p class="res__err" data-err role="alert"></p>
+          <div class="crl__actions"><button type="button" class="camp-btn camp-btn--ghost" data-close>Cancelar</button><button class="btn-primary" type="submit">Guardar</button></div>
+        </form>`, false);
+      $('form', d).addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const body = Object.fromEntries(new FormData(e.target));
+        e.submitter.disabled = true;
+        try {
+          if (x) await api.adminUpdateSource(x.id, body); else await api.adminCreateSource(body);
+          toast(x ? 'Fuente actualizada.' : 'Fuente registrada: queda pendiente de aprobación.');
+          d.close(); load();
+        } catch (ex) { $('[data-err]', d).textContent = errText(ex); e.submitter.disabled = false; }
+      });
+    }
+    pane.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-new-source]')) return sourceForm(null);
+      const row = e.target.closest('[data-src]');
+      if (!row) return;
+      if (e.target.closest('[data-edit-source]')) return sourceForm(pane._sources.find((x) => x.id === row.dataset.src));
+      const st = e.target.closest('[data-status]')?.dataset.status;
+      if (st) {
+        const ok = await confirm({
+          title: `${st === 'APPROVED' ? 'Aprobar' : 'Rechazar'} «${row.dataset.name}»`,
+          body: st === 'APPROVED' ? 'Confirmá que revisaste la licencia y que permite usar este contenido en Cripta20.' : 'Sus criaturas globales aprobadas vuelven a quedar pendientes y dejan de verse en las campañas.',
+          confirmLabel: st === 'APPROVED' ? 'Aprobar' : 'Rechazar', danger: st === 'REJECTED', reason: true, reasonLabel: 'Motivo (queda en la auditoría)'
+        });
+        if (!ok.ok) return;
+        try { await api.adminSourceStatus(row.dataset.src, st, ok.reason || ''); toast(st === 'APPROVED' ? 'Fuente aprobada.' : 'Fuente rechazada.'); load(); } catch (ex) { toast(errText(ex), 'error'); }
+      }
+    });
     load();
   }
 

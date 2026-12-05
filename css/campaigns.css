@@ -708,3 +708,28 @@ html:has(body.mesa-body) { font-size: 110%; }
   .adm-filters label, .adm-filters input[type="search"], .camp-root .adm-filters select { width: 100%; min-width: 0; }
   .camp-row__actions select { flex: 1 1 10rem; }
 }
+
+/* ───────────────────────── Etapa 7 · Procedencia, revisión y licencias ───────────────────────── */
+.adm-label { display: inline-block; font-family: var(--cm-label); font-size: 0.72rem; letter-spacing: 0.04em; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--cm-line); color: var(--cm-muted); vertical-align: middle; white-space: nowrap; }
+.adm-label--SRD_5_1, .adm-label--SRD_5_2_1 { color: var(--cm-accent); border-color: rgba(192, 171, 255, 0.4); }
+.adm-label--CRIPTA_ORIGINAL { color: var(--cm-gold); border-color: rgba(216, 184, 120, 0.45); }
+.adm-label--DM_CUSTOM, .adm-label--OK { color: var(--cm-ok); border-color: rgba(127, 207, 154, 0.4); }
+.adm-label--EXTERNAL_AUTHORIZED { color: #8fc4e8; border-color: rgba(143, 196, 232, 0.4); }
+.adm-label--PENDING { color: var(--cm-mid); border-color: rgba(227, 184, 92, 0.45); }
+.adm-label--NO { color: var(--cm-low); border-color: rgba(226, 112, 106, 0.45); }
+.adm-review { display: grid; gap: 0.35rem; margin-bottom: 0.8rem; justify-items: start; }
+.adm-validation { display: grid; gap: 0.2rem; margin-top: 0.3rem; font-size: 0.88rem; }
+.adm-val { margin: 0 0 0 1.1rem; list-style: disc; display: grid; gap: 0.1rem; }
+.adm-val--err { color: var(--cm-low); }
+.adm-val--warn { color: var(--cm-mid); }
+.adm-val-ok { color: var(--cm-ok); }
+.adm-val-bad { color: var(--cm-low); font-weight: 700; }
+.adm-form { max-width: none; }
+.mesa-dlg .adm-form input, .mesa-dlg .adm-form select, .mesa-dlg .adm-form textarea { width: 100%; }
+.camp-link { color: var(--cm-accent); text-decoration: underline; overflow-wrap: anywhere; }
+.lic-list { display: grid; gap: 0.9rem; }
+.lic-item h2 { font-family: 'IM Fell English', Georgia, serif; font-size: 1.35rem; color: var(--cm-ink); margin-bottom: 0.3rem; }
+.lic-item dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 0.8rem; font-size: 0.92rem; color: var(--cm-muted); margin: 0.5rem 0; }
+.lic-item dt { color: var(--cm-faint); font-family: var(--cm-label); }
+.lic-attr { font-size: 0.88rem; color: var(--cm-muted); border-left: 3px solid var(--cm-line); padding-left: 0.7rem; }
+@media (max-width: 640px) { .lic-item dl { grid-template-columns: 1fr; } }

@@ -139,6 +139,16 @@ class APIClient {
   adminUpdateCreature(cref, data) { return this.patch(`/admin/creatures/${encodeURIComponent(cref)}`, data); }
   adminDeleteCreature(cref) { return this.delete(`/admin/creatures/${encodeURIComponent(cref)}`); }
   adminAudit(params = {}) { return this.get(`/admin/audit${this.adminQuery(params)}`); }
+  // Etapa 7: fuentes y licencias, revisión e historial de criaturas
+  adminSources() { return this.get('/admin/sources'); }
+  adminCreateSource(data) { return this.post('/admin/sources', data); }
+  adminUpdateSource(id, data) { return this.patch(`/admin/sources/${encodeURIComponent(id)}`, data); }
+  adminSourceStatus(id, status, reason) { return this.put(`/admin/sources/${encodeURIComponent(id)}/status`, { status, reason }); }
+  adminReview(status = 'PENDING') { return this.get(`/admin/review${this.adminQuery({ status })}`); }
+  adminReviewCreature(cref, status, note) { return this.post(`/admin/creatures/${encodeURIComponent(cref)}/review`, { status, note }); }
+  adminCreatureVersions(cref) { return this.get(`/admin/creatures/${encodeURIComponent(cref)}/versions`); }
+  adminRestoreCreatureVersion(cref, v) { return this.post(`/admin/creatures/${encodeURIComponent(cref)}/versions/${encodeURIComponent(v)}/restore`, {}); }
+  contentSources() { return this.get('/public/content-sources'); }
 
   async get(endpoint) {
     return this.request(endpoint, { method: 'GET' });

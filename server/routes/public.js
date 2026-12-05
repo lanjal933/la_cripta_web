@@ -86,4 +86,14 @@ router.get('/cities/:id', async (req, res, next) => {
   }
 });
 
+// Etapa 7 · Registro público de fuentes y licencias del contenido (atribuciones CC BY 4.0)
+router.get('/content-sources', async (req, res, next) => {
+  try {
+    const S = require('../lib/creatures/sources');
+    const rows = await prisma.contentSource.findMany({ where: { status: 'APPROVED' }, orderBy: { name: 'asc' } });
+    const pub = (s) => ({ key: s.key, name: s.name, kind: s.kind, kindLabel: S.KIND_LABEL[s.kind], author: s.author, license: s.license, attribution: s.attribution, url: s.url, version: s.version });
+    res.json([...S.BUILTIN_SOURCES.map(pub), ...rows.map(pub)]);
+  } catch (e) { next(e); }
+});
+
 module.exports = router;

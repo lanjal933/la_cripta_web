@@ -21,16 +21,18 @@ const USER_SELECT = { id: true, discordId: true, username: true, avatar: true, r
 // ─────────────── Resumen ───────────────
 
 router.get('/summary', handle(async (req, res) => {
-  const [byRole, campaigns, deleted, creatures, audits] = await Promise.all([
+  const [byRole, campaigns, deleted, creatures, audits, pendingReview, pendingSources] = await Promise.all([
     prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
     prisma.campaign.count({ where: { deletedAt: null } }),
     prisma.campaign.count({ where: { deletedAt: { not: null } } }),
     prisma.creature.count({ where: { campaignId: null, deletedAt: null } }),
-    prisma.auditLog.count({ where: { createdAt: { gte: new Date(Date.now() - 7 * 86400000) } } })
+    prisma.auditLog.count({ where: { createdAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
+    prisma.creature.count({ where: { campaignId: null, deletedAt: null, review: 'PENDING' } }),
+    prisma.contentSource.count({ where: { status: 'PENDING' } })
   ]);
   res.json({
     roles: Object.fromEntries(Object.keys(R.ROLE_LABEL).map((k) => [k, byRole.find((r) => r.role === k)?._count._all || 0])),
-    roleLabels: R.ROLE_LABEL, campaigns, deletedCampaigns: deleted, globalCreatures: creatures, auditsLastWeek: audits,
+    roleLabels: R.ROLE_LABEL, campaigns, deletedCampaigns: deleted, globalCreatures: creatures, auditsLastWeek: audits, pendingReview, pendingSources,
     categories: Object.fromEntries(Object.entries(R.AUDIT_CATEGORIES).map(([k, v]) => [k, v.label]))
   });
 }));
@@ -129,95 +131,9 @@ router.post('/campaigns/:id/restore', handle(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ─────────────── Biblioteca global de criaturas ───────────────
+// ─────────────── Biblioteca global, fuentes y revisión (Etapas 6 y 7) ───────────────
 
-const F = require('../lib/creatures/format');
-const L = require('../lib/creatures/library');
-
-const globalRow = async (id) => {
-  const row = await prisma.creature.findFirst({ where: { id: String(id), campaignId: null, deletedAt: null }, include: { author: { select: { username: true } } } });
-  if (!row) throw new HttpError(404, 'Esa criatura no está en la biblioteca global.');
-  return row;
-};
-function cleanSheet(body) {
-  const { data, errors } = F.normalize(body?.data);
-  if (errors.length) throw new HttpError(400, errors[0], { errors });
-  return data;
-}
-
-router.get('/creatures', handle(async (req, res) => {
-  const f = L.cleanFilters(req.query);
-  const rows = await prisma.creature.findMany({ where: { campaignId: null, deletedAt: null }, include: { author: { select: { username: true } } }, orderBy: { name: 'asc' } });
-  const all = [...rows.map((r) => L.fromRow(r, null)), ...L.BUILTIN];
-  const items = all.filter((e) => L.matches(e, f)).sort(L.sortEntries);
-  res.json({ items: items.map(L.listItem), total: all.length, attribution: L.SRD_ATTRIBUTION });
-}));
-
-router.get('/creatures/:cref', handle(async (req, res) => {
-  const ref = String(req.params.cref);
-  if (ref.startsWith('db:')) { const row = await globalRow(ref.slice(3)); return res.json({ ...L.fromRow(row, null), editable: true }); }
-  const e = L.BY_REF.get(ref);
-  if (!e) throw new HttpError(404, 'Criatura no encontrada.');
-  res.json(e);
-}));
-
-router.post('/creatures', handle(async (req, res) => {
-  const data = cleanSheet(req.body);
-  const row = await prisma.$transaction(async (tx) => {
-    const r = await tx.creature.create({ data: { ...L.columnsOf(data), data, campaignId: null, authorId: req.user.id, source: str(req.body?.source, 60) || 'La Cripta', license: str(req.body?.license, 80) || 'Original de La Cripta' } });
-    await audit({ actorId: req.user.id, action: 'admin.creature.create', entityType: 'Creature', entityId: r.id, source: 'WEB', after: { name: r.name, cr: r.cr } }, tx);
-    return r;
-  });
-  res.status(201).json({ ref: `db:${row.id}` });
-}));
-
-// Pasar a la biblioteca global una criatura del bestiario o de una campaña (se copia; la original no cambia)
-router.post('/creatures/promote', handle(async (req, res) => {
-  const ref = String(req.body?.ref || '');
-  let src, from;
-  if (ref.startsWith('db:')) {
-    const row = await prisma.creature.findFirst({ where: { id: ref.slice(3), deletedAt: null } });
-    if (!row) throw new HttpError(404, 'Criatura no encontrada.');
-    if (row.campaignId == null) throw new HttpError(409, 'Ya está en la biblioteca global.');
-    src = { data: F.normalize(row.data).data, source: row.source, license: row.license, basedOn: row.basedOn || ref };
-    from = { campaignRef: row.campaignId };
-  } else {
-    const e = L.BY_REF.get(ref);
-    if (!e) throw new HttpError(404, 'Criatura no encontrada.');
-    src = { data: e.data, source: e.source, license: e.license, basedOn: ref };
-    from = {};
-  }
-  const data = cleanSheet({ data: { ...src.data, name: str(req.body?.name, 80) || src.data.name } });
-  const row = await prisma.$transaction(async (tx) => {
-    const r = await tx.creature.create({ data: { ...L.columnsOf(data), data, campaignId: null, authorId: req.user.id, source: src.source, license: src.license, basedOn: src.basedOn } });
-    await audit({ actorId: req.user.id, action: 'admin.creature.promote', entityType: 'Creature', entityId: r.id, source: 'WEB', ...from, after: { name: r.name, from: ref } }, tx);
-    return r;
-  });
-  res.status(201).json({ ref: `db:${row.id}` });
-}));
-
-router.patch('/creatures/:cref', handle(async (req, res) => {
-  const ref = String(req.params.cref);
-  if (!ref.startsWith('db:')) throw new HttpError(400, 'El bestiario SRD no se modifica: pasalo a la biblioteca global y editá la copia.');
-  const row = await globalRow(ref.slice(3));
-  const data = cleanSheet(req.body);
-  await prisma.$transaction(async (tx) => {
-    await tx.creature.update({ where: { id: row.id }, data: { ...L.columnsOf(data), data } });
-    await audit({ actorId: req.user.id, action: 'admin.creature.update', entityType: 'Creature', entityId: row.id, source: 'WEB', before: { name: row.name, cr: row.cr }, after: { name: data.name, cr: data.cr } }, tx);
-  });
-  res.json({ ref });
-}));
-
-router.delete('/creatures/:cref', handle(async (req, res) => {
-  const ref = String(req.params.cref);
-  if (!ref.startsWith('db:')) throw new HttpError(400, 'El bestiario SRD no se borra.');
-  const row = await globalRow(ref.slice(3));
-  await prisma.$transaction(async (tx) => {
-    await tx.creature.update({ where: { id: row.id }, data: { deletedAt: new Date() } });
-    await audit({ actorId: req.user.id, action: 'admin.creature.delete', entityType: 'Creature', entityId: row.id, source: 'WEB', before: { name: row.name } }, tx);
-  });
-  res.status(204).end();
-}));
+require('./adminContent')(router, { handle, str });
 
 // ─────────────── Libros de contenido ───────────────
 

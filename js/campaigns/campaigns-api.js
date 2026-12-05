@@ -73,6 +73,8 @@
     creatureDuplicate: (c, ref, name) => apiClient.post(`${base(c)}/creatures/${enc(ref)}/duplicate`, name ? { name } : {}),
     creatureUpdate: (c, ref, data) => apiClient.patch(`${base(c)}/creatures/${enc(ref)}`, data),
     creatureDelete: (c, ref) => apiClient.delete(`${base(c)}/creatures/${enc(ref)}`),
+    creatureVersions: (c, ref) => apiClient.get(`${base(c)}/creatures/${enc(ref)}/versions`),
+    creatureRestore: (c, ref, v) => apiClient.post(`${base(c)}/creatures/${enc(ref)}/versions/${enc(v)}/restore`, {}),
     combatRoll: (c, id, data) => apiClient.post(`${base(c)}/combat/combatants/${enc(id)}/roll`, data),
     sessions: (c) => apiClient.get(`${base(c)}/sessions`),
     sessionStart: (c) => apiClient.post(`${base(c)}/sessions/start`, {}),

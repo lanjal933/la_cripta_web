@@ -9,6 +9,7 @@ const F = require('../lib/creatures/format');
 const L = require('../lib/creatures/library');
 const { HttpError } = require('../lib/httpError');
 const ROLES = require('../lib/roles');
+const V = require('../lib/creatures/versions');
 
 const REF_RE = /^(srd|cripta|db):([a-zA-Z0-9_-]{1,60})$/;
 
@@ -21,8 +22,8 @@ module.exports = function mountCreatures(router, h) {
     return [...new Set([c.dmId, ...co.map((m) => m.userId)])];
   }
   // De la campaña, compartidas por sus DMs y la biblioteca global de Cripta20 (sin campaña)
-  const rowsWhere = async (c) => ({ deletedAt: null, OR: [{ campaignId: c.id }, { shared: true, authorId: { in: await dmIds(c) } }, { campaignId: null }] });
-  const ROW_INCLUDE = { author: { select: { username: true } } };
+  const rowsWhere = async (c) => ({ deletedAt: null, OR: [{ campaignId: c.id }, { shared: true, authorId: { in: await dmIds(c) } }, { campaignId: null, review: 'APPROVED' }] });
+  const ROW_INCLUDE = { author: { select: { username: true } }, sourceRef: true };
 
   /** Resuelve una referencia de la biblioteca a su ficha completa (o 404). */
   async function resolve(c, ref) {
@@ -72,6 +73,7 @@ module.exports = function mountCreatures(router, h) {
     const data = cleanSheet(req.body);
     const row = await prisma.$transaction(async (tx) => {
       const r = await tx.creature.create({ data: { ...L.columnsOf(data), data, campaignId: ctx.c.id, authorId: req.user.id, shared: !!req.body?.shared, source: 'Propia', license: null } });
+      await V.recordInitial(tx, r, req.user.id);
       await audit({ actorId: req.user.id, action: 'campaign.creature.create', entityType: 'Creature', entityId: r.id, source: 'WEB', campaignRef: ctx.c.id, after: { name: r.name, cr: r.cr } }, tx);
       return r;
     });
@@ -90,9 +92,11 @@ module.exports = function mountCreatures(router, h) {
         data: {
           ...L.columnsOf(data), data, campaignId: ctx.c.id, authorId: req.user.id, shared: false,
           source: src.origin === 'srd' ? 'SRD 5.1 (adaptada)' : src.origin === 'cripta' || src.origin === 'global' ? 'La Cripta (adaptada)' : src.source,
-          license: src.license, basedOn: src.basedOn && src.ref.startsWith('db:') ? src.basedOn : src.ref
+          license: src.license, basedOn: src.basedOn && src.ref.startsWith('db:') ? src.basedOn : src.ref,
+          sourceId: src.row?.sourceId || null
         }
       });
+      await V.recordInitial(tx, r, req.user.id, `Duplicada de ${src.data.name}`);
       await audit({ actorId: req.user.id, action: 'campaign.creature.duplicate', entityType: 'Creature', entityId: r.id, source: 'WEB', campaignRef: ctx.c.id, after: { name: r.name, from: src.ref } }, tx);
       return r;
     });
@@ -117,8 +121,31 @@ module.exports = function mountCreatures(router, h) {
     if (req.body?.shared !== undefined) upd.shared = !!req.body.shared;
     if (!Object.keys(upd).length) throw new HttpError(400, 'No hay cambios para guardar.');
     await prisma.$transaction(async (tx) => {
+      if (upd.data) upd.version = await V.recordVersion(tx, row, upd.data, req.user.id, str(req.body?.note, 200) || null);
       await tx.creature.update({ where: { id: row.id }, data: upd });
       await audit({ actorId: req.user.id, action: 'campaign.creature.update', entityType: 'Creature', entityId: row.id, source: 'WEB', campaignRef: ctx.c.id, before: { name: row.name, cr: row.cr, shared: row.shared }, after: { name: upd.name ?? row.name, cr: upd.cr ?? row.cr, shared: upd.shared ?? row.shared } }, tx);
+    });
+    res.json({ ref: `db:${row.id}` });
+  }));
+
+  // Historial de cambios de una criatura de la campaña, y volver a una versión anterior
+  router.get('/:ref/creatures/:cref/versions', handle(async (req, res) => {
+    const ctx = await access(req, 'dm');
+    const row = await ownRow(ctx, req.params.cref);
+    res.json({ current: row.version, versions: await V.list(prisma, row.id) });
+  }));
+
+  router.post('/:ref/creatures/:cref/versions/:v/restore', handle(async (req, res) => {
+    const ctx = await access(req, 'dm');
+    ROLES.requireAdvanced(req.user);
+    const row = await ownRow(ctx, req.params.cref);
+    const old = await prisma.creatureVersion.findUnique({ where: { creatureId_version: { creatureId: row.id, version: Number(req.params.v) || 0 } } });
+    if (!old) throw new HttpError(404, 'Esa versión no existe.');
+    const data = cleanSheet({ data: old.data });
+    await prisma.$transaction(async (tx) => {
+      const version = await V.recordVersion(tx, row, data, req.user.id, `Restaurada la versión ${old.version}`);
+      await tx.creature.update({ where: { id: row.id }, data: { ...L.columnsOf(data), data, version } });
+      await audit({ actorId: req.user.id, action: 'campaign.creature.restore', entityType: 'Creature', entityId: row.id, source: 'WEB', campaignRef: ctx.c.id, before: { version: row.version, name: row.name }, after: { version, from: old.version, name: data.name } }, tx);
     });
     res.json({ ref: `db:${row.id}` });
   }));

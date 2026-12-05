@@ -130,6 +130,8 @@ model User {
   roleGrantedAt   DateTime?
   diaryEntries DiaryEntry[]
   creatures    Creature[]
+  contentSources   ContentSource[]   @relation("SourceCreatedBy")
+  creatureVersions CreatureVersion[] @relation("CreatureVersionBy")
   dmNotes      DmNote[]
   gameSessions GameSession[]
 }
@@ -835,12 +837,74 @@ model Creature {
   source      String    @default("Propia")
   license     String?
   basedOn     String?   // ref de la plantilla original ("srd:lobo" o "db:<id>")
+  // Etapa 7 · procedencia, revisión y versiones
+  sourceId     String?
+  sourceRef    ContentSource? @relation(fields: [sourceId], references: [id])
+  review       ReviewStatus   @default(APPROVED)
+  reviewNote   String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  version      Int            @default(1)
+  versions     CreatureVersion[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
 
   @@index([campaignId])
   @@index([authorId, shared])
+  @@index([review])
+}
+
+// Etapa 7 · Registro de fuentes y licencias del contenido (16)
+enum ContentKind {
+  SRD_5_1
+  SRD_5_2_1
+  CRIPTA_ORIGINAL
+  DM_CUSTOM
+  EXTERNAL_AUTHORIZED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model ContentSource {
+  id           String       @id @default(cuid())
+  key          String       @unique
+  name         String
+  kind         ContentKind
+  author       String?
+  license      String
+  attribution  String?
+  url          String?
+  version      String?
+  notes        String?
+  status       ReviewStatus @default(PENDING)
+  createdById  String
+  createdBy    User         @relation("SourceCreatedBy", fields: [createdById], references: [id])
+  reviewedById String?
+  reviewedAt   DateTime?
+  creatures    Creature[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+// Etapa 7 · Historial de cambios de cada criatura guardada
+model CreatureVersion {
+  id          String   @id @default(cuid())
+  creatureId  String
+  creature    Creature @relation(fields: [creatureId], references: [id], onDelete: Cascade)
+  version     Int
+  name        String
+  data        Json
+  note        String?
+  changedById String
+  changedBy   User     @relation("CreatureVersionBy", fields: [changedById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@unique([creatureId, version])
 }
 
 // Etapa 5 · Sesiones de juego (inicio y fin)
