@@ -66,7 +66,7 @@ router.post('/buy', auth, handle(async (req, res) => {
 
   const total = item.value * quantity;
   const source = req.source || 'WEB';
-  const reason = `Compra en el Market: ${item.name}${quantity > 1 ? ` ×${quantity}` : ''}`;
+  const reason = `Compra en el Mercado: ${item.name}${quantity > 1 ? ` ×${quantity}` : ''}`;
 
   const result = await prisma.$transaction(async (tx) => {
     const { balance } = await changeBlines(tx, {
