@@ -100,8 +100,17 @@
     'Bárbaro': 'Barbaro', 'Clérigo': 'Clerigo', 'Paladín': 'Paladin', 'Pícaro': 'Picaro', 'Artífice': 'Artifice'
   };
 
-  /** Libro de una opción del asistente. kind: 'race' | 'background' | 'class'. Devuelve null si el valor está vacío. */
+  // ─────────────── Conjuros ───────────────
+  // Todo el catálogo de spells.js es del SRD 5.1. Un conjuro de otro libro lleva `book` en su entrada
+  // (S(..., { book: 'xanathar' })) o se anota acá por id; si su libro se apaga, deja de aparecer.
+  const SPELL_BOOK = {};
+
+  /** Libro de una opción del asistente. kind: 'race' | 'background' | 'class' | 'spell'. Devuelve null si el valor está vacío. */
   function bookOf(kind, value) {
+    if (kind === 'spell') {
+      if (value && typeof value === 'object') return value.book || SPELL_BOOK[value.id] || 'srd51';
+      return value && typeof value === 'string' ? SPELL_BOOK[value] || 'srd51' : null;
+    }
     if (!value || typeof value !== 'string') return null;
     if (kind === 'race') return RACE_BOOK[value] || 'homebrew';
     if (kind === 'background') {
@@ -121,5 +130,5 @@
     return set.has(id);
   }
 
-  return { BOOKS, BOOK_IDS, byId, RACE_BOOK, BACKGROUND_BOOK, CLASS_BOOK, bookOf, allowed };
+  return { BOOKS, BOOK_IDS, byId, RACE_BOOK, BACKGROUND_BOOK, CLASS_BOOK, SPELL_BOOK, bookOf, allowed };
 });

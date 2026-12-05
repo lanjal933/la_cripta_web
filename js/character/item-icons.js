@@ -2,7 +2,7 @@
 //
 // Orden de búsqueda:
 //   1. `icon` propio del objeto (ruta o URL).
-//   2. FILES[slug]: imagen propia en images/items/ para un objeto del Market (por slug).
+//   2. FILES[slug]: imagen propia en images/items/ para un objeto del Mercado (por slug).
 //   3. Arma o armadura del catálogo (por id) → images/items/game-icons/<id>.svg
 //   4. Nombre del objeto (pociones, libros, anillos, antorchas…) → game-icons por palabra clave.
 //   5. Tipo del objeto → game-icons genérico; si nada aplica, un SVG en línea.
@@ -13,7 +13,7 @@
   const BASE = '../images/items/';
   const GI = BASE + 'game-icons/';
 
-  /** slug del Market → archivo dentro de images/items/ */
+  /** slug del Mercado → archivo dentro de images/items/ */
   const FILES = {
     // 'daga': 'daga.png',
   };

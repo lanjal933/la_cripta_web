@@ -8,6 +8,10 @@
   const C = window.CriptaCatalog;
   const SP = window.CriptaSpells;
   const SD = (window.CriptaSpellDetails && window.CriptaSpellDetails.DETAILS) || {};
+  const BOOKS = window.CriptaBooks || null;
+  let enabledBooks = null; // libros activos; null = se muestra todo
+  // Conjuros de libros apagados no se ofrecen (los que ya tiene la ficha se siguen viendo)
+  const spellBookOk = (s) => !BOOKS || !enabledBooks || BOOKS.allowed('spell', s, enabledBooks);
   const MD = window.CriptaMarkdown;
   const ICONS = window.CriptaItemIcons;
   const $ = (id) => document.getElementById(id);
@@ -524,12 +528,12 @@
     const mineIds = new Set(mine.map((s) => s.id));
     const max = sc?.limits?.maxLevel || 0;
     const classList = sc && d.classKey ? R.classSpells(d.classKey, character.sheet?.build?.subclass) : [];
-    const available = classList.filter((s) => !mineIds.has(s.id) && (s.level === 0 ? (sc.limits.cantrips || 0) > 0 : s.level <= max));
+    const available = classList.filter((s) => !mineIds.has(s.id) && spellBookOk(s) && (s.level === 0 ? (sc.limits.cantrips || 0) > 0 : s.level <= max));
     return {
       preparados: mine.filter((s) => s.prepared),
       lista: mine,
       disponibles: available,
-      todos: SP.SPELLS.map((s) => mine.find((m) => m.id === s.id) || s)
+      todos: SP.SPELLS.filter((s) => mineIds.has(s.id) || spellBookOk(s)).map((s) => mine.find((m) => m.id === s.id) || s)
     };
   }
 
@@ -820,7 +824,7 @@
     const status = inventory === null ? '<p class="text-xs text-silver-muted mt-2">Cargando el inventario de la Cripta…</p>'
       : inventory === false ? '<p class="text-xs text-red-200 mt-2">No se pudo cargar el inventario de la Cripta; se muestra solo el equipo de la ficha.</p>' : '';
     const addBtn = canEditItems() ? '<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-item-new>Añadir objeto</button>'
-      : character.mode === 'CRIPTA' ? '<a href="market.html" class="text-sm text-violet-soft hover:text-violet-bright">Conseguir objetos en el Market →</a>' : '';
+      : character.mode === 'CRIPTA' ? '<a href="mercado.html" class="text-sm text-violet-soft hover:text-violet-bright">Conseguir objetos en el Mercado →</a>' : '';
     const chips = INV_FILTERS.map(([k, l]) => `<button type="button" class="chip" data-inv-filter="${k}" aria-pressed="${invFilter === k}">${l} <span class="chip__n">${items.filter((it) => matches(it, k)).length}</span></button>`).join('');
     $('panel-equipo').innerHTML = `
       ${acPanel()}
@@ -1316,7 +1320,10 @@
       return;
     }
     try {
+      const books = BOOKS ? apiClient.get('/public/books').catch(() => null) : null;
       character = await apiClient.getCharacter(ref);
+      const list = await books;
+      if (Array.isArray(list)) enabledBooks = new Set(list.filter((b) => b.enabled).map((b) => b.id));
       loadEffects();
       derive();
       document.title = `${character.name} - Ficha - La Cripta`;

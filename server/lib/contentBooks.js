@@ -1,6 +1,7 @@
 // Libros de contenido activados por un admin. Sin fila en la base = activado.
 const prisma = require('./prisma');
 const Books = require('./sheet/books');
+const Spells = require('./sheet/spells');
 
 let cache = null;
 let cachedAt = 0;
@@ -26,7 +27,7 @@ function invalidate() {
 }
 
 /**
- * Errores si la raza, clase o trasfondo salen de un libro desactivado.
+ * Errores si la raza, clase, trasfondo o algún conjuro nuevo salen de un libro desactivado.
  * `before` es el personaje actual: lo que ya tenía no se vuelve a revisar, así un PJ viejo sigue funcionando.
  */
 async function disabledChoiceErrors(after, before = {}) {
@@ -41,6 +42,21 @@ async function disabledChoiceErrors(after, before = {}) {
         const book = Books.byId[Books.bookOf(kind, v)];
         errors.push(`${LABEL[kind]} "${v}" sale de "${book?.name || 'un libro'}", que está desactivado en La Cripta`);
       }
+    }
+  }
+  // Conjuros nuevos (los que ya tenía la ficha se conservan aunque su libro se apague)
+  const spellIds = (c) => {
+    const sp = c?.sheet?.build?.spells || {};
+    return ['cantrips', 'known', 'spellbook', 'prepared'].flatMap((k) => (Array.isArray(sp[k]) ? sp[k] : []))
+      .concat(sp.racialCantrip ? [sp.racialCantrip] : []).filter((id) => typeof id === 'string');
+  };
+  const had = new Set(spellIds(before));
+  for (const id of new Set(spellIds(after))) {
+    if (had.has(id)) continue;
+    const spell = Spells.BY_ID[id];
+    if (spell && !Books.allowed('spell', spell, enabled)) {
+      const book = Books.byId[Books.bookOf('spell', spell)];
+      errors.push(`El conjuro "${spell.name}" sale de "${book?.name || 'un libro'}", que está desactivado en La Cripta`);
     }
   }
   return errors;

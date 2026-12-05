@@ -1,4 +1,4 @@
-/* Market: un catálogo de mercader, renglones con peso y precio */
+/* Mercado: un catálogo de mercader, renglones con peso y precio */
 .market { max-width: 64rem; margin: 0 auto; padding: 8.5rem 1.25rem 5rem; }
 .market-head { margin-bottom: 2rem; }
 .market-title { font-size: clamp(2.8rem, 7vw, 4.5rem); line-height: 1; color: var(--ink); margin: 0 0 0.75rem; }

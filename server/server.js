@@ -100,6 +100,10 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+  // Primer arranque: si el Mercado no tiene catálogo, se carga desde data/market-seed.json
+  require('./lib/marketSeed').seedMarketIfEmpty(prisma)
+    .then((counts) => counts && console.log('Mercado: catálogo cargado', JSON.stringify(counts)))
+    .catch((e) => console.error('Mercado: no se pudo cargar el catálogo:', e.message));
 });
 
 process.on('SIGTERM', async () => {

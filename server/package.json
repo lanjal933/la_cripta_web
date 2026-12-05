@@ -11,7 +11,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:validate": "prisma validate",
     "test": "node --test",
-    "db:local": "node scripts/local-db.mjs"
+    "db:local": "node scripts/local-db.mjs",
+    "seed:market": "node scripts/seed-market.js"
   },
   "keywords": [
     "dnd",

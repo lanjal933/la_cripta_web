@@ -488,7 +488,7 @@
   }
 
   /**
-   * Errores en sheet.narrative, sheet.items y sheet.equipped. En Cripta los objetos vienen del Market,
+   * Errores en sheet.narrative, sheet.items y sheet.equipped. En Cripta los objetos vienen del Mercado,
    * así que sheet.items tiene que estar vacío.
    */
   function sheetExtrasErrors(sheet, mode) {
@@ -514,7 +514,7 @@
     }
     if (sheet.items !== undefined) {
       if (!Array.isArray(sheet.items)) errors.push('Los objetos propios tienen que ser una lista.');
-      else if (mode === 'CRIPTA' && sheet.items.length) errors.push('En modo Cripta los objetos se consiguen en el Market, no se crean a mano.');
+      else if (mode === 'CRIPTA' && sheet.items.length) errors.push('En modo Cripta los objetos se consiguen en el Mercado, no se crean a mano.');
       else if (sheet.items.length > 200) errors.push('Máximo 200 objetos propios.');
       else sheet.items.forEach((it, i) => {
         if (!isObj(it) || typeof it.id !== 'string' || !it.id || typeof it.name !== 'string' || !it.name.trim()) { errors.push(`Objeto ${i + 1}: falta id o nombre.`); return; }

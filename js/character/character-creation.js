@@ -88,6 +88,10 @@ async function loadBooks() {
     for (const kind of ['race', 'class', 'background']) {
         if (characterState[kind] && !bookOk(kind, characterState[kind])) characterState[kind] = null;
     }
+    const sp = characterState.spells;
+    const spellOk = (id) => !SPELLS.BY_ID[id] || bookOk('spell', SPELLS.BY_ID[id]);
+    for (const group of ['cantrips', 'known', 'spellbook', 'prepared']) sp[group] = (sp[group] || []).filter(spellOk);
+    if (sp.racialCantrip && !spellOk(sp.racialCantrip)) sp.racialCantrip = null;
     renderCurrentPhase();
 }
 
@@ -702,7 +706,7 @@ function renderSpells() {
     const cls = classObj();
     const scores = finalScores();
     const lim = RULES.spellLimits(s.class, 1, scores);
-    const list = RULES.classSpells(s.class, s.subclass);
+    const list = RULES.classSpells(s.class, s.subclass).filter((sp) => bookOk('spell', sp));
     const cantripPool = list.filter((sp) => sp.level === 0);
     const levelPool = list.filter((sp) => sp.level === 1);
     const always = (CAT.SUBCLASSES[s.subclass]?.alwaysPrepared || []).map((id) => SPELLS.BY_ID[id]);
@@ -733,7 +737,7 @@ function renderSpells() {
         html += `<div class="bg-bg-card rounded-lg p-5 text-silver-soft">${esc(cls.name)}: los conjuros llegan en nivel 2.</div>`;
     }
     if (racial) {
-        const wiz = RULES.classSpells('Mago').filter((sp) => sp.level === 0 && !s.spells.cantrips.includes(sp.id));
+        const wiz = RULES.classSpells('Mago').filter((sp) => sp.level === 0 && bookOk('spell', sp) && !s.spells.cantrips.includes(sp.id));
         html += spellGroup('Truco racial', 'Tu raza te da un truco de mago a elección.', 'racialCantrip', wiz, 1);
     }
     if (raceObj()?.spells && !racial) {

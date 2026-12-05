@@ -29,3 +29,16 @@ test('allowed respeta los libros activos', () => {
   assert.ok(B.allowed('race', '', ['srd51']));
   assert.ok(B.allowed('race', 'Tabaxi', undefined));
 });
+
+test('cada conjuro pertenece a un libro y se apaga con él', () => {
+  const SP = require('../lib/sheet/spells');
+  for (const s of SP.SPELLS) assert.ok(B.byId[B.bookOf('spell', s)], s.id);
+  assert.strictEqual(B.bookOf('spell', 'fireball'), 'srd51');
+  assert.ok(B.allowed('spell', SP.BY_ID.fireball, ['srd51']));
+  assert.ok(!B.allowed('spell', SP.BY_ID.fireball, ['phb']));
+  // Un conjuro de otro libro (homebrew u oficial) se marca con `book`
+  const ajeno = { id: 'conjuro-de-prueba', book: 'xanathar' };
+  assert.strictEqual(B.bookOf('spell', ajeno), 'xanathar');
+  assert.ok(!B.allowed('spell', ajeno, ['srd51', 'srd52']));
+  assert.ok(B.allowed('spell', ajeno, ['xanathar']));
+});

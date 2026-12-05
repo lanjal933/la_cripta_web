@@ -1,6 +1,6 @@
 /**
  * Acceso al mundo de La Cripta.
- * Mapa, facciones, ciudades, lore, juegos, market y guía solo se muestran a cuentas con
+ * Mapa, facciones, ciudades, lore, juegos, mercado y guía solo se muestran a cuentas con
  * un personaje Cripta APROBADO. Sin eso, la navegación ofrece crear personaje y el VTT
  * (próximamente).
  *
@@ -14,7 +14,7 @@
   var root = document.documentElement;
   var CACHE = 'criptaWorld';
   var GATED = ['cripta', 'mapa', 'facciones', 'ciudades', 'ciudades-new', 'lore', 'aventuras', 'aventura-play',
-    'contrahechizo', 'market', 'eventos'];
+    'contrahechizo', 'market', 'mercado', 'eventos'];
   // Páginas de la sección La Cripta: llevan la barra secundaria
   var SECTION = ['cripta', 'lore', 'mapa', 'ciudades', 'ciudades-new', 'facciones', 'aventuras', 'aventura-play', 'contrahechizo', 'eventos'];
   var SUBNAV = [['cripta.html', 'Inicio', ['cripta']], ['lore.html', 'Lore', ['lore']], ['mapa.html', 'Mapa', ['mapa']],
@@ -53,7 +53,7 @@
       '<div class="world-lock__folio">' +
         '<p class="world-lock__seal" aria-hidden="true">✦</p>' +
         '<h1 id="worldLockTitle" class="world-lock__title">Tenés que tener un personaje activo</h1>' +
-        '<p class="world-lock__text">' + (page === 'market' ? 'El Market' : 'La Cripta (lore, mapa, ciudades, facciones y juegos)') +
+        '<p class="world-lock__text">' + (page === 'market' || page === 'mercado' ? 'El Mercado' : 'La Cripta (lore, mapa, ciudades, facciones y juegos)') +
           ' se abre cuando tenés un <strong>personaje aprobado</strong>. Crealo y pedí que lo verifiquen en el Discord.</p>' +
         '<div class="world-lock__actions">' +
           '<a class="btn-primary" href="' + href('creacion-personaje.html') + '">Crear mi personaje</a>' +
@@ -78,7 +78,7 @@
     vtt.className = 'nav-link nav-soon';
     vtt.setAttribute('aria-disabled', 'true');
     vtt.innerHTML = 'VTT <small>próximamente</small>';
-    var creation = links.querySelector('a[href*="market.html"]');
+    var creation = links.querySelector('a[href*="mercado.html"]');
     if (creation && creation.nextSibling) links.insertBefore(vtt, creation.nextSibling);
     else links.appendChild(vtt);
   }

@@ -1,4 +1,4 @@
-// Market: catálogo real del backend y compras con los blines de un personaje Cripta aprobado.
+// Mercado: catálogo real del backend y compras con los blines de un personaje Cripta aprobado.
 (function () {
   const { esc, toast } = CriptaUI;
   const $ = (id) => document.getElementById(id);
@@ -148,7 +148,7 @@
     try {
       catalog = await apiClient.get('/market');
     } catch (e) {
-      $('shop').innerHTML = `<p class="shop-empty">No se pudo abrir el market: ${esc(e.message)}</p>`;
+      $('shop').innerHTML = `<p class="shop-empty">No se pudo abrir el mercado: ${esc(e.message)}</p>`;
       return;
     }
     render();

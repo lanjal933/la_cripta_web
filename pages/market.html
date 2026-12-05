@@ -1,99 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <script src="../js/core/world-gate.js"></script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Market · La Cripta</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/styles.css">
-    <link rel="stylesheet" href="../css/registro.css">
-    <link rel="stylesheet" href="../css/market.css">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'bg-deep': '#120e18',
-                        'bg-violet': '#120e18',
-                        'bg-panel': '#1e1829',
-                        'bg-card': '#1e1829',
-                        'bg-hover': '#271f34',
-                        'violet-primary': '#7e5bef',
-                        'violet-soft': '#c0abff',
-                        'violet-bright': '#c0abff',
-                        'violet-deep': '#6d4bd8',
-                        'violet-glow': '#7e5bef',
-                        'arcane-blue': '#8fa7d8',
-                        'silver-soft': '#bdb2cc',
-                        'silver-muted': '#978ca8',
-                        'white-warm': '#ece4d3',
-                    },
-                    fontFamily: {
-                        'title': ['"IM Fell English"', 'Georgia', 'serif'],
-                        'body': ['"Alegreya"', 'Georgia', 'serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <title>Mercado · La Cripta</title>
+    <meta http-equiv="refresh" content="0; url=mercado.html">
+    <script>location.replace('mercado.html' + location.search + location.hash);</script>
 </head>
-<body class="font-body text-white-warm min-h-screen">
-
-    <!-- Navigation -->
-    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
-        <div class="max-w-7xl mx-auto px-4 py-4">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">✦ LA CRIPTA</a>
-                <div class="flex flex-wrap justify-center gap-6">
-                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider">La Cripta</a>
-                    <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
-                    <a href="market.html" class="nav-link text-sm uppercase tracking-wider active">Market</a>
-                </div>
-            </div>
-        </div>
-    </nav>
-
-            <main class="market">
-        <header class="market-head">
-            <h1 class="market-title">Market</h1>
-            <p class="market-lede">Comprá con los blines de tus personajes. Lo que compres queda en su inventario y se ve en Discord con <code>/ver_pj</code> e <code>/inventario</code>.</p>
-        </header>
-
-        <!-- Quién paga -->
-        <section class="purse" aria-label="Personaje que compra">
-            <div id="purseOut" class="purse-msg" hidden>
-                <p>Entrá con tu cuenta para comprar.</p>
-                <button type="button" class="btn-secondary" id="purseLogin">Entrar</button>
-            </div>
-            <div id="purseNone" class="purse-msg" hidden>
-                <p>Necesitás un personaje <strong>Cripta aprobado</strong> para comprar con blines.</p>
-                <a href="personajes.html" class="btn-secondary">Ir a Personajes</a>
-            </div>
-            <div id="purseOn" class="purse-on" hidden>
-                <label for="buyer" class="purse-label">Compra</label>
-                <select id="buyer" class="purse-select"></select>
-                <p class="purse-balance"><span class="col-label">saldo</span> <strong class="figure" id="balance">—</strong> <span class="purse-unit">blines</span></p>
-            </div>
-        </section>
-
-        <div class="shop-tools">
-            <div class="shop-tabs" role="tablist" aria-label="Categorías" id="tabs"></div>
-            <label class="shop-search">
-                <span class="sr-only">Buscar en el market</span>
-                <input type="search" id="search" placeholder="Buscar objeto…" autocomplete="off">
-            </label>
-        </div>
-
-        <div id="shop" class="shop" aria-live="polite"><p class="loading">Abriendo el market…</p></div>
-    </main>
-
-    <script src="../js/api-config.js"></script>
-    <script src="../js/api-client.js"></script>
-    <script src="../js/core/cripta-ui.js"></script>
-    <script src="../js/market/market-shop.js"></script>
+<body>
+    <p>El Market ahora se llama Mercado: <a href="mercado.html">ir al Mercado</a>.</p>
 </body>
 </html>

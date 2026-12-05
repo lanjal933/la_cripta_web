@@ -1528,7 +1528,7 @@ html:not(.cripta-world) a[href*="ciudades.html"],
 html:not(.cripta-world) a[href*="ciudades-new.html"],
 html:not(.cripta-world) a[href*="lore.html"],
 html:not(.cripta-world) a[href*="aventuras.html"],
-html:not(.cripta-world) a[href*="market.html"],
+html:not(.cripta-world) a[href*="mercado.html"],
 html:not(.cripta-world) a[href*="guide.html"],
 html:not(.cripta-world) a[href*="eventos.html"],
 html:not(.cripta-world) [data-world-only] { display: none !important; }
