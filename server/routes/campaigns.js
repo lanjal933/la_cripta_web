@@ -14,6 +14,8 @@ const { HttpError } = require('../lib/httpError');
 
 const router = express.Router();
 router.use(auth);
+// Etapa 3: el combate se monta más abajo (routes/campaignCombat.js) y lo usan la consola y /act
+let combat = null;
 
 const CAMPAIGN_ID_RE = /^CA-[2-9A-HJKMNP-Z]{6}$/;
 const handle = (fn) => async (req, res, next) => {
@@ -428,18 +430,33 @@ router.post('/:ref/characters/:linkId/hp', handle(async (req, res) => {
   res.json(await saveState(req, ctx, link, before, state, `table.hp.${op}`, str(req.body?.reason, 200)));
 }));
 
-router.put('/:ref/characters/:linkId/conditions', handle(async (req, res) => {
-  const ctx = await access(req);
-  const link = await loadLink(ctx.c, req.params.linkId);
-  assertCanEdit(ctx, link, 'conditions', req.user.id);
-  const list = Array.isArray(req.body?.conditions) ? req.body.conditions : [];
+/**
+ * Condiciones válidas: de la lista o personalizadas («custom:Nombre»), con nota, origen,
+ * forma de eliminación (manual | rondas | salvacion | descanso), rondas y salvación.
+ */
+function cleanConditions(raw) {
+  const list = Array.isArray(raw) ? raw : [];
   const conditions = [];
   for (const x of list.slice(0, 20)) {
     const id = String(x?.id || '');
     if (!T.CONDITIONS[id] && !/^custom:[\p{L}\d ]{2,30}$/u.test(id)) throw new HttpError(400, `Condición desconocida: ${id}`);
     if (conditions.some((y) => y.id === id)) continue;
-    conditions.push({ id, name: T.CONDITIONS[id] || id.slice(7), note: str(x?.note, 120) || null, source: str(x?.source, 60) || null, rounds: Number.isInteger(x?.rounds) && x.rounds > 0 && x.rounds <= 100 ? x.rounds : null });
+    const rounds = Number.isInteger(x?.rounds) && x.rounds > 0 && x.rounds <= 100 ? x.rounds : null;
+    let removal = T.REMOVALS[x?.removal] ? x.removal : (rounds ? 'rondas' : 'manual');
+    if (removal === 'rondas' && !rounds) removal = 'manual';
+    conditions.push({
+      id, name: T.CONDITIONS[id] || id.slice(7), note: str(x?.note, 120) || null, source: str(x?.source, 60) || null,
+      rounds, removal, save: removal === 'salvacion' ? (str(x?.save, 60) || null) : null
+    });
   }
+  return conditions;
+}
+
+router.put('/:ref/characters/:linkId/conditions', handle(async (req, res) => {
+  const ctx = await access(req);
+  const link = await loadLink(ctx.c, req.params.linkId);
+  assertCanEdit(ctx, link, 'conditions', req.user.id);
+  const conditions = cleanConditions(req.body?.conditions);
   const cur = card(link, { userId: req.user.id, isDm: ctx.isDm });
   const before = T.normState(link.state, cur.hp.max);
   res.json(await saveState(req, ctx, link, before, { ...before, conditions }, 'table.conditions', str(req.body?.reason, 200)));
@@ -541,10 +558,11 @@ router.get('/:ref/characters/:linkId/console', handle(async (req, res) => {
   const ctx = await access(req);
   const link = await loadLink(ctx.c, req.params.linkId);
   assertOwnOrDm(ctx, link, req.user.id);
-  const { con } = await consoleOf(ctx.c, link);
+  const { con, st } = await consoleOf(ctx.c, link);
   const self = ctx.settings.selfManage;
   res.json({
     ...con, linkId: link.id, character: { shortId: link.character.shortId, name: link.character.name },
+    combat: combat.consoleInfo(await combat.gate(ctx.c, link), st), conditionWarnings: T.conditionWarnings(st.conditions),
     can: { slots: ctx.isDm || self.slots, resources: ctx.isDm || self.resources, hp: ctx.isDm || self.hp }
   });
 }));
@@ -569,6 +587,12 @@ router.post('/:ref/characters/:linkId/act', handle(async (req, res) => {
   if (entry.cost?.resource) assertCanEdit(ctx, link, 'resources', req.user.id);
   const visibility = T.allowedVisibility(req.body?.visibility, { isDm: ctx.isDm, settings: ctx.settings });
   if (!visibility) throw new HttpError(403, 'No podés hacer ese tipo de tirada en esta campaña.');
+  // Combate: acción y adicional en su turno, una reacción por ronda (el DM puede saltear el control)
+  const g = await combat.gate(ctx.c, link);
+  if (g) {
+    const problem = require('../lib/vttCombat').useProblem(g.turn, entry.cat, { isTurn: g.isTurn });
+    if (problem && !(ctx.isDm && req.body?.override)) throw new HttpError(409, problem, { combat: true, canOverride: ctx.isDm });
+  }
   const spent = A.spend(con, st, entry, { slotLevel: req.body?.slotLevel, ritual: !!req.body?.ritual, amount: req.body?.amount });
   if (spent.error) throw new HttpError(409, spent.error);
 
@@ -597,9 +621,17 @@ router.post('/:ref/characters/:linkId/act', handle(async (req, res) => {
     });
   }
   const changed = JSON.stringify(spent.state) !== JSON.stringify(st);
+  let turnAction = null;
   const created = await prisma.$transaction(async (tx) => {
     const out = [];
     for (const data of rows) out.push(await tx.diceRoll.create({ data, include: { user: { select: { username: true } } } }));
+    if (g) {
+      turnAction = await combat.record(tx, {
+        g, ctx, req, entry, spent: spent.spent, before: st, after: spent.state, target,
+        results: out.filter((x) => x.formula).map((x) => ({ label: x.label, total: x.total })), rollIds: out.map((x) => x.id)
+      });
+      for (const row of out) await tx.diceRoll.update({ where: { id: row.id }, data: { context: { ...row.context, turnActionId: turnAction.id, approval: turnAction.status } } });
+    }
     if (changed) {
       const { hpMax, ...plain } = spent.state;
       await tx.campaignCharacter.update({ where: { id: link.id }, data: { state: plain } });
@@ -611,10 +643,11 @@ router.post('/:ref/characters/:linkId/act', handle(async (req, res) => {
     }, tx);
     return out;
   });
-  const out = created.map((row) => presentRoll({ ...row, character }));
+  const out = created.map((row) => presentRoll({ ...row, character, context: turnAction ? { ...row.context, turnActionId: turnAction.id, approval: turnAction.status } : row.context }));
   for (const r of out) await emitRoll(req, ctx.c, r);
   if (changed) tableChanged(req, ctx.c, { linkId: link.id });
-  res.status(201).json({ rolls: out, spent: spent.spent });
+  if (turnAction) combat.combatChanged(req, ctx.c);
+  res.status(201).json({ rolls: out, spent: spent.spent, turnAction: turnAction ? { id: turnAction.id, status: turnAction.status } : null });
 }));
 
 router.post('/:ref/characters/:linkId/rest', handle(async (req, res) => {
@@ -874,6 +907,11 @@ router.get('/:ref/content/:type(item|trait)/:id/history', handle(async (req, res
 }));
 
 /** Autentica el socket con el mismo JWT de la web y lo une a su sala personal y a las campañas donde es miembro. */
+// ─────────────── Etapa 3: combate ───────────────
+combat = require('./campaignCombat')(router, {
+  handle, access, loadLink, card, LINK_SELECT, saveState, emitRoll, presentRoll, str, rng, cleanConditions, tableChanged, io
+});
+
 function attachSockets(ioServer) {
   const jwt = require('jsonwebtoken');
   const nsp = ioServer;

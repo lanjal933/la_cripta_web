@@ -1,4 +1,4 @@
-// pages/mesa.html?c=CA-XXXXXX — Mesa virtual (Etapas 1 y 2; la consola de acciones está en mesa-console.js).
+// pages/mesa.html?c=CA-XXXXXX — Mesa virtual (Etapas 1 a 3; consola de acciones en mesa-console.js, combate en mesa-combat.js).
 // Arriba (≈45 %): tarjetas de los PJ de la campaña. Abajo (≈55 %): dados, constructor, resultado e historial.
 // El servidor genera cada tirada y decide permisos; acá solo se arma, se anima y se muestra.
 (function () {
@@ -51,8 +51,10 @@
     const selected = state.selected === cd.linkId;
     const lifeIcon = { vivo: '●', inconsciente: '◐', muerto: '✕' }[cd.life.id];
     const editHands = canEdit(cd, 'hands');
+    const turn = window.MesaCombat?.turnLinkId() === cd.linkId;
     return `
-      <article class="mc ${selected ? 'is-selected' : ''} ${cd.active ? 'is-active' : ''} mc--${cd.life.id}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}">
+      <article class="mc ${selected ? 'is-selected' : ''} ${cd.active ? 'is-active' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life.id}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
+        ${turn ? '<span class="mc__turn">▶ Su turno</span>' : ''}
         <header class="mc__head">
           <button class="mc__portrait" type="button" data-select="${cd.linkId}" aria-pressed="${selected}" title="${selected ? 'Tirando con este personaje' : 'Tirar con este personaje'}">
             ${ch.portrait ? `<img src="${esc(ch.portrait)}" alt="">` : `<span aria-hidden="true">${esc(initials(ch.name))}</span>`}
@@ -178,7 +180,10 @@
     const [visLabel, visIcon] = VIS[r.visibility] || VIS.PUBLICA;
     const nat = r.terms.length && r.terms[0].kind === 'dice' && r.terms[0].sides === 20 && r.terms[0].count === 1 ? r.terms[0].results[0] : null;
     const used = r.context?.kind === 'uso';
-    const extra = [r.context?.target ? `→ ${r.context.target}` : '', ...(r.context?.spent || [])].filter(Boolean);
+    if (r.context?.kind === 'evento') {
+      return `<li class="roll roll--event ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''}"><span class="roll__event">⚔ ${esc(r.label || '')}</span><span class="roll__time">${time(r.at)}${r.visibility !== 'PUBLICA' ? ` · ${VIS[r.visibility][1]}` : ''}</span></li>`;
+    }
+    const extra = [r.context?.target ? `→ ${r.context.target}` : '', ...(r.context?.spent || []), r.context?.approval === 'PENDIENTE' ? '⏳ Para aprobar por el DM' : ''].filter(Boolean);
     return `
       <li class="roll ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''}">
         <div class="roll__top">
@@ -319,6 +324,17 @@
   }
 
   function openConditions(cd) {
+    const MC = window.MesaCombat;
+    if (MC?.hasOptions()) {
+      const d = dialog(`Condiciones de ${cd.character.name}`, `<form class="condd">${MC.conditionsForm(cd.conditions)}<p class="res__err" data-err role="alert"></p><div class="hpd__btns"><button class="hpd__b" value="save">Guardar condiciones</button></div></form>`, { wide: true });
+      d.querySelector('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        e.submitter.disabled = true;
+        try { replaceCard(await A.conditions(ref, cd.linkId, MC.readConditions(e.target, cd.conditions))); d.close(); window.MesaCombat?.refresh(); }
+        catch (ex) { d.querySelector('[data-err]').textContent = errText(ex); e.submitter.disabled = false; }
+      });
+      return;
+    }
     const have = new Map(cd.conditions.map((x) => [x.id, x]));
     const list = Object.entries(state.table.conditions);
     const custom = cd.conditions.filter((x) => x.id.startsWith('custom:'));
@@ -492,12 +508,17 @@
     }
     renderDiceBar();
     window.MesaConsole?.init({
-      ref, dialog, termsHtml, replaceCard,
+      ref, dialog, termsHtml, replaceCard, isDm,
       visOptions: () => $('mesaVis').innerHTML,
       pushRolls: (rows) => { let changed = false; for (const r of rows) changed = addRoll(r) || changed; if (changed) renderHistory(); }
     });
     try {
       await loadTable();
+      await window.MesaCombat?.init({
+        ref, dialog,
+        select: (linkId) => { if (linkId && state.selected !== linkId && cardOf(linkId)) { state.selected = linkId; renderCards(); } },
+        onChange: () => { if (state.table) renderCards(); }
+      });
     } catch (e) {
       $('mesaMain').innerHTML = `<p class="mesa-empty" role="alert">${esc(errText(e))} <a href="campanas.html">Volver a Campañas</a></p>`;
       return;
@@ -515,13 +536,16 @@
     A.connect(ref, {
       status: setLive,
       roll: (r) => { if (addRoll(r)) renderHistory(); },
-      table: (p) => loadTable().then(() => window.MesaConsole?.refresh(p?.content ? null : p?.linkId)).catch(() => {})
+      table: (p) => loadTable().then(() => window.MesaConsole?.refresh(p?.content ? null : p?.linkId)).then(() => window.MesaCombat?.refresh()).catch(() => {}),
+      // Combate: la línea, y la consola del PJ mostrado (economía del turno)
+      combat: () => window.MesaCombat?.refresh().then(() => window.MesaConsole?.refresh()).catch(() => {})
     });
     // Respaldo sin socket: refresco periódico
     setInterval(() => {
       if (state.live || document.hidden) return;
       loadTable().catch(() => {});
       loadRolls().catch(() => {});
+      window.MesaCombat?.refresh();
     }, 10000);
   }
 

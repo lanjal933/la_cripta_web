@@ -97,7 +97,22 @@
     selfManage: { hp: false, temp: false, conditions: false, hands: true, slots: true, resources: true },
     defaultVisibility: 'PUBLICA',
     allowPrivateRolls: true,     // jugador + DM
-    multiCharacter: false        // ¿un jugador puede tener varios PJ activos a la vez?
+    multiCharacter: false,       // ¿un jugador puede tener varios PJ activos a la vez?
+    // Etapa 3 · combate
+    approval: 'recursos',        // ninguna | recursos (las que gastan espacios, cargas o usos) | todas
+    tiebreak: 'mod',             // mod (mayor modificador) | pj (jugadores primero) | dado (desempate con d20) | manual
+    pcInitiative: 'PUBLICA',     // PUBLICA | PRIVADA (jugador + DM)
+    creatureInitiative: 'DM',    // DM (oculta) | PUBLICA
+    hiddenMode: 'anonimo',       // anonimo («Participante no identificado») | oculto (no aparece)
+    creatureLife: 'banda'        // banda (Ileso/Herido/Malherido/Caído) | numeros | oculta
+  };
+  const COMBAT_OPTIONS = {
+    approval: { ninguna: 'Sin aprobación: todo se registra solo', recursos: 'Solo las que gastan espacios, cargas o usos', todas: 'Todas las acciones del combate' },
+    tiebreak: { mod: 'Mayor modificador de iniciativa', pj: 'Los jugadores primero', dado: 'Desempate con 1d20', manual: 'Lo resuelve el DM' },
+    pcInitiative: { PUBLICA: 'Pública', PRIVADA: 'Solo el jugador y el DM' },
+    creatureInitiative: { DM: 'Oculta (solo el DM)', PUBLICA: 'Pública' },
+    hiddenMode: { anonimo: 'Como «Participante no identificado»', oculto: 'No aparecen en la línea' },
+    creatureLife: { banda: 'Aproximada (Ileso, Herido…)', numeros: 'Puntos de golpe exactos', oculta: 'Oculta' }
   };
 
   function settingsOf(raw) {
@@ -108,7 +123,8 @@
       selfManage: self,
       defaultVisibility: ['PUBLICA', 'PRIVADA'].includes(s.defaultVisibility) ? s.defaultVisibility : DEFAULT_SETTINGS.defaultVisibility,
       allowPrivateRolls: typeof s.allowPrivateRolls === 'boolean' ? s.allowPrivateRolls : DEFAULT_SETTINGS.allowPrivateRolls,
-      multiCharacter: typeof s.multiCharacter === 'boolean' ? s.multiCharacter : DEFAULT_SETTINGS.multiCharacter
+      multiCharacter: typeof s.multiCharacter === 'boolean' ? s.multiCharacter : DEFAULT_SETTINGS.multiCharacter,
+      ...Object.fromEntries(Object.keys(COMBAT_OPTIONS).map((k) => [k, Object.prototype.hasOwnProperty.call(COMBAT_OPTIONS[k], s[k]) ? s[k] : DEFAULT_SETTINGS[k]]))
     };
   }
 
@@ -134,6 +150,44 @@
     invisible: 'Invisible', concentracion: 'Concentración', apresado: 'Apresado', hechizado: 'Hechizado',
     incapacitado: 'Incapacitado', petrificado: 'Petrificado', inconsciente: 'Inconsciente', agotamiento: 'Agotamiento'
   };
+
+  /**
+   * Qué afecta cada condición (resumen de las reglas del SRD 5.1). `blocks`: categorías de acción
+   * que la condición impide; `attack`: ventaja o desventaja en tus ataques; `speed0`: velocidad 0.
+   * La plataforma avisa, no decide: el DM tiene la última palabra.
+   */
+  const CONDITION_EFFECTS = {
+    envenenado: { text: 'Desventaja en tiradas de ataque y pruebas de característica.', attack: 'desventaja' },
+    derribado: { text: 'Desventaja en tus ataques; levantarte cuesta la mitad de tu movimiento.', attack: 'desventaja' },
+    asustado: { text: 'Desventaja en ataques y pruebas mientras veas la fuente del miedo; no podés acercarte a ella.', attack: 'desventaja' },
+    agarrado: { text: 'Tu velocidad es 0.', speed0: true },
+    apresado: { text: 'Velocidad 0 y desventaja en tus ataques y en salvaciones de Destreza.', attack: 'desventaja', speed0: true },
+    paralizado: { text: 'Incapacitado: no podés hacer acciones ni reacciones, ni moverte ni hablar.', blocks: ['action', 'bonus', 'reaction'], speed0: true },
+    aturdido: { text: 'Incapacitado: no podés hacer acciones ni reacciones ni moverte.', blocks: ['action', 'bonus', 'reaction'], speed0: true },
+    petrificado: { text: 'Incapacitado y sin poder moverte.', blocks: ['action', 'bonus', 'reaction'], speed0: true },
+    inconsciente: { text: 'Incapacitado, sin poder moverte y tumbado.', blocks: ['action', 'bonus', 'reaction'], speed0: true },
+    incapacitado: { text: 'No podés hacer acciones ni reacciones.', blocks: ['action', 'bonus', 'reaction'] },
+    cegado: { text: 'Fallás las pruebas que dependen de la vista y tenés desventaja en tus ataques.', attack: 'desventaja' },
+    ensordecido: { text: 'Fallás las pruebas que dependen del oído.' },
+    invisible: { text: 'Ventaja en tus ataques; los ataques contra vos tienen desventaja.', attack: 'ventaja' },
+    hechizado: { text: 'No podés atacar a quien te hechizó.' },
+    concentracion: { text: 'Si recibís daño: salvación de Constitución (CD 10 o la mitad del daño) para mantener el conjuro.' },
+    agotamiento: { text: 'Penalizadores según el nivel de agotamiento.' }
+  };
+  const REMOVALS = { manual: 'La quita el DM', rondas: 'Al pasar las rondas indicadas', salvacion: 'Con una salvación', descanso: 'Con un descanso' };
+
+  /** Avisos de las condiciones para una categoría de acción (action, bonus, reaction, move) o para todo. */
+  function conditionWarnings(conditions, category) {
+    const out = [];
+    for (const c of conditions || []) {
+      const fx = CONDITION_EFFECTS[c.id];
+      if (!fx) { if (c.note) out.push({ id: c.id, name: c.name || c.id, text: c.note, blocks: false }); continue; }
+      const blocks = !!(category && fx.blocks && fx.blocks.includes(category)) || (category === 'move' && !!fx.speed0);
+      const relevant = !category || blocks || (fx.attack && ['action', 'bonus', 'reaction'].includes(category)) || category === 'move' && fx.speed0;
+      if (relevant) out.push({ id: c.id, name: CONDITIONS[c.id] || c.name || c.id, text: fx.text, blocks });
+    }
+    return out;
+  }
 
   const int = (v) => (Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : NaN);
 
@@ -208,6 +262,7 @@
   return {
     DICE, LIMITS, parseFormula, formatTerms, buildFormula, roll,
     SELF_FIELDS, DEFAULT_SETTINGS, settingsOf, allowedVisibility, canSeeRoll,
-    CONDITIONS, normState, lifeStatus, applyHp, OP_FIELD
+    CONDITIONS, normState, lifeStatus, applyHp, OP_FIELD,
+    COMBAT_OPTIONS, CONDITION_EFFECTS, REMOVALS, conditionWarnings
   };
 });

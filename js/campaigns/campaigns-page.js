@@ -112,6 +112,8 @@
         </span>
       </li>`;
     const s = c.settings;
+    const CO = window.CriptaTable?.COMBAT_OPTIONS || {};
+    const choice = (key, label) => (CO[key] ? `<label class="camp-choice">${esc(label)}<select data-choice="${key}">${Object.entries(CO[key]).map(([v, l]) => `<option value="${v}" ${s[key] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>` : '');
     const toggle = (path, label, on, hint = '') => `<label class="camp-switch"><input type="checkbox" data-setting="${path}" ${on ? 'checked' : ''}><span>${esc(label)}${hint ? ` <span class="camp-hint">${esc(hint)}</span>` : ''}</span></label>`;
 
     root().innerHTML = `
@@ -187,6 +189,15 @@
           ${toggle('allowPrivateRolls', 'Tiradas privadas (jugador + DM)', s.allowPrivateRolls)}
           ${toggle('multiCharacter', 'Un jugador puede usar varios PJ a la vez', s.multiCharacter)}
         </div>
+        <h3 class="camp-h3">Combate</h3>
+        <div class="camp-choices">
+          ${choice('approval', 'Acciones que necesitan tu aprobación')}
+          ${choice('tiebreak', 'Desempate de iniciativa')}
+          ${choice('pcInitiative', 'Iniciativa de los personajes')}
+          ${choice('creatureInitiative', 'Iniciativa de las criaturas')}
+          ${choice('hiddenMode', 'Criaturas ocultas')}
+          ${choice('creatureLife', 'Vida de las criaturas para los jugadores')}
+        </div>
         <p class="camp-note">Vos siempre podés editar todo; los cambios quedan registrados con quién, cuándo y el valor anterior.</p>
       </section>
       <section class="camp-section" id="campContent"></section>` : ''}`;
@@ -235,6 +246,12 @@
         reload();
       });
     });
+    root().querySelectorAll('[data-choice]').forEach((sel) => sel.addEventListener('change', async () => {
+      const prev = c.settings[sel.dataset.choice];
+      sel.disabled = true;
+      try { const out = await A.update(ref, { settings: { [sel.dataset.choice]: sel.value } }); c.settings = out.settings; toast('Configuración guardada.'); }
+      catch (e) { sel.value = prev; toast(errText(e), 'error'); } finally { sel.disabled = false; }
+    }));
     root().querySelectorAll('[data-setting]').forEach((input) => input.addEventListener('change', async () => {
       const [a, b] = input.dataset.setting.split('.');
       const settings = b ? { [a]: { [b]: input.checked } } : { [a]: input.checked };

@@ -122,6 +122,7 @@ model User {
   diceRolls     DiceRoll[]
   itemsAuthored  Item[]     @relation("ItemAuthor")
   traitsAuthored Trait[]    @relation("TraitAuthor")
+  turnActions    TurnAction[]
   // Quién y cuándo asignó el rol global actual (además del AuditLog)
   roleGrantedById String?
   roleGrantedBy   User?     @relation("RoleGrants", fields: [roleGrantedById], references: [id])
@@ -550,6 +551,7 @@ model Campaign {
   invites    CampaignInvite[]
   characters CampaignCharacter[]
   rolls      DiceRoll[]
+  encounters Encounter[]
   items      Item[]
   traits     Trait[]
 
@@ -605,6 +607,8 @@ model CampaignCharacter {
   state       Json       @default("{}")
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+
+  combatants  Combatant[]
 
   @@unique([campaignId, characterId])
   @@index([userId])
@@ -669,4 +673,107 @@ model DiceRoll {
   createdAt   DateTime       @default(now())
 
   @@index([campaignId, createdAt])
+}
+
+// ─────────────── Mesa virtual · Etapa 3: combate ───────────────
+
+enum EncounterStatus {
+  PREPARANDO
+  ACTIVO
+  TERMINADO
+}
+
+enum CombatantKind {
+  PJ
+  CRIATURA
+}
+
+enum TurnActionStatus {
+  AUTOMATICA
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  CORREGIR
+}
+
+/// Un combate de la campaña. Solo puede haber uno PREPARANDO o ACTIVO a la vez.
+model Encounter {
+  id          String          @id @default(cuid())
+  campaignId  String
+  campaign    Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name        String
+  status      EncounterStatus @default(PREPARANDO)
+  round       Int             @default(0)
+  // Participante que tiene el turno (más estable que un índice cuando se agregan o quitan participantes)
+  currentId   String?
+  // Criterio de desempate usado al ordenar: mod | pj | dado | manual
+  tiebreak    String          @default("mod")
+  createdById String
+  startedAt   DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  combatants Combatant[]
+  actions    TurnAction[]
+
+  @@index([campaignId, status])
+}
+
+/// Participante de un encuentro: un PJ de la campaña o una instancia propia de criatura
+/// (modificarla no toca ninguna plantilla).
+model Combatant {
+  id                  String             @id @default(cuid())
+  encounterId         String
+  encounter           Encounter          @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  kind                CombatantKind
+  campaignCharacterId String?
+  campaignCharacter   CampaignCharacter? @relation(fields: [campaignCharacterId], references: [id], onDelete: Cascade)
+  // Plantilla de origen (ej. "srd:lobo"); la biblioteca de criaturas llega en la Etapa 7
+  creatureRef         String?
+  name                String
+  // Oculto para los jugadores (aparece como «Participante no identificado» o no aparece)
+  hidden              Boolean            @default(false)
+  // Iniciativa: total, tirada { die, mod, total, rollId, tie } y orden final
+  initiative          Int?
+  initRoll            Json?
+  initMod             Int                @default(0)
+  order               Int                @default(0)
+  removedAt           DateTime?
+  // Criaturas: pg, pgMax, ca, condiciones. Todos: uso del turno { action, bonus, move, reaction }
+  state               Json               @default("{}")
+  // Datos de la criatura (velocidad, fuente, licencia, notas)
+  data                Json               @default("{}")
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  actions TurnAction[]
+
+  @@index([encounterId])
+}
+
+/// Acción ejecutada en un turno, para que el DM la apruebe, rechace o pida corregirla.
+model TurnAction {
+  id           String           @id @default(cuid())
+  encounterId  String
+  encounter    Encounter        @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  combatantId  String
+  combatant    Combatant        @relation(fields: [combatantId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User             @relation(fields: [userId], references: [id])
+  round        Int
+  // action | bonus | reaction | move | special
+  category     String
+  entryId      String?
+  label        String
+  // objetivo, recursos gastados, resultados, resultado corregido por el DM
+  payload      Json             @default("{}")
+  rollIds      String[]
+  status       TurnActionStatus @default(AUTOMATICA)
+  dmNote       String?
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@index([encounterId, status])
 }

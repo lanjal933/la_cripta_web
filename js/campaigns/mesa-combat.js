@@ -1,0 +1,539 @@
+// pages/mesa.html — Combate por turnos (Etapa 3): línea de iniciativa, turno del jugador,
+// controles del DM y aprobación de acciones. El servidor decide permisos y visibilidad; acá se muestra.
+(function () {
+  const A = window.CampaignsApi;
+  const { esc, toast } = window.CriptaUI;
+  const $ = (id) => document.getElementById(id);
+
+  const ECON = [['action', 'Acción'], ['bonus', 'Acción adicional'], ['reaction', 'Reacción']];
+  const STATUS = {
+    AUTOMATICA: ['✓', 'Registrada'], PENDIENTE: ['⏳', 'Pendiente de aprobación'], APROBADA: ['✔', 'Aprobada'],
+    RECHAZADA: ['✕', 'Rechazada'], CORREGIR: ['↺', 'A corregir']
+  };
+  const st = { shared: null, ref: '', data: null, combat: null, seen: new Map(), turnDlg: null, reviewDlg: null, busy: false };
+  const errText = (e) => e?.message || 'Algo salió mal.';
+  const isDm = () => !!st.data?.isDm;
+  const initials = (name) => String(name).split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+  const cbOf = (id) => st.combat?.combatants.find((x) => x.id === id);
+  const current = () => st.combat?.combatants.find((x) => x.current) || null;
+  const myCurrent = () => { const c = current(); return c && c.mine ? c : null; };
+
+  // ─────────────── Línea de iniciativa ───────────────
+
+  function condChips(list) {
+    return (list || []).map((x) => {
+      const fx = st.data.options.effects[x.id];
+      const tip = [x.name, fx?.text, x.rounds ? `${x.rounds} ${x.rounds === 1 ? 'ronda' : 'rondas'}` : '', x.removal === 'salvacion' && x.save ? x.save : '', x.source ? `por ${x.source}` : ''].filter(Boolean).join(' · ');
+      return `<span class="mc-cond" title="${esc(tip)}">${esc(x.name)}${x.rounds ? ` <small>${x.rounds}r</small>` : ''}</span>`;
+    }).join('');
+  }
+
+  function chip(cb) {
+    const life = cb.hp ? `${cb.hp.current}/${cb.hp.max}` : cb.life ? cb.life.label : '';
+    const down = cb.life && (cb.life.id === 'caido' || cb.life.id === 'inconsciente' || cb.life.id === 'muerto');
+    const showInit = cb.initiative != null ? cb.initiative : cb.rolled ? '?' : '—';
+    return `
+      <li class="ci ${cb.current ? 'is-current' : ''} ${cb.unknown ? 'is-unknown' : ''} ${cb.hidden ? 'is-hidden' : ''} ${down ? 'is-down' : ''} ci--${cb.kind === 'PJ' ? 'pj' : 'cr'}">
+        <button type="button" class="ci__btn" data-cb="${cb.id}" aria-current="${cb.current ? 'true' : 'false'}"
+          aria-label="${esc(`${cb.name}. Iniciativa ${showInit}.${cb.current ? ' Turno actual.' : ''}${life ? ` Vida ${life}.` : ''}`)}">
+          <span class="ci__init" title="Iniciativa">${esc(String(showInit))}</span>
+          <span class="ci__portrait" aria-hidden="true">${cb.portrait ? `<img src="${esc(cb.portrait)}" alt="">` : cb.unknown ? '?' : esc(initials(cb.name))}</span>
+          <span class="ci__name">${esc(cb.name)}</span>
+          ${cb.current ? '<span class="ci__turn">▶ Turno</span>' : ''}
+          ${cb.hidden ? '<span class="ci__tag" title="Oculto para los jugadores">🜏 Oculto</span>' : ''}
+          ${life ? `<span class="ci__life">${cb.hp ? '♥ ' : ''}${esc(life)}</span>` : ''}
+        </button>
+        ${cb.conditions?.length ? `<span class="ci__conds">${condChips(cb.conditions)}</span>` : ''}
+      </li>`;
+  }
+
+  function render() {
+    const box = $('mesaCombat');
+    const c = st.combat;
+    if (!c) {
+      box.hidden = !isDm();
+      box.innerHTML = isDm() ? `<div class="cmb-bar"><span class="cmb-title">Sin combate</span><button type="button" class="cmb-btn" data-do="create">⚔ Preparar combate</button></div>` : '';
+      st.shared.onChange?.();
+      return;
+    }
+    box.hidden = false;
+    const cur = current();
+    const mine = myCurrent();
+    const pending = c.actions.filter((a) => a.status === 'PENDIENTE').length;
+    const needRoll = c.combatants.filter((x) => x.mine && !x.rolled);
+    const status = c.status === 'PREPARANDO' ? 'Preparando' : `Ronda ${c.round}`;
+    const whose = c.status === 'ACTIVO' ? (cur ? `Turno de <strong>${esc(cur.name)}</strong>` : c.currentHidden ? 'Turno de un participante oculto' : '') : 'Esperando que el DM active los turnos';
+    box.innerHTML = `
+      ${mine ? `<div class="cmb-yours" role="status"><span>Es tu turno con <strong>${esc(mine.name)}</strong>.</span><button type="button" class="cmb-cta" data-do="turn">CONFIGURAR TU TURNO</button></div>` : ''}
+      <div class="cmb-bar">
+        <span class="cmb-title">⚔ ${esc(c.name)}</span>
+        <span class="cmb-round">${status}</span>
+        <span class="cmb-whose">${whose}</span>
+        <span class="cmb-tools">
+          ${needRoll.map((x) => `<button type="button" class="cmb-btn cmb-btn--hi" data-roll="${x.id}">🎲 Tirar iniciativa de ${esc(x.name)}</button>`).join('')}
+          ${!isDm() && c.actions.length ? `<button type="button" class="cmb-btn" data-do="mine">Mis acciones (${c.actions.filter((a) => a.status !== 'AUTOMATICA').length})</button>` : ''}
+          ${isDm() ? dmTools(c, pending) : ''}
+        </span>
+      </div>
+      <ol class="ci-line" aria-label="Orden de iniciativa">${c.combatants.map(chip).join('') || '<li class="mesa-empty">Sin participantes.</li>'}</ol>`;
+    st.shared.onChange?.();
+  }
+
+  function dmTools(c, pending) {
+    if (c.status === 'PREPARANDO') {
+      return `
+        <button type="button" class="cmb-btn" data-do="add">＋ Criatura</button>
+        ${c.available?.length ? '<button type="button" class="cmb-btn" data-do="addpc">＋ Personaje</button>' : ''}
+        <button type="button" class="cmb-btn cmb-btn--hi" data-do="start">ACTIVAR TURNOS</button>
+        <button type="button" class="cmb-btn cmb-btn--ghost" data-do="end">Descartar</button>`;
+    }
+    return `
+      <button type="button" class="cmb-btn" data-turn="prev" title="Volver al turno anterior">◀ Anterior</button>
+      <button type="button" class="cmb-btn cmb-btn--hi" data-turn="next" title="Termina el turno actual y pasa al siguiente">Siguiente ▶</button>
+      <button type="button" class="cmb-btn" data-turn="skip" title="Pasa sin procesar el fin del turno">Saltar</button>
+      <button type="button" class="cmb-btn" data-do="add">＋ Criatura</button>
+      ${c.available?.length ? '<button type="button" class="cmb-btn" data-do="addpc">＋ Personaje</button>' : ''}
+      <button type="button" class="cmb-btn ${pending ? 'cmb-btn--alert' : ''}" data-do="review">Por revisar${pending ? ` <span class="mtab__n">${pending}</span>` : ''}</button>
+      <button type="button" class="cmb-btn cmb-btn--ghost" data-do="end">Terminar combate</button>`;
+  }
+
+  // ─────────────── Carga ───────────────
+
+  async function load() {
+    try {
+      const d = await A.combat(st.ref);
+      st.data = d;
+      st.combat = d.combat;
+      notifyChanges();
+      render();
+      if (st.turnDlg?.open) renderTurn();
+      if (st.reviewDlg?.open) renderReview();
+    } catch (e) { /* la mesa sigue funcionando sin la línea */ }
+  }
+
+  /** Avisa al jugador cuando el DM revisa sus acciones y cuando le toca. */
+  function notifyChanges() {
+    const c = st.combat;
+    if (!c) { st.seen.clear(); return; }
+    if (!isDm()) for (const a of c.actions) {
+      const prev = st.seen.get(a.id);
+      if (prev && prev !== a.status && ['APROBADA', 'RECHAZADA', 'CORREGIR'].includes(a.status)) {
+        toast(`El DM ${a.status === 'APROBADA' ? 'aprobó' : a.status === 'RECHAZADA' ? 'rechazó' : 'pidió corregir'} «${a.label}»${a.dmNote ? `: ${a.dmNote}` : ''}`, a.status === 'APROBADA' ? 'success' : 'error');
+      }
+      st.seen.set(a.id, a.status);
+    }
+    const mine = myCurrent();
+    const key = mine ? `${c.id}:${c.round}:${mine.id}` : '';
+    if (key && st.lastTurn !== key) toast(`¡Es tu turno con ${mine.name}!`);
+    st.lastTurn = key;
+  }
+
+  // ─────────────── Turno del jugador ───────────────
+
+  async function openTurn() {
+    const mine = myCurrent();
+    if (!mine) return;
+    st.shared.select(mine.linkId);
+    st.turnDlg = st.shared.dialog(`Tu turno · ${mine.name}`, '<div data-turn-body><p class="mesa-note">Cargando…</p></div>', { wide: true });
+    st.turnDlg.addEventListener('close', () => { st.turnDlg = null; });
+    st.turnDlg.addEventListener('click', onTurnClick);
+    st.turnCon = await window.MesaConsole.ensure(mine.linkId);
+    renderTurn();
+  }
+
+  function econHtml(turn, con) {
+    const w = con?.combat?.warnings || {};
+    return `<ul class="econ" aria-label="Uso del turno">${ECON.map(([k, label]) => {
+      const blocked = (w[k] || []).some((x) => x.blocks);
+      const used = turn[k];
+      const state = used ? 'utilizada' : blocked ? 'bloqueada' : 'disponible';
+      const ico = used ? '✕' : blocked ? '⛔' : '●';
+      return `<li class="econ__i econ--${state}"><span aria-hidden="true">${ico}</span> ${label}: <strong>${state}</strong></li>`;
+    }).join('')}</ul>`;
+  }
+
+  async function renderTurn() {
+    const d = st.turnDlg;
+    if (!d) return;
+    const mine = cbOf(d.dataset.cb) || myCurrent() || st.combat?.combatants.find((x) => x.mine);
+    if (!mine) { d.querySelector('[data-turn-body]').innerHTML = '<p class="mesa-note">Tu turno terminó.</p>'; return; }
+    d.dataset.cb = mine.id;
+    const con = await window.MesaConsole.ensure(mine.linkId);
+    const isNow = mine.current;
+    const turn = mine.turn || { action: false, bonus: false, reaction: false, move: 0 };
+    const speed = mine.speed || 30;
+    const entries = (con?.entries || []).filter((e) => !e.hidden && e.cat !== 'passive');
+    const by = (cat) => entries.filter((e) => e.cat === cat);
+    const btn = (e) => `<li><button type="button" class="cx ${turn[e.cat] ? 'is-off' : ''}" data-entry="${esc(e.id)}"><span class="cx__tag cx__tag--${e.cat}">${esc(e.catLabel || e.cat)}</span><span class="cx__name">${esc(e.name)}</span></button></li>`;
+    const group = (title, list) => (list.length ? `<h3 class="cx-group">${title}</h3><ul class="cx-list">${list.map(btn).join('')}</ul>` : '');
+    // Rasgos que se activan fuera de las tres categorías (los demás ya están en su lista)
+    const listed = new Set(entries.filter((e) => ['action', 'bonus', 'reaction', 'free'].includes(e.cat)).map((e) => e.id));
+    const traits = (con?.traits || []).filter((t) => t.entryId && !listed.has(t.entryId));
+    const warnings = (con?.conditionWarnings || []);
+    const myActs = st.combat.actions.filter((a) => a.round === st.combat.round && a.character === mine.name);
+    d.querySelector('[data-turn-body]').innerHTML = `
+      ${isNow ? '' : '<p class="mesa-note" role="status">Ya no es tu turno: podés usar reacciones si te quedan.</p>'}
+      ${econHtml(turn, con)}
+      <div class="econ-move">
+        <span>Movimiento: <strong>${turn.move}</strong> de ${speed} pies${turn.move > speed ? ' (con Correr)' : ''}</span>
+        <span class="cxr__step">
+          <button type="button" class="mc-mini" data-move="${Math.max(0, turn.move - 5)}" ${turn.move <= 0 ? 'disabled' : ''} aria-label="Devolver 5 pies">−5</button>
+          <button type="button" class="mc-mini" data-move="${Math.min(speed * 2, turn.move + 5)}" aria-label="Moverse 5 pies">+5</button>
+          <button type="button" class="mesa-link" data-move="${speed}">Todo</button>
+        </span>
+      </div>
+      ${warnings.length ? `<div class="econ-warn" role="note"><strong>Condiciones:</strong><ul>${warnings.map((w) => `<li>${w.blocks ? '⛔' : '⚠'} <strong>${esc(w.name)}</strong>: ${esc(w.text)}</li>`).join('')}</ul></div>` : '<p class="mesa-note">Sin condiciones.</p>'}
+      ${myActs.length ? `<h3 class="cx-group">Este turno</h3><ul class="turn-acts">${myActs.map(actLine).join('')}</ul>` : ''}
+      ${group('Acciones', by('action').concat(by('free')))}
+      ${group('Acciones adicionales', by('bonus'))}
+      ${group('Reacciones', by('reaction'))}
+      ${traits.length ? `<h3 class="cx-group">Rasgos activables</h3><ul class="cx-list">${traits.map((t) => `<li><button type="button" class="cx" data-entry="${esc(t.entryId)}"><span class="cx__tag cx__tag--${t.activation}">${esc(t.activationLabel)}</span><span class="cx__name">${esc(t.name)}</span>${t.uses ? `<span class="cx__meta">${t.uses.current}/${t.uses.max}</span>` : ''}</button></li>`).join('')}</ul>` : ''}
+      <div class="hpd__btns">
+        ${con?.items?.length ? '<button type="button" class="hpd__b" data-goto="items">Armas y objetos</button>' : ''}
+        ${con?.spells ? '<button type="button" class="hpd__b" data-goto="spells">Conjuros</button>' : ''}
+        ${con?.resources?.length ? `<button type="button" class="hpd__b" data-goto="resources">Recursos (${con.resources.map((r) => `${r.name} ${r.current}/${r.max}`).slice(0, 2).join(', ')}${con.resources.length > 2 ? '…' : ''})</button>` : ''}
+      </div>
+      ${isNow ? '<div class="turn-end"><button type="button" class="mesa-roll" data-end>TERMINAR TURNO</button><p class="res__err" data-err role="alert"></p></div>' : ''}`;
+  }
+
+  const actLine = (a) => {
+    const [ico, label] = STATUS[a.status] || ['', a.status];
+    const corr = a.payload?.corrected ? ` · resultado corregido ${a.payload.corrected.from ?? '—'} → ${a.payload.corrected.to}` : '';
+    return `<li class="turn-act turn-act--${a.status.toLowerCase()}"><span aria-hidden="true">${ico}</span> <strong>${esc(a.label)}</strong> · ${label}${a.payload?.target ? ` · → ${esc(a.payload.target)}` : ''}${corr}${a.dmNote ? ` · <em>«${esc(a.dmNote)}»</em>` : ''}</li>`;
+  };
+
+  async function onTurnClick(e) {
+    const b = e.target.closest('button');
+    const d = st.turnDlg;
+    if (!b || !d) return;
+    const mine = cbOf(d.dataset.cb);
+    if (b.dataset.entry) { window.MesaConsole.open(b.dataset.entry); return; }
+    if (b.dataset.goto) { d.close(); window.MesaConsole.tab(b.dataset.goto); return; }
+    if (b.dataset.move !== undefined && mine) {
+      b.disabled = true;
+      try { await A.combatTurnUse(st.ref, mine.id, { move: Number(b.dataset.move) }); await load(); } catch (ex) { toast(errText(ex), 'error'); b.disabled = false; }
+      return;
+    }
+    if (b.hasAttribute('data-end')) return endTurn(b, d.querySelector('[data-err]'));
+  }
+
+  async function endTurn(b, err, confirm = false) {
+    b.disabled = true;
+    try {
+      await A.combatTurn(st.ref, { op: 'end', confirm });
+      st.turnDlg?.close();
+      toast('Turno terminado.');
+      await load();
+    } catch (ex) {
+      b.disabled = false;
+      const data = ex.data || {};
+      if (data.needsConfirm) {
+        const items = [...(data.leftovers || []).map((x) => `${x} sin usar`), data.pending ? `${data.pending} ${data.pending === 1 ? 'acción pendiente' : 'acciones pendientes'} de aprobación` : ''].filter(Boolean);
+        err.innerHTML = `Te queda: ${items.map(esc).join(', ')}. <button type="button" class="mesa-link" data-confirm-end>Terminar igual</button>`;
+        err.querySelector('[data-confirm-end]').addEventListener('click', () => endTurn(b, err, true), { once: true });
+      } else err.textContent = errText(ex);
+    }
+  }
+
+  // ─────────────── DM: participantes ───────────────
+
+  function openCreate() {
+    const d = st.shared.dialog('Preparar combate', `
+      <form class="condd">
+        <label>Nombre del combate <input name="name" maxlength="80" placeholder="Ej.: Emboscada en el puente" required></label>
+        <label class="camp-switch"><input type="checkbox" name="onlyActive" checked><span>Sumar solo los personajes «en uso»</span></label>
+        <p class="mesa-note">Después podés agregar criaturas y más personajes. Nada se mueve hasta que toques ACTIVAR TURNOS.</p>
+        <p class="res__err" data-err role="alert"></p>
+        <div class="hpd__btns"><button class="hpd__b">Crear</button></div>
+      </form>`);
+    d.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      e.submitter.disabled = true;
+      try { await A.combatCreate(st.ref, { name: f.get('name'), onlyActive: f.get('onlyActive') === 'on' }); d.close(); await load(); }
+      catch (ex) { d.querySelector('[data-err]').textContent = errText(ex); e.submitter.disabled = false; }
+    });
+  }
+
+  function bestiary() {
+    const S = window.CriptaSRD;
+    if (!S) return [];
+    const mod = (v) => Math.floor(((Number(v) || 10) - 10) / 2);
+    return [...Object.keys(S.MONSTERS).map((k) => ['srd', k]), ...Object.keys(S.OWN).map((k) => ['cripta', k])].map(([src, k]) => {
+      const m = S.monster(k);
+      return m && { ref: `${src}:${k}`, name: m.name, hp: m.hp, ac: m.ac, speed: m.speed, init: mod(m.abilities?.des), cr: m.cr, type: m.creatureType, src };
+    }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }
+
+  function openAddCreature() {
+    const list = bestiary();
+    const d = st.shared.dialog('Agregar criatura', `
+      <form class="condd">
+        ${list.length ? `<label>Desde el bestiario <span class="mesa-hint">(opcional)</span><select name="pick"><option value="">Criatura propia…</option>${list.map((m) => `<option value="${esc(m.ref)}">${esc(m.name)} · VD ${esc(m.cr)} · ${m.src === 'srd' ? 'SRD 5.1' : 'Cripta'}</option>`).join('')}</select></label>` : ''}
+        <div class="condd__row">
+          <label>Nombre <input name="name" maxlength="60" required></label>
+          <label>Cantidad <input name="count" type="number" min="1" max="20" value="1"></label>
+        </div>
+        <div class="condd__row">
+          <label>Puntos de golpe <input name="hpMax" type="number" min="1" max="9999" value="10" required></label>
+          <label>CA <input name="ac" type="number" min="0" max="40" value="12"></label>
+          <label>Mod. de iniciativa <input name="initMod" type="number" min="-10" max="20" value="0"></label>
+          <label>Velocidad (pies) <input name="speed" type="number" min="0" max="300" value="30"></label>
+        </div>
+        <label class="camp-switch"><input type="checkbox" name="hidden"><span>Oculta para los jugadores</span></label>
+        <label>Notas para el DM <span class="mesa-hint">(opcional)</span><input name="notes" maxlength="500"></label>
+        <p class="mesa-note" data-lic>${list.length ? 'Las criaturas del bestiario usan material del SRD 5.1 (CC BY 4.0) o son originales de La Cripta.' : ''}</p>
+        <p class="res__err" data-err role="alert"></p>
+        <div class="hpd__btns"><button class="hpd__b">Agregar</button></div>
+      </form>`);
+    const form = d.querySelector('form');
+    let picked = null;
+    form.elements.pick?.addEventListener('change', () => {
+      picked = list.find((m) => m.ref === form.elements.pick.value) || null;
+      if (!picked) return;
+      form.elements.name.value = picked.name; form.elements.hpMax.value = picked.hp; form.elements.ac.value = picked.ac;
+      form.elements.initMod.value = picked.init; form.elements.speed.value = picked.speed || 30;
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(form);
+      e.submitter.disabled = true;
+      try {
+        await A.combatAdd(st.ref, {
+          kind: 'CRIATURA', name: f.get('name'), count: Number(f.get('count')), hpMax: Number(f.get('hpMax')), ac: Number(f.get('ac')),
+          initMod: Number(f.get('initMod')), speed: Number(f.get('speed')), hidden: f.get('hidden') === 'on', notes: f.get('notes') || undefined,
+          creatureRef: picked?.ref, source: picked ? (picked.src === 'srd' ? 'SRD 5.1' : 'cripta') : 'dm', license: picked?.src === 'srd' ? 'CC BY 4.0' : undefined
+        });
+        d.close(); await load();
+      } catch (ex) { d.querySelector('[data-err]').textContent = errText(ex); e.submitter.disabled = false; }
+    });
+  }
+
+  function openAddPc() {
+    const av = st.combat.available || [];
+    const d = st.shared.dialog('Agregar personaje', `
+      <ul class="cx-list">${av.map((p) => `<li><button type="button" class="cx" data-link="${esc(p.linkId)}"><span class="cx__name">${esc(p.name)}</span><span class="cx__meta">${esc(p.player)}</span></button></li>`).join('')}</ul>
+      <p class="res__err" data-err role="alert"></p>`);
+    d.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-link]');
+      if (!b) return;
+      b.disabled = true;
+      try { await A.combatAdd(st.ref, { kind: 'PJ', linkId: b.dataset.link }); d.close(); await load(); } catch (ex) { d.querySelector('[data-err]').textContent = errText(ex); b.disabled = false; }
+    });
+  }
+
+  /** Detalle de un participante: el DM lo maneja; los jugadores ven sus condiciones. */
+  function openCombatant(cb) {
+    const opt = st.data.options;
+    const fx = (cb.conditions || []).map((x) => `<li><strong>${esc(x.name)}</strong>${opt.effects[x.id] ? `: ${esc(opt.effects[x.id].text)}` : ''}${x.rounds ? ` · ${x.rounds} ${x.rounds === 1 ? 'ronda' : 'rondas'}` : ''}${x.removal === 'salvacion' && x.save ? ` · ${esc(x.save)}` : ''}${x.source ? ` · por ${esc(x.source)}` : ''}</li>`).join('');
+    const ir = cb.initRoll;
+    const initInfo = ir ? `${ir.manual ? 'Fijada por el DM' : `d20 ${ir.die ?? '?'} ${ir.mod >= 0 ? '+' : '−'} ${Math.abs(ir.mod ?? 0)}`} = <strong>${ir.total}</strong>${ir.tie ? ` · desempate: ${esc(opt.settings.tiebreak[ir.tie.by] || ir.tie.by)}${ir.tie.value != null ? ` (${ir.tie.value})` : ''}` : ''}` : cb.rolled ? 'Oculta' : 'Sin tirar';
+    const dm = isDm();
+    const c = st.combat;
+    const idx = c.combatants.findIndex((x) => x.id === cb.id);
+    const d = st.shared.dialog(cb.name, `
+      <dl class="cxt__dl">
+        <dt>Tipo</dt><dd>${cb.kind === 'PJ' ? `Personaje${cb.player ? ` de ${esc(cb.player)}` : ''}` : 'Criatura'}${cb.data?.source && cb.data.source !== 'dm' ? ` · ${esc(cb.data.source)}${cb.data.license ? ` (${esc(cb.data.license)})` : ''}` : ''}</dd>
+        <dt>Iniciativa</dt><dd>${initInfo}</dd>
+        ${cb.hp ? `<dt>Vida</dt><dd>${cb.hp.current} / ${cb.hp.max}${cb.hp.temp ? ` (+${cb.hp.temp})` : ''}</dd>` : cb.life ? `<dt>Vida</dt><dd>${esc(cb.life.label)}</dd>` : ''}
+        ${cb.ac != null ? `<dt>CA</dt><dd>${cb.ac}</dd>` : ''}
+        ${cb.turn ? `<dt>Turno</dt><dd>${ECON.map(([k, l]) => `${l}: ${cb.turn[k] ? 'utilizada' : 'disponible'}`).join(' · ')} · movimiento ${cb.turn.move} pies</dd>` : ''}
+        ${dm && cb.data?.notes ? `<dt>Notas</dt><dd>${esc(cb.data.notes)}</dd>` : ''}
+      </dl>
+      ${fx ? `<h3 class="mesa-h3">Condiciones</h3><ul class="econ-warn">${fx}</ul>` : ''}
+      ${dm ? `
+      <div class="hpd__btns">
+        ${idx > 0 ? '<button type="button" class="hpd__b" data-x="up">↑ Subir</button>' : ''}
+        ${idx < c.combatants.length - 1 ? '<button type="button" class="hpd__b" data-x="down">↓ Bajar</button>' : ''}
+        ${c.status === 'ACTIVO' && !cb.current ? '<button type="button" class="hpd__b" data-x="goto">Darle el turno</button>' : ''}
+        ${cb.kind === 'CRIATURA' ? `<button type="button" class="hpd__b" data-x="hide">${cb.hidden ? 'Revelar' : 'Ocultar'}</button>` : ''}
+        <button type="button" class="hpd__b" data-x="reroll">${cb.rolled ? 'Volver a tirar iniciativa' : 'Tirar iniciativa'}</button>
+        <button type="button" class="hpd__b hpd__b--dmg" data-x="remove">Retirar del combate</button>
+      </div>
+      <form class="condd" data-f="init"><div class="condd__row">
+        <label>Fijar iniciativa <input name="initiative" type="number" min="-10" max="50" value="${cb.initiative ?? ''}"></label>
+        <label>Modificador <input name="initMod" type="number" min="-10" max="20" value="${cb.initMod ?? 0}"></label>
+      </div><div class="hpd__btns"><button class="hpd__b">Guardar iniciativa</button></div></form>
+      ${cb.turn ? `<fieldset class="condd"><legend>Corregir el turno</legend>${ECON.map(([k, l]) => `<label class="camp-switch"><input type="checkbox" data-econ="${k}" ${cb.turn[k] ? 'checked' : ''}><span>${l} utilizada</span></label>`).join('')}</fieldset>` : ''}
+      ${cb.kind === 'CRIATURA' ? `
+      <form class="hpd" data-f="hp">
+        <label>Cantidad <input name="amount" type="number" min="0" max="9999" inputmode="numeric"></label>
+        <div class="hpd__btns"><button class="hpd__b hpd__b--dmg" value="damage">Daño</button><button class="hpd__b hpd__b--heal" value="heal">Curar</button><button class="hpd__b" value="set">Fijar</button></div>
+      </form>
+      <button type="button" class="hpd__b" data-x="conds">Condiciones…</button>` : '<p class="mesa-note">La vida y las condiciones de los personajes se cambian desde su tarjeta.</p>'}` : ''}
+      <p class="res__err" data-err role="alert"></p>`, { wide: dm });
+    const err = d.querySelector('[data-err]');
+    const run = async (fn) => { try { await fn(); await load(); return true; } catch (ex) { err.textContent = errText(ex); return false; } };
+    d.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-x]');
+      if (!b) return;
+      b.disabled = true;
+      const x = b.dataset.x;
+      if (x === 'up' || x === 'down') {
+        const ids = c.combatants.map((y) => y.id);
+        const j = idx + (x === 'up' ? -1 : 1);
+        [ids[idx], ids[j]] = [ids[j], ids[idx]];
+        if (await run(() => A.combatOrder(st.ref, ids))) d.close();
+      } else if (x === 'goto') { if (await run(() => A.combatTurn(st.ref, { op: 'goto', id: cb.id }))) d.close(); }
+      else if (x === 'hide') { if (await run(() => A.combatEdit(st.ref, cb.id, { hidden: !cb.hidden }))) d.close(); }
+      else if (x === 'reroll') { if (await run(() => A.combatInitiative(st.ref, cb.id))) d.close(); }
+      else if (x === 'remove') {
+        if (!confirm(`¿Retirar a ${cb.name} del combate?`)) { b.disabled = false; return; }
+        if (await run(() => A.combatRemove(st.ref, cb.id))) d.close();
+      } else if (x === 'conds') { d.close(); openCreatureConditions(cb); }
+      b.disabled = false;
+    });
+    d.addEventListener('change', async (e) => {
+      const k = e.target.dataset?.econ;
+      if (k) await run(() => A.combatTurnUse(st.ref, cb.id, { [k]: e.target.checked }));
+    });
+    d.querySelector('[data-f="init"]')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const data = { initMod: Number(f.get('initMod')) };
+      if (f.get('initiative') !== '') data.initiative = Number(f.get('initiative'));
+      if (await run(() => A.combatEdit(st.ref, cb.id, data))) d.close();
+    });
+    d.querySelector('[data-f="hp"]')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const amount = Number(new FormData(e.target).get('amount'));
+      if (!Number.isInteger(amount) || amount < 0) { err.textContent = 'Poné una cantidad entera.'; return; }
+      if (await run(() => A.combatHp(st.ref, cb.id, e.submitter.value, amount))) d.close();
+    });
+  }
+
+  /** Formulario de condiciones con duración, origen y forma de eliminación (también lo usa la tarjeta del PJ). */
+  function conditionsForm(have) {
+    const opt = st.data?.options;
+    const map = new Map((have || []).map((x) => [x.id, x]));
+    const custom = (have || []).filter((x) => x.id.startsWith('custom:'));
+    return `
+      <fieldset><legend class="sr-only">Condiciones</legend>
+        <div class="condd__grid">${Object.entries(opt.conditions).map(([id, name]) => `<label class="condd__opt" title="${esc(opt.effects[id]?.text || '')}"><input type="checkbox" name="c" value="${id}" ${map.has(id) ? 'checked' : ''}> ${esc(name)}${map.get(id)?.rounds ? ` <small>(${map.get(id).rounds}r)</small>` : ''}</label>`).join('')}
+        ${custom.map((x) => `<label class="condd__opt"><input type="checkbox" name="c" value="${esc(x.id)}" checked> ${esc(x.name)}</label>`).join('')}</div>
+      </fieldset>
+      <label>Otra condición <span class="mesa-hint">(personalizada)</span><input name="custom" maxlength="30" placeholder="Ej.: Maldito"></label>
+      <p class="mesa-note">Para las condiciones nuevas:</p>
+      <div class="condd__row">
+        <label>Se quita <select name="removal">${Object.entries(opt.removals).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+        <label>Rondas <input name="rounds" type="number" min="1" max="100"></label>
+        <label>Salvación <input name="save" maxlength="60" placeholder="SAB CD 13 al final del turno"></label>
+        <label>Origen <input name="source" maxlength="60" placeholder="Ej.: veneno de araña"></label>
+      </div>`;
+  }
+  function readConditions(form, have) {
+    const f = new FormData(form);
+    const map = new Map((have || []).map((x) => [x.id, x]));
+    const ids = f.getAll('c');
+    const extra = String(f.get('custom') || '').trim();
+    if (extra) ids.push(`custom:${extra}`);
+    const fresh = { removal: f.get('removal'), rounds: Number(f.get('rounds')) || undefined, save: String(f.get('save') || '').trim() || undefined, source: String(f.get('source') || '').trim() || undefined };
+    return ids.map((id) => map.get(id) || { id, ...fresh });
+  }
+
+  function openCreatureConditions(cb) {
+    const d = st.shared.dialog(`Condiciones de ${cb.name}`, `<form class="condd">${conditionsForm(cb.conditions)}<p class="res__err" data-err role="alert"></p><div class="hpd__btns"><button class="hpd__b">Guardar</button></div></form>`, { wide: true });
+    d.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      e.submitter.disabled = true;
+      try { await A.combatConditions(st.ref, cb.id, readConditions(e.target, cb.conditions)); d.close(); await load(); }
+      catch (ex) { d.querySelector('[data-err]').textContent = errText(ex); e.submitter.disabled = false; }
+    });
+  }
+
+  // ─────────────── DM: aprobación ───────────────
+
+  function openReview() {
+    st.reviewDlg = st.shared.dialog('Acciones por revisar', '<div data-review></div>', { wide: true });
+    st.reviewDlg.addEventListener('close', () => { st.reviewDlg = null; });
+    st.reviewDlg.addEventListener('submit', onReview);
+    renderReview();
+  }
+
+  function renderReview() {
+    const box = st.reviewDlg?.querySelector('[data-review]');
+    if (!box) return;
+    const list = st.combat?.actions || [];
+    box.innerHTML = list.length ? list.map((a) => `
+      <form class="rv" data-id="${a.id}">
+        <p class="rv__head"><span class="turn-act--${a.status.toLowerCase()}">${STATUS[a.status][0]} ${STATUS[a.status][1]}</span> · ronda ${a.round} · ${new Date(a.at).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</p>
+        <dl class="cxt__dl">
+          <dt>Jugador</dt><dd>${esc(a.player)}</dd>
+          <dt>Personaje</dt><dd>${esc(a.character)}</dd>
+          <dt>Acción</dt><dd>${esc(a.label)} <span class="mesa-hint">(${esc({ action: 'acción', bonus: 'adicional', reaction: 'reacción' }[a.category] || 'especial')})</span></dd>
+          ${a.payload?.target ? `<dt>Objetivo</dt><dd>${esc(a.payload.target)}</dd>` : ''}
+          <dt>Tiradas</dt><dd>${(a.payload?.results || []).map((r) => `${esc(r.label)}: <strong>${r.total}</strong>`).join(' · ') || 'Sin tiradas'}</dd>
+          <dt>Recursos</dt><dd>${(a.payload?.spent || []).map(esc).join(' · ') || 'Ninguno'}</dd>
+          ${a.payload?.warnings?.length ? `<dt>Condiciones</dt><dd>⚠ ${a.payload.warnings.map(esc).join(', ')}</dd>` : ''}
+          ${a.dmNote ? `<dt>Nota</dt><dd>${esc(a.dmNote)}</dd>` : ''}
+        </dl>
+        <div class="condd__row">
+          <label>Observación <input name="note" maxlength="300" placeholder="Opcional"></label>
+          <label>Corregir resultado <input name="total" type="number" min="-999" max="9999" placeholder="${(a.payload?.results || [])[0]?.total ?? ''}"></label>
+        </div>
+        <div class="hpd__btns">
+          <button class="hpd__b hpd__b--heal" value="APROBADA">✔ Aprobar</button>
+          <button class="hpd__b" value="CORREGIR">↺ Pedir corrección</button>
+          <button class="hpd__b hpd__b--dmg" value="RECHAZADA">✕ Rechazar</button>
+        </div>
+        <p class="mesa-note">Rechazar o pedir corrección devuelve los recursos gastados y libera la acción del turno.</p>
+        <p class="res__err" data-err role="alert"></p>
+      </form>`).join('') : '<p class="mesa-empty">No hay acciones esperando revisión.</p>';
+  }
+
+  async function onReview(e) {
+    e.preventDefault();
+    const form = e.target.closest('form[data-id]');
+    if (!form) return;
+    const f = new FormData(form);
+    e.submitter.disabled = true;
+    try {
+      await A.combatReview(st.ref, form.dataset.id, { decision: e.submitter.value, note: f.get('note') || undefined, total: f.get('total') === '' ? undefined : Number(f.get('total')) });
+      await load();
+    } catch (ex) { form.querySelector('[data-err]').textContent = errText(ex); e.submitter.disabled = false; }
+  }
+
+  function openMine() {
+    const d = st.shared.dialog('Mis acciones en el combate', `<ul class="turn-acts">${st.combat.actions.map(actLine).join('') || '<li class="mesa-empty">Todavía no hiciste acciones.</li>'}</ul>`);
+    return d;
+  }
+
+  // ─────────────── Eventos ───────────────
+
+  function bind() {
+    $('mesaCombat').addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b || st.busy) return;
+      if (b.dataset.cb) return openCombatant(cbOf(b.dataset.cb));
+      const run = async (fn, ok) => {
+        st.busy = true; b.disabled = true;
+        try { await fn(); if (ok) toast(ok); await load(); } catch (ex) { toast(errText(ex), 'error'); } finally { st.busy = false; b.disabled = false; }
+      };
+      if (b.dataset.roll) return run(() => A.combatInitiative(st.ref, b.dataset.roll), 'Iniciativa tirada.');
+      if (b.dataset.turn) return run(() => A.combatTurn(st.ref, { op: b.dataset.turn }));
+      const x = b.dataset.do;
+      if (x === 'create') return openCreate();
+      if (x === 'add') return openAddCreature();
+      if (x === 'addpc') return openAddPc();
+      if (x === 'turn') return openTurn();
+      if (x === 'review') return openReview();
+      if (x === 'mine') return openMine();
+      if (x === 'start') return run(() => A.combatStart(st.ref), '¡Turnos activados!');
+      if (x === 'end') {
+        if (!confirm(st.combat.status === 'ACTIVO' ? '¿Terminar el combate?' : '¿Descartar este combate?')) return;
+        return run(() => A.combatEnd(st.ref));
+      }
+    });
+  }
+
+  window.MesaCombat = {
+    /** shared: { ref, dialog, select(linkId), onChange() } */
+    init(shared) { st.shared = shared; st.ref = shared.ref; bind(); return load(); },
+    refresh: load,
+    /** linkId del PJ que tiene el turno (para marcar su tarjeta). */
+    turnLinkId: () => current()?.linkId || null,
+    inCombat: () => st.combat?.status === 'ACTIVO',
+    conditionsForm, readConditions,
+    hasOptions: () => !!st.data
+  };
+})();

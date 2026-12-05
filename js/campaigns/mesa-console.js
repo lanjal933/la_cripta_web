@@ -15,7 +15,26 @@
   const RARITY = { comun: 'Común', 'poco-comun': 'Poco común', rara: 'Rara', 'muy-rara': 'Muy rara', legendaria: 'Legendaria', artefacto: 'Artefacto' };
   const ABIL = { FUE: 'Fuerza', DES: 'Destreza', CON: 'Constitución', INT: 'Inteligencia', SAB: 'Sabiduría', CAR: 'Carisma' };
 
-  const st = { shared: null, ref: '', linkId: null, con: null, tab: 'dice', loading: false, err: '', seq: 0 };
+  const st = { shared: null, ref: '', linkId: null, con: null, tab: 'dice', loading: false, err: '', seq: 0, pending: null };
+  const ECON_LABEL = { action: 'acción', bonus: 'acción adicional', reaction: 'reacción' };
+
+  /** Combate: estado del casillero que consume esta entrada y avisos de condiciones. */
+  function combatNote(e) {
+    const cb = st.con?.combat;
+    if (!cb?.inCombat || !ECON_LABEL[e.cat]) return '';
+    const used = cb.turn[e.cat];
+    const notTurn = e.cat !== 'reaction' && !cb.isTurn;
+    const warn = (cb.warnings?.[e.cat] || []).map((w) => `<li>${w.blocks ? '⛔' : '⚠'} <strong>${esc(w.name)}</strong>: ${esc(w.text)}</li>`).join('');
+    const state = used ? `ya usaste tu ${ECON_LABEL[e.cat]}${e.cat === 'reaction' ? ' (vuelve al empezar tu turno)' : ' en este turno'}` : notTurn ? `no es tu turno (la ${ECON_LABEL[e.cat]} se usa en tu turno)` : `consume tu ${ECON_LABEL[e.cat]} (disponible)`;
+    return `<div class="econ-warn" role="note"><p>⚔ Ronda ${cb.round}: ${state}.</p>${warn ? `<ul>${warn}</ul>` : ''}</div>`;
+  }
+  function combatBlocked(e) {
+    const cb = st.con?.combat;
+    if (!cb?.inCombat || !ECON_LABEL[e.cat]) return '';
+    if (cb.turn[e.cat]) return `Ya usaste tu ${ECON_LABEL[e.cat]}.`;
+    if (e.cat !== 'reaction' && !cb.isTurn) return 'No es tu turno.';
+    return '';
+  }
   const errText = (e) => e?.message || 'Algo salió mal.';
   /** Texto de reglas: escapa y convierte **negrita** y saltos de línea. */
   const rich = (t) => esc(t || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
@@ -71,7 +90,7 @@
   }
 
   function entryBtn(e) {
-    const why = blocked(e);
+    const why = blocked(e) || combatBlocked(e);
     const rolls = e.rolls.filter((r) => !r.optional).map((r) => `<code>${esc(r.formula)}</code>`).join(' · ');
     return `
       <li><button type="button" class="cx ${why ? 'is-off' : ''}" data-entry="${esc(e.id)}">
@@ -92,8 +111,10 @@
     }
     const note = cat === 'reaction' && st.con.reactionUsedAt
       ? `<p class="mesa-note">Última reacción usada a las ${new Date(st.con.reactionUsedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}. Se recupera al inicio de tu turno.</p>` : '';
+    const cb = st.con.combat;
+    const econ = cb?.inCombat ? `<p class="econ-line">⚔ Ronda ${cb.round}${cb.isTurn ? ' · tu turno' : ''}: ${{ action: 'acción', bonus: 'acción adicional', reaction: 'reacción' }[cat]} <strong>${cb.turn[cat] ? 'utilizada' : 'disponible'}</strong></p>` : '';
     const tip = cat === 'action' ? '<p class="mesa-note">Los conjuros de 1 acción están en <button type="button" class="mesa-link" data-tab="spells">Conjuros</button>.</p>' : '';
-    return note + [...groups].map(([g, es]) => `<h3 class="cx-group">${esc(g)}</h3><ul class="cx-list">${es.map(entryBtn).join('')}</ul>`).join('') + tip;
+    return econ + note + [...groups].map(([g, es]) => `<h3 class="cx-group">${esc(g)}</h3><ul class="cx-list">${es.map(entryBtn).join('')}</ul>`).join('') + tip;
   }
 
   function paneItems() {
@@ -255,7 +276,8 @@
     if (!e) return;
     const sp = st.con.spells;
     const info = e.spell ? sp?.list.find((s) => s.entryId === e.id) : null;
-    const why = blocked(e);
+    // En combate, al jugador se le bloquea lo que su turno ya no permite (el DM puede forzarlo)
+    const why = blocked(e) || (st.shared.isDm?.() ? '' : combatBlocked(e));
     const slotOpts = e.cost?.slot ? sp.slots.filter((s) => s.level >= e.cost.slot) : [];
     const firstFree = slotOpts.find((s) => s.available > 0);
     const res = e.cost?.resource ? resOf(e.cost.resource) : null;
@@ -266,6 +288,7 @@
       ${e.requirements ? `<p class="mesa-note"><strong>Requisitos:</strong> ${esc(e.requirements)}</p>` : ''}
       ${e.save ? `<p class="mesa-note"><strong>Salvación:</strong> ${esc(ABIL[e.save.ability] || e.save.ability)} CD ${e.save.dc}${e.save.note ? ` (${esc(e.save.note)})` : ''}</p>` : ''}
       ${e.cost ? `<p class="mesa-note"><strong>Consume:</strong> ${esc(costText(e))}</p>` : ''}
+      ${combatNote(e)}
       <form class="condd cxd" novalidate>
         ${slotOpts.length ? `<label>Nivel de lanzamiento <select name="slotLevel">${slotOpts.map((s) => `<option value="${s.level}" ${s === firstFree ? 'selected' : ''} ${s.available ? '' : 'disabled'}>Nivel ${s.level} (${s.available}/${s.total})</option>`).join('')}</select></label>` : ''}
         ${info?.ritual ? `<label class="camp-switch"><input type="checkbox" name="ritual" ${!firstFree ? 'checked' : ''}><span>Como ritual (sin espacio, +10 minutos)</span></label>` : ''}
@@ -295,22 +318,37 @@
         const out = await A.act(st.ref, st.linkId, {
           entryId: e.id, slotLevel: Number(fd.get('slotLevel')) || undefined, ritual: fd.get('ritual') === 'on',
           amount: Number(fd.get('amount')) || undefined, rolls: e.rolls.length ? fd.getAll('roll').map(Number) : undefined,
-          target: fd.get('target') || undefined, extra: extra || undefined, visibility: fd.get('visibility')
+          target: fd.get('target') || undefined, extra: extra || undefined, visibility: fd.get('visibility'),
+          override: form.dataset.override === '1' || undefined
         });
-        d.querySelector('[data-out]').innerHTML = out.rolls.map(rollResultHtml).join('') + (out.spent.length ? `<li class="mesa-note">${out.spent.map((x) => esc(x.label)).join(' · ')}</li>` : '');
+        const approval = out.turnAction?.status === 'PENDIENTE' ? '<li class="mesa-note">⏳ Pendiente de aprobación del DM.</li>' : '';
+        d.querySelector('[data-out]').innerHTML = out.rolls.map(rollResultHtml).join('') + (out.spent.length ? `<li class="mesa-note">${out.spent.map((x) => esc(x.label)).join(' · ')}</li>` : '') + approval;
         st.shared.pushRolls(out.rolls);
         btn.textContent = 'Usar de nuevo';
         await load();
         const again = entryOf(e.id);
-        btn.disabled = !!(again && blocked(again) && !info?.ritual);
-        if (btn.disabled) err.textContent = blocked(again);
-      } catch (ex) { err.textContent = errText(ex); btn.disabled = false; }
+        const stop = again && ((blocked(again) && !info?.ritual) || (st.shared.isDm?.() ? '' : combatBlocked(again)));
+        btn.disabled = !!stop;
+        if (btn.disabled) err.textContent = blocked(again) || combatBlocked(again);
+      } catch (ex) {
+        err.textContent = errText(ex); btn.disabled = false;
+        // El DM puede usar una acción fuera de la economía del turno, a conciencia
+        if (ex.data?.canOverride) {
+          err.insertAdjacentHTML('beforeend', ' <button type="button" class="mesa-link" data-override>Usar igual (DM)</button>');
+          err.querySelector('[data-override]').addEventListener('click', () => { form.dataset.override = '1'; form.requestSubmit(form.querySelector('[value="go"]')); }, { once: true });
+        }
+      }
     });
+    return d;
   }
 
   // ─────────────── Carga y eventos ───────────────
 
-  async function load() {
+  function load() {
+    st.pending = doLoad();
+    return st.pending;
+  }
+  async function doLoad() {
     if (!st.linkId) { st.con = null; render(); return; }
     const seq = ++st.seq;
     st.loading = true;
@@ -392,7 +430,21 @@
     },
     /** La mesa cambió (socket o refresco): recarga si afecta al PJ mostrado. */
     refresh(linkId) {
-      if (st.linkId && (!linkId || linkId === st.linkId)) load();
-    }
+      if (st.linkId && (!linkId || linkId === st.linkId)) return load();
+      return Promise.resolve();
+    },
+    /** Etapa 3: consola cargada de ese PJ (el panel de turno la usa). */
+    async ensure(linkId) {
+      if (st.linkId !== linkId) this.setCharacter(linkId);
+      await st.pending;
+      return st.con;
+    },
+    open(entryId) {
+      const e = entryOf(entryId);
+      if (e?.opens === 'items') return setTab('items', true);
+      if (e?.opens === 'spells' && st.con?.spells) return setTab('spells', true);
+      return openEntry(e);
+    },
+    tab(id) { setTab(id, true); $('mesaPane').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   };
 })();

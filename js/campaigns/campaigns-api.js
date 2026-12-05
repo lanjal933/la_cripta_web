@@ -38,6 +38,22 @@
     deleteItem: (c, id) => apiClient.delete(`${base(c)}/items/${enc(id)}`),
     giveItem: (c, id, linkId, qty) => apiClient.post(`${base(c)}/items/${enc(id)}/give`, { linkId, qty }),
     takeItem: (c, id, entryId) => apiClient.post(`${base(c)}/items/${enc(id)}/take`, { entryId }),
+
+    // Etapa 3 · combate
+    combat: (c) => apiClient.get(`${base(c)}/combat`),
+    combatCreate: (c, data) => apiClient.post(`${base(c)}/combat`, data),
+    combatAdd: (c, data) => apiClient.post(`${base(c)}/combat/combatants`, data),
+    combatEdit: (c, id, data) => apiClient.patch(`${base(c)}/combat/combatants/${enc(id)}`, data),
+    combatRemove: (c, id) => apiClient.delete(`${base(c)}/combat/combatants/${enc(id)}`),
+    combatInitiative: (c, id) => apiClient.post(`${base(c)}/combat/combatants/${enc(id)}/initiative`, {}),
+    combatStart: (c) => apiClient.post(`${base(c)}/combat/start`, {}),
+    combatOrder: (c, ids) => apiClient.post(`${base(c)}/combat/order`, { ids }),
+    combatTurn: (c, data) => apiClient.post(`${base(c)}/combat/turn`, data),
+    combatTurnUse: (c, id, data) => apiClient.put(`${base(c)}/combat/combatants/${enc(id)}/turn`, data),
+    combatHp: (c, id, op, amount) => apiClient.post(`${base(c)}/combat/combatants/${enc(id)}/hp`, { op, amount }),
+    combatConditions: (c, id, conditions) => apiClient.put(`${base(c)}/combat/combatants/${enc(id)}/conditions`, { conditions }),
+    combatReview: (c, id, data) => apiClient.post(`${base(c)}/combat/actions/${enc(id)}/review`, data),
+    combatEnd: (c) => apiClient.post(`${base(c)}/combat/end`, {}),
     rolls: (c, before) => apiClient.get(`${base(c)}/rolls${before ? `?before=${enc(before)}` : ''}`),
 
     /**
@@ -54,6 +70,7 @@
         socket.on('disconnect', () => { state.ok = false; handlers.status?.(false); });
         socket.on('roll:new', (p) => p.campaign === campaign && handlers.roll?.(p.roll));
         socket.on('table:update', (p) => p.campaign === campaign && handlers.table?.(p));
+        socket.on('combat:update', (p) => p.campaign === campaign && handlers.combat?.(p));
       };
       if (window.io) start();
       else {
