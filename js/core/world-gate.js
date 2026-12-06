@@ -100,25 +100,12 @@
     nav.appendChild(bar);
   }
 
-  // Link al panel de admin (libros de contenido) para cuentas ADMIN
-  function addAdminLink(me) {
-    if (!me || me.role !== 'ADMIN' || document.getElementById('navAdmin')) return;
-    var links = document.querySelector('nav .flex.flex-wrap, nav [data-nav-links]');
-    if (!links) return;
-    var a = document.createElement('a');
-    a.id = 'navAdmin';
-    a.href = href('admin-libros.html');
-    a.className = 'nav-link text-sm uppercase tracking-wider' + (page === 'admin-libros' ? ' active' : '');
-    a.textContent = 'Admin';
-    links.appendChild(a);
-  }
-
   function check() {
     var token = localStorage.getItem('token');
     if (!token) return setUnlocked(false);
     fetch(API + '/auth/me', { headers: { Authorization: 'Bearer ' + token } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (me) { addAdminLink(me); setUnlocked(!!(me && me.hasApprovedCharacter)); })
+      .then(function (me) { setUnlocked(!!(me && me.hasApprovedCharacter)); })
       // Sin conexión con el backend: se mantiene el último estado conocido.
       .catch(function () { setUnlocked(localStorage.getItem(CACHE) === '1'); });
   }

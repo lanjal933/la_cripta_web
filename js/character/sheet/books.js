@@ -5,7 +5,7 @@
 // `srd: true` marca los libros con licencia abierta (CC-BY-4.0): su contenido se puede publicar.
 // El resto son libros con copyright o creaciones de terceros: acá solo se registra el nombre del
 // libro y a qué libro pertenece cada opción, nunca su texto. Un admin los activa o desactiva
-// desde el panel (pages/admin-libros.html); lo que sale de un libro apagado no aparece al crear.
+// desde el panel ADMIN (pestaña Libros); lo que sale de un libro apagado no aparece al crear.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.CriptaBooks = factory();
