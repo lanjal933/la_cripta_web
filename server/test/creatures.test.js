@@ -35,7 +35,9 @@ test('normalize acota valores y rechaza fórmulas inválidas', () => {
 test('filtros de la biblioteca', () => {
   const f = L.cleanFilters({ q: 'DRAGON', crMin: '5' });
   const hits = L.BUILTIN.filter((e) => L.matches(e, f)).map((e) => e.ref);
-  assert.deepEqual(hits.sort(), ['srd:dragonRojoAdulto', 'srd:dragonVerdeJoven']);
+  assert.ok(hits.includes('srd:dragonRojoAdulto') && hits.includes('srd:dragon_azul_3'));
+  assert.ok(hits.every((r) => /dragon/i.test(r)), 'el filtro no trae otra cosa');
+  assert.ok(!hits.includes('srd:dragon_azul_0'), 'una cría de VD 3 queda fuera con VD mínimo 5');
   assert.ok(L.BUILTIN.filter((e) => L.matches(e, L.cleanFilters({ env: 'mazmorra', type: 'muerto viviente' }))).length >= 5);
   assert.equal(L.cleanFilters({ type: 'robot', origin: 'x' }).type, null);
 });

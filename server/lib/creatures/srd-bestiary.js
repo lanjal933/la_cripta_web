@@ -916,4 +916,6 @@ const CRIPTA_CREATURES = {
   }
 };
 
+Object.assign(SRD_CREATURES, require('./srd-dragons-fiends'));
+
 module.exports = { SRD_CREATURES, CRIPTA_CREATURES, META: { srd: SRD, cripta: OWN } };
