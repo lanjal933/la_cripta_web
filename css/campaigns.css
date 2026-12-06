@@ -741,3 +741,67 @@ html:has(body.mesa-body) { font-size: 110%; }
 .lib-row select, .lib-row input { flex: 1 1 14rem; width: auto; }
 .lib-chapter__body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .lib-cover { max-width: 12rem; border-radius: 8px; }
+
+/* ───────── Libros de contenido: tarjetas, modales y selector de íconos ───────── */
+.le-head { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; justify-content: space-between; align-items: flex-start; margin-bottom: 0.9rem; }
+.le-new { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.le-grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.9rem; }
+.le-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.9rem; border: 1px solid var(--cm-line); border-radius: 12px; background: var(--cm-panel-2); min-width: 0; }
+.le-card__head { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+.le-card__title { min-width: 0; }
+.le-card__title h4 { margin: 0; font-size: 1.05rem; color: var(--cm-ink); overflow-wrap: anywhere; }
+.le-tag { display: inline-block; margin-top: 0.15rem; padding: 0.05rem 0.5rem; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 99px; border: 1px solid var(--cm-line); color: var(--cm-accent); }
+.le-card__sum { margin: 0; color: var(--cm-muted); font-size: 0.85rem; }
+.le-card__desc { margin: 0; color: var(--cm-faint); font-size: 0.85rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.le-card__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; padding-top: 0.5rem; border-top: 1px solid var(--cm-line); }
+.le-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.le-chips li { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.5rem; font-size: 0.78rem; border-radius: 99px; background: rgba(126, 91, 239, 0.14); color: var(--cm-ink); }
+.le-ico { flex: none; object-fit: contain; }
+
+.le-dlg { width: min(46rem, 94vw); max-height: 92vh; padding: 0; border: 1px solid var(--cm-line); border-radius: 14px; background: #1b1526; color: var(--cm-ink); overflow: hidden; }
+.le-dlg::backdrop { background: rgba(8, 5, 14, 0.72); }
+.le-dlg--small { width: min(26rem, 94vw); }
+.le-dlg--icons { padding: 1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.le-dlg--icons[open] { display: flex; }
+.le-form { display: flex; flex-direction: column; max-height: 92vh; }
+.le-dlg__head { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 1rem; border-bottom: 1px solid var(--cm-line); }
+.le-dlg__head h3 { margin: 0; font-size: 1.1rem; }
+.le-x { border: 0; background: none; color: var(--cm-muted); font-size: 1.1rem; cursor: pointer; padding: 0.2rem 0.5rem; }
+.le-dlg__body { padding: 1rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.8rem; }
+.le-dlg__foot { display: flex; justify-content: flex-end; gap: 0.6rem; padding: 0.8rem 1rem; border-top: 1px solid var(--cm-line); background: #1b1526; }
+.le-dlg__tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.le-dlg__tools input { flex: 1 1 14rem; }
+.le-f { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; color: var(--cm-muted); min-width: 0; }
+.le-f input, .le-f select, .le-f textarea, .le-dlg__tools input, .le-dlg__tools select, .le-grid--act input, .le-grid--act select, .le-pick input[type=number] { background: rgba(8, 5, 14, 0.6); color: var(--cm-ink); border: 1px solid var(--cm-line); border-radius: 8px; padding: 0.45rem 0.6rem; font: inherit; min-width: 0; width: 100%; }
+.le-pick input[type=number] { width: 4.5rem; }
+.le-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.6rem; }
+.le-grid--3 { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+.le-grid--act { grid-template-columns: 1.2fr 1fr 1fr 5rem; }
+.le-grid--act input[data-a="text"] { grid-column: 1 / -1; }
+.le-checks { display: flex; gap: 1.2rem; font-size: 0.88rem; }
+.le-fs { border: 1px solid var(--cm-line); border-radius: 10px; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.le-fs legend { padding: 0 0.4rem; color: var(--cm-accent); font-size: 0.85rem; }
+.le-sec { border: 1px solid var(--cm-line); border-radius: 10px; padding: 0.7rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.le-sec > h4, .le-sec > summary { margin: 0; font-size: 0.95rem; color: var(--cm-accent); cursor: pointer; }
+.le-sec > h4 small { color: var(--cm-faint); font-weight: 400; }
+.le-kid { border: 1px solid var(--cm-line); border-radius: 10px; background: rgba(8, 5, 14, 0.4); margin-bottom: 0.5rem; }
+.le-kid > summary { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; cursor: pointer; }
+.le-kid__name { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.le-kid__lv { color: var(--cm-faint); font-size: 0.8rem; }
+.le-kid__body { padding: 0.2rem 0.7rem 0.8rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.le-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.le-pick { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.88rem; }
+.le-pick small { color: var(--cm-faint); }
+.le-iconrow { display: flex; align-items: center; gap: 0.8rem; }
+.le-iconrow .camp-hint { margin: 0; }
+.le-iconbtn { width: 4rem; height: 4rem; display: grid; place-items: center; border-radius: 12px; border: 1px dashed var(--cm-accent); background: rgba(126, 91, 239, 0.1); cursor: pointer; }
+.le-iconbtn:hover, .le-iconbtn:focus-visible { background: rgba(126, 91, 239, 0.25); }
+.le-err { margin: 0; color: #ff9b9b; min-height: 1.1em; font-size: 0.88rem; }
+.le-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.2rem, 1fr)); gap: 0.4rem; overflow-y: auto; max-height: 50vh; padding: 0.2rem; }
+.le-icon { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; border: 1px solid transparent; background: rgba(8, 5, 14, 0.5); cursor: pointer; padding: 0.3rem; }
+.le-icon:hover, .le-icon:focus-visible { border-color: var(--cm-accent); background: rgba(126, 91, 239, 0.25); }
+.le-icon.is-on { border-color: var(--cm-gold); }
+.le-more { grid-column: 1 / -1; }
+.le-credit { margin: 0; font-size: 0.75rem; }
+.cx-ico { vertical-align: -4px; margin-right: 0.35rem; }
+@media (max-width: 560px) { .le-grid--act { grid-template-columns: 1fr 1fr; } .le-dlg { width: 100vw; max-height: 100vh; border-radius: 0; } }

@@ -16,6 +16,7 @@ const CATS = { action: 'Acción', bonus: 'Acción adicional', reaction: 'Reacci�
 const ACTIVATIONS = { PASIVO: 'passive', ACCION: 'action', ADICIONAL: 'bonus', REACCION: 'reaction', ESPECIAL: 'special' };
 const RECOVERY = { corto: 'Descanso corto o largo', largo: 'Descanso largo', dia: 'Al amanecer', ninguna: 'No se recupera' };
 const SCHOOLS = ['Abjuración', 'Adivinación', 'Conjuración', 'Encantamiento', 'Evocación', 'Ilusión', 'Nigromancia', 'Transmutación'];
+const ACTIVATIONS_BY_TIME = { action: 'action', bonus: 'bonus', reaction: 'reaction', special: 'special' };
 const TIMES = { action: '1 acción', bonus: '1 acción adicional', reaction: '1 reacción' };
 
 /** Recursos de clase del SRD 5.1. max(nivel, modificadores) y cómo se recuperan. */
@@ -221,10 +222,29 @@ function buildConsole(d, st, ctx = {}) {
   for (const t of arr(d.traits?.race)) traits.push({ id: `race:${slug(t.name)}`, name: t.name, text: t.text, group: 'Especie', activation: /aliento/i.test(t.name) ? 'action' : 'passive' });
   for (const t of arr(d.traits?.class)) if (!t.wide) traits.push({ id: `class:${slug(t.name)}`, name: t.name, text: t.text, group: group(t.name), activation: activationOf(t.name) });
   for (const t of arr(d.traits?.background)) traits.push({ id: `bg:${slug(t.name)}`, name: t.name, text: t.text, group: 'Trasfondo', activation: 'passive' });
+  // Usos que dependen del personaje (bono de competencia, nivel o modificador), con mínimo 1
+  const usesOf = (by, fixed) => (by === 'prof' ? d.proficiencyBonus || 2 : by === 'level' ? level : /^mod:/.test(by || '') ? Math.max(1, mods[by.slice(4)] || 0) : fixed);
+  const ICON_RE = /^[a-z0-9-]{1,40}\/[a-z0-9-]{1,60}$/;
+  const iconOf = (t) => (ICON_RE.test(t.data?.icon || '') ? t.data.icon : null);
   for (const t of arr(ctx.traits)) {
     const cat = ACTIVATIONS[t.activation] || 'passive';
-    const resId = t.uses ? `trait:${t.id}` : null;
-    if (resId) addRes({ id: resId, name: t.name, max: t.uses, recovery: t.recovery || 'largo', source: 'Rasgo del DM' });
+    const max = usesOf(t.data?.usesBy, t.uses);
+    const resId = max ? `trait:${t.id}` : null;
+    if (resId) addRes({ id: resId, name: t.name, max, recovery: t.recovery || 'largo', source: 'Rasgo del DM' });
+    // Conjuros añadidos por el rasgo: se lanzan sin espacio y pueden tener usos propios
+    for (const [i, s] of arr(t.data?.spells).entries()) {
+      if (!spells) spells = { ability: null, dc: null, attack: null, pact: false, slots: [], list: [], schools: [] };
+      const sId = `tspell:${t.id}:${i}`;
+      const sMax = usesOf(s.usesBy, s.uses);
+      if (sMax) addRes({ id: sId, name: s.name, max: sMax, recovery: s.recovery || 'largo', source: `Conjuro añadido: ${t.name}` });
+      const sCat = ACTIVATIONS_BY_TIME[s.time] || 'action';
+      const entry = add({ id: sId, cat: sCat, spell: true, name: s.name, text: s.text || '', spellLevel: s.level, cost: sMax ? { resource: sId, amount: 1 } : null,
+        rolls: s.roll ? [{ label: 'Tirada', formula: s.roll, kind: 'other' }] : [], target: true, source: `Conjuro añadido: ${t.name}`, hidden: sCat === 'action' || sCat === 'special' });
+      spells.list.push({ id: sId, name: s.name, level: s.level, school: s.school, time: s.time, timeLabel: TIMES[s.time] || s.time, range: s.range, components: s.components, material: null,
+        duration: s.duration, conc: !!s.conc, ritual: !!s.ritual, text: s.text || '', desc: s.text || '', higher: null, prepared: true, always: true, castable: true, entryId: entry,
+        attack: false, save: null, note: null, granted: true, icon: iconOf(t), uses: sMax ? resources.find((r) => r.id === sId) : null });
+      if (s.school && !spells.schools.includes(s.school)) spells.schools.push(s.school);
+    }
     let entryId = null;
     if (cat !== 'passive') {
       entryId = add({ id: `trait:${t.id}`, cat, name: t.name, text: [t.description, t.effect].filter(Boolean).join(' '), requirements: t.requirements || null,
@@ -232,7 +252,7 @@ function buildConsole(d, st, ctx = {}) {
         source: 'Rasgo del DM' });
     }
     traits.push({ id: `dm:${t.id}`, dbId: t.id, name: t.name, text: t.description || '', effect: t.effect || null, group: t.kind || 'Rasgo del DM', dm: true,
-      activation: cat, requirements: t.requirements || null, restrictions: t.restrictions || null, cost: t.cost || null,
+      activation: cat, requirements: t.requirements || null, restrictions: t.restrictions || null, cost: t.cost || null, icon: iconOf(t),
       uses: resId ? resources.find((r) => r.id === resId) : null, recovery: t.recovery ? RECOVERY[t.recovery] : null, entryId,
       author: t.author?.username || null, updatedAt: t.updatedAt || null });
   }

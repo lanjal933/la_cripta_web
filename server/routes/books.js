@@ -48,7 +48,7 @@ router.get('/', handle(async (req, res) => {
 }));
 
 router.post('/', handle(async (req, res) => {
-  ROLES.requireAdvanced(req.user);
+  ROLES.requireContentTools(req.user);
   const data = B.cleanBook(req.body);
   if (await prisma.book.count({ where: { ownerId: req.user.id, deletedAt: null } }) >= B.MAX_BOOKS) throw new HttpError(400, `Llegaste al máximo de ${B.MAX_BOOKS} libros.`);
   const b = await prisma.book.create({ data: { ...data, ownerId: req.user.id } });
@@ -67,7 +67,7 @@ router.get('/shared/:code', handle(async (req, res) => {
 router.get('/:id', handle(async (req, res) => res.json(B.detail(await mine(req), true))));
 
 router.patch('/:id', handle(async (req, res) => {
-  ROLES.requireAdvanced(req.user);
+  ROLES.requireContentTools(req.user);
   const b = await mine(req);
   const data = B.cleanBook(req.body, true);
   await prisma.book.update({ where: { id: b.id }, data });
@@ -87,7 +87,7 @@ router.delete('/:id', handle(async (req, res) => {
 }));
 
 router.put('/:id/sections', handle(async (req, res) => {
-  ROLES.requireAdvanced(req.user);
+  ROLES.requireContentTools(req.user);
   const b = await mine(req);
   const sections = B.cleanSections(req.body?.sections);
   await prisma.$transaction(async (tx) => {
@@ -101,7 +101,7 @@ router.put('/:id/sections', handle(async (req, res) => {
 
 // Agregar una criatura: se guarda una copia que pertenece al libro (solo bestiario incluido o fichas propias)
 router.post('/:id/creatures', handle(async (req, res) => {
-  ROLES.requireAdvanced(req.user);
+  ROLES.requireContentTools(req.user);
   const b = await mine(req);
   if (b.creatures.length >= B.MAX_CREATURES) throw new HttpError(400, `Un libro admite hasta ${B.MAX_CREATURES} criaturas.`);
   const ref = String(req.body?.ref || '');
@@ -129,7 +129,7 @@ router.post('/:id/creatures', handle(async (req, res) => {
 }));
 
 router.delete('/:id/creatures/:cid', handle(async (req, res) => {
-  ROLES.requireAdvanced(req.user);
+  ROLES.requireContentTools(req.user);
   const b = await mine(req);
   const entry = b.creatures.find((c) => c.creatureId === req.params.cid);
   if (!entry) throw new HttpError(404, 'Esa criatura no está en el libro.');
@@ -143,37 +143,36 @@ router.delete('/:id/creatures/:cid', handle(async (req, res) => {
 
 // ─────────────── Contenido de reglas: rasgos, objetos, razas, subrazas, clases y subclases ───────────────
 router.post('/:id/entries', handle(async (req, res) => {
-  ROLES.requireAdvanced(req.user);
+  ROLES.requireContentTools(req.user);
   const b = await mine(req);
   if (b.entries.length >= BE.MAX_ENTRIES) throw new HttpError(400, `Un libro admite hasta ${BE.MAX_ENTRIES} entradas.`);
   const kind = String(req.body?.kind || '');
-  const { name, data } = BE.clean(kind, req.body, b.entries);
-  const e = await prisma.bookEntry.create({ data: { bookId: b.id, kind, name, data, order: b.entries.length } });
-  await log(req, 'book.entry.add', b, { after: { kind, name } });
+  const e = await prisma.$transaction((tx) => BE.save(tx, b, kind, req.body, null));
+  await log(req, 'book.entry.add', b, { after: { kind, name: e.name } });
   res.status(201).json(BE.present(e));
 }));
 
 router.patch('/:id/entries/:eid', handle(async (req, res) => {
-  ROLES.requireAdvanced(req.user);
+  ROLES.requireContentTools(req.user);
   const b = await mine(req);
   const before = b.entries.find((x) => x.id === String(req.params.eid));
   if (!before) throw new HttpError(404, 'Esa entrada no está en el libro.');
-  const { name, data } = BE.clean(before.kind, { ...before.data, ...req.body }, b.entries.filter((x) => x.id !== before.id));
-  const e = await prisma.bookEntry.update({ where: { id: before.id }, data: { name, data } });
-  await log(req, 'book.entry.update', b, { before: { name: before.name }, after: { name } });
+  const e = await prisma.$transaction((tx) => BE.save(tx, b, before.kind, { name: before.name, ...before.data, ...req.body }, before));
+  await log(req, 'book.entry.update', b, { before: { name: before.name }, after: { name: e.name } });
   res.json(BE.present(e));
 }));
 
 router.delete('/:id/entries/:eid', handle(async (req, res) => {
-  ROLES.requireAdvanced(req.user);
+  ROLES.requireContentTools(req.user);
   const b = await mine(req);
   const before = b.entries.find((x) => x.id === String(req.params.eid));
   if (!before) throw new HttpError(404, 'Esa entrada no está en el libro.');
+  // Sus rasgos y conjuros propios se van con él; los demás grupos dejan de repartir lo que se borra
+  const gone = new Set([before.id, ...b.entries.filter((x) => x.data?.owner === before.id).map((x) => x.id)]);
   await prisma.$transaction(async (tx) => {
-    await tx.bookEntry.delete({ where: { id: before.id } });
-    // Los grupos que la repartían dejan de hacerlo
-    for (const g of b.entries.filter((x) => BE.GROUPS.includes(x.kind) && (x.data?.grants || []).some((r) => r.entry === before.id))) {
-      await tx.bookEntry.update({ where: { id: g.id }, data: { data: { ...g.data, grants: g.data.grants.filter((r) => r.entry !== before.id) } } });
+    await tx.bookEntry.deleteMany({ where: { id: { in: [...gone] } } });
+    for (const g of b.entries.filter((x) => !gone.has(x.id) && BE.GROUPS.includes(x.kind) && (x.data?.grants || []).some((r) => gone.has(r.entry)))) {
+      await tx.bookEntry.update({ where: { id: g.id }, data: { data: { ...g.data, grants: g.data.grants.filter((r) => !gone.has(r.entry)) } } });
     }
     await log(req, 'book.entry.remove', b, { before: { kind: before.kind, name: before.name } }, tx);
   });
@@ -241,7 +240,7 @@ router.mountCampaign = (r, h) => {
   // campaña (y aparece en la consola con su activación); un grupo (raza, clase…) reparte lo suyo hasta el nivel del PJ.
   r.post('/:ref/books/:bookId/entries/:eid/grant', h.handle(async (req, res) => {
     const ctx = await h.access(req, 'dm');
-    ROLES.requireAdvanced(req.user);
+    ROLES.requireContentTools(req.user);
     const l = await linked(ctx, req.params.bookId);
     const entry = l.book.entries.find((x) => x.id === String(req.params.eid));
     if (!entry) throw new HttpError(404, 'Esa entrada no está en el libro.');
@@ -249,31 +248,43 @@ router.mountCampaign = (r, h) => {
     if (!target) throw new HttpError(400, 'Elegí a qué personaje se la das.');
     const ch = await prisma.character.findUnique({ where: { id: target.characterId }, select: { level: true } });
     const qty = Math.max(1, Math.min(99, Math.trunc(Number(req.body?.qty)) || 1));
+    const isGroup = BE.GROUPS.includes(entry.kind);
 
-    // Qué se entrega: la entrada misma o lo que reparte el grupo (según nivel)
-    const leaves = BE.GROUPS.includes(entry.kind)
-      ? (entry.data.grants || []).map((g) => ({ g, e: l.book.entries.find((x) => x.id === g.entry) })).filter(({ g, e }) => e && (g.level ?? e.data?.level ?? 1) <= ch.level).map(({ e }) => e)
+    // Qué se entrega: la entrada misma o lo que reparte el grupo (según nivel); el grupo además deja un rasgo con sus reglas
+    const leaves = isGroup
+      ? (entry.data.grants || []).map((g) => ({ g, e: l.book.entries.find((x) => x.id === g.entry) })).filter(({ g, e }) => e && (g.level ?? e.data?.level ?? e.data?.from ?? 1) <= ch.level).map(({ e }) => e)
       : [entry];
     const done = { traits: [], items: [], skipped: [] };
+    const makeTrait = async (tx, e, fields, extra) => {
+      const has = await tx.trait.findFirst({ where: { campaignId: ctx.c.id, characterId: target.characterId, deletedAt: null, data: { path: ['entry'], equals: e.id } }, select: { id: true } });
+      if (has) { done.skipped.push(e.name); return; }
+      await tx.trait.create({ data: { ...fields, campaignId: ctx.c.id, authorId: req.user.id, characterId: target.characterId, source: 'libro', data: { book: l.bookId, entry: e.id, icon: e.data?.icon || null, ...extra } } });
+      done.traits.push(e.name);
+    };
     await prisma.$transaction(async (tx) => {
+      if (isGroup) {
+        const text = [entry.data.description, BE.rulesText(entry.data.rules)].filter(Boolean).join('\n\n');
+        await makeTrait(tx, entry, { name: entry.name, description: text || null, kind: BE.LABEL[entry.kind], activation: 'PASIVO' }, {});
+      }
       for (const e of leaves) {
+        const d = e.data || {};
         if (e.kind === 'rasgo') {
-          const has = await tx.trait.findFirst({ where: { campaignId: ctx.c.id, characterId: target.characterId, deletedAt: null, data: { path: ['entry'], equals: e.id } }, select: { id: true } });
-          if (has) { done.skipped.push(e.name); continue; }
-          const { level, ...fields } = e.data;
-          await tx.trait.create({ data: { ...fields, campaignId: ctx.c.id, authorId: req.user.id, characterId: target.characterId, source: 'libro', data: { book: l.bookId, entry: e.id } } });
-          done.traits.push(e.name);
+          const { level, icon, owner, usesBy, ...fields } = d;
+          await makeTrait(tx, e, fields, { usesBy: usesBy || null });
+        } else if (e.kind === 'conjuro') {
+          const spell = { name: e.name, level: d.spellLevel, school: d.school, time: d.time, range: d.range, components: d.components, duration: d.duration, conc: d.conc, ritual: d.ritual,
+            text: d.description || '', roll: d.roll || null, uses: d.uses || null, usesBy: d.usesBy || null, recovery: d.recovery || null };
+          await makeTrait(tx, e, { name: e.name, description: d.description, kind: 'Conjuro añadido', activation: 'PASIVO' }, { spells: [spell] });
         } else if (e.kind === 'objeto') {
           let it = await tx.item.findFirst({ where: { campaignId: ctx.c.id, active: true, properties: { path: ['bookEntry'], equals: e.id } }, select: { id: true } });
           if (!it) {
-            const d = e.data;
             it = await tx.item.create({ data: { name: d.name, description: d.description, type: d.type, rarity: d.rarity, weight: d.weight, requirements: d.requirements || {},
               properties: { ...d.properties, bookEntry: e.id }, slug: `camp-${ctx.c.shortId.toLowerCase()}-${crypto.randomBytes(4).toString('hex')}`,
               campaignId: ctx.c.id, authorId: req.user.id, source: 'libro', forSale: false, kind: 'item' }, select: { id: true } });
-          } else if (BE.GROUPS.includes(entry.kind) && await tx.inventoryEntry.findFirst({ where: { characterId: target.characterId, itemId: it.id }, select: { id: true } })) {
+          } else if (isGroup && await tx.inventoryEntry.findFirst({ where: { characterId: target.characterId, itemId: it.id }, select: { id: true } })) {
             done.skipped.push(e.name); continue;
           }
-          await tx.inventoryEntry.create({ data: { characterId: target.characterId, itemId: it.id, quantity: BE.GROUPS.includes(entry.kind) ? 1 : qty, origin: 'CAMPAIGN', sessionRef: ctx.c.shortId } });
+          await tx.inventoryEntry.create({ data: { characterId: target.characterId, itemId: it.id, quantity: isGroup ? 1 : qty, origin: 'CAMPAIGN', sessionRef: ctx.c.shortId } });
           done.items.push(e.name);
         }
       }

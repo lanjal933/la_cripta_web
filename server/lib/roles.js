@@ -5,6 +5,8 @@
 const { atLeast } = require('./characterRules');
 const { HttpError } = require('./httpError');
 
+const CONTENT_TOOLS_FREE = () => process.env.CONTENT_TOOLS_PAID !== '1';
+
 const ROLE_LABEL = { PLAYER: 'Jugador', DM: 'DM CRIPTA', DM_AVANZADO: 'DM CRIPTA AVANZADO', ADMIN: 'ADMIN' };
 // Lo que el ADMIN asigna desde Gestión de roles. ADMIN se da aparte y con confirmación explícita.
 const ASSIGNABLE = ['PLAYER', 'DM', 'DM_AVANZADO'];
@@ -15,6 +17,9 @@ function capabilities(user) {
     createCampaigns: atLeast(user, 'DM'),
     // DM CRIPTA AVANZADO: objetos, rasgos y criaturas propias; entregarlos y asignarlos; bibliotecas compartidas
     createContent: atLeast(user, 'DM_AVANZADO'),
+    // Libros de contenido (razas, clases, rasgos, conjuros, objetos): herramienta pública y gratuita por ahora.
+    // Para volverla de pago basta con CONTENT_TOOLS_PAID=1: pasa a pedir DM CRIPTA AVANZADO.
+    contentTools: CONTENT_TOOLS_FREE() || atLeast(user, 'DM_AVANZADO'),
     admin: atLeast(user, 'ADMIN')
   };
 }
@@ -77,4 +82,11 @@ function auditWhere(q = {}) {
   return and.length ? { AND: and } : {};
 }
 
-module.exports = { ROLE_LABEL, ASSIGNABLE, capabilities, requireAdvanced, checkRoleChange, AUDIT_CATEGORIES, auditWhere };
+/** Herramientas de libros de contenido: cualquier cuenta con sesión mientras sea gratuita. */
+function requireContentTools(user) {
+  if (!capabilities(user).contentTools) {
+    throw new HttpError(403, 'Las herramientas de contenido requieren el rol DM CRIPTA AVANZADO.', { needRole: 'DM_AVANZADO' });
+  }
+}
+
+module.exports = { requireContentTools, ROLE_LABEL, ASSIGNABLE, capabilities, requireAdvanced, checkRoleChange, AUDIT_CATEGORIES, auditWhere };

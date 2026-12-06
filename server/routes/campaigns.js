@@ -560,7 +560,7 @@ router.get('/:ref/rolls', handle(async (req, res) => {
 
 // ─────────────── Etapa 2: consola de acciones ───────────────
 
-const TRAIT_SELECT = { id: true, name: true, description: true, kind: true, activation: true, effect: true, requirements: true, restrictions: true, uses: true, recovery: true, cost: true, roll: true, characterId: true, createdAt: true, updatedAt: true, author: { select: { username: true } } };
+const TRAIT_SELECT = { id: true, name: true, description: true, kind: true, activation: true, effect: true, requirements: true, restrictions: true, uses: true, recovery: true, cost: true, roll: true, data: true, characterId: true, createdAt: true, updatedAt: true, author: { select: { username: true } } };
 
 async function consoleOf(c, link) {
   const traits = await prisma.trait.findMany({ where: { campaignId: c.id, characterId: link.character.id, deletedAt: null }, select: TRAIT_SELECT, orderBy: { createdAt: 'asc' } });

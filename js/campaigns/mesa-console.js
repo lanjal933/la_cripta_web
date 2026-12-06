@@ -5,6 +5,9 @@
   const A = window.CampaignsApi;
   const { esc, toast } = window.CriptaUI;
   const $ = (id) => document.getElementById(id);
+  const catIcon = (path) => (/^[a-z0-9-]+\/[a-z0-9-]+$/.test(path || '') ? `<img class="cx-ico" src="../images/icons/${path}.svg" alt="" width="18" height="18" loading="lazy">` : '');
+  // Íconos por defecto: los rasgos y conjuros sin ícono propio muestran uno según su escuela
+  const SCHOOL_ICON = { Abjuración: 'delapouite/healing-shield', Adivinación: 'delapouite/all-seeing-eye', Conjuración: 'delapouite/magic-hat', Encantamiento: 'lorc/fairy-wand', Evocación: 'lorc/fire-breath', Ilusión: 'delapouite/bottled-shadow', Nigromancia: 'delapouite/skull-staff', Transmutación: 'delapouite/magic-potion' };
   const icon = (it) => (window.CriptaItemIcons ? window.CriptaItemIcons.iconFor(it) : '');
 
   const TABS = [
@@ -140,7 +143,7 @@
     const sp = st.con.spells;
     if (!sp) return '<p class="mesa-empty">Este personaje no lanza conjuros.</p>';
     return `
-      <p class="mesa-note">${esc(sp.ability || '')} · CD de salvación <strong>${sp.dc}</strong> · ataque de conjuro <strong>${sp.attack >= 0 ? '+' : ''}${sp.attack}</strong></p>
+      ${sp.dc != null ? `<p class="mesa-note">${esc(sp.ability || '')} · CD de salvación <strong>${sp.dc}</strong> · ataque de conjuro <strong>${sp.attack >= 0 ? '+' : ''}${sp.attack}</strong></p>` : '<p class="mesa-note">Conjuros añadidos por rasgos de libro.</p>'}
       ${slotsHtml(sp)}
       <button type="button" class="hpd__b" data-spellbook>Abrir conjuros (${sp.list.length})</button>`;
   }
@@ -150,7 +153,7 @@
     for (const t of st.con.traits) groups.set(t.group, [...(groups.get(t.group) || []), t]);
     return [...groups].map(([g, ts]) => `<h3 class="cx-group">${esc(g)}</h3>${ts.map((t) => `
       <details class="cxt">
-        <summary><span class="cx__tag cx__tag--${t.activation}">${esc(t.activationLabel)}</span> <span class="cx__name">${esc(t.name)}</span>
+        <summary>${catIcon(t.icon || 'lorc/justice-star')}<span class="cx__tag cx__tag--${t.activation}">${esc(t.activationLabel)}</span> <span class="cx__name">${esc(t.name)}</span>
           ${t.uses ? `<span class="cxt__uses">${t.uses.current}/${t.uses.max}</span>` : ''}</summary>
         <div class="cxt__body">
           <p>${rich(t.text)}</p>
@@ -243,7 +246,7 @@
           <details>
             <summary>
               <span class="sbk__lvl">${s.level ? s.level : 'T'}</span>
-              <span class="sbk__name">${esc(s.name)}</span>
+              <span class="sbk__name">${catIcon(s.icon || SCHOOL_ICON[s.school] || 'lorc/crystal-wand')}${esc(s.name)}</span>
               <span class="sbk__tags">${esc(s.school)} · ${esc(s.timeLabel)}${s.conc ? ' · <abbr title="Concentración">C</abbr>' : ''}${s.ritual ? ' · <abbr title="Ritual">R</abbr>' : ''}</span>
               <span class="sbk__state ${why ? 'is-off' : ''}">${s.level === 0 ? 'A voluntad' : why || 'Disponible'}</span>
             </summary>

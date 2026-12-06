@@ -28,8 +28,8 @@
   async function mine() {
     const { books, can } = await apiClient.books();
     root().innerHTML = `<div class="lib">
-      ${can.createContent ? `<section class="camp-section"><h2 class="camp-h2">Nuevo libro</h2><form class="lib-row" data-new><label for="libTitle">Título</label><input id="libTitle" name="title" required minlength="2" maxlength="120"><button type="submit" class="btn-primary">Crear</button></form></section>`
-    : '<p class="camp-note">Crear libros es del rol DM CRIPTA AVANZADO. Podés sumar a tus campañas los que te compartan por enlace.</p>'}
+      ${can.contentTools ? `<section class="camp-section"><h2 class="camp-h2">Nuevo libro</h2><form class="lib-row" data-new><label for="libTitle">Título</label><input id="libTitle" name="title" required minlength="2" maxlength="120"><button type="submit" class="btn-primary">Crear</button></form></section>`
+    : '<p class="camp-note">Crear libros requiere el rol DM CRIPTA AVANZADO. Podés sumar a tus campañas los que te compartan por enlace.</p>'}
       <section class="camp-section"><h2 class="camp-h2">Mis libros</h2>
       ${books.map((b) => `<article class="adm-review"><h3><a class="camp-link" href="libros.html?libro=${enc(b.id)}">${esc(b.title)}</a></h3>${meta(b)}</article>`).join('') || '<p class="camp-empty">Todavía no armaste ningún libro.</p>'}</section></div>`;
     on('[data-new]', 'submit', async (f) => { const r = await apiClient.post('/books', { title: f.elements.title.value }); location.href = `libros.html?libro=${enc(r.id)}`; });
@@ -37,7 +37,7 @@
 
   async function editor(id) {
     const [b, lib, camps] = await Promise.all([apiClient.book(id), apiClient.books(), dmCampaigns()]);
-    const edit = lib.can.createContent;
+    const edit = lib.can.contentTools;
     const share = b.shareCode ? `${location.origin}${location.pathname}?compartir=${enc(b.shareCode)}` : '';
     const chapter = (s = { title: '', body: '' }) => `<fieldset class="camp-fieldset" data-chapter><legend>Capítulo</legend><label>Título<input data-t maxlength="120" value="${esc(s.title)}"></label><label>Texto<textarea data-b rows="6" maxlength="20000">${esc(s.body)}</textarea></label><button type="button" class="camp-btn camp-btn--ghost" data-drop>Quitar capítulo</button></fieldset>`;
     root().innerHTML = `<div class="lib">

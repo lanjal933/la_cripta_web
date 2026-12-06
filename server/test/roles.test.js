@@ -7,12 +7,21 @@ const user = (role, id = 'u') => ({ id, role });
 const base = { actor: admin, reason: 'pedido del staff', adminCount: 2 };
 
 test('capacidades por rol', () => {
-  assert.deepEqual(R.capabilities(user('PLAYER')), { createCampaigns: false, createContent: false, admin: false });
-  assert.deepEqual(R.capabilities(user('DM')), { createCampaigns: true, createContent: false, admin: false });
-  assert.deepEqual(R.capabilities(user('DM_AVANZADO')), { createCampaigns: true, createContent: true, admin: false });
-  assert.deepEqual(R.capabilities(user('ADMIN')), { createCampaigns: true, createContent: true, admin: true });
+  assert.deepEqual(R.capabilities(user('PLAYER')), { createCampaigns: false, createContent: false, contentTools: true, admin: false });
+  assert.deepEqual(R.capabilities(user('DM')), { createCampaigns: true, createContent: false, contentTools: true, admin: false });
+  assert.deepEqual(R.capabilities(user('DM_AVANZADO')), { createCampaigns: true, createContent: true, contentTools: true, admin: false });
+  assert.deepEqual(R.capabilities(user('ADMIN')), { createCampaigns: true, createContent: true, contentTools: true, admin: true });
   assert.throws(() => R.requireAdvanced(user('DM')), (e) => e.status === 403 && e.extra.needRole === 'DM_AVANZADO');
   assert.doesNotThrow(() => R.requireAdvanced(user('DM_AVANZADO')));
+});
+
+test('herramientas de contenido: gratis para todos, de pago con CONTENT_TOOLS_PAID', () => {
+  assert.doesNotThrow(() => R.requireContentTools(user('PLAYER')));
+  process.env.CONTENT_TOOLS_PAID = '1';
+  try {
+    assert.throws(() => R.requireContentTools(user('PLAYER')), (e) => e.status === 403);
+    assert.doesNotThrow(() => R.requireContentTools(user('DM_AVANZADO')));
+  } finally { delete process.env.CONTENT_TOOLS_PAID; }
 });
 
 test('cambios de rol: validaciones', () => {
