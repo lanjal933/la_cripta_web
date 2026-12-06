@@ -104,5 +104,19 @@
     <script src="../js/api-client.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
     <script src="../js/character/my-characters.js"></script>
+    <script>
+    // Aviso para quien entró con correo y todavía no vinculó Discord
+    (async () => {
+        try {
+            if (!apiClient.isLoggedIn()) return;
+            const me = await apiClient.getCurrentUser();
+            if (me.discordId) return;
+            const box = document.createElement('p');
+            box.style.cssText = 'text-align:center;margin:.75rem auto;padding:.6rem 1rem;max-width:42rem;border:1px solid rgba(126,91,239,.4);border-radius:.5rem;background:rgba(126,91,239,.12)';
+            box.innerHTML = 'Para que el bot de Discord vea tus personajes, <a href="vincular-discord.html" style="text-decoration:underline">vinculá tu cuenta con el servidor</a>.';
+            document.querySelector('main').prepend(box);
+        } catch { /* sin aviso */ }
+    })();
+    </script>
 </body>
 </html>

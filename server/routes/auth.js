@@ -350,6 +350,28 @@ router.post('/reset-password', async (req, res, next) => {
 
 // ─────────────── Sesión actual ───────────────
 
+// ─── Vincular la cuenta web con Discord ───
+// La persona genera un código acá y lo pega en el bot con /asociar_cuenta_cripta20. El bot lo canjea
+// en POST /api/bot/link (ver routes/bot.js). El código vale 10 minutos y una sola vez.
+const LINK_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const LINK_TTL_MS = 10 * 60 * 1000;
+const newLinkCode = () => Array.from(crypto.randomBytes(8), (b) => LINK_ALPHABET[b % LINK_ALPHABET.length]).join('');
+
+router.post('/link-code', auth, async (req, res, next) => {
+  try {
+    if (req.user.discordId) return res.status(409).json({ error: 'Tu cuenta ya está vinculada con Discord.' });
+    const raw = newLinkCode();
+    const expiresAt = new Date(Date.now() + LINK_TTL_MS);
+    await prisma.$transaction(async (tx) => {
+      await tx.emailToken.deleteMany({ where: { userId: req.user.id, purpose: 'DISCORD_LINK', usedAt: null } });
+      await tx.emailToken.create({ data: { userId: req.user.id, purpose: 'DISCORD_LINK', tokenHash: hashToken(raw), expiresAt } });
+    });
+    res.json({ code: `${raw.slice(0, 4)}-${raw.slice(4)}`, expiresAt });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.get('/me', auth, async (req, res, next) => {
   try {
     const [user, approved] = await Promise.all([

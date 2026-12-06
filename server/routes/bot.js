@@ -1,11 +1,13 @@
 const express = require('express');
 const prisma = require('../lib/prisma');
+const crypto = require('crypto');
 const { audit } = require('../lib/audit');
 const { optionalAuth, requireBot } = require('../middleware/auth');
 
 /**
  * Rutas solo para el bot de Discord (X-Bot-Key).
  * - GET /ranks: nivel más alto de cada jugador con personaje Cripta aprobado (para los roles de rango).
+ * - POST /link {code}: vincula la cuenta web que generó el código con el Discord de quien escribe (ver más abajo).
  * - POST /sync-dm: el bot ya comprobó que la persona tiene el rol de DM en Discord; acá se refleja
  *   en la cuenta (solo PLAYER → DM; nunca baja ni toca DM avanzado o admin) y queda en la auditoría.
  */
@@ -34,6 +36,74 @@ router.post('/sync-dm', async (req, res, next) => {
         before: { role: 'PLAYER' }, after: { role: 'DM' }, reason: 'Tiene el rol de DM en Discord' });
     }
     res.json({ role: 'DM', promoted: r.count > 0 });
+  } catch (e) { next(e); }
+});
+
+/**
+ * Vincula una cuenta web (correo) con el Discord de quien usa el bot. Si el bot ya le había creado una
+ * cuenta propia a esa persona, se la pasa a la cuenta web: personajes, misiones que dirige, anotaciones,
+ * búsquedas, notificaciones y libros; el rol más alto de las dos queda en la cuenta web.
+ * La cuenta vieja del bot queda sin Discord (conserva su historial y la auditoría).
+ * Dos pasos: sin `confirm: true` solo devuelve a qué cuenta se vincularía (para que la persona lo confirme
+ * en Discord: así nadie puede "regalarle" un código a otro para quedarse con sus personajes).
+ * Si el Discord ya pertenece a una cuenta con correo, no se mezcla nada.
+ */
+const normalizeCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+router.post('/link', async (req, res, next) => {
+  try {
+    if (!req.user) return res.status(400).json({ error: 'X-Discord-User required' });
+    const code = normalizeCode(req.body?.code);
+    if (code.length !== 8) return res.status(400).json({ error: 'El código tiene 8 letras y números (ej. ABCD-EFGH).' });
+    const tokenHash = crypto.createHash('sha256').update(code).digest('hex');
+    const bot = req.user; // la cuenta que el bot (u otra vez la web) tiene para ese Discord
+
+    const result = await prisma.$transaction(async (tx) => {
+      const t = await tx.emailToken.findUnique({ where: { tokenHash }, include: { user: true } });
+      if (!t || t.purpose !== 'DISCORD_LINK' || t.usedAt || t.expiresAt <= new Date()) {
+        return { error: [400, 'Ese código no sirve o venció. Generá uno nuevo en la web.'] };
+      }
+      const web = t.user;
+      if (web.discordId) return { error: [409, 'Esa cuenta web ya está vinculada con un Discord.'] };
+      if (bot.id !== web.id && (bot.email || bot.password)) {
+        return { error: [409, 'Tu Discord ya está vinculado a otra cuenta de la web. Si querés cambiarlo, pedile ayuda al Staff.'] };
+      }
+      if (req.body?.confirm !== true) {
+        const email = web.email ? web.email.replace(/^(.).*(@.*)$/, '$1***$2') : null;
+        const characters = await tx.character.count({ where: { ownerId: bot.id } });
+        return { ok: { preview: true, username: web.username, email, botCharacters: bot.id !== web.id ? characters : 0,
+          webCharacters: await tx.character.count({ where: { ownerId: web.id } }) } };
+      }
+      // Marca el código como usado de forma atómica (dos canjes a la vez: gana uno)
+      const claimed = await tx.emailToken.updateMany({ where: { id: t.id, usedAt: null }, data: { usedAt: new Date() } });
+      if (claimed.count !== 1) return { error: [400, 'Ese código ya se usó.'] };
+
+      const moved = {};
+      let role = web.role;
+      if (bot.id !== web.id) {
+        const RANK = { PLAYER: 0, DM: 1, DM_AVANZADO: 2, ADMIN: 3 };
+        if (RANK[bot.role] > RANK[web.role]) role = bot.role;
+        // Libera el Discord de la cuenta vieja antes de dárselo a la web (es único)
+        await tx.user.update({ where: { id: bot.id }, data: { discordId: null } });
+        moved.characters = (await tx.character.updateMany({ where: { ownerId: bot.id }, data: { ownerId: web.id } })).count;
+        moved.expeditions = (await tx.expedition.updateMany({ where: { dmId: bot.id }, data: { dmId: web.id } })).count;
+        moved.searches = (await tx.matchmakingSearch.updateMany({ where: { userId: bot.id }, data: { userId: web.id } })).count;
+        moved.notifications = (await tx.notification.updateMany({ where: { userId: bot.id }, data: { userId: web.id } })).count;
+        moved.books = (await tx.book.updateMany({ where: { ownerId: bot.id }, data: { ownerId: web.id } })).count;
+        // Anotaciones: una por expedición y persona; si ya había una de la cuenta web, queda esa
+        const mine = new Set((await tx.expeditionSignup.findMany({ where: { userId: web.id }, select: { expeditionId: true } })).map((s) => s.expeditionId));
+        const theirs = await tx.expeditionSignup.findMany({ where: { userId: bot.id }, select: { id: true, expeditionId: true } });
+        const free = theirs.filter((s) => !mine.has(s.expeditionId)).map((s) => s.id);
+        moved.signups = (await tx.expeditionSignup.updateMany({ where: { id: { in: free } }, data: { userId: web.id } })).count;
+      }
+      await tx.user.update({ where: { id: web.id }, data: { discordId: bot.discordId, role, avatar: web.avatar || bot.avatar } });
+      await audit({ actorId: web.id, action: 'user.discord.link', entityType: 'User', entityId: web.id, source: 'BOT',
+        before: { discordId: null, role: web.role }, after: { discordId: bot.discordId, role, retiredAccount: bot.id !== web.id ? bot.id : null, moved } }, tx);
+      const characters = await tx.character.count({ where: { ownerId: web.id } });
+      return { ok: { linked: true, username: web.username, role, characters, moved } };
+    });
+    if (result.error) return res.status(result.error[0]).json({ error: result.error[1] });
+    res.json(result.ok);
   } catch (e) { next(e); }
 });
 

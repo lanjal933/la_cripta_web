@@ -394,6 +394,7 @@ model LootRoll {
 enum EmailTokenPurpose {
   VERIFY  // confirmar el correo al registrarse
   RESET   // restablecer contraseña
+  DISCORD_LINK  // código para vincular la cuenta web con Discord (se usa con /asociar_cuenta_cripta20)
 }
 
 // Se guarda solo el hash SHA-256 del token: el token en sí viaja únicamente en el correo.
