@@ -467,11 +467,11 @@
   // Para llegar al nivel N hace falta tener esa XP y gastar esas fichas semanales.
   const PROGRESSION = [
     { level: 1, tier: 'I', xp: 0, tokens: 0 }, { level: 2, tier: 'I', xp: 1, tokens: 0 },
-    { level: 3, tier: 'II', xp: 2, tokens: 0 }, { level: 4, tier: 'II', xp: 5, tokens: 1 },
-    { level: 5, tier: 'III', xp: 8, tokens: 1 }, { level: 6, tier: 'III', xp: 12, tokens: 2 },
-    { level: 7, tier: 'IV', xp: 17, tokens: 2 }, { level: 8, tier: 'IV', xp: 20, tokens: 3 },
-    { level: 9, tier: 'V', xp: 30, tokens: 3 }, { level: 10, tier: 'V', xp: 45, tokens: 4 },
-    { level: 11, tier: 'VI', xp: 55, tokens: 4 }, { level: 12, tier: 'VI', xp: 60, tokens: 5 }
+    { level: 3, tier: 'II', xp: 3, tokens: 0 }, { level: 4, tier: 'II', xp: 7, tokens: 1 },
+    { level: 5, tier: 'III', xp: 13, tokens: 1 }, { level: 6, tier: 'III', xp: 21, tokens: 2 },
+    { level: 7, tier: 'IV', xp: 31, tokens: 2 }, { level: 8, tier: 'IV', xp: 42, tokens: 3 },
+    { level: 9, tier: 'V', xp: 54, tokens: 3 }, { level: 10, tier: 'V', xp: 68, tokens: 4 },
+    { level: 11, tier: 'VI', xp: 83, tokens: 4 }, { level: 12, tier: 'VI', xp: 100, tokens: 3 }
   ];
   const MAX_SERVER_LEVEL = PROGRESSION[PROGRESSION.length - 1].level;
   const tierOf = (level) => (PROGRESSION.find((p) => p.level === level) || PROGRESSION[PROGRESSION.length - 1]).tier;

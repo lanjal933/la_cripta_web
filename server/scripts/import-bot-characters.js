@@ -27,9 +27,8 @@ const categoryOf = (name) => Object.entries(CATALOG).find(([, names]) => names.i
 const DISCORD_ID_RE = /^\d{15,21}$/;
 // Saldos por encima de esto no se importan: quedan en sheet.legacy para revisión de un admin.
 const MAX_IMPORT_BLINES = 1_000_000;
-// XP total para alcanzar cada nivel 1-20 (misma tabla que Bot_Cat/services/xp_service.py)
-const XP_BY_LEVEL = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000,
-  85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
+// XP total para alcanzar cada nivel 1-12 (tabla del servidor; la XP vieja de D&D 5e no se importa)
+const XP_BY_LEVEL = [0, 1, 3, 7, 13, 21, 31, 42, 54, 68, 83, 100];
 const clean = (v, max = 60) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
 
 function planFrom(data) {
@@ -41,8 +40,8 @@ function planFrom(data) {
     for (const [nick, pj] of Object.entries(u.personajes || {})) {
       const name = clean(pj.nombre) || clean(nick);
       if (!name) { skipped.push(`${discordId}/${nick}: sin nombre`); continue; }
-      const nivel = Math.min(20, Math.max(1, parseInt(pj.nivel, 10) || 1));
-      const xp = Math.max(0, parseInt(pj.xp, 10) || 0) || XP_BY_LEVEL[nivel - 1];
+      const nivel = Math.min(12, Math.max(1, parseInt(pj.nivel, 10) || 1));
+      const xp = XP_BY_LEVEL[nivel - 1];
       // Claves con caracteres dañados (p. ej. "A�adidos") se toleran
       const rawBlines = Math.max(0, parseInt(pj.blines, 10) || 0);
       const suspicious = rawBlines > MAX_IMPORT_BLINES;

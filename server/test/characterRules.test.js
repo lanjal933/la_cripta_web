@@ -23,11 +23,11 @@ test('tabla del servidor: XP y fichas semanales para subir', () => {
   assert.equal(r.MAX_SERVER_LEVEL, 12);
   assert.deepEqual(r.levelUpStatus({ level: 1, xp: 0, weeklyTokens: 0 }).missingXp, 1);
   assert.equal(r.levelUpStatus({ level: 1, xp: 1, weeklyTokens: 0 }).ok, true);
-  const four = r.levelUpStatus({ level: 3, xp: 5, weeklyTokens: 0 });
+  const four = r.levelUpStatus({ level: 3, xp: 7, weeklyTokens: 0 });
   assert.equal(four.ok, false);
   assert.equal(four.missingTokens, 1);
   assert.match(four.reason, /nivel 4 te falta 1 ficha semanal/);
-  assert.equal(r.levelUpStatus({ level: 11, xp: 60, weeklyTokens: 5 }).ok, true);
+  assert.equal(r.levelUpStatus({ level: 11, xp: 100, weeklyTokens: 3 }).ok, true);
   assert.equal(r.levelUpStatus({ level: 12, xp: 999, weeklyTokens: 99 }).ok, false);
   assert.equal(r.tierOf(5), 'III');
 });
