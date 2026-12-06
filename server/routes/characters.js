@@ -24,7 +24,7 @@ const CHARACTER_SELECT = {
   createdAt: true, updatedAt: true,
   owner: { select: { id: true, username: true, discordId: true } },
   copiedFrom: { select: { id: true, shortId: true, name: true } },
-  wallet: { select: { balance: true } }
+  wallet: { select: { balance: true, vault: true, vaultKeys: true } }
 };
 
 const isUniqueViolation = (e) => e?.code === 'P2002';

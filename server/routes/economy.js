@@ -223,8 +223,8 @@ router.post('/dm/register', handle(async (req, res) => {
 
 // Dar o quitar PdDM (admin). body: { discordId, amount (con signo), reason }
 router.post('/dm/pddm', handle(async (req, res) => {
+  // Quién puede usarlo lo decide el bot (rol Staff en Discord); acá queda registrado en la auditoría.
   const admin = needUser(req);
-  if (admin.role !== 'ADMIN') throw new HttpError(403, 'Solo un admin maneja los PdDM');
   const { discordId, amount, reason } = req.body || {};
   if (!SNOWFLAKE.test(String(discordId))) throw new HttpError(400, 'discordId inválido');
   if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 10000) throw new HttpError(400, 'Cantidad inválida');

@@ -9,6 +9,19 @@ const router = express.Router();
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,40}$/;
 
+// Objeto del catálogo por slug (para los links del bot de Discord). Datos del catálogo, nada privado.
+router.get('/items/:slug', async (req, res, next) => {
+  try {
+    if (!/^[a-z0-9-]{1,80}$/.test(req.params.slug)) return res.status(404).json({ error: 'Objeto no encontrado' });
+    const item = await prisma.item.findUnique({
+      where: { slug: req.params.slug },
+      select: { slug: true, name: true, type: true, rarity: true, weight: true, value: true, description: true }
+    });
+    if (!item) return res.status(404).json({ error: 'Objeto no encontrado' });
+    res.json(item);
+  } catch (e) { next(e); }
+});
+
 // Ficha de solo lectura por enlace. Sin datos de contacto del dueño ni notas privadas.
 router.get('/characters/:token', async (req, res, next) => {
   try {
