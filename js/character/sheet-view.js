@@ -715,6 +715,7 @@
     const tags = [
       s.always && '<span class="ficha-tag ficha-tag--seal">siempre preparado</span>',
       s.racial && '<span class="ficha-tag ficha-tag--seal">racial</span>',
+      s.racialUnlock && `<span class="ficha-tag">${s.unlocked ? `desde nivel ${s.racialUnlock}` : `se desbloquea en nivel ${s.racialUnlock}`}</span>`,
       s.mine && s.level && s.prepared && !s.always && '<span class="ficha-tag ficha-tag--seal">preparado</span>',
       s.mine && s.level && s.prepared === false && '<span class="ficha-tag">en el libro</span>',
       s.conc && '<span class="ficha-tag">concentración</span>',
@@ -727,6 +728,7 @@
       act.heal ? `<span class="spell-roll"><span class="col-label">${esc(act.note)}</span>${rollBtn(`Curación: ${s.name}`, act.heal)}</span>` : '',
       act.note && !act.heal ? `<span class="text-xs text-silver-muted self-end">${esc(act.note)}</span>` : ''
     ].join('') : '';
+    const racialNote = s.uses ? `<p class="text-sm text-silver-soft mb-2"><span class="col-label">uso racial</span> ${esc(s.uses)}. Característica: ${esc(s.castAbilityName)} (CD ${s.dc}, ataque ${sign(s.attack)}).</p>` : '';
     const ops = spellOps(s).map(([op, label]) => `<button type="button" class="btn-secondary !py-1 !px-3 text-sm" data-spell-op="${op}" data-spell="${esc(s.id)}">${label}</button>`).join('');
     return `<details class="spell-row">
       <summary>
@@ -744,13 +746,18 @@
           <div><dt class="col-label">duración</dt><dd>${s.conc ? 'Concentración, ' : ''}${esc(s.duration)}</dd></div>
           <div><dt class="col-label">clases</dt><dd>${esc(s.classes.join(', '))}</dd></div>
         </dl>
-        ${rolls ? `<div class="spell-rolls">${rolls}</div>` : ''}
+        ${racialNote}${rolls ? `<div class="spell-rolls">${rolls}</div>` : ''}
         <div class="md">${md(det.desc || s.text)}</div>
         ${det.higher ? `<div class="md mt-2"><p><strong>${s.level ? 'A niveles superiores.' : 'Mejora del truco.'}</strong> ${MD.inline(det.higher)}</p></div>` : ''}
         ${det.material ? `<p class="text-sm text-silver-muted mt-2"><span class="col-label">material</span> ${esc(det.material)}</p>` : ''}
         ${ops ? `<div class="flex flex-wrap gap-2 mt-3">${ops}</div>` : ''}
       </div>
     </details>`;
+  }
+
+  // Conjuro racial que todavía no está en el catálogo de conjuros: nombre, nivel de desbloqueo y cómo se lanza
+  function racialPlainRow(s) {
+    return `<div class="spell-row spell-row--plain"><div class="spell-row__plain">${schoolIcon('', null)}<span class="spell-row__name"><span class="text-white-warm">${esc(s.name)}</span> <span class="ficha-tag ficha-tag--seal">racial</span> ${s.racialUnlock ? `<span class="ficha-tag">${s.unlocked ? `desde nivel ${s.racialUnlock}` : `se desbloquea en nivel ${s.racialUnlock}`}</span>` : '<span class="ficha-tag">truco</span>'}</span><span class="spell-row__meta">${esc(s.uses)} · ${esc(s.castAbilityName)} (CD ${s.dc})</span></div></div>`;
   }
 
   function renderSpellList() {
@@ -827,7 +834,8 @@
         <div id="spellList"></div>
       </div>`;
     }
-    if (d.racialSpells) html += `<div class="ficha-folio"><h2>Conjuros raciales</h2><div class="md">${md(d.traits.race.find((t) => t.name === 'Conjuros raciales')?.text || d.racialSpells)}</div></div>`;
+    if (d.racialSpellList?.length) html += `<div class="ficha-folio"><h2>Conjuros raciales</h2><p class="text-sm text-silver-soft mb-2">Los conjuros de tu raza se lanzan sin gastar espacios: los trucos a voluntad y el resto una vez por descanso largo, desde el nivel indicado.</p>${d.racialSpellList.map((s) => (s.resolved ? spellRow(s) : racialPlainRow(s))).join('')}</div>`;
+    else if (d.racialSpells) html += `<div class="ficha-folio"><h2>Conjuros raciales</h2><div class="md">${md(d.traits.race.find((t) => t.name === 'Conjuros raciales')?.text || d.racialSpells)}</div></div>`;
     $('panel-hechizos').innerHTML = html;
     if (sc) renderSpellList();
   }

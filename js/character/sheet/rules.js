@@ -9,6 +9,33 @@
 })(typeof self !== 'undefined' ? self : this, function (C, SP, F) {
   'use strict';
 
+  // ─────────────── Conjuros raciales ───────────────
+  // Texto libre de la raza ("Luces danzantes int/car/sab, Fuego Feérico Niv-3 car/int/sab") → lista de conjuros.
+  // Niv-N: nivel de personaje en que se desbloquea; sin Niv es un truco (a voluntad). Se lanzan sin espacio, una vez por descanso largo.
+  const RACIAL_ALIAS = {
+    enmaranar: 'entangle', 'piel robliza': 'barkskin', 'crear llamas': 'produce-flame', 'hoja de fuego': 'flame-blade', 'pasar sin rastro': 'pass-without-trace',
+    'mano de mag': 'mage-hand', 'agradar/reducir': 'enlarge-reduce', 'caida de pluma agua': 'feather-fall', 'represion infernal': 'hellish-rebuke',
+    'rayo debilitador': 'ray-of-enfeeblement', 'disco flotante de tenser': 'floating-disk', cerradura: 'arcane-lock', 'castigo marcador': 'branding-smite',
+    'nube de oscurocimiento': 'fog-cloud', 'encantar animal': 'animal-friendship', 'fuego feerico': 'faerie-fire', 'ilusion menor': 'minor-illusion',
+    'luces danzantes': 'dancing-lights', 'saber druidico': 'druidcraft', 'oscuridad': 'darkness'
+  };
+  const RACIAL_ABILITY = { int: 'INT', car: 'CAR', sab: 'SAB', char: 'CAR' };
+  function parseRacialSpells(text) {
+    const out = [];
+    for (let part of String(text || '').split(',')) {
+      part = part.trim();
+      if (!part || /a eleccion|dotes| o /i.test(norm(part))) continue; // elecciones: el truco elegido va en la ficha
+      const unlock = Number((part.match(/niv-(\d+)/i) || [])[1]) || 0;
+      const abilities = uniq((part.match(/\b(int|char|car|sab)\b/gi) || []).map((a) => RACIAL_ABILITY[a.toLowerCase()]));
+      const name = part.replace(/niv-\d+/i, '').replace(/\b(int|char|car|sab)\b(\/(int|char|car|sab))*/gi, '').replace(/\s+/g, ' ').replace(/\/\s*$/, '').trim();
+      if (!name) continue;
+      const key = norm(name);
+      const spell = SP.SPELLS.find((s) => norm(s.name) === key) || SP.BY_ID[RACIAL_ALIAS[key]] || null;
+      out.push({ name, id: spell ? spell.id : null, unlock, abilities });
+    }
+    return out;
+  }
+
   const WIZARD_VERSION = 2;
   const { ABILITIES, SKILLS, ALL_SKILLS } = C;
 
@@ -852,24 +879,33 @@
         attacks.push({ name: nw.name, kind: 'Cuerpo a cuerpo', ability: 'FUE', proficient: true, toHit: mods.FUE + prof, damage: withMod(nw.dice, mods.FUE), damageType: nw.type, props: ['arma natural'] });
       }
     }
+    // Conjuros raciales: se muestran como cualquier conjuro de la ficha, con su característica propia
+    const racialSpellList = parseRacialSpells(race.spells).map((r) => {
+      const ab = (caster && r.abilities.includes(caster.ability) ? caster.ability : r.abilities[0]) || 'CAR';
+      const spell = r.id ? SP.BY_ID[r.id] : null;
+      const unlocked = r.unlock <= level;
+      const uses = r.unlock ? 'Una vez por descanso largo, sin gastar espacio de conjuro' : 'A voluntad';
+      return { ...(spell || { name: r.name, level: r.unlock ? 2 : 0, plain: true }), racial: true, racialUnlock: r.unlock, unlocked, uses, castAbility: ab, castAbilityName: C.ABILITY_NAMES[ab], resolved: !!spell,
+        _ab: { dc: 8 + prof + mods[ab], atk: prof + mods[ab], mod: mods[ab] } };
+    });
     // Trucos y conjuros con tirada
-    const castable = [...cantrips, ...leveled.filter((s) => s.prepared)];
+    const castable = [...cantrips, ...leveled.filter((s) => s.prepared), ...racialSpellList.filter((s) => s.resolved && s.unlocked && !cantrips.some((c) => c.id === s.id))];
     const spellActions = castable.filter((s) => s.attack || s.save?.dice || s.heal || s.auto).map((s) => {
       const isCantrip = s.level === 0;
       const scaled = (dice) => (isCantrip && s.scale === 'cantrip' ? scaleCantrip(dice, level) : dice);
       const out = { id: s.id, name: s.name, level: s.level, time: s.time, range: s.range };
       if (s.attack) {
-        out.toHit = spellAttack;
+        out.toHit = s._ab ? s._ab.atk : spellAttack;
         out.damage = scaled(s.attack.dice);
         out.damageType = s.attack.type;
         out.note = s.scale === 'beams' && beams(level) > 1 ? `${beams(level)} rayos` : s.attack.kind;
       } else if (s.save?.dice) {
-        out.save = { ability: s.save.ability, dc: spellDC };
+        out.save = { ability: s.save.ability, dc: s._ab ? s._ab.dc : spellDC };
         out.damage = scaled(s.save.dice);
         out.damageType = s.save.type;
         out.note = s.save.half ? 'mitad si supera' : 'nada si supera';
       } else if (s.heal) {
-        out.heal = s.heal.temp ? s.heal.dice : withMod(s.heal.dice, castMod);
+        out.heal = s.heal.temp ? s.heal.dice : withMod(s.heal.dice, s._ab ? s._ab.mod : castMod);
         out.note = s.heal.temp ? 'PG temporales' : 'curación';
       } else if (s.auto) {
         out.damage = s.auto.dice;
@@ -995,6 +1031,7 @@
         slots: slots.slots, pact: slots.pact, limits: lim, byLevel: spellsByLevel
       } : (cantrips.length ? { ability: 'INT', abilityName: 'Inteligencia', dc: 8 + prof + mods.INT, attack: prof + mods.INT, slots: [], pact: false, limits: lim, byLevel: spellsByLevel } : null),
       racialSpells: race.spells || '',
+      racialSpellList: racialSpellList.map(({ _ab, ...s }) => ({ ...s, dc: _ab.dc, attack: _ab.atk })),
       equipment: equipment.map((e) => ({ item: e.name, options: equipmentOptions(e.name), source: e.source, qty: e.qty, lb: e.lb, key: e.key, equipped: e.equipped, tags: [...(e.armor ? ['armadura'] : []), ...(e.shield ? ['escudo'] : []), ...(e.weapons.length ? ['arma'] : [])] })),
       items: items.map(({ weapons, armor, ...it }) => ({ ...it, weapon: weapons[0] ? { id: weapons[0].id, name: weapons[0].name, dice: weapons[0].dice, type: weapons[0].type, props: weapons[0].props, ranged: !!weapons[0].ranged } : null, armorInfo: armor ? { id: armor.id, type: armor.type, base: armor.base, dexMax: armor.dexMax, strength: armor.strength || null } : null })),
       equippedExplicit: explicit,
@@ -1013,7 +1050,7 @@
     pointBuyCost, parseRaceBonuses, racialChoiceErrors, racialBonuses, finalAbilities,
     parseSkillGrant, skillSources, skillErrors, proficientSkills,
     spellSlots, maxSpellLevel, spellLimits, classSpells, raceGrantsCantrip, spellErrors,
-    SUBCLASS_CHOICE: F.CHOICE, validateBuild, classifyItem, gearWeight, carrying, deriveSheet,
+    SUBCLASS_CHOICE: F.CHOICE, parseRacialSpells, validateBuild, classifyItem, gearWeight, carrying, deriveSheet,
     sheetExtrasErrors, NARRATIVE_KEYS, AC_EFFECTS,
     equipmentOptions, splitEquipmentText, equipmentPickErrors,
     PROGRESSION, MAX_SERVER_LEVEL, tierOf, levelUpStatus
