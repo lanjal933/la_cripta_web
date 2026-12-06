@@ -27,9 +27,12 @@ const PUBLIC_USER_SELECT = {
 const adminDiscordIds = () =>
   (process.env.ADMIN_DISCORD_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
 
+// FRONTEND_URL es solo el origen (CORS). Si el sitio vive bajo una ruta (GitHub Pages:
+// https://usuario.github.io/repo), FRONTEND_BASE_URL la incluye y se usa para los links.
+const frontBase = () =>
+  (process.env.FRONTEND_BASE_URL || process.env.FRONTEND_URL || 'http://localhost:8080').split(',')[0].trim().replace(/\/$/, '');
 const frontendRedirect = () =>
-  process.env.FRONTEND_REDIRECT_URL ||
-  `${(process.env.FRONTEND_URL || 'http://localhost:8080').split(',')[0].trim()}/index.html`;
+  process.env.FRONTEND_REDIRECT_URL || `${frontBase()}/index.html`;
 
 function readCookie(req, name) {
   const header = req.headers.cookie || '';
@@ -172,7 +175,6 @@ async function promoteIfAdminEmail(user) {
 }
 
 const hashToken = (raw) => crypto.createHash('sha256').update(raw).digest('hex');
-const frontBase = () => (process.env.FRONTEND_URL || 'http://localhost:8080').split(',')[0].trim().replace(/\/$/, '');
 const normEmail = (e) => String(e).trim().toLowerCase();
 
 function validateSignup({ name, email, password }) {
