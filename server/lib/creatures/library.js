@@ -23,7 +23,7 @@ const BY_REF = new Map(BUILTIN.map((e) => [e.ref, e]));
 /** Entrada de la biblioteca a partir de una fila de la tabla Creature. */
 function fromRow(row, campaignId) {
   const { data } = F.normalize(row.data);
-  const origin = row.campaignId == null ? 'global' : row.campaignId === campaignId ? 'campaign' : 'shared';
+  const origin = row.bookEntries?.length ? 'shared' : row.campaignId == null ? 'global' : row.campaignId === campaignId ? 'campaign' : 'shared';
   const src = row.sourceRef || null;
   return {
     ref: `db:${row.id}`, origin, data,

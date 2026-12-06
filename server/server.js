@@ -70,6 +70,7 @@ app.use('/api/stats', require('./routes/stats'));
 app.use('/api/public', require('./routes/public'));
 app.use('/api/market', require('./routes/market'));
 app.use('/api/npcs', require('./routes/npcs'));
+app.use('/api/books', require('./routes/books'));
 app.use('/api/campaigns', require('./routes/campaigns'));
 
 // Socket.IO connection handling

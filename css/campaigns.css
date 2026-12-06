@@ -733,3 +733,11 @@ html:has(body.mesa-body) { font-size: 110%; }
 .lic-item dt { color: var(--cm-faint); font-family: var(--cm-label); }
 .lic-attr { font-size: 0.88rem; color: var(--cm-muted); border-left: 3px solid var(--cm-line); padding-left: 0.7rem; }
 @media (max-width: 640px) { .lic-item dl { grid-template-columns: 1fr; } }
+
+/* Etapa 8 · Libros */
+.lib { display: grid; gap: 1rem; }
+.lib-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.lib textarea, .lib input, .lib select { width: 100%; min-width: 0; }
+.lib-row select, .lib-row input { flex: 1 1 14rem; width: auto; }
+.lib-chapter__body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.lib-cover { max-width: 12rem; border-radius: 8px; }

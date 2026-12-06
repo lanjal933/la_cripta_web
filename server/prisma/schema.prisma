@@ -91,6 +91,7 @@ enum TransactionType {
 // ─────────────────────────── Usuarios ───────────────────────────
 
 model User {
+  books        Book[]       @relation("BookOwner")
   id           String   @id @default(cuid())
   discordId    String?  @unique
   email        String?  @unique
@@ -536,6 +537,7 @@ enum RollVisibility {
 }
 
 model Campaign {
+  books        CampaignBook[]
   id          String    @id @default(cuid())
   // Código corto legible para la URL, ej. CA-7K3P9Q
   shortId     String    @unique
@@ -820,6 +822,63 @@ model DiaryEntry {
 // Etapa 5 · Biblioteca de criaturas del DM (11.4). Las del SRD viven en código (lib/creatures/srd-bestiary.js);
 // acá van las creadas o duplicadas por el DM. Pertenecen a la campaña; `shared` las deja usar en otras campañas del autor.
 // Etapa 6 · Sin campaña (campaignId null) = biblioteca global de Cripta20: la administra el ADMIN y la ven todas las campañas.
+// Etapa 8 · Libros armados por cada DM
+enum BookStatus {
+  ACTIVE
+  WITHDRAWN
+}
+
+model Book {
+  id          String     @id @default(cuid())
+  ownerId     String
+  owner       User       @relation("BookOwner", fields: [ownerId], references: [id])
+  title       String
+  description String?
+  coverUrl    String?
+  refUrl      String?    // solo consulta: no se lee ni se importa
+  shareCode   String?    @unique
+  status      BookStatus @default(ACTIVE)
+  statusNote  String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+  sections    BookSection[]
+  creatures   BookCreature[]
+  campaigns   CampaignBook[]
+
+  @@index([ownerId])
+}
+
+model BookSection {
+  id     String @id @default(cuid())
+  bookId String
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  title  String
+  body   String
+  order  Int
+}
+
+model BookCreature {
+  bookId     String
+  creatureId String
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  creature   Creature @relation(fields: [creatureId], references: [id], onDelete: Cascade)
+
+  @@id([bookId, creatureId])
+}
+
+model CampaignBook {
+  campaignId       String
+  bookId           String
+  campaign         Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  book             Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  addedById        String
+  visibleToPlayers Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  @@id([campaignId, bookId])
+}
+
 model Creature {
   id          String    @id @default(cuid())
   campaignId  String?
@@ -846,6 +905,7 @@ model Creature {
   reviewedAt   DateTime?
   version      Int            @default(1)
   versions     CreatureVersion[]
+  bookEntries  BookCreature[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?

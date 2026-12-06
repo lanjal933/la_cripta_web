@@ -22,8 +22,8 @@ module.exports = function mountCreatures(router, h) {
     return [...new Set([c.dmId, ...co.map((m) => m.userId)])];
   }
   // De la campaña, compartidas por sus DMs y la biblioteca global de Cripta20 (sin campaña)
-  const rowsWhere = async (c) => ({ deletedAt: null, OR: [{ campaignId: c.id }, { shared: true, authorId: { in: await dmIds(c) } }, { campaignId: null, review: 'APPROVED' }] });
-  const ROW_INCLUDE = { author: { select: { username: true } }, sourceRef: true };
+  const rowsWhere = async (c) => ({ deletedAt: null, OR: [{ campaignId: c.id }, { shared: true, authorId: { in: await dmIds(c) } }, { campaignId: null, review: 'APPROVED' }, { bookEntries: { some: { book: { status: 'ACTIVE', deletedAt: null, campaigns: { some: { campaignId: c.id } } } } } }] });
+  const ROW_INCLUDE = { author: { select: { username: true } }, sourceRef: true, bookEntries: { select: { bookId: true } } };
 
   /** Resuelve una referencia de la biblioteca a su ficha completa (o 404). */
   async function resolve(c, ref) {

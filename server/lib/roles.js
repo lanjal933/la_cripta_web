@@ -54,7 +54,7 @@ const AUDIT_CATEGORIES = {
   recursos: { label: 'Recursos', actions: ['vtt.resources', 'table.', 'vtt.act'] },
   combate: { label: 'Combate', actions: ['vtt.combat.'] },
   sesiones: { label: 'Sesiones', actions: ['campaign.session.'] },
-  contenido: { label: 'Fuentes, licencias y revisión', actions: ['admin.source.', 'admin.creature.review', 'admin.creature.restore', 'campaign.creature.restore'] }
+  contenido: { label: 'Fuentes, licencias y revisión', actions: ['admin.source.', 'admin.creature.review', 'admin.creature.restore', 'campaign.creature.restore', 'book.', 'admin.book.', 'campaign.book.'] }
 };
 
 /** Filtro de Prisma para la auditoría a partir de la consulta. */

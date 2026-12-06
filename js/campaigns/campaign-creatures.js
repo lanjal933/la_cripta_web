@@ -31,7 +31,7 @@
           <h2 class="camp-h2">Criaturas</h2>
           <button class="btn-primary" type="button" data-new hidden>Crear criatura</button>
         </div>
-        <p class="camp-note">Bestiario del SRD 5.1, criaturas originales de La Cripta, la biblioteca global de Cripta20 y las que crees o dupliques. Para cambiar una del bestiario, duplicala: la copia es de esta campaña y la plantilla original no se toca. <a href="licencias.html">Fuentes y licencias</a>.</p>
+        <p class="camp-note">Bestiario del SRD 5.1, criaturas originales de La Cripta, la biblioteca global de Cripta20 y las que crees o dupliques. Para cambiar una del bestiario, duplicala: la copia es de esta campaña y la plantilla original no se toca. <a href="licencias.html">Fuentes y licencias</a> · <a class="camp-link" href="libros.html?campana=${encodeURIComponent(ref)}">Libros de la campaña</a>.</p>
         <p class="camp-note camp-note--warn" data-adv hidden>${esc(ADV_NOTE)}</p>
         <form class="crl__filters" role="search" aria-label="Filtrar criaturas">
           <label class="crl__q">Buscar<input name="q" type="search" maxlength="60" placeholder="Nombre o tipo…" autocomplete="off"></label>

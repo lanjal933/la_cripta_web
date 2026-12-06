@@ -15,7 +15,7 @@ const ROW_INCLUDE = { author: { select: { username: true } }, sourceRef: true };
 
 module.exports = function mountContent(router, { handle, str }) {
   const globalRow = async (id) => {
-    const row = await prisma.creature.findFirst({ where: { id: String(id), campaignId: null, deletedAt: null }, include: ROW_INCLUDE });
+    const row = await prisma.creature.findFirst({ where: { id: String(id), campaignId: null, deletedAt: null, bookEntries: { none: {} } }, include: ROW_INCLUDE });
     if (!row) throw new HttpError(404, 'Esa criatura no está en la biblioteca global.');
     return row;
   };
@@ -47,7 +47,7 @@ module.exports = function mountContent(router, { handle, str }) {
 
   router.get('/creatures', handle(async (req, res) => {
     const f = L.cleanFilters(req.query);
-    const rows = await prisma.creature.findMany({ where: { campaignId: null, deletedAt: null }, include: ROW_INCLUDE, orderBy: { name: 'asc' } });
+    const rows = await prisma.creature.findMany({ where: { campaignId: null, deletedAt: null, bookEntries: { none: {} } }, include: ROW_INCLUDE, orderBy: { name: 'asc' } });
     const all = [...rows.map((r) => L.fromRow(r, null)), ...L.BUILTIN];
     const items = all.filter((e) => L.matches(e, f)).sort(L.sortEntries);
     res.json({ items: items.map(L.listItem), total: all.length, attribution: L.SRD_ATTRIBUTION });
@@ -156,7 +156,7 @@ module.exports = function mountContent(router, { handle, str }) {
   // Cola: criaturas globales pendientes (o rechazadas, con ?status=REJECTED), con el resultado de la validación
   router.get('/review', handle(async (req, res) => {
     const status = ['PENDING', 'REJECTED'].includes(req.query.status) ? req.query.status : 'PENDING';
-    const rows = await prisma.creature.findMany({ where: { campaignId: null, deletedAt: null, review: status }, include: ROW_INCLUDE, orderBy: { updatedAt: 'desc' }, take: 100 });
+    const rows = await prisma.creature.findMany({ where: { campaignId: null, deletedAt: null, bookEntries: { none: {} }, review: status }, include: ROW_INCLUDE, orderBy: { updatedAt: 'desc' }, take: 100 });
     res.json(rows.map((r) => ({ ...L.listItem(L.fromRow(r, null)), author: r.author?.username, updatedAt: r.updatedAt, reviewNote: r.reviewNote, sourceName: r.sourceRef?.name || r.source, validation: S.validateCreature(r.data, effectiveSource(r)) })));
   }));
 
@@ -182,11 +182,11 @@ module.exports = function mountContent(router, { handle, str }) {
   async function sourcesWithCounts() {
     const [rows, counts] = await Promise.all([
       prisma.contentSource.findMany({ orderBy: [{ status: 'asc' }, { name: 'asc' }], include: { createdBy: { select: { username: true } } } }),
-      prisma.creature.groupBy({ by: ['sourceId'], where: { campaignId: null, deletedAt: null }, _count: { _all: true } })
+      prisma.creature.groupBy({ by: ['sourceId'], where: { campaignId: null, deletedAt: null, bookEntries: { none: {} } }, _count: { _all: true } })
     ]);
     const n = Object.fromEntries(counts.map((c) => [c.sourceId || '', c._count._all]));
     // Las globales sin fuente registrada son del SRD si se copiaron de él; si no, originales de Cripta20
-    const loose = await prisma.creature.findMany({ where: { campaignId: null, deletedAt: null, sourceId: null }, select: { basedOn: true, source: true } });
+    const loose = await prisma.creature.findMany({ where: { campaignId: null, deletedAt: null, bookEntries: { none: {} }, sourceId: null }, select: { basedOn: true, source: true } });
     const looseSrd = loose.filter((r) => effectiveSource(r).kind === 'SRD_5_1').length;
     const builtinCount = { 'srd-5.1': L.BUILTIN.filter((e) => e.origin === 'srd').length + looseSrd, 'cripta-original': L.BUILTIN.filter((e) => e.origin === 'cripta').length + loose.length - looseSrd };
     return [

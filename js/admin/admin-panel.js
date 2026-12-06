@@ -38,7 +38,7 @@
     'admin.source.create': 'Fuente registrada', 'admin.source.update': 'Fuente modificada', 'admin.source.status': 'Estado de una fuente',
     'admin.creature.review': 'Revisión de criatura', 'admin.creature.restore': 'Criatura global restaurada', 'campaign.creature.restore': 'Criatura restaurada'
   };
-  const TABS = [['resumen', 'Resumen'], ['roles', 'Gestión de roles'], ['auditoria', 'Auditoría'], ['campanas', 'Campañas'], ['biblioteca', 'Biblioteca global'], ['revision', 'Revisión'], ['fuentes', 'Fuentes y licencias']];
+  const TABS = [['resumen', 'Resumen'], ['roles', 'Gestión de roles'], ['auditoria', 'Auditoría'], ['campanas', 'Campañas'], ['biblioteca', 'Biblioteca global'], ['revision', 'Revisión'], ['fuentes', 'Fuentes y licencias'], ['libros', 'Libros']];
 
   let me = null;
   let summary = null;
@@ -95,7 +95,7 @@
     const pane = old.cloneNode(false);
     old.replaceWith(pane);
     pane.setAttribute('aria-labelledby', `admTab-${id}`);
-    ({ resumen: renderSummary, roles: renderRoles, auditoria: renderAudit, campanas: renderCampaigns, biblioteca: renderLibrary, revision: renderReview, fuentes: renderSources })[id](pane);
+    ({ resumen: renderSummary, roles: renderRoles, auditoria: renderAudit, campanas: renderCampaigns, biblioteca: renderLibrary, revision: renderReview, fuentes: renderSources, libros: renderBooks })[id](pane);
   }
 
   // ─────────────── Resumen ───────────────
@@ -541,6 +541,33 @@
     });
     form.addEventListener('change', load);
     load();
+  }
+
+  // ─────────────── Libros ───────────────
+
+  async function renderBooks(pane) {
+    pane.innerHTML = '<section class="camp-section"><h2 class="camp-h2">Libros</h2><p class="camp-note">Los libros que arman los DM. Retirar uno lo oculta de todas las campañas y corta su enlace; no se borra y se puede restaurar.</p><div data-list><p class="camp-empty" role="status">Cargando…</p></div></section>';
+    const list = pane.querySelector('[data-list]');
+    const load = async () => {
+      const books = await apiClient.adminBooks();
+      list.innerHTML = books.map((b) => `
+        <article class="adm-review">
+          <h3>${esc(b.title)} ${b.status === 'WITHDRAWN' ? '<span class="adm-label adm-label--PENDING">Retirado</span>' : ''}</h3>
+          <p class="camp-hint">De ${esc(b.author)} · ${b.sections} capítulos · ${b.creatures} criaturas · en ${b.campaigns} campañas${b.shared ? ' · con enlace activo' : ''}</p>
+          ${b.statusNote ? `<p class="camp-hint">Nota: ${esc(b.statusNote)}</p>` : ''}
+          <p><a class="camp-link" href="libros.html?libro=${encodeURIComponent(b.id)}">Ver contenido</a>
+          <button type="button" class="camp-btn" data-id="${esc(b.id)}" data-title="${esc(b.title)}" data-to="${b.status === 'ACTIVE' ? 'WITHDRAWN' : 'ACTIVE'}">${b.status === 'ACTIVE' ? 'Retirar' : 'Restaurar'}</button></p>
+        </article>`).join('') || '<p class="camp-empty">Todavía no hay libros.</p>';
+    };
+    list.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-to]');
+      if (!b) return;
+      const out = b.dataset.to === 'WITHDRAWN';
+      const ok = await window.CriptaUI.confirm({ title: `${out ? 'Retirar' : 'Restaurar'} «${b.dataset.title}»`, confirmLabel: out ? 'Retirar' : 'Restaurar', danger: out, reason: out, reasonLabel: 'Motivo (queda en la auditoría)' });
+      if (!ok.ok) return;
+      try { await apiClient.adminBookStatus(b.dataset.id, b.dataset.to, ok.reason); await load(); } catch (err) { window.CriptaUI.toast(err.message, 'error'); }
+    });
+    try { await load(); } catch (e) { list.innerHTML = `<p class="camp-empty camp-empty--error" role="alert">${esc(e.message)}</p>`; }
   }
 
   // ─────────────── Fuentes y licencias ───────────────

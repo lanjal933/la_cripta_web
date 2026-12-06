@@ -25,9 +25,9 @@ router.get('/summary', handle(async (req, res) => {
     prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
     prisma.campaign.count({ where: { deletedAt: null } }),
     prisma.campaign.count({ where: { deletedAt: { not: null } } }),
-    prisma.creature.count({ where: { campaignId: null, deletedAt: null } }),
+    prisma.creature.count({ where: { campaignId: null, deletedAt: null, bookEntries: { none: {} } } }),
     prisma.auditLog.count({ where: { createdAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
-    prisma.creature.count({ where: { campaignId: null, deletedAt: null, review: 'PENDING' } }),
+    prisma.creature.count({ where: { campaignId: null, deletedAt: null, bookEntries: { none: {} }, review: 'PENDING' } }),
     prisma.contentSource.count({ where: { status: 'PENDING' } })
   ]);
   res.json({
@@ -133,6 +133,7 @@ router.post('/campaigns/:id/restore', handle(async (req, res) => {
 
 // ─────────────── Biblioteca global, fuentes y revisión (Etapas 6 y 7) ───────────────
 
+require('./books').mountAdmin(router, { handle, str });
 require('./adminContent')(router, { handle, str });
 
 // ─────────────── Libros de contenido ───────────────

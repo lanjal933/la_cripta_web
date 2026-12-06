@@ -148,6 +148,11 @@ class APIClient {
   adminReviewCreature(cref, status, note) { return this.post(`/admin/creatures/${encodeURIComponent(cref)}/review`, { status, note }); }
   adminCreatureVersions(cref) { return this.get(`/admin/creatures/${encodeURIComponent(cref)}/versions`); }
   adminRestoreCreatureVersion(cref, v) { return this.post(`/admin/creatures/${encodeURIComponent(cref)}/versions/${encodeURIComponent(v)}/restore`, {}); }
+  books() { return this.get('/books'); }
+  book(id) { return this.get(`/books/${encodeURIComponent(id)}`); }
+  sharedBook(code) { return this.get(`/books/shared/${encodeURIComponent(code)}`); }
+  adminBooks() { return this.get('/admin/books'); }
+  adminBookStatus(id, status, reason) { return this.put(`/admin/books/${encodeURIComponent(id)}/status`, { status, reason }); }
   contentSources() { return this.get('/public/content-sources'); }
 
   async get(endpoint) {

@@ -936,6 +936,7 @@ router.get('/:ref/content/:type(item|trait)/:id/history', handle(async (req, res
 
 /** Autentica el socket con el mismo JWT de la web y lo une a su sala personal y a las campañas donde es miembro. */
 // ─────────────── Etapa 5: herramientas del DM (criaturas, sesiones, notas) ───────────────
+require('./books').mountCampaign(router, { handle, access });
 const dmTools = require('./campaignCreatures')(router, { handle, access, str, tableChanged });
 // ─────────────── Etapa 3: combate ───────────────
 combat = require('./campaignCombat')(router, {

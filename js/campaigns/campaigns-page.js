@@ -221,10 +221,10 @@
     const toggle = (path, label, on, hint = '') => `<label class="camp-switch"><input type="checkbox" data-setting="${path}" ${on ? 'checked' : ''}><span>${esc(label)}${hint ? ` <span class="camp-hint">${esc(hint)}</span>` : ''}</span></label>`;
 
     const TABS = [
-      ['home', 'Home'], ['diario', 'Diario'], ['personajes', 'Personajes'], ['mesa', 'Mesa'],
+      ['home', 'Home'], ['diario', 'Diario'], ['personajes', 'Personajes'], ['mesa', 'Mesa'], ['libros', 'Libros'],
       ...(c.isDm ? [['biblioteca', 'Biblioteca'], ['config', 'Configuración']] : [])
     ];
-    const tabOf = (id) => (TABS.some(([t]) => t === id) ? id : 'home');
+    const tabOf = (id) => (id !== 'libros' && TABS.some(([t]) => t === id) ? id : 'home');
     let current = tabOf(new URLSearchParams(location.search).get('s'));
     const ns = s.nextSession || {};
     const STATUS_OPTS = { ACTIVA: 'Activa', PAUSADA: 'En pausa', TERMINADA: 'Terminada' };
@@ -239,8 +239,8 @@
         <a class="btn-primary camp-open" href="mesa.html?c=${esc(c.shortId)}">Abrir la mesa</a>
       </section>
       <nav class="camp-tabs" role="tablist" aria-label="Secciones de la campaña">
-        ${TABS.map(([id, label]) => id === 'mesa'
-          ? `<a class="camp-tab" href="mesa.html?c=${esc(c.shortId)}">${label} ↗</a>`
+        ${TABS.map(([id, label]) => id === 'mesa' || id === 'libros'
+          ? `<a class="camp-tab" href="${id === 'mesa' ? 'mesa.html?c=' : 'libros.html?campana='}${esc(c.shortId)}">${label} ↗</a>`
           : `<button class="camp-tab" type="button" role="tab" id="campTab-${id}" aria-controls="campPane-${id}" aria-selected="${id === current}" data-tab="${id}">${label}</button>`).join('')}
       </nav>
 
