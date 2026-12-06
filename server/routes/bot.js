@@ -16,13 +16,20 @@ router.use(optionalAuth, requireBot);
 
 router.get('/ranks', async (req, res, next) => {
   try {
-    const rows = await prisma.character.groupBy({
-      by: ['ownerId'], where: { mode: 'CRIPTA', status: 'APROBADO', owner: { discordId: { not: null } } },
-      _max: { level: true }, _count: { _all: true }
+    const chars = await prisma.character.findMany({
+      where: { mode: 'CRIPTA', status: 'APROBADO', owner: { discordId: { not: null } } },
+      select: { level: true, owner: { select: { discordId: true } } }
     });
-    const owners = await prisma.user.findMany({ where: { id: { in: rows.map((r) => r.ownerId) } }, select: { id: true, discordId: true } });
-    const byId = new Map(owners.map((o) => [o.id, o.discordId]));
-    res.json(rows.map((r) => ({ discordId: byId.get(r.ownerId), level: r._max.level, characters: r._count._all })));
+    const byOwner = new Map();
+    for (const c of chars) {
+      const id = c.owner.discordId;
+      if (!byOwner.has(id)) byOwner.set(id, []);
+      byOwner.get(id).push(c.level);
+    }
+    // levels: todos los niveles de sus personajes (el bot da un rol por cada rango distinto); level: el más alto
+    res.json([...byOwner].map(([discordId, levels]) => ({
+      discordId, level: Math.max(...levels), levels: [...new Set(levels)].sort((a, b) => a - b), characters: levels.length
+    })));
   } catch (e) { next(e); }
 });
 
