@@ -151,6 +151,27 @@ router.get('/by-discord/:discordId', handle(async (req, res) => {
   res.json(list.map((c) => present(c, req.user)));
 }));
 
+// Buscador de personajes Cripta aprobados (autocompletar del bot). Cualquier usuario ya puede
+// ver un personaje aprobado, así que no se expone nada nuevo. Busca por nombre, DNI o dueño.
+router.get('/search', handle(async (req, res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 60) : '';
+  const limit = Math.min(25, Math.max(1, parseInt(req.query.limit, 10) || 25));
+  const list = await prisma.character.findMany({
+    where: {
+      mode: 'CRIPTA', status: 'APROBADO',
+      ...(q ? { OR: [
+        { name: { contains: q, mode: 'insensitive' } },
+        { shortId: { contains: q.toUpperCase() } },
+        { owner: { username: { contains: q, mode: 'insensitive' } } }
+      ] } : {})
+    },
+    select: { id: true, shortId: true, name: true, race: true, class: true, level: true, owner: { select: { id: true, username: true, discordId: true } } },
+    orderBy: [{ updatedAt: 'desc' }],
+    take: limit
+  });
+  res.json(list);
+}));
+
 // ─────────────── Crear ───────────────
 
 router.post('/', async (req, res, next) => {

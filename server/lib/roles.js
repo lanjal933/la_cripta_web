@@ -46,7 +46,7 @@ function checkRoleChange({ actor, target, role, reason, confirmAdmin, adminCount
 const AUDIT_CATEGORIES = {
   roles: { label: 'Cambios de rol', actions: ['user.role.'] },
   personajes: { label: 'Modificaciones de personajes', actions: ['character.', 'table.', 'vtt.rest.', 'campaign.character.', 'inventory.', 'wallet.', 'xp.'] },
-  objetos: { label: 'Objetos', actions: ['item.', 'inventory.', 'loot.', 'market.'] },
+  objetos: { label: 'Objetos', actions: ['item.', 'inventory.', 'loot.', 'chest.', 'market.'] },
   rasgos: { label: 'Rasgos', actions: ['trait.'] },
   permisos: { label: 'Configuración y permisos', actions: ['campaign.update', 'campaign.member.', 'campaign.invite.', 'book.'] },
   campanas: { label: 'Campañas', actions: ['campaign.create', 'campaign.delete', 'campaign.restore', 'campaign.join'] },

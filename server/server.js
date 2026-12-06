@@ -66,6 +66,7 @@ app.use('/api/admin', require('./routes/admin'));
 app.use('/api/characters', require('./routes/characters'));
 app.use('/api/expeditions', require('./routes/expeditions'));
 app.use('/api/loot', require('./routes/loot'));
+app.use('/api/chests', require('./routes/chests'));
 app.use('/api/stats', require('./routes/stats'));
 app.use('/api/public', require('./routes/public'));
 app.use('/api/market', require('./routes/market'));
