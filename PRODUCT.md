@@ -25,7 +25,7 @@ Not a single campaign site and not a generic VTT: a living, shared world whose s
 
 ## Capabilities and Constraints
 - Character creation wizard (race, class, background, languages, equipment) → saved draft → review by a DM.
-- "Mis personajes", "Panel DM" (approvals, detailed expedition close, roles).
+- "Mis personajes", "Panel ADMIN" (approvals, roles).
 - World gating is client-side on a static host: it hides navigation and page content, but the files remain publicly reachable (accepted for now).
 - Undecided: VTT scope and launch date.
 

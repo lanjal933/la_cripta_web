@@ -7,7 +7,7 @@ related_targets: ["css/styles.css"]
 
 # Surface: Inicio + sistema compartido de La Cripta
 
-Mode: persuade (index); the shared system also carries operate pages (Mis personajes, Panel DM) and read pages (lore, guías).
+Mode: persuade (index); the shared system also carries operate pages (Mis personajes, Panel ADMIN) and read pages (lore, guías).
 Audience: Discord players (often on phones) and newcomers, equally. Action: join the Discord; for members, create a character and get it sealed.
 Constraints: keep "La Cripta" + ✦, violet, dark tone, existing illustrations. No fabricated numbers (the old random counter is removed).
 

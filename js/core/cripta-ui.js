@@ -148,7 +148,6 @@
     }
     slot.innerHTML = `
       ${link('campanas.html', 'Campañas')}
-      ${me.role !== 'PLAYER' ? link('panel-dm.html', 'Panel DM') : ''}
       ${me.role === 'ADMIN' ? link('admin.html', 'Panel ADMIN') : ''}
       <span class="flex items-center gap-2 text-sm text-silver-soft">
         ${me.avatar ? `<img src="${esc(me.avatar)}" alt="" class="w-6 h-6 rounded-full border border-violet-primary/40">` : ''}

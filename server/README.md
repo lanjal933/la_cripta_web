@@ -44,7 +44,7 @@ Servidor en `http://localhost:3000`.
 El bot (`Bot_Cat`) usa esta API con la cabecera `X-Bot-Key: <BOT_API_KEY>` y actúa en nombre de quien
 tocó el botón con `X-Discord-User: <id>` (y `X-Discord-Username`). Si ese usuario no existe se crea como
 `PLAYER`. **Los permisos salen siempre del rol en la base**, nunca de los roles de Discord: para que un Guía
-pueda publicar expediciones, un admin tiene que darle rol `DM` en el Panel DM → Usuarios y roles.
+pueda publicar expediciones, un admin tiene que darle rol `DM` en el Panel ADMIN → Gestión de roles.
 Las peticiones del bot no cuentan para el límite de pedidos.
 
 ### Catálogo del Market
