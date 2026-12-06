@@ -4,7 +4,9 @@ const { audit } = require('../lib/audit');
 const { HttpError } = require('../lib/httpError');
 const { auth, requireRole, requireRoleOrBot } = require('../middleware/auth');
 const { BOOST, TIERS, MODES, BAND_LABEL, rollChest, picksForLevel, resolveWishes, draftTurns, currentTurn } = require('../lib/chests');
-const { changeBlines, addItem } = require('../lib/economy');
+const { addItem } = require('../lib/economy');
+const { depositVault, grantKeys } = require('../lib/vault');
+const { chestKeys } = require('../lib/workRules');
 const { SHORT_ID_RE, atLeast } = require('../lib/characterRules');
 
 /**
@@ -87,10 +89,16 @@ async function giveItems(tx, req, roll, me, items) {
 }
 
 // Los blines se pagan una sola vez por personaje (clave idempotente), al cerrar o al terminar de elegir.
+// Los blines del cofre no van a la cartera: quedan en la bóveda. Cada cofre da llaves (1 y 20% de una extra).
 async function payBlines(tx, req, roll, me) {
-  if (me.paid || !me.blines) { me.paid = true; return; }
-  await changeBlines(tx, { characterId: me.characterId, amount: me.blines, type: 'LOOT', reason: `${labelOf(roll)} (cofre ${roll.id})`,
-    actorId: req.user.id, sessionRef: roll.sessionRef, idempotencyKey: `chest:${roll.id}:${me.characterId}`, source: req.source || 'WEB' });
+  if (me.paid) return;
+  const base = {
+    characterId: me.characterId, reason: `${labelOf(roll)} (cofre ${roll.id})`, actorId: req.user.id,
+    sessionRef: roll.sessionRef, source: req.source || 'WEB'
+  };
+  if (me.blines) await depositVault(tx, { ...base, amount: me.blines });
+  me.keys = chestKeys();
+  await grantKeys(tx, { ...base, count: me.keys });
   me.paid = true;
 }
 

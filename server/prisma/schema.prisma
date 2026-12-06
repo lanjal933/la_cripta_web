@@ -86,6 +86,7 @@ enum TransactionType {
   TRANSFER
   ADMIN_ADJUST
   MIGRATION
+  VAULT_OPEN  // retiro de la bóveda a la cartera
 }
 
 // ─────────────────────────── Usuarios ───────────────────────────
@@ -135,6 +136,9 @@ model User {
   creatureVersions CreatureVersion[] @relation("CreatureVersionBy")
   dmNotes      DmNote[]
   gameSessions GameSession[]
+  dmProfile    DmProfile?
+  dmPerks      DmPerk[]
+  workJobs     WorkJob[]
 }
 
 model UserSettings {
@@ -199,6 +203,8 @@ model Character {
   inventory InventoryEntry[]
   wallet    Wallet?
   signups   ExpeditionSignup[]
+  workJobs  WorkJob[]
+  dmPerks   DmPerk[]
   campaignLinks CampaignCharacter[]
 
   @@index([ownerId])
@@ -289,6 +295,9 @@ model Wallet {
   characterId String        @unique
   character   Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
   balance     Int           @default(0)
+  // Bóveda: ingresos pasivos/extra bloqueados hasta usar una llave
+  vault       Int           @default(0)
+  vaultKeys   Int           @default(0)
   updatedAt   DateTime      @updatedAt
   transactions Transaction[]
 }
@@ -339,6 +348,12 @@ model Expedition {
   worldChanges  String?
   cancelReason  String?
   finishedAt    DateTime?
+  // Cronómetro de sesión (Discord) y cierre
+  sessionStartedAt DateTime?
+  sessionEndedAt   DateTime?
+  discordThreadId  String?
+  highlights       Json?
+  isGlobal         Boolean         @default(false)
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
@@ -361,6 +376,9 @@ model ExpeditionSignup {
   // Recompensas otorgadas al cierre (registro; el movimiento real está en Transaction / AuditLog)
   xpAwarded     Int?
   blinesAwarded Int?
+  // Prioridad semanal (🗝️) y puesto en la lista de espera
+  priority     Boolean      @default(false)
+  bumpedAt     DateTime?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
@@ -1016,4 +1034,69 @@ model DmNote {
   deletedAt  DateTime?
 
   @@index([campaignId, pinned])
+}
+
+// ─────────────────────────── Trabajo, bóveda y DMs ───────────────────────────
+
+enum WorkStatus {
+  ACTIVE   // trabajando
+  DONE     // terminó las horas y cobró
+  CLAIMED  // cobró antes de terminar
+  ROBBED   // le robaron lo acumulado
+}
+
+// /trabajar: produce blines por hora; lo no reclamado puede ser robado.
+model WorkJob {
+  id            String     @id @default(cuid())
+  characterId   String
+  character     Character  @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User       @relation(fields: [userId], references: [id])
+  hours         Int
+  hoursDone     Int        @default(0)
+  accrued       Int        @default(0)   // sin reclamar
+  status        WorkStatus @default(ACTIVE)
+  startedAt     DateTime   @default(now())
+  // Ventana de robo abierta tras una hora completada
+  robbableUntil DateTime?
+  stolenById    String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([status, startedAt])
+  @@index([characterId])
+}
+
+model DmProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id])
+  name           String
+  firstSessionAt DateTime
+  pddm           Int      @default(0)
+  gamesPublished Int      @default(0)
+  hoursDirected  Float    @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+enum DmPerkKind {
+  SEAL      // Sello de Protagonista: cupo VIP en la próxima Misión Global
+  BLESSING  // Bendición del Arquitecto: ventaja/consumible en una Misión Global
+  FORGE     // Forja de objeto a medida: pendiente de aprobación admin
+}
+
+model DmPerk {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id])
+  characterId String
+  character   Character  @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  kind        DmPerkKind
+  usedAt      DateTime?
+  note        String?
+  createdAt   DateTime   @default(now())
+
+  @@index([userId, kind])
+  @@index([characterId, kind])
 }

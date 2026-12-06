@@ -5,6 +5,8 @@ const { HttpError } = require('../lib/httpError');
 const { auth, optionalAuth, requireRole, requireRoleOrBot, requireBot } = require('../middleware/auth');
 const { snapshotOf, atLeast } = require('../lib/characterRules');
 const rules = require('../lib/expeditionRules');
+const work = require('../lib/workRules');
+const { depositVault } = require('../lib/vault');
 
 const router = express.Router();
 
@@ -35,13 +37,10 @@ async function promoteWaitlist(tx, exp) {
   const confirmed = await tx.expeditionSignup.count({ where: { expeditionId: exp.id, status: 'CONFIRMADO' } });
   const free = exp.slots - confirmed;
   if (free <= 0) return [];
-  const next = await tx.expeditionSignup.findMany({
-    where: { expeditionId: exp.id, status: 'ESPERA' },
-    orderBy: { createdAt: 'asc' },
-    take: free
-  });
+  const waiting = await tx.expeditionSignup.findMany({ where: { expeditionId: exp.id, status: 'ESPERA' } });
+  const next = work.waitlistOrder(waiting).slice(0, free);
   for (const s of next) {
-    await tx.expeditionSignup.update({ where: { id: s.id }, data: { status: 'CONFIRMADO' } });
+    await tx.expeditionSignup.update({ where: { id: s.id }, data: { status: 'CONFIRMADO', bumpedAt: null } });
     await notify(tx, s.userId, 'expedition.promoted', '¡Tenés lugar!',
       `Se liberó un cupo en "${exp.title}" (${fmtDate(exp.startsAt)}). Tu inscripción está confirmada.`);
   }
@@ -63,7 +62,7 @@ function handle(fn) {
 // Serialización pública: personajes y nombres de usuario. Los Discord IDs y las notas
 // solo salen hacia el bot (para mencionar) o hacia quien gestiona la expedición.
 const PUBLIC_SIGNUP = {
-  id: true, status: true, createdAt: true,
+  id: true, status: true, createdAt: true, priority: true, bumpedAt: true,
   user: { select: { id: true, username: true, avatar: true, discordId: true } },
   character: { select: { id: true, shortId: true, name: true, level: true, class: true, race: true, portrait: true } }
 };
@@ -219,7 +218,7 @@ router.put('/:id/discord', auth, requireBot, handle(async (req, res) => {
   if (!exp) throw new HttpError(404, 'Expedición no encontrada');
   if (!rules.isManager(req.user, exp)) throw new HttpError(403, 'Solo el DM de la expedición o un admin');
   const data = {};
-  for (const [k, field] of [['channelId', 'discordChannelId'], ['messageId', 'discordMessageId'], ['eventId', 'discordEventId']]) {
+  for (const [k, field] of [['channelId', 'discordChannelId'], ['messageId', 'discordMessageId'], ['eventId', 'discordEventId'], ['threadId', 'discordThreadId']]) {
     if (!(k in (req.body || {}))) continue;
     const v = req.body[k];
     if (v !== null && !(typeof v === 'string' && SNOWFLAKE.test(v))) throw new HttpError(400, `${k} inválido`);
@@ -246,7 +245,11 @@ router.post('/:id/:action(publish|close|reopen|start|cancel)', auth, requireRole
 
     const updated = await tx.expedition.update({
       where: { id: exp.id },
-      data: { status: check.to, ...(action === 'cancel' ? { cancelReason: reason.trim() } : {}) }
+      data: {
+        status: check.to,
+        ...(action === 'cancel' ? { cancelReason: reason.trim() } : {}),
+        ...(action === 'start' && !exp.sessionStartedAt ? { sessionStartedAt: new Date() } : {})
+      }
     });
     await audit({
       actorId: req.user.id, action: `expedition.${action}`, entityType: 'Expedition', entityId: exp.id, source: req.source || 'WEB',
@@ -297,9 +300,34 @@ router.post('/:id/signup', auth, handle(async (req, res) => {
     const clash = others.find((o) => rules.overlaps(o.expedition, exp));
     if (clash) throw new HttpError(409, `Se superpone con "${clash.expedition.title}", donde ya estás anotado`);
 
-    const confirmed = await tx.expeditionSignup.count({ where: { expeditionId: exp.id, status: 'CONFIRMADO' } });
-    const status = rules.initialSignupStatus(exp, confirmed);
-    const data = { characterId, status, note: note?.trim() || null, createdAt: new Date() };
+    // 🗝️ Prioridad semanal: solo si no jugó desde el lunes (00:00, UTC-3)
+    const wantsPriority = req.body?.priority === true;
+    if (wantsPriority) {
+      const played = await tx.expeditionSignup.count({
+        where: { userId: req.user.id, status: 'ASISTIO', expedition: { finishedAt: { gte: work.weekStart(new Date()) } } }
+      });
+      if (played) throw new HttpError(409, 'Ya jugaste esta semana. Tu prioridad se reinicia el próximo lunes. Usá Unirme', { alreadyPlayed: true });
+    }
+    // Sello de Protagonista: cupo VIP en una Misión Global
+    const seal = exp.isGlobal ? await tx.dmPerk.findFirst({ where: { characterId, kind: 'SEAL', usedAt: null } }) : null;
+    let status;
+    let bump = null;
+    if (exp.selectionMode === 'MANUAL') {
+      status = 'PENDIENTE';
+    } else {
+      const titulares = await tx.expeditionSignup.findMany({ where: { expeditionId: exp.id, status: 'CONFIRMADO' } });
+      ({ status, bump } = work.placeSignup({ slots: exp.slots, confirmed: titulares, priority: wantsPriority, vip: Boolean(seal) }));
+    }
+    let bumped = null;
+    if (bump) {
+      await tx.expeditionSignup.update({ where: { id: bump.id }, data: { status: 'ESPERA', bumpedAt: new Date() } });
+      const bu = await tx.user.findUnique({ where: { id: bump.userId }, select: { discordId: true } });
+      bumped = { discordId: bu?.discordId || null, signupId: bump.id };
+      await notify(tx, bump.userId, 'expedition.bumped', 'Pasaste a la lista de espera',
+        `Alguien con prioridad semanal tomó tu lugar en "${exp.title}". Sos el primero de la lista de espera.`);
+    }
+    if (seal && status === 'CONFIRMADO') await tx.dmPerk.update({ where: { id: seal.id }, data: { usedAt: new Date() } });
+    const data = { characterId, status, note: note?.trim() || null, createdAt: new Date(), priority: wantsPriority || Boolean(seal), bumpedAt: null };
     const s = existing
       ? await tx.expeditionSignup.update({ where: { id: existing.id }, data })
       : await tx.expeditionSignup.create({ data: { ...data, expeditionId: exp.id, userId: req.user.id } });
@@ -312,7 +340,7 @@ router.post('/:id/signup', auth, handle(async (req, res) => {
       await notify(tx, exp.dmId, 'expedition.signup', 'Nueva inscripción',
         `${character.name} pidió unirse a "${exp.title}".`);
     }
-    return s;
+    return { ...s, bumped, vip: Boolean(seal) };
   }, TX_OPTS);
   broadcast(req, req.params.id);
   res.status(201).json(signup);
@@ -470,6 +498,80 @@ router.post('/:id/finish', auth, requireRole('DM'), handle(async (req, res) => {
     return updated;
   }, { timeout: 30000 });
   broadcast(req, result.id);
+  res.json(result);
+}));
+
+// ─────────────── Cronómetro de sesión (botones de Discord) ───────────────
+
+router.post('/:id/session/:action(start|end)', auth, requireRoleOrBot('DM'), handle(async (req, res) => {
+  const result = await prisma.$transaction(async (tx) => {
+    const exp = await lockExpedition(tx, req.params.id);
+    if (!rules.isManager(req.user, exp)) throw new HttpError(403, 'Solo el DM de la expedición o un admin');
+    const now = new Date();
+    if (req.params.action === 'start') {
+      if (!['ABIERTA', 'CERRADA', 'EN_CURSO'].includes(exp.status)) throw new HttpError(409, `No se puede iniciar una sesión ${exp.status}`);
+      if (exp.sessionStartedAt && !exp.sessionEndedAt) throw new HttpError(409, 'La sesión ya está en curso');
+      return tx.expedition.update({ where: { id: exp.id }, data: { status: 'EN_CURSO', sessionStartedAt: now, sessionEndedAt: null, highlights: null } });
+    }
+    if (!exp.sessionStartedAt) throw new HttpError(409, 'La sesión no se inició');
+    if (exp.sessionEndedAt) throw new HttpError(409, 'La sesión ya terminó');
+    // Auto-cierre por inactividad: el bot manda el último momento con actividad
+    let at = req.body?.at ? new Date(req.body.at) : now;
+    if (Number.isNaN(at.getTime()) || at > now || at < exp.sessionStartedAt) at = now;
+    return tx.expedition.update({ where: { id: exp.id }, data: { sessionEndedAt: at } });
+  }, TX_OPTS);
+  broadcast(req, result.id);
+  const minutes = result.sessionEndedAt ? Math.max(0, Math.round((result.sessionEndedAt - result.sessionStartedAt) / 60000)) : 0;
+  res.json({ id: result.id, status: result.status, sessionStartedAt: result.sessionStartedAt, sessionEndedAt: result.sessionEndedAt, minutes });
+}));
+
+// Cierre de la sesión: premios de fin de mesa (a la bóveda) y PdDM del DM. body: { highlights: { mvp: signupId, ... } }
+router.post('/:id/session/close', auth, requireRoleOrBot('DM'), handle(async (req, res) => {
+  const picks = req.body?.highlights && typeof req.body.highlights === 'object' ? req.body.highlights : {};
+  const result = await prisma.$transaction(async (tx) => {
+    const exp = await lockExpedition(tx, req.params.id);
+    if (!rules.isManager(req.user, exp)) throw new HttpError(403, 'Solo el DM de la expedición o un admin');
+    if (!exp.sessionStartedAt || !exp.sessionEndedAt) throw new HttpError(409, 'Terminá la sesión antes de cerrarla');
+    if (exp.highlights) throw new HttpError(409, 'La sesión ya se cerró');
+    const minutes = Math.max(0, Math.round((exp.sessionEndedAt - exp.sessionStartedAt) / 60000));
+
+    const signups = await tx.expeditionSignup.findMany({
+      where: { expeditionId: exp.id, status: { in: ['CONFIRMADO', 'ASISTIO'] } },
+      include: { character: { select: { id: true, name: true, level: true } }, user: { select: { discordId: true } } }
+    });
+    const byId = new Map(signups.map((s) => [s.id, s]));
+    const awarded = [];
+    for (const [key, cfg] of Object.entries(work.HIGHLIGHTS)) {
+      const id = picks[key];
+      if (!id) continue;
+      const s = byId.get(id);
+      if (!s) throw new HttpError(400, `"${cfg.label}": esa persona no jugó la mesa`);
+      await depositVault(tx, {
+        characterId: s.character.id, amount: cfg.blines, reason: `${cfg.label} en "${exp.title}"`,
+        actorId: req.user.id, source: req.source || 'BOT', sessionRef: exp.id
+      });
+      awarded.push({ key, label: cfg.label, blines: cfg.blines, character: s.character.name, discordId: s.user.discordId });
+    }
+
+    const hasNovice = signups.some((s) => s.character.level <= work.PDDM.NOVICE_MAX_LEVEL);
+    const pddm = work.sessionPddm(minutes, hasNovice);
+    const dm = await tx.user.findUnique({ where: { id: exp.dmId } });
+    const profile = await tx.dmProfile.upsert({
+      where: { userId: exp.dmId },
+      update: { pddm: { increment: pddm }, hoursDirected: { increment: minutes / 60 } },
+      create: { userId: exp.dmId, name: dm.username, firstSessionAt: new Date(), pddm, hoursDirected: minutes / 60 }
+    });
+    await tx.expedition.update({
+      where: { id: exp.id },
+      data: { highlights: { picks, awarded, minutes, pddm, hasNovice, closedAt: new Date().toISOString() } }
+    });
+    await audit({
+      actorId: req.user.id, action: 'expedition.session.close', entityType: 'Expedition', entityId: exp.id, source: req.source || 'BOT',
+      after: { minutes, pddm, awarded: awarded.map((a) => [a.key, a.character]) }
+    }, tx);
+    return { title: exp.title, minutes, pddm, hasNovice, pddmTotal: profile.pddm, awarded };
+  }, { timeout: 30000 });
+  broadcast(req, req.params.id);
   res.json(result);
 }));
 
