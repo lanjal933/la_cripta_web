@@ -44,6 +44,7 @@
           ${life ? `<span class="ci__life">${cb.hp ? '♥ ' : ''}${esc(life)}</span>` : ''}
           ${cb.conditions?.length ? `<span class="ci__conds">${condChips(cb.conditions)}</span>` : ''}
         </button>
+        ${isDm() && cb.kind === 'CRIATURA' ? `<button type="button" class="ci__eye" data-hide="${cb.id}" aria-pressed="${cb.hidden ? 'true' : 'false'}" title="${cb.hidden ? 'Oculta: tocá para revelarla a los jugadores' : 'Visible: tocá para ocultarla a los jugadores'}" aria-label="${cb.hidden ? 'Revelar' : 'Ocultar'} a ${esc(cb.name)}">${cb.hidden ? '🙈' : '👁'}</button>` : ''}
       </li>`;
   }
 
@@ -52,7 +53,7 @@
     const c = st.combat;
     if (!c) {
       box.hidden = !isDm();
-      box.innerHTML = isDm() ? `<div class="cmb-bar"><span class="cmb-title">Sin combate</span><button type="button" class="cmb-btn" data-do="create">⚔ Preparar combate</button></div>` : '';
+      box.innerHTML = isDm() ? `<div class="cmb-bar"><span class="cmb-title">Sin combate</span><button type="button" class="cmb-btn cmb-btn--hi" data-do="begin" title="Crea el combate y tira la iniciativa de todos los personajes">⚔ Iniciar combate</button><button type="button" class="cmb-btn cmb-btn--ghost" data-do="create" title="Elegir nombre y qué personajes sumar, sin tirar nada">Preparar a mano</button></div>` : '';
       st.shared.onChange?.();
       return;
     }
@@ -574,10 +575,12 @@
         st.busy = true; b.disabled = true;
         try { await fn(); if (ok) toast(ok); await load(); } catch (ex) { toast(errText(ex), 'error'); } finally { st.busy = false; b.disabled = false; }
       };
+      if (b.dataset.hide) { const cb = cbOf(b.dataset.hide); return run(() => A.combatEdit(st.ref, cb.id, { hidden: !cb.hidden }), cb.hidden ? `${cb.name} ya es visible.` : `${cb.name} quedó oculta.`); }
       if (b.dataset.roll) return run(() => A.combatInitiative(st.ref, b.dataset.roll), 'Iniciativa tirada.');
       if (b.dataset.turn) return run(() => A.combatTurn(st.ref, { op: b.dataset.turn }));
       const x = b.dataset.do;
       if (x === 'create') return openCreate();
+      if (x === 'begin') return run(() => A.combatCreate(st.ref, { name: 'Combate', rollAll: true }), 'Combate iniciado: iniciativas tiradas.');
       if (x === 'add') return openAddCreature();
       if (x === 'addpc') return openAddPc();
       if (x === 'turn') return openTurn();

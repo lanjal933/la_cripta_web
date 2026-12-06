@@ -836,3 +836,8 @@ html:has(body.mesa-body) { font-size: 110%; }
 .md .md-task { list-style: none; margin-left: -1.1rem; }
 .dia-entry__body.md, .lib-chapter__body.md { white-space: normal; }
 .le-card__desc.md > * { margin: 0; }
+.ci { position: relative; }
+.ci__eye { position: absolute; top: 0.2rem; right: 0.2rem; z-index: 1; font: inherit; font-size: 0.85rem; line-height: 1; padding: 0.2rem 0.3rem; border-radius: 6px; cursor: pointer; color: inherit; background: rgba(18, 14, 24, 0.75); border: 1px solid rgba(216, 184, 120, 0.35); }
+.ci__eye:hover { border-color: var(--cm-gold); }
+.ci__eye:focus-visible { outline: 2px solid var(--cm-gold); outline-offset: 2px; }
+.ci__eye[aria-pressed="true"] { opacity: 0.85; }

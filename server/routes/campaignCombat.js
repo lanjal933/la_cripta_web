@@ -147,15 +147,24 @@ module.exports = function mountCombat(router, h) {
     if (await live(ctx.c)) throw new HttpError(409, 'Ya hay un combate abierto: terminalo antes de empezar otro.');
     const name = str(req.body?.name, 80) || 'Combate';
     const links = await prisma.campaignCharacter.findMany({ where: { campaignId: ctx.c.id, status: 'APROBADO', ...(req.body?.onlyActive === false ? {} : { active: true }) }, select: LINK_SELECT, orderBy: { createdAt: 'asc' } });
+    // rollAll: «Iniciar combate» tira la iniciativa de todos los personajes de una vez (los turnos siguen sin activarse).
+    const rollAll = !!req.body?.rollAll;
+    const rolls = [];
     await prisma.$transaction(async (tx) => {
       const enc = await tx.encounter.create({ data: { campaignId: ctx.c.id, name, tiebreak: ctx.settings.tiebreak, createdById: req.user.id } });
       let order = 0;
+      const made = [];
       for (const l of links) {
         const cd = card(l, { userId: req.user.id, isDm: true });
-        await tx.combatant.create({ data: { encounterId: enc.id, kind: 'PJ', campaignCharacterId: l.id, name: l.character.name, initMod: Number(cd.character.initiative) || 0, order: order++, state: { turn: C.freshTurn() } } });
+        made.push([l, await tx.combatant.create({ data: { encounterId: enc.id, kind: 'PJ', campaignCharacterId: l.id, name: l.character.name, initMod: Number(cd.character.initiative) || 0, order: order++, state: { turn: C.freshTurn() } } })]);
       }
-      await audit({ actorId: req.user.id, action: 'vtt.combat.create', entityType: 'Encounter', entityId: enc.id, source: 'VTT', campaignRef: ctx.c.id, after: { name, participants: links.map((l) => l.character.name) } }, tx);
+      if (rollAll) {
+        for (const [l, cb] of made) rolls.push((await rollFor(req, ctx, enc, cb, tx, l)).roll);
+        await sortAll(tx, enc.id, ctx.settings.tiebreak);
+      }
+      await audit({ actorId: req.user.id, action: 'vtt.combat.create', entityType: 'Encounter', entityId: enc.id, source: 'VTT', campaignRef: ctx.c.id, after: { name, rollAll, participants: links.map((l) => l.character.name) } }, tx);
     });
+    await emitAll(req, ctx.c, rolls);
     await reply(req, res, ctx, 201);
   }));
 
