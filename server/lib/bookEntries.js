@@ -88,7 +88,7 @@ function clean(kind, body = {}, siblings = []) {
     const u = usage(body);
     return { name, data: {
       description: F.str(body.description, 4000) || null, spellLevel: lvl, school: SCHOOLS.includes(body.school) ? body.school : 'Evocación',
-      time: TIMES.includes(body.time) ? body.time : 'action', range: F.str(body.range, 60) || 'Personal', components: F.str(body.components, 40) || 'V, S',
+      time: TIMES.includes(body.time) ? body.time : 'action', range: F.str(body.range, 60) || 'Personal', components: F.str(body.components, 200) || 'V, S',
       duration: F.str(body.duration, 60) || 'Instantánea', conc: !!body.conc, ritual: !!body.ritual, roll: roll || null,
       ...u, from: levelOpt(body.from, 'El nivel en que se obtiene'), icon: ic
     } };

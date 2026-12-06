@@ -4,6 +4,10 @@
   const { esc, toast, confirm } = window.CriptaUI;
   const q = new URLSearchParams(location.search);
   const enc = encodeURIComponent;
+  const SRD = [
+    { code: 'srd51-reglas', title: 'SRD 5.1 · Razas, clases y subclases', hint: '9 razas, 12 clases y sus rasgos por nivel.' },
+    { code: 'srd51-conjuros', title: 'SRD 5.1 · Conjuros', hint: 'Los 319 conjuros del SRD.' }
+  ];
   const root = () => document.getElementById('bookRoot');
   const camp = (c) => `/campaigns/${enc(c)}/books`;
 
@@ -101,11 +105,13 @@
       ${d.books.map((b) => `<article class="adm-review"><h3><a class="camp-link" href="libros.html?campana=${enc(c)}&ver=${enc(b.id)}">${esc(b.title)}</a></h3>${meta(b)}
         ${d.isDm ? `<div class="lib-row"><button type="button" class="camp-btn" data-vis="${esc(b.id)}" data-to="${!b.visibleToPlayers}">${b.visibleToPlayers ? 'Ocultar a jugadores' : 'Mostrar a jugadores'}</button><button type="button" class="camp-btn camp-btn--ghost" data-out="${esc(b.id)}">Sacar de la campaña</button></div>` : ''}</article>`).join('') || `<p class="camp-empty">${d.isDm ? 'Todavía no sumaste libros.' : 'El DM todavía no compartió libros.'}</p>`}
       ${own.length ? `<form class="lib-row" data-own><label for="libOwn">Sumar uno mío</label><select id="libOwn" name="b">${own.map((b) => `<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('')}</select><button type="submit" class="btn-primary">Sumar</button></form>` : ''}
+      ${d.isDm ? SRD.filter((x) => !d.books.some((b) => b.title === x.title)).map((x) => `<div class="lib-row"><button type="button" class="camp-btn" data-srd="${x.code}">Sumar «${esc(x.title)}»</button><span class="camp-hint">${esc(x.hint)}</span></div>`).join('') : ''}
       ${d.isDm ? '<form class="lib-row" data-code><label for="libCode">Sumar por enlace</label><input id="libCode" name="l" required placeholder="Pegá el enlace compartido"><button type="submit" class="camp-btn">Sumar</button></form>' : ''}</div>`;
     const redo = () => campaign(c);
     on('[data-vis]', 'click', async (el) => { await apiClient.request(`${camp(c)}/${enc(el.dataset.vis)}`, { method: 'PATCH', body: JSON.stringify({ visibleToPlayers: el.dataset.to === 'true' }) }); await redo(); });
     on('[data-out]', 'click', async (el) => { await apiClient.delete(`${camp(c)}/${enc(el.dataset.out)}`); await redo(); });
     on('[data-own]', 'submit', async (f) => { await apiClient.post(camp(c), { bookId: f.elements.b.value }); await redo(); });
+    on('[data-srd]', 'click', async (el) => { el.disabled = true; await apiClient.post(camp(c), { code: el.dataset.srd }); await redo(); });
     on('[data-code]', 'submit', async (f) => { const v = f.elements.l.value.trim(); const code = v.includes('compartir=') ? decodeURIComponent(v.split('compartir=')[1].split('&')[0]) : v; await apiClient.post(camp(c), { code }); await redo(); });
   }
 

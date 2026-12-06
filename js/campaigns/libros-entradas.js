@@ -112,7 +112,7 @@
       ${fld('Escuela', `<select data-f="school">${listOpts(SCHOOLS, d.school || 'Evocación')}</select>`)}
       ${fld('Lanzamiento', `<select data-f="time">${opts(TIME, d.time || 'action')}</select>`)}
       ${fld('Alcance', inp('range', d.range, 'maxlength="60" placeholder="18 m"'))}
-      ${fld('Componentes', inp('components', d.components, 'maxlength="40" placeholder="V, S, M"'))}
+      ${fld('Componentes', inp('components', d.components, 'maxlength="200" placeholder="V, S, M (un trozo de azufre)"'))}
       ${fld('Duración', inp('duration', d.duration, 'maxlength="60" placeholder="Instantánea"'))}
       ${fld('Tirada', inp('roll', d.roll, 'maxlength="60" placeholder="8d6"'))}
       ${fld('Se obtiene en el nivel', inp('from', d.from, 'type="number" min="1" max="20" placeholder="vacío = siempre"'))}
