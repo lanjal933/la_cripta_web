@@ -2,8 +2,8 @@ const express = require('express');
 const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
 const { HttpError } = require('../lib/httpError');
-const { auth, requireRole } = require('../middleware/auth');
-const { TIERS, MODES, BAND_LABEL, rollChest, picksForLevel, resolveWishes, draftTurns, currentTurn } = require('../lib/chests');
+const { auth, requireRole, requireRoleOrBot } = require('../middleware/auth');
+const { BOOST, TIERS, MODES, BAND_LABEL, rollChest, picksForLevel, resolveWishes, draftTurns, currentTurn } = require('../lib/chests');
 const { changeBlines, addItem } = require('../lib/economy');
 const { SHORT_ID_RE, atLeast } = require('../lib/characterRules');
 
@@ -45,7 +45,7 @@ function present(roll) {
   const byChar = new Map(r.characters.map((c) => [c.characterId, c]));
   const tier = Number(roll.chestType.slice(4));
   return {
-    id: roll.id, tier, label: TIERS[tier].label, status: roll.status, expiresAt: roll.expiresAt,
+    id: roll.id, tier, label: r.boost ? BOOST.label : TIERS[tier].label, boost: !!r.boost, xp: r.xp || 0, status: roll.status, expiresAt: roll.expiresAt,
     open: roll.status === 'PREVIEW' && roll.expiresAt > new Date(),
     mode: r.mode, openerDiscordId: r.openerDiscordId,
     draft: r.draft ? { order: r.draft.turns.map((id) => ({ characterId: id, name: byChar.get(id)?.name })), ...currentTurn(r),
@@ -74,7 +74,7 @@ async function lockOpen(tx, id) {
   return roll;
 }
 
-const labelOf = (roll) => TIERS[Number(roll.chestType.slice(4))].label;
+const labelOf = (roll) => (roll.results.boost ? BOOST.label : TIERS[Number(roll.chestType.slice(4))].label);
 
 async function giveItems(tx, req, roll, me, items) {
   const reason = `${labelOf(roll)} (cofre ${roll.id})`;
@@ -94,11 +94,49 @@ async function payBlines(tx, req, roll, me) {
   me.paid = true;
 }
 
+// XP extra del cofre (baúl de boost), una sola vez por personaje
+async function payXp(tx, req, roll, me) {
+  const amount = roll.results.xp;
+  if (!amount || me.xpPaid) return;
+  const fresh = await tx.character.findUnique({ where: { id: me.characterId } });
+  await tx.character.update({ where: { id: me.characterId }, data: { xp: fresh.xp + amount } });
+  await audit({ actorId: req.user.id, action: 'character.xp', entityType: 'Character', entityId: me.characterId, source: req.source || 'WEB',
+    before: { xp: fresh.xp }, after: { xp: fresh.xp + amount }, reason: `${labelOf(roll)} (cofre ${roll.id})`, sessionRef: roll.sessionRef }, tx);
+  me.xpPaid = true;
+}
+
 const save = (tx, roll, r) => tx.lootRoll.update({ where: { id: roll.id }, data: { results: r } });
 
 router.get('/tiers', (req, res) => {
   res.json(Object.entries(TIERS).map(([tier, c]) => ({ tier: Number(tier), label: c.label, blines: c.blines })));
 });
+
+/**
+ * Baúl de Boost: lo entrega un admin (o el bot, que ya verificó el rol de Discord) a un personaje.
+ * 10 objetos con la rareza del rango V, elige 4, y se lleva 100 blines y 5 XP. body: { character: id o DNI }
+ */
+router.post('/boost', requireRoleOrBot('ADMIN'), handle(async (req, res) => {
+  const ref = req.body?.character;
+  if (!ref) throw new HttpError(400, 'Indicá el personaje');
+  const c = await prisma.character.findUnique({ where: whereRef(ref), include: { owner: { select: { id: true, discordId: true, username: true } } } });
+  if (!c) throw new HttpError(404, 'Personaje no encontrado');
+  if (c.mode !== 'CRIPTA' || c.status !== 'APROBADO') throw new HttpError(409, `${c.name} no es un personaje Cripta aprobado`);
+  const { items } = rollChest(BOOST.tier, Math.random, undefined, 0, BOOST.poolSize);
+  const results = {
+    v: 3, mode: 'rapido', boost: true, xp: BOOST.xp, openerDiscordId: req.user.discordId || null, log: [], draft: null,
+    pool: items.map((i) => ({ ...i, takenBy: null })),
+    characters: [{
+      characterId: c.id, shortId: c.shortId, name: c.name, level: c.level, picks: BOOST.picks, ownerId: c.owner.id,
+      ownerDiscordId: c.owner.discordId, ownerName: c.owner.username, blines: BOOST.blines, paid: false, done: false, took: [], wishes: []
+    }]
+  };
+  const roll = await prisma.lootRoll.create({
+    data: { chestType: `tier${BOOST.tier}`, actorId: req.user.id, results, expiresAt: new Date(Date.now() + 7 * 24 * 3600000) }
+  });
+  await audit({ actorId: req.user.id, action: 'chest.open', entityType: 'LootRoll', entityId: roll.id, source: req.source || 'WEB',
+    after: { boost: true, character: c.shortId, poolSize: items.length } });
+  res.status(201).json(present(roll));
+}));
 
 /** body: { tier: 1-6, characters: [id o DNI], mode?: tirada|dm|rapido, sessionRef? } */
 router.post('/open', requireRole('DM'), handle(async (req, res) => {
@@ -183,7 +221,11 @@ router.post('/:id/claim', handle(async (req, res) => {
     await giveItems(tx, req, roll, me, picked);
     me.done = true;
     await payBlines(tx, req, roll, me);
-    const updated = await save(tx, roll, r);
+    await payXp(tx, req, roll, me);
+    // Cuando todos eligieron, el cofre se cierra solo
+    const everyone = r.characters.every((c) => c.done);
+    const updated = await tx.lootRoll.update({ where: { id: roll.id },
+      data: everyone ? { results: r, status: 'APPLIED', appliedAt: new Date() } : { results: r } });
     await audit({ actorId: req.user.id, action: 'chest.claim', entityType: 'LootRoll', entityId: roll.id, source: req.source || 'WEB',
       after: { character: me.shortId, items: picked.map((i) => i.slug), blines: me.blines }, sessionRef: roll.sessionRef }, tx);
     return updated;

@@ -47,10 +47,10 @@ const randInt = (rng, min, max) => min + Math.floor(rng() * (max - min + 1));
  * Arma el contenido de un cofre.
  * @returns {{ items: object[], blines: number }} items: 8–14 objetos distintos
  */
-function rollChest(tier, rng = Math.random, pool = POOL, minSize = 0) {
+function rollChest(tier, rng = Math.random, pool = POOL, minSize = 0, exactSize = 0) {
   const cfg = TIERS[tier];
   if (!cfg) throw new Error(`Rango de cofre inválido: ${tier}`);
-  const size = Math.min(poolSizeFor(randInt(rng, POOL_MIN, POOL_MAX), minSize), pool.length);
+  const size = exactSize ? Math.min(exactSize, pool.length) : Math.min(poolSizeFor(randInt(rng, POOL_MIN, POOL_MAX), minSize), pool.length);
   const left = BANDS.map((b) => pool.filter((i) => i.band === b));
   const items = [];
   while (items.length < size) {
@@ -136,4 +136,7 @@ function resolveWishes(pool, characters, roll = d20) {
   return { assignments, log };
 }
 
-module.exports = { draftTurns, currentTurn, TIERS, MODES, BANDS, BAND_LABEL, POOL, buildPool, rollChest, picksForLevel, poolSizeFor, resolveWishes, d20 };
+// Baúl de Boost: 10 objetos con la rareza de un cofre de rango V; el personaje elige 4, y se lleva 100 blines y 5 XP.
+const BOOST = { tier: 5, poolSize: 10, picks: 4, blines: 100, xp: 5, label: 'Baúl de Boost' };
+
+module.exports = { BOOST, draftTurns, currentTurn, TIERS, MODES, BANDS, BAND_LABEL, POOL, buildPool, rollChest, picksForLevel, poolSizeFor, resolveWishes, d20 };

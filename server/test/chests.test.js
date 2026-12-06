@@ -95,3 +95,11 @@ test('si sobran objetos, los turnos extra se usan', () => {
   pool[0].takenBy = 'a'; chars[0].took.push('x');
   assert.strictEqual(currentTurn(r).characterId, 'a');   // quedan 3, solo b sin nada
 });
+
+test('baúl de boost: 10 objetos con la rareza del rango V, elige 4, 100 blines y 5 XP', () => {
+  const { BOOST } = require('../lib/chests');
+  assert.deepStrictEqual([BOOST.tier, BOOST.poolSize, BOOST.picks, BOOST.blines, BOOST.xp], [5, 10, 4, 100, 5]);
+  const { items } = rollChest(BOOST.tier, seeded(3), POOL, 0, BOOST.poolSize);
+  assert.strictEqual(items.length, 10);
+  assert.strictEqual(new Set(items.map((i) => i.slug)).size, 10);
+});
