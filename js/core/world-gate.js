@@ -29,7 +29,7 @@
   var host = location.hostname;
   var API = window.API_BASE_URL || (host === 'localhost' || host === '127.0.0.1'
     ? 'http://localhost:3000/api'
-    : 'https://your-backend-url.onrender.com/api');
+    : 'https://api-nvwk.onrender.com/api');
   var inPages = location.pathname.indexOf('/pages/') !== -1;
   var href = function (file) { return inPages ? file : 'pages/' + file; };
 

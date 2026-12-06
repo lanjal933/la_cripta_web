@@ -10,7 +10,7 @@
 const ADMIN_API_BASE = window.API_BASE_URL || (
     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
         ? 'http://localhost:3000/api'
-        : 'https://your-backend-url.onrender.com/api'
+        : 'https://api-nvwk.onrender.com/api'
 );
 
 // Devuelve true si el usuario logueado tiene rol ADMIN según el backend.
