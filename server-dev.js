@@ -124,7 +124,7 @@ server.listen(PORT, () => {
     console.log('='.repeat(50));
     console.log('📝 Páginas disponibles:');
     console.log(`   - http://localhost:${PORT}/ (Inicio)`);
-    console.log(`   - http://localhost:${PORT}/pages/admin-new.html (Admin)`);
+    console.log(`   - http://localhost:${PORT}/pages/admin.html (ADMIN)`);
     console.log(`   - http://localhost:${PORT}/pages/ciudades-new.html (Ciudades)`);
     console.log('='.repeat(50));
     console.log('⚠️  Presiona Ctrl+C para detener el servidor');

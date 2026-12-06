@@ -39,7 +39,7 @@ async function openAdminPanel() {
         return;
     }
     if (await isAdminAuthenticated()) {
-        window.location.href = 'admin-new.html';
+        window.location.href = 'admin.html';
     } else {
         alert('Tu cuenta no tiene permisos de administración.');
     }

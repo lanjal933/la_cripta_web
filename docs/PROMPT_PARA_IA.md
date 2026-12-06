@@ -43,7 +43,7 @@ content/
 - Comandos: `node scripts/index-generator.js`, `node scripts/index-generator.js --init`
 
 **3. Panel Admin**
-- `pages/admin-new.html`: Panel admin refactorizado
+- `pages/admin.html`: Panel ADMIN (único)
 - Usa content-discovery.js para cargar contenido
 - Editor de metadata y contenido con preview
 - Acceso: Ctrl+Alt+P

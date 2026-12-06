@@ -23,7 +23,7 @@ El servidor estará disponible en: **http://localhost:8080**
 ### Páginas Disponibles
 
 - http://localhost:8080/ - Inicio
-- http://localhost:8080/pages/admin-new.html - Panel Admin (Ctrl+Alt+P)
+- http://localhost:8080/pages/admin.html - Panel ADMIN (Ctrl+Alt+P)
 - http://localhost:8080/pages/ciudades-new.html - Ciudades (ejemplo)
 
 ## Objetivos Cumplidos
@@ -138,7 +138,7 @@ content/
 
 ### Panel Admin
 
-4. **pages/admin-new.html**
+4. **pages/admin.html (admin-new.html fue eliminado)**
    - Panel admin refactorizado
    - Usa content-discovery.js
    - Editor de metadata y contenido
@@ -282,11 +282,11 @@ npm run migrate
 
 ## Notas Importantes
 
-- El sistema actual de admin-new.html simula el guardado (requiere backend real)
+- El sistema actual de panel viejo (admin-new.html, eliminado) simula el guardado (requiere backend real)
 - Para guardar archivos desde el admin, se necesita un servidor con permisos de escritura
 - Los índices se pueden generar manualmente o automáticamente en el servidor
 - El sistema de autenticación sigue siendo el mismo password
-- Ctrl+Alt+P abre admin-new.html en lugar de admin.html
+- Ctrl+Alt+P abre admin.html
 - **Es obligatorio usar el servidor local (npm run dev) para evitar errores de CORS**
 
 ## Solución de Problemas
