@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { TIERS, POOL, rollChest, picksFor } = require('../lib/chests');
+const { TIERS, POOL, rollChest, picksForLevel, resolveWishes } = require('../lib/chests');
 
 // Azar determinista para que el test no sea flaky
 const seeded = (seed) => () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
@@ -36,8 +36,32 @@ test('las probabilidades están trucadas: rango I casi todo común, rango VI muc
   assert.ok(share(6, ['raro', 'muy raro']) > share(3, ['raro', 'muy raro']) && share(3, ['raro', 'muy raro']) > share(1, ['raro', 'muy raro']));
 });
 
-test('reparto: el montón entre los jugadores, mínimo 1 cada uno', () => {
-  assert.strictEqual(picksFor(12, 4), 3);
-  assert.strictEqual(picksFor(8, 12), 1);
-  assert.strictEqual(picksFor(10, 1), 10);
+test('cupo por nivel: 1-4 → 1 objeto, 5-8 → 2, 9 en adelante → 3', () => {
+  assert.deepStrictEqual([1, 4, 5, 8, 9, 12, 20].map(picksForLevel), [1, 1, 2, 2, 3, 3, 3]);
+});
+
+test('blines por rango según la tabla de La Cripta', () => {
+  assert.deepStrictEqual(Object.values(TIERS).map((t) => t.blines), [[40, 80], [80, 120], [100, 180], [150, 250], [250, 350], [300, 500]]);
+});
+
+test('el montón alcanza para el cupo de todos', () => {
+  const { items } = rollChest(3, seeded(5), POOL, 30);
+  assert.ok(items.length >= 30);
+});
+
+test('tiradas: gana el d20 más alto, respeta el cupo y los empates se repiten', () => {
+  const pool = [{ slug: 'a', name: 'A' }, { slug: 'b', name: 'B' }, { slug: 'c', name: 'C' }];
+  const ch = (id, picks, wishes) => ({ characterId: id, name: id, picks, wishes });
+  const chars = [ch('x', 1, ['a', 'b']), ch('y', 1, ['a'])];
+  // x saca 15 e y saca 10 en 'a'; luego x ya no tiene cupo para 'b'
+  const rolls = [15, 10];
+  const r = resolveWishes(pool, chars, () => rolls.shift() ?? 1);
+  assert.deepStrictEqual(r.assignments, [{ slug: 'a', characterId: 'x' }]);
+  // empate 12-12 → se vuelve a tirar solo entre los empatados
+  const seq = [12, 12, 3, 18];
+  const t = resolveWishes([{ slug: 'a', name: 'A' }], [ch('x', 1, ['a']), ch('y', 1, ['a'])], () => seq.shift());
+  assert.strictEqual(t.assignments[0].characterId, 'y');
+  assert.strictEqual(t.log[0].rounds.length, 2);
+  // nadie lo pidió → nadie se lo lleva
+  assert.deepStrictEqual(resolveWishes(pool, [ch('x', 2, [])], () => 10).assignments, []);
 });

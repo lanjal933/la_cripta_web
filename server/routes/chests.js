@@ -3,20 +3,26 @@ const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
 const { HttpError } = require('../lib/httpError');
 const { auth, requireRole } = require('../middleware/auth');
-const { TIERS, BAND_LABEL, rollChest, picksFor } = require('../lib/chests');
+const { TIERS, MODES, BAND_LABEL, rollChest, picksForLevel, resolveWishes } = require('../lib/chests');
 const { changeBlines, addItem } = require('../lib/economy');
 const { SHORT_ID_RE, atLeast } = require('../lib/characterRules');
 
 /**
- * Cofres por rango (I–VI). El DM abre un cofre para varios personajes: sale un montón
- * compartido de 8–14 objetos y cada jugador elige qué se lleva (tantos como `picks`).
- * Quedan en LootRoll con chestType "tierN" y results = { v: 2, pool, picks, characters }.
+ * Cofres por rango (I–VI). El DM abre un cofre para varios personajes: sale un montón compartido y
+ * cada personaje puede llevarse tantos objetos como su nivel permite (1-4 → 1, 5-8 → 2, 9+ → 3).
+ * Tres modos de reparto:
+ *   tirada (por defecto) · cada jugador anota los objetos que quiere y el DM resuelve: se tira un d20
+ *                          por objeto entre los interesados, gana el más alto.
+ *   dm                   · el DM decide a quién le toca cada objeto.
+ *   rapido               · el primero que lo elige se lo lleva (cupo por personaje igual).
+ * Quedan en LootRoll con chestType "tierN" y results = { v: 3, mode, pool, characters, log }.
  */
 const router = express.Router();
 router.use(auth);
 
 const TTL_HOURS = 24;
 const MAX_TARGETS = 12;
+const EXTRA_WISHES = 3; // cuántos objetos de más puede anotar quien juega a la tirada
 
 const handle = (fn) => async (req, res, next) => {
   try {
@@ -28,9 +34,10 @@ const handle = (fn) => async (req, res, next) => {
 };
 
 const whereRef = (ref) => (SHORT_ID_RE.test(String(ref).toUpperCase()) ? { shortId: String(ref).toUpperCase() } : { id: String(ref) });
-const isTier = (roll) => /^tier[1-6]$/.test(roll.chestType) && roll.results?.v === 2;
+const isTier = (roll) => /^tier[1-6]$/.test(roll.chestType) && roll.results?.v === 3;
+const randInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 
-// Lo que ve quien consulta: el montón con quién se llevó cada objeto, y el estado de cada personaje.
+// Lo que ve quien consulta. Lo que anotó cada jugador no se muestra (solo cuántos objetos anotó).
 function present(roll) {
   const r = roll.results;
   const byChar = new Map(r.characters.map((c) => [c.characterId, c]));
@@ -38,29 +45,64 @@ function present(roll) {
   return {
     id: roll.id, tier, label: TIERS[tier].label, status: roll.status, expiresAt: roll.expiresAt,
     open: roll.status === 'PREVIEW' && roll.expiresAt > new Date(),
-    picks: r.picks,
+    mode: r.mode, openerDiscordId: r.openerDiscordId,
     pool: r.pool.map((i) => ({
       slug: i.slug, name: i.name, category: i.category, band: i.band, bandLabel: BAND_LABEL[i.band], price: i.price,
       takenBy: i.takenBy ? { characterId: i.takenBy, name: byChar.get(i.takenBy)?.name } : null
     })),
     characters: r.characters.map((c) => ({
-      characterId: c.characterId, shortId: c.shortId, name: c.name, ownerDiscordId: c.ownerDiscordId,
-      blines: c.blines, claimed: c.claimed, took: c.took
-    }))
+      characterId: c.characterId, shortId: c.shortId, name: c.name, level: c.level, picks: c.picks, ownerDiscordId: c.ownerDiscordId,
+      blines: c.blines, took: c.took, wished: (c.wishes || []).length, claimed: c.took.length >= c.picks || !!c.done
+    })),
+    log: r.log || []
   };
 }
 
 const canViewRoll = (user, roll) =>
   roll.actorId === user.id || atLeast(user, 'ADMIN') || roll.results.characters.some((c) => c.ownerId === user.id);
+const isManager = (user, roll) => roll.actorId === user.id || atLeast(user, 'ADMIN');
+
+/** Candado de fila + cofre abierto: base de toda operación que cambia el cofre. */
+async function lockOpen(tx, id) {
+  await tx.$queryRaw`SELECT id FROM "LootRoll" WHERE id = ${id} FOR UPDATE`;
+  const roll = await tx.lootRoll.findUnique({ where: { id } });
+  if (!roll || !isTier(roll)) throw new HttpError(404, 'Cofre no encontrado');
+  if (roll.status !== 'PREVIEW' || roll.expiresAt <= new Date()) throw new HttpError(409, 'Este cofre ya está cerrado');
+  return roll;
+}
+
+const labelOf = (roll) => TIERS[Number(roll.chestType.slice(4))].label;
+
+async function giveItems(tx, req, roll, me, items) {
+  const reason = `${labelOf(roll)} (cofre ${roll.id})`;
+  for (const it of items) {
+    await addItem(tx, { characterId: me.characterId, item: { slug: it.slug, name: it.name, category: it.category },
+      origin: 'LOOT', sessionRef: roll.sessionRef, actorId: req.user.id, source: req.source || 'WEB', reason });
+    it.takenBy = me.characterId;
+    me.took.push(it.name);
+  }
+}
+
+// Los blines se pagan una sola vez por personaje (clave idempotente), al cerrar o al terminar de elegir.
+async function payBlines(tx, req, roll, me) {
+  if (me.paid || !me.blines) { me.paid = true; return; }
+  await changeBlines(tx, { characterId: me.characterId, amount: me.blines, type: 'LOOT', reason: `${labelOf(roll)} (cofre ${roll.id})`,
+    actorId: req.user.id, sessionRef: roll.sessionRef, idempotencyKey: `chest:${roll.id}:${me.characterId}`, source: req.source || 'WEB' });
+  me.paid = true;
+}
+
+const save = (tx, roll, r) => tx.lootRoll.update({ where: { id: roll.id }, data: { results: r } });
 
 router.get('/tiers', (req, res) => {
   res.json(Object.entries(TIERS).map(([tier, c]) => ({ tier: Number(tier), label: c.label, blines: c.blines })));
 });
 
-/** body: { tier: 1-6, characters: [id o DNI], sessionRef? } */
+/** body: { tier: 1-6, characters: [id o DNI], mode?: tirada|dm|rapido, sessionRef? } */
 router.post('/open', requireRole('DM'), handle(async (req, res) => {
   const { tier, characters, sessionRef } = req.body || {};
+  const mode = req.body?.mode || 'tirada';
   if (!TIERS[tier]) throw new HttpError(400, 'Rango de cofre inválido (1 a 6)');
+  if (!MODES.includes(mode)) throw new HttpError(400, 'Modo inválido (tirada, dm o rapido)');
   if (!Array.isArray(characters) || !characters.length) throw new HttpError(400, 'Indicá al menos un personaje');
   if (characters.length > MAX_TARGETS) throw new HttpError(400, `Máximo ${MAX_TARGETS} personajes por cofre`);
 
@@ -73,14 +115,15 @@ router.post('/open', requireRole('DM'), handle(async (req, res) => {
     found.push(c);
   }
 
-  const { items, blines } = rollChest(tier);
+  const picks = found.map((c) => picksForLevel(c.level));
+  const { items } = rollChest(tier, Math.random, undefined, picks.reduce((a, b) => a + b, 0));
+  const [lo, hi] = TIERS[tier].blines;
   const results = {
-    v: 2,
+    v: 3, mode, openerDiscordId: req.user.discordId || null, log: [],
     pool: items.map((i) => ({ ...i, takenBy: null })),
-    picks: picksFor(items.length, found.length),
-    characters: found.map((c) => ({
-      characterId: c.id, shortId: c.shortId, name: c.name, ownerId: c.owner.id,
-      ownerDiscordId: c.owner.discordId, ownerName: c.owner.username, blines, claimed: false, took: []
+    characters: found.map((c, k) => ({
+      characterId: c.id, shortId: c.shortId, name: c.name, level: c.level, picks: picks[k], ownerId: c.owner.id,
+      ownerDiscordId: c.owner.discordId, ownerName: c.owner.username, blines: randInt(lo, hi), paid: false, done: false, took: [], wishes: []
     }))
   };
   const roll = await prisma.lootRoll.create({
@@ -91,7 +134,7 @@ router.post('/open', requireRole('DM'), handle(async (req, res) => {
     }
   });
   await audit({ actorId: req.user.id, action: 'chest.open', entityType: 'LootRoll', entityId: roll.id, source: req.source || 'WEB',
-    after: { tier, poolSize: items.length, characters: found.map((c) => c.shortId) }, sessionRef: roll.sessionRef });
+    after: { tier, mode, poolSize: items.length, characters: found.map((c) => c.shortId) }, sessionRef: roll.sessionRef });
   res.status(201).json(present(roll));
 }));
 
@@ -101,65 +144,123 @@ router.get('/:id', handle(async (req, res) => {
   res.json(present(roll));
 }));
 
-/** body: { characterId, slugs: [..] }. Solo el dueño del personaje; una sola vez por personaje. */
-router.post('/:id/claim', handle(async (req, res) => {
-  const { characterId, slugs } = req.body || {};
+const findMine = (r, user, characterId) => {
+  const me = r.characters.find((c) => c.characterId === characterId || c.shortId === String(characterId).toUpperCase());
+  if (!me) throw new HttpError(404, 'Ese personaje no está en este cofre');
+  if (me.ownerId !== user.id) throw new HttpError(403, 'Solo el dueño del personaje puede hacerlo');
+  return me;
+};
+const itemOf = (r, slug) => {
+  const it = r.pool.find((i) => i.slug === slug);
+  if (!it) throw new HttpError(400, `Ese objeto no está en el cofre: ${slug}`);
+  return it;
+};
+const slugList = (body) => {
+  const { slugs } = body || {};
   if (!Array.isArray(slugs) || !slugs.length || slugs.some((s) => typeof s !== 'string')) throw new HttpError(400, 'Elegí al menos un objeto');
-  const chosen = [...new Set(slugs)];
+  return [...new Set(slugs)];
+};
 
+/** Modo rápido: el primero que elige se lo lleva. body: { characterId, slugs } */
+router.post('/:id/claim', handle(async (req, res) => {
+  const chosen = slugList(req.body);
   const out = await prisma.$transaction(async (tx) => {
-    // Candado de fila: dos jugadores eligiendo a la vez no pueden llevarse el mismo objeto.
-    await tx.$queryRaw`SELECT id FROM "LootRoll" WHERE id = ${req.params.id} FOR UPDATE`;
-    const roll = await tx.lootRoll.findUnique({ where: { id: req.params.id } });
-    if (!roll || !isTier(roll)) throw new HttpError(404, 'Cofre no encontrado');
-    if (roll.status !== 'PREVIEW' || roll.expiresAt <= new Date()) throw new HttpError(409, 'Este cofre ya está cerrado');
-
+    const roll = await lockOpen(tx, req.params.id);
     const r = roll.results;
-    const me = r.characters.find((c) => c.characterId === characterId || c.shortId === String(characterId).toUpperCase());
-    if (!me) throw new HttpError(404, 'Ese personaje no está en este cofre');
-    if (me.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño del personaje puede elegir');
-    if (me.claimed) throw new HttpError(409, `${me.name} ya eligió su parte`);
-    if (chosen.length > r.picks) throw new HttpError(400, `Podés llevarte hasta ${r.picks} objeto${r.picks === 1 ? '' : 's'}`);
-
+    if (r.mode !== 'rapido') throw new HttpError(409, 'Este cofre no es de elección rápida');
+    const me = findMine(r, req.user, req.body.characterId);
+    if (me.done) throw new HttpError(409, `${me.name} ya eligió su parte`);
+    const room = me.picks - me.took.length;
+    if (chosen.length > room) throw new HttpError(400, `${me.name} puede llevarse hasta ${room} objeto${room === 1 ? '' : 's'} (por su nivel)`);
     const picked = chosen.map((slug) => {
-      const it = r.pool.find((i) => i.slug === slug);
-      if (!it) throw new HttpError(400, `Ese objeto no está en el cofre: ${slug}`);
+      const it = itemOf(r, slug);
       if (it.takenBy) throw new HttpError(409, `${it.name} ya se lo llevó otro jugador`);
       return it;
     });
-
-    const label = TIERS[Number(roll.chestType.slice(4))].label;
-    const reason = `${label} (cofre ${roll.id})`;
-    const source = req.source || 'WEB';
-    if (me.blines) {
-      await changeBlines(tx, { characterId: me.characterId, amount: me.blines, type: 'LOOT', reason, actorId: req.user.id,
-        sessionRef: roll.sessionRef, idempotencyKey: `chest:${roll.id}:${me.characterId}`, source });
-    }
-    for (const it of picked) {
-      await addItem(tx, { characterId: me.characterId, item: { slug: it.slug, name: it.name, category: it.category },
-        origin: 'LOOT', sessionRef: roll.sessionRef, actorId: req.user.id, source, reason });
-      it.takenBy = me.characterId;
-    }
-    me.claimed = true;
-    me.took = picked.map((i) => i.name);
-    const updated = await tx.lootRoll.update({ where: { id: roll.id }, data: { results: r } });
-    await audit({ actorId: req.user.id, action: 'chest.claim', entityType: 'LootRoll', entityId: roll.id, source,
+    await giveItems(tx, req, roll, me, picked);
+    me.done = true;
+    await payBlines(tx, req, roll, me);
+    const updated = await save(tx, roll, r);
+    await audit({ actorId: req.user.id, action: 'chest.claim', entityType: 'LootRoll', entityId: roll.id, source: req.source || 'WEB',
       after: { character: me.shortId, items: picked.map((i) => i.slug), blines: me.blines }, sessionRef: roll.sessionRef }, tx);
     return updated;
   }, { timeout: 30000 });
-
   res.json(present(out));
 }));
 
-// Cierra el cofre: lo que no se eligió se pierde. Solo quien lo abrió (o un admin).
+/** Modo tirada: el jugador anota (o corrige) los objetos que quiere. body: { characterId, slugs } */
+router.post('/:id/wish', handle(async (req, res) => {
+  const chosen = slugList(req.body);
+  const out = await prisma.$transaction(async (tx) => {
+    const roll = await lockOpen(tx, req.params.id);
+    const r = roll.results;
+    if (r.mode !== 'tirada') throw new HttpError(409, 'Este cofre no se reparte por tiradas');
+    const me = findMine(r, req.user, req.body.characterId);
+    const max = me.picks + EXTRA_WISHES;
+    if (chosen.length > max) throw new HttpError(400, `Podés anotar hasta ${max} objetos`);
+    chosen.forEach((s) => itemOf(r, s));
+    me.wishes = chosen;
+    return save(tx, roll, r);
+  });
+  res.json(present(out));
+}));
+
+/** Modo tirada: el DM tira los d20 y se reparte. Cierra el cofre. */
+router.post('/:id/resolve', handle(async (req, res) => {
+  const out = await prisma.$transaction(async (tx) => {
+    const roll = await lockOpen(tx, req.params.id);
+    if (!isManager(req.user, roll)) throw new HttpError(403, 'Solo quien abrió el cofre puede resolverlo');
+    const r = roll.results;
+    if (r.mode !== 'tirada') throw new HttpError(409, 'Este cofre no se reparte por tiradas');
+    const { assignments, log } = resolveWishes(r.pool, r.characters);
+    for (const a of assignments) {
+      const me = r.characters.find((c) => c.characterId === a.characterId);
+      await giveItems(tx, req, roll, me, [r.pool.find((i) => i.slug === a.slug)]);
+    }
+    for (const me of r.characters) { me.done = true; await payBlines(tx, req, roll, me); }
+    r.log = log;
+    const updated = await tx.lootRoll.update({ where: { id: roll.id }, data: { results: r, status: 'APPLIED', appliedAt: new Date() } });
+    await audit({ actorId: req.user.id, action: 'chest.resolve', entityType: 'LootRoll', entityId: roll.id, source: req.source || 'WEB',
+      after: { assignments }, sessionRef: roll.sessionRef }, tx);
+    return updated;
+  }, { timeout: 30000 });
+  res.json(present(out));
+}));
+
+/** Modo DM: el DM entrega un objeto a un personaje. body: { slug, characterId } */
+router.post('/:id/assign', handle(async (req, res) => {
+  const { slug, characterId } = req.body || {};
+  const out = await prisma.$transaction(async (tx) => {
+    const roll = await lockOpen(tx, req.params.id);
+    if (!isManager(req.user, roll)) throw new HttpError(403, 'Solo quien abrió el cofre puede repartirlo');
+    const r = roll.results;
+    if (r.mode !== 'dm') throw new HttpError(409, 'Este cofre no lo reparte el DM');
+    const me = r.characters.find((c) => c.characterId === characterId || c.shortId === String(characterId).toUpperCase());
+    if (!me) throw new HttpError(404, 'Ese personaje no está en este cofre');
+    const it = itemOf(r, String(slug));
+    if (it.takenBy) throw new HttpError(409, `${it.name} ya está entregado`);
+    if (me.took.length >= me.picks) throw new HttpError(409, `${me.name} ya tiene todos los objetos que le corresponden (${me.picks})`);
+    await giveItems(tx, req, roll, me, [it]);
+    const updated = await save(tx, roll, r);
+    await audit({ actorId: req.user.id, action: 'chest.assign', entityType: 'LootRoll', entityId: roll.id, source: req.source || 'WEB',
+      after: { character: me.shortId, item: it.slug }, sessionRef: roll.sessionRef }, tx);
+    return updated;
+  }, { timeout: 30000 });
+  res.json(present(out));
+}));
+
+// Cierra el cofre: lo que no se repartió se pierde y cada personaje cobra sus blines. Solo quien lo abrió (o un admin).
 router.post('/:id/close', handle(async (req, res) => {
-  const roll = await prisma.lootRoll.findUnique({ where: { id: req.params.id } });
-  if (!roll || !isTier(roll)) throw new HttpError(404, 'Cofre no encontrado');
-  if (roll.actorId !== req.user.id && !atLeast(req.user, 'ADMIN')) throw new HttpError(403, 'Solo quien abrió el cofre puede cerrarlo');
-  const r = await prisma.lootRoll.updateMany({ where: { id: roll.id, status: 'PREVIEW' }, data: { status: 'APPLIED', appliedAt: new Date() } });
-  if (r.count === 0) throw new HttpError(409, 'Este cofre ya estaba cerrado');
-  await audit({ actorId: req.user.id, action: 'chest.close', entityType: 'LootRoll', entityId: roll.id, source: req.source || 'WEB' });
-  res.json(present(await prisma.lootRoll.findUnique({ where: { id: roll.id } })));
+  const out = await prisma.$transaction(async (tx) => {
+    const roll = await lockOpen(tx, req.params.id);
+    if (!isManager(req.user, roll)) throw new HttpError(403, 'Solo quien abrió el cofre puede cerrarlo');
+    const r = roll.results;
+    for (const me of r.characters) { me.done = true; await payBlines(tx, req, roll, me); }
+    const updated = await tx.lootRoll.update({ where: { id: roll.id }, data: { results: r, status: 'APPLIED', appliedAt: new Date() } });
+    await audit({ actorId: req.user.id, action: 'chest.close', entityType: 'LootRoll', entityId: roll.id, source: req.source || 'WEB' }, tx);
+    return updated;
+  }, { timeout: 30000 });
+  res.json(present(out));
 }));
 
 module.exports = router;

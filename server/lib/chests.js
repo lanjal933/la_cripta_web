@@ -7,15 +7,17 @@ const { slugify } = require('./loot');
 const BANDS = ['comun', 'poco comun', 'raro', 'muy raro'];
 const BAND_LABEL = { comun: 'Común', 'poco comun': 'Poco común', raro: 'Raro', 'muy raro': 'Muy raro' };
 
-// weights: probabilidad relativa de cada banda al elegir un objeto. blines: premio por personaje.
+// weights: probabilidad relativa de cada banda al elegir un objeto. blines: premio por personaje
+// (la tabla de La Cripta: rango I 40-80, II 80-120, III 100-180, IV 150-250, V 250-350, VI 300-500).
 const TIERS = {
-  1: { label: 'Cofre de rango I',   blines: [10, 20],   weights: [80, 18, 2, 0] },
-  2: { label: 'Cofre de rango II',  blines: [20, 35],   weights: [60, 30, 9, 1] },
-  3: { label: 'Cofre de rango III', blines: [35, 60],   weights: [40, 38, 18, 4] },
-  4: { label: 'Cofre de rango IV',  blines: [60, 100],  weights: [25, 38, 27, 10] },
-  5: { label: 'Cofre de rango V',   blines: [100, 160], weights: [12, 30, 38, 20] },
-  6: { label: 'Cofre de rango VI',  blines: [160, 260], weights: [5, 20, 40, 35] }
+  1: { label: 'Cofre de rango I',   blines: [40, 80],    weights: [80, 18, 2, 0] },
+  2: { label: 'Cofre de rango II',  blines: [80, 120],   weights: [60, 30, 9, 1] },
+  3: { label: 'Cofre de rango III', blines: [100, 180],  weights: [40, 38, 18, 4] },
+  4: { label: 'Cofre de rango IV',  blines: [150, 250],  weights: [25, 38, 27, 10] },
+  5: { label: 'Cofre de rango V',   blines: [250, 350],  weights: [12, 30, 38, 20] },
+  6: { label: 'Cofre de rango VI',  blines: [300, 500],  weights: [5, 20, 40, 35] }
 };
+const MODES = ['tirada', 'dm', 'rapido'];
 const POOL_MIN = 8;
 const POOL_MAX = 14;
 const LOOT_CATEGORIES = new Set(['armas', 'armaduras', 'objetos', 'baratijas']);
@@ -45,10 +47,10 @@ const randInt = (rng, min, max) => min + Math.floor(rng() * (max - min + 1));
  * Arma el contenido de un cofre.
  * @returns {{ items: object[], blines: number }} items: 8–14 objetos distintos
  */
-function rollChest(tier, rng = Math.random, pool = POOL) {
+function rollChest(tier, rng = Math.random, pool = POOL, minSize = 0) {
   const cfg = TIERS[tier];
   if (!cfg) throw new Error(`Rango de cofre inválido: ${tier}`);
-  const size = Math.min(randInt(rng, POOL_MIN, POOL_MAX), pool.length);
+  const size = Math.min(poolSizeFor(randInt(rng, POOL_MIN, POOL_MAX), minSize), pool.length);
   const left = BANDS.map((b) => pool.filter((i) => i.band === b));
   const items = [];
   while (items.length < size) {
@@ -68,7 +70,40 @@ function rollChest(tier, rng = Math.random, pool = POOL) {
   return { items, blines: randInt(rng, cfg.blines[0], cfg.blines[1]) };
 }
 
-/** Cuántos objetos puede llevarse cada jugador: el montón repartido en partes iguales (mínimo 1). */
-const picksFor = (poolSize, players) => Math.max(1, Math.floor(poolSize / Math.max(1, players)));
+/** Objetos que se lleva cada personaje según su nivel: 1-4 → 1, 5-8 → 2, 9 en adelante → 3. */
+const picksForLevel = (level) => (level <= 4 ? 1 : level <= 8 ? 2 : 3);
 
-module.exports = { TIERS, BANDS, BAND_LABEL, POOL, buildPool, rollChest, picksFor };
+/** El montón tiene que alcanzar para que todos lleguen a su cupo (hasta el tope del catálogo). */
+const poolSizeFor = (rolled, totalPicks) => Math.min(Math.max(rolled, totalPicks), 40);
+
+const d20 = () => require('crypto').randomInt(1, 21);
+
+/**
+ * Tiradas de d20 por cada objeto que alguien pidió. Se va objeto por objeto, en el orden del montón:
+ * entre quienes lo pidieron y todavía tienen cupo, gana la tirada más alta (los empates se repiten
+ * solo entre los empatados). Devuelve quién se lleva qué y el registro de todas las tiradas.
+ */
+function resolveWishes(pool, characters, roll = d20) {
+  const left = new Map(characters.map((c) => [c.characterId, c.picks]));
+  const assignments = [];
+  const log = [];
+  for (const item of pool) {
+    if (item.takenBy) continue;
+    let cands = characters.filter((c) => c.wishes?.includes(item.slug) && left.get(c.characterId) > 0);
+    if (!cands.length) continue;
+    const rounds = [];
+    while (cands.length > 1) {
+      const rolls = cands.map((c) => ({ characterId: c.characterId, name: c.name, roll: roll() }));
+      rounds.push(rolls);
+      const top = Math.max(...rolls.map((r) => r.roll));
+      cands = cands.filter((c) => rolls.find((r) => r.characterId === c.characterId).roll === top);
+    }
+    const winner = cands[0];
+    left.set(winner.characterId, left.get(winner.characterId) - 1);
+    assignments.push({ slug: item.slug, characterId: winner.characterId });
+    log.push({ slug: item.slug, name: item.name, winner: winner.characterId, winnerName: winner.name, rounds });
+  }
+  return { assignments, log };
+}
+
+module.exports = { TIERS, MODES, BANDS, BAND_LABEL, POOL, buildPool, rollChest, picksForLevel, poolSizeFor, resolveWishes, d20 };
