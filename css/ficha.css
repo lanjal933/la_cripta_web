@@ -455,3 +455,7 @@
 .residence-field select { padding: 0.5rem 0.6rem; border-radius: 6px; background: rgba(0,0,0,.25); border: 1px solid var(--rule, rgba(255,255,255,.15)); color: inherit; }
 .residence-enlist { border: 1px solid var(--rule, rgba(255,255,255,.15)); border-radius: 8px; padding: 0.75rem 0.9rem; display: grid; gap: 0.6rem; justify-items: start; }
 .residence-enlist legend { padding: 0 0.3rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.8; }
+
+/* Íconos de rasgos (game-icons del inventario) */
+.trait-ico { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; flex: none; border-radius: 4px; background: var(--folio); box-shadow: inset 0 0 0 1px var(--rule-2); align-self: center; }
+.trait-ico img { width: 76%; height: 76%; object-fit: contain; }

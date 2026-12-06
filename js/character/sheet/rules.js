@@ -938,13 +938,13 @@
     }
     classTraits.push(...(cls?.features || []).map(({ name, text }) => ({ name, text })));
     if (sub) classTraits.push(...sub.features.map((f) => ({ ...f, name: `${f.name} (${sub.name})` })));
-    else if (b.subclass === 'otra' && b.subclassName) classTraits.push({ name: b.subclassName, text: 'Subclase fuera del SRD: sus rasgos los revisa un DM.' });
-    else if (subExt && !subExt.features.length) classTraits.push({ name: subExt.name, text: 'Subclase de un libro de contenido: sus rasgos los confirma un DM según el libro.' });
+    else if (b.subclass === 'otra' && b.subclassName) classTraits.push({ name: b.subclassName, text: 'Subclase propia: no tiene efectos automáticos en la ficha. Anotá sus rasgos en tus notas.' });
+    else if (subExt && !subExt.features.length) classTraits.push({ name: subExt.name, text: 'Sus rasgos se suman a tu ficha a medida que subís de nivel.' });
     // Rasgos que se ganan al subir de nivel (nivel 2 en adelante) y rasgos de la subclase
     const subLabel = sub || subExt;
     const upto = cls && C.CLASS_PROGRESSION[cls.name] ? F.classFeaturesUpTo(b.class, C.CLASS_PROGRESSION[cls.name].levels, level) : [];
     classTraits.push(...upto.map((f) => ({ name: `${f.name} (nivel ${f.level})`, text: f.text, level: f.level })));
-    if (subLabel) classTraits.push(...F.subclassFeaturesUpTo(b.subclass, level).filter((f) => f.level > 1).map((f) => ({ name: `${f.name} (${subLabel.name}, nivel ${f.level})`, text: f.text, level: f.level })));
+    if (subLabel) classTraits.push(...F.subclassFeaturesUpTo(b.subclass, level).filter((f) => subExt || f.level > 1).map((f) => ({ name: `${f.name} (${subLabel.name}, nivel ${f.level})`, text: f.text, level: f.level })));
     const subclassChoice = choice && !b.subclass && level >= choice.level
       ? { pending: true, level: choice.level, label: choice.label, classKey: b.class } : null;
     if (subclassChoice) classTraits.push({ name: `Elegí tu ${choice.label.toLowerCase()}`, text: `Desde el nivel ${choice.level} tu clase elige subclase. Hacelo desde el botón de la ficha.`, level: choice.level });

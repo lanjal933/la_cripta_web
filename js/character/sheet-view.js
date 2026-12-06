@@ -205,14 +205,14 @@
     const BOOK = (window.CriptaBooks && window.CriptaBooks.byId) || {};
     const groups = {};
     options.forEach((o) => { (groups[o.book] ||= []).push(o); });
-    const opts = Object.entries(groups).map(([book, list]) => `<optgroup label="${esc(BOOK[book]?.name || book)}">${list.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}${o.hasText ? '' : ' (rasgos según el libro)'}</option>`).join('')}</optgroup>`).join('');
+    const opts = Object.entries(groups).map(([book, list]) => `<optgroup label="${esc(BOOK[book]?.name || book)}">${list.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</optgroup>`).join('');
     const dlg = openDialog(`
       <form class="ficha-dialog__form" data-subclass-form>
         <header class="ficha-dialog__head"><h2>${esc(choice.label)}</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
         <div class="ficha-dialog__body">
-          <p class="text-sm text-silver-soft">Se elige una sola vez. Las subclases de libros distintos del SRD solo registran el nombre: un DM confirma sus rasgos.</p>
+          <p class="text-sm text-silver-soft">Se elige una sola vez. Sus rasgos se suman a tu ficha a medida que subís de nivel.</p>
           <label class="residence-field"><span>Subclase</span>
-            <select name="subclass" required><option value="">Elegí…</option>${opts}<option value="otra">Otra (la revisa un DM)</option></select>
+            <select name="subclass" required><option value="">Elegí…</option>${opts}<option value="otra">Otra (subclase propia)</option></select>
           </label>
           <label class="residence-field" data-other hidden><span>Nombre de la subclase</span><input name="subclassName" maxlength="60"></label>
         </div>
@@ -394,9 +394,26 @@
   let traitQuery = '';
   const TRAIT_GROUPS = [['race', 'Raza'], ['class', 'Clase'], ['background', 'Trasfondo']];
 
+  // Ícono de un rasgo según palabras de su nombre: usa los íconos de images/items/game-icons (el primero que coincide gana)
+  const TRAIT_ICONS = [
+    [/furia|frenesi|represalia|temerario|bestial|berserker/, 'hachaDeBatalla'], [/furtivo|sigilo|esconder|ocultar|desvanec|escurridiz|ladron|embaucador|asesin|emboscad/, 'daga'],
+    [/ataque adicional|multiataque|torbellino|rafaga|ataque en|cuchilla|espada|duelo|esgrima/, 'espadaLarga'], [/castigo|golpe divino|golpe de suerte|critico|golpe/, 'martilloDeGuerra'],
+    [/curacion|sanador|sanacion|preservar|imposicion|integridad|descanso|recuperacion|tomar aliento|salud/, 'pocion-curacion'], [/aura|santuario|proteccion|defensa|resguardo|esquiv|desviar|evasion|superviviente|resistencia|escudo|guardia/, 'escudo'],
+    [/canalizar|expulsar|destruir muertos|rechazar|intervencion|sentido divino|arma sagrada|halo|juramento|divin|bendicion|devocion|paz/, 'simbolo-sagrado'], [/conjuro|magia|arcan|metamagia|hechicer|evocacion|esculpir|truco|invocacion|pacto|patron|tradicion|dominio de|escuela/, 'libro-conjuros'],
+    [/forma salvaje|archidruida|druid|naturaleza|tierra|circulo|animal|compan|espiritu|totem/, 'planta'], [/ki|monast|mano abierta|palma|cuerpo|alma de diamante|pureza|artes marciales|aturdidor|mente tranquila|kensei|puno/, 'guantes'],
+    [/inspiracion|cancion|colegio|aprendiz|secretos|palabras|contraencanto|musica|actuacion/, 'instrumento'], [/enemigo|presa|cazador|explorador|zancada|consciencia|asesino de|tacticas|arquer|disparo/, 'arcoLargo'],
+    [/oleada|indomable|estilo de combate|arquetipo|campeon|fuerza|atleta|superioridad|maniobra/, 'espadon'], [/dragon|draconic|ancestro|alas/, 'dragon'], [/oscuro|infernal|infierno|sombra|noche|crepusculo|luna/, 'luna'],
+    [/vision|sentido|ciego|ojo|percep/, 'catalejo'], [/idioma|lengua|druidico|runa|pergamino|escrib/, 'pergamino'], [/velocidad|movimiento|paso|caminante|salto/, 'botas'],
+    [/pericia|competencia|talento|herramienta|pincel|artesano/, 'herramientas'], [/puntos de golpe|mejora de caracter|progresion/, 'libro'], [/rasgo|trasfondo|refugio/, 'sello']
+  ];
+  const traitIcon = (name) => {
+    const n = R.norm(name);
+    const hit = TRAIT_ICONS.find(([re]) => re.test(n));
+    return '../images/items/game-icons/' + (hit ? hit[1] : 'objeto') + '.svg';
+  };
   const traitCard = (f, src) => `
     <article class="trait-card${f.wide ? ' trait-card--wide' : ''}">
-      <header><h3>${esc(f.name)}</h3><span class="ficha-trait__src">${esc(src)}</span>${f.srd ? '<span class="ficha-tag" title="Rasgo del SRD 5.1">srd</span>' : ''}</header>
+      <header><span class="trait-ico" aria-hidden="true"><img src="${traitIcon(f.name)}" alt="" loading="lazy"></span><h3>${esc(f.name)}</h3><span class="ficha-trait__src">${esc(src)}</span>${f.srd ? '<span class="ficha-tag" title="Rasgo del SRD 5.1">srd</span>' : ''}</header>
       ${clamp(md(f.text), f.wide ? 9 : 4)}
     </article>`;
 

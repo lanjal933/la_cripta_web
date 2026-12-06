@@ -611,10 +611,10 @@ function renderSkills() {
         html += `<div class="bg-bg-card rounded-lg p-5">
             <h3 class="font-title text-xl text-violet-soft mb-3">${esc(cls.subclass.label)}</h3>
             <select id="subclassSelect" class="bg-bg-panel border border-violet-primary/30 rounded px-3 py-2 w-full sm:w-auto">
-                <option value="">Elegí…</option>${opts}<option value="otra" ${s.subclass === 'otra' ? 'selected' : ''}>Otra (la revisa un DM)</option>
+                <option value="">Elegí…</option>${opts}<option value="otra" ${s.subclass === 'otra' ? 'selected' : ''}>Otra (subclase propia)</option>
             </select>
             ${s.subclass === 'otra' ? `<input id="subclassName" maxlength="60" value="${esc(s.subclassName)}" placeholder="Nombre de la subclase" class="mt-3 w-full bg-bg-panel border border-violet-primary/30 rounded px-3 py-2">
-                <p class="text-xs text-silver-muted mt-1">Sin efectos automáticos en la ficha: el DM revisa sus rasgos.</p>` : ''}
+                <p class="text-xs text-silver-muted mt-1">Sin efectos automáticos en la ficha: anotá sus rasgos en tus notas.</p>` : ''}
             ${sc ? `<ul class="mt-3 space-y-1 text-sm text-silver-soft">${sc.features.map((f) => `<li><strong class="text-white-warm">${esc(f.name)}.</strong> ${esc(f.text)}</li>`).join('')}</ul>` : ''}
         </div>`;
     }
