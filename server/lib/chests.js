@@ -9,12 +9,12 @@ const BAND_LABEL = { comun: 'Común', 'poco comun': 'Poco común', raro: 'Raro',
 
 // weights: probabilidad relativa de cada banda al elegir un objeto. blines: premio por personaje.
 const TIERS = {
-  1: { label: 'Cofre de rango F',   blines: [10, 20],   weights: [80, 18, 2, 0] },
-  2: { label: 'Cofre de rango E',  blines: [20, 35],   weights: [60, 30, 9, 1] },
-  3: { label: 'Cofre de rango D', blines: [35, 60],   weights: [40, 38, 18, 4] },
-  4: { label: 'Cofre de rango C',  blines: [60, 100],  weights: [25, 38, 27, 10] },
-  5: { label: 'Cofre de rango B',   blines: [100, 160], weights: [12, 30, 38, 20] },
-  6: { label: 'Cofre de rango A',  blines: [160, 260], weights: [5, 20, 40, 35] }
+  1: { label: 'Cofre de rango I',   blines: [10, 20],   weights: [80, 18, 2, 0] },
+  2: { label: 'Cofre de rango II',  blines: [20, 35],   weights: [60, 30, 9, 1] },
+  3: { label: 'Cofre de rango III', blines: [35, 60],   weights: [40, 38, 18, 4] },
+  4: { label: 'Cofre de rango IV',  blines: [60, 100],  weights: [25, 38, 27, 10] },
+  5: { label: 'Cofre de rango V',   blines: [100, 160], weights: [12, 30, 38, 20] },
+  6: { label: 'Cofre de rango VI',  blines: [160, 260], weights: [5, 20, 40, 35] }
 };
 const POOL_MIN = 8;
 const POOL_MAX = 14;

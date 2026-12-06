@@ -121,6 +121,10 @@ const requireRole = (minRole) => (req, res, next) => {
   next();
 };
 
+// Como requireRole, pero deja pasar al bot de Discord: él ya decidió por canal y rol de Discord quién
+// puede crear y manejar misiones (cada ruta sigue exigiendo ser el DM de la expedición o admin).
+const requireRoleOrBot = (minRole) => (req, res, next) => (req.isBot ? next() : requireRole(minRole)(req, res, next));
+
 // ¿Puede el usuario actuar sobre un recurso con dueño? (dueño o rol mínimo)
 const isOwnerOr = (user, ownerId, minRole = 'ADMIN') =>
   user.id === ownerId || ROLE_RANK[user.role] >= ROLE_RANK[minRole];
@@ -128,6 +132,7 @@ const isOwnerOr = (user, ownerId, minRole = 'ADMIN') =>
 module.exports = auth;
 module.exports.auth = auth;
 module.exports.requireRole = requireRole;
+module.exports.requireRoleOrBot = requireRoleOrBot;
 module.exports.requireBot = requireBot;
 module.exports.isOwnerOr = isOwnerOr;
 module.exports.optionalAuth = optionalAuth;

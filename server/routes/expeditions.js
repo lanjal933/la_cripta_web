@@ -2,7 +2,7 @@ const express = require('express');
 const prisma = require('../lib/prisma');
 const { audit } = require('../lib/audit');
 const { HttpError } = require('../lib/httpError');
-const { auth, optionalAuth, requireRole, requireBot } = require('../middleware/auth');
+const { auth, optionalAuth, requireRole, requireRoleOrBot, requireBot } = require('../middleware/auth');
 const { snapshotOf, atLeast } = require('../lib/characterRules');
 const rules = require('../lib/expeditionRules');
 
@@ -162,7 +162,7 @@ router.get('/:id', optionalAuth, handle(async (req, res) => {
 
 // ─────────────── Crear y editar (DM) ───────────────
 
-router.post('/', auth, requireRole('DM'), handle(async (req, res) => {
+router.post('/', auth, requireRoleOrBot('DM'), handle(async (req, res) => {
   const v = rules.validateExpeditionInput(req.body);
   if (!v.ok) throw new HttpError(400, v.error);
   const exp = await prisma.$transaction(async (tx) => {
@@ -173,7 +173,7 @@ router.post('/', auth, requireRole('DM'), handle(async (req, res) => {
   res.status(201).json(exp);
 }));
 
-router.patch('/:id', auth, requireRole('DM'), handle(async (req, res) => {
+router.patch('/:id', auth, requireRoleOrBot('DM'), handle(async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
     const exp = await lockExpedition(tx, req.params.id);
     if (!rules.isManager(req.user, exp)) throw new HttpError(403, 'Solo el DM de la expedición o un admin');
@@ -235,7 +235,7 @@ const STATUS_NOTICE = {
   start: (e) => ['La expedición empezó', `"${e.title}" está en curso. ¡Suerte!`]
 };
 
-router.post('/:id/:action(publish|close|reopen|start|cancel)', auth, requireRole('DM'), handle(async (req, res) => {
+router.post('/:id/:action(publish|close|reopen|start|cancel)', auth, requireRoleOrBot('DM'), handle(async (req, res) => {
   const { action } = req.params;
   const reason = req.body?.reason;
   const result = await prisma.$transaction(async (tx) => {
@@ -340,7 +340,7 @@ router.post('/:id/withdraw', auth, handle(async (req, res) => {
 
 // ─────────────── Gestión de inscripciones (DM) ───────────────
 
-router.post('/:id/signups/:signupId/:action(accept|reject)', auth, requireRole('DM'), handle(async (req, res) => {
+router.post('/:id/signups/:signupId/:action(accept|reject)', auth, requireRoleOrBot('DM'), handle(async (req, res) => {
   const { action, signupId } = req.params;
   const reason = req.body?.reason;
   const updated = await prisma.$transaction(async (tx) => {
