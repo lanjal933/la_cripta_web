@@ -24,7 +24,10 @@
       jobs: [['joyero', 'Joyero'], ['lapidario', 'Lapidario'], ['pequeno-accionista', 'Pequeño accionista']] },
     { id: 'reino-esmeralda', name: 'Reino Esmeralda', force: 'Guardianes del Bosque',
       forceNote: 'Druidas, exploradores y criaturas aliadas que defienden el bosque.',
-      jobs: [['recolector-hongos', 'Recolector de hongos'], ['resinero', 'Resinero'], ['herbolario', 'Herbolario']] }
+      jobs: [['recolector-hongos', 'Recolector de hongos'], ['resinero', 'Resinero'], ['herbolario', 'Herbolario']] },
+    { id: 'bahia-del-campeon', name: 'Bahía del Campeón', force: 'Guardia Costera de la Bahía',
+      forceNote: 'Marineros veteranos, exploradores dracónicos y atletas locales que responden a las amenazas del océano.',
+      jobs: [['atleta-torneo', 'Atleta del torneo'], ['bardo-costero', 'Bardo de la costa'], ['vendedor-salino', 'Vendedor del Mercado Salino']] }
   ];
   const CITY = Object.fromEntries(CITIES.map((c) => [c.id, c]));
   const ENLIST_MIN_LEVEL = 5;

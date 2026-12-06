@@ -1,0 +1,41 @@
+{
+  "category": "ubicaciones",
+  "version": "1.0",
+  "generated": "2026-12-06T00:00:00.000Z",
+  "total": 1,
+  "items": [
+    {
+      "id": "bastion-de-escamafria",
+      "title": "El Bastión de Escamafría",
+      "description": "Último refugio del linaje dracónico del hielo, oculto bajo los Yermos Congelados. «Su sueño no es debilidad… es lealtad.»",
+      "category": "ubicaciones",
+      "order": 1,
+      "created": "2026-12-06T00:00:00Z",
+      "updated": "2026-12-06T00:00:00Z",
+      "published": true,
+      "tags": [
+        "mazmorra",
+        "escamafria",
+        "vaelcryx",
+        "yermos-congelados",
+        "dracónicos"
+      ],
+      "thumbnail": "",
+      "author": "Larcen",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "ubicacion",
+        "tipo": "Mazmorra / bastión subterráneo congelado",
+        "estado": "Sellado y parcialmente habitado",
+        "coordenadas": "Cavernas en 3A · entrada en 5A",
+        "image": "../images/ubicaciones/bastion-de-escamafria.webp",
+        "imageAlt": "Mapa del Bastión de Escamafría en tres niveles: la entrada congelada, las ruinas de la guerra y el santuario helado donde duerme Vaelcryx",
+        "credit": "Creado por Larcen"
+      },
+      "path": "./content/ubicaciones/bastion-de-escamafria/"
+    }
+  ]
+}

@@ -140,3 +140,9 @@
 
 /* Enlace a la página propia de cada ciudad */
 .city-folio__page { display: inline-block; margin-top: 1rem; font-family: 'Alegreya Sans', sans-serif; color: var(--wp-accent); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Créditos y mapas de ubicaciones */
+.world-credit { font-family: 'Alegreya Sans', sans-serif; font-size: 0.9rem; color: var(--wp-gold); font-style: italic; margin-top: 0.15rem; }
+.place-map { margin: 0 0 1.4rem; }
+.place-map img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--wp-line); }
+.place-map figcaption { margin-top: 0.4rem; font-size: 0.85rem; color: var(--wp-faint); text-align: center; }

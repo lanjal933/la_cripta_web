@@ -5,7 +5,7 @@
   "category": "ciudades",
   "order": 2,
   "created": "2026-06-16T00:00:00Z",
-  "updated": "2026-06-16T00:00:00Z",
+  "updated": "2026-12-06T00:00:00Z",
   "published": true,
   "tags": [
     "oligarquia",
@@ -14,7 +14,7 @@
     "minerales"
   ],
   "thumbnail": "",
-  "author": "Admin",
+  "author": "Larcen y Rocco",
   "content": {
     "type": "html",
     "file": "index.html"
@@ -24,6 +24,7 @@
     "gobierno": "Oligarquía; selección democrática",
     "economia": "Mármol, roca, minerales plateados",
     "religion": "Kord - Dios de la fuerza",
-    "militar": "Militarmente avanzados, sin conflictos"
+    "militar": "Militarmente avanzados, sin conflictos",
+    "credit": "Por Larcen y Rocco"
   }
 }

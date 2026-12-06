@@ -54,6 +54,8 @@
         <div class="lore-prose">${s.html}</div>
       </section>`).join('');
 
+  const credit = (it) => (it.metadata?.credit ? `<p class="world-credit">${esc(it.metadata.credit)}</p>` : '');
+
   async function loadIndex(category) {
     const idx = await (await fetch(`../content/${category}/index.json`)).json();
     return idx.items.filter((i) => i.published !== false);
@@ -121,6 +123,7 @@
           <div>
             <p class="city-folio__kind">Ciudad de Expencior</p>
             <h2 class="city-folio__name">${esc(clean(it.title))}</h2>
+            ${credit(it)}
           </div>
         </header>
         <p class="city-folio__lede">${esc(clean(it.description))}</p>
@@ -227,12 +230,46 @@
     window.addEventListener('hashchange', () => show(location.hash.slice(1)));
   }
 
+  // ─────────────── Ubicaciones ───────────────
+  async function loadLocations() {
+    const items = (await loadIndex('ubicaciones')).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    $('placeIndex').innerHTML = items.map((it) => `<a href="#lugar-${esc(it.id)}">${esc(clean(it.title))}</a>`).join('');
+    $('places').innerHTML = items.map((it) => `
+      <article class="city-folio" id="lugar-${esc(it.id)}">
+        <header class="city-folio__head">
+          <span class="city-folio__seal" aria-hidden="true">${esc(clean(it.title).charAt(0))}</span>
+          <div>
+            <p class="city-folio__kind">${esc(clean(it.metadata?.tipo || 'Ubicación de Expencior'))}</p>
+            <h2 class="city-folio__name">${esc(clean(it.title))}</h2>
+            ${credit(it)}
+          </div>
+        </header>
+        <p class="city-folio__lede">${esc(clean(it.description))}</p>
+        ${it.metadata?.image ? `<figure class="place-map"><a href="${esc(it.metadata.image)}" target="_blank" rel="noopener"><img src="${esc(it.metadata.image)}" alt="${esc(it.metadata.imageAlt || clean(it.title))}" loading="lazy" decoding="async"></a><figcaption>Tocá el mapa para verlo en tamaño completo.</figcaption></figure>` : ''}
+        <dl class="city-facts">
+          ${[['coordenadas', 'Ubicación'], ['estado', 'Estado actual']].filter(([k]) => it.metadata?.[k]).map(([k, label]) => `
+            <div class="city-fact"><dt>${label}</dt><dd>${esc(clean(it.metadata[k]))}</dd></div>`).join('')}
+        </dl>
+        <details class="city-more" data-path="../content/ubicaciones/${esc(it.id)}/${esc(it.content?.file || 'index.html')}" open>
+          <summary>Historia y detalles de ${esc(clean(it.title))}</summary>
+          <div class="city-more__body"><p class="world-loading">Abriendo…</p></div>
+        </details>
+      </article>`).join('');
+    document.querySelectorAll('#places .city-more').forEach((d) => {
+      const body = d.querySelector('.city-more__body');
+      sectionsOf(d.dataset.path)
+        .then((s) => { body.innerHTML = s.length ? sectionsHtml(s) : '<p class="world-loading">Todavía no hay más detalles.</p>'; })
+        .catch(() => { body.innerHTML = '<p class="world-loading">No se pudo abrir. Probá de nuevo en un rato.</p>'; });
+    });
+  }
+
   let started = false;
   function start() {
     if (started) return;
     started = true;
     if ($('eras')) loadLore().catch(() => { $('eras').innerHTML = '<p class="world-loading">No se pudo cargar la crónica.</p>'; });
     if ($('cities')) loadCities().catch(() => { $('cities').innerHTML = '<p class="world-loading">No se pudieron cargar las ciudades.</p>'; });
+    if ($('places')) loadLocations().catch(() => { $('places').innerHTML = '<p class="world-loading">No se pudieron cargar las ubicaciones.</p>'; });
     if ($('cityPage')) loadCityPage().catch(() => { $('cityGeneral').innerHTML = '<p class="world-loading">No se pudo abrir la ciudad.</p>'; });
   }
   document.addEventListener('cripta:gate', (e) => { if (e.detail.unlocked) start(); });

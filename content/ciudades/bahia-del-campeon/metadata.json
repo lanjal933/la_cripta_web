@@ -1,0 +1,31 @@
+{
+  "id": "bahia-del-campeon",
+  "title": "Bahía del Campeón",
+  "description": "Consejo Costero de Campeones. Turismo, comercio marítimo, apuestas deportivas, pesca y festivales costeros. Rezan a Umberlee, Reina de las Profundidades.",
+  "category": "ciudades",
+  "order": 5,
+  "created": "2026-12-06T00:00:00Z",
+  "updated": "2026-12-06T00:00:00Z",
+  "published": true,
+  "tags": [
+    "costa",
+    "voleibol",
+    "umberlee",
+    "turismo",
+    "consejo"
+  ],
+  "thumbnail": "",
+  "author": "Larcen",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "ciudad",
+    "gobierno": "Consejo Costero de Campeones",
+    "economia": "Turismo, comercio marítimo, apuestas deportivas, pesca y festivales costeros",
+    "religion": "Umberlee - Reina de las Profundidades",
+    "militar": "Guardia costera de marineros veteranos, exploradores dracónicos y atletas locales",
+    "credit": "Creado por Larcen"
+  }
+}
