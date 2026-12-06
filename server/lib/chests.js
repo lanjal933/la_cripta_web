@@ -8,16 +8,16 @@ const BANDS = ['comun', 'poco comun', 'raro', 'muy raro'];
 const BAND_LABEL = { comun: 'Común', 'poco comun': 'Poco común', raro: 'Raro', 'muy raro': 'Muy raro' };
 
 // weights: probabilidad relativa de cada banda al elegir un objeto. blines: premio por personaje
-// (la tabla de La Cripta: rango I 40-80, II 80-120, III 100-180, IV 150-250, V 250-350, VI 300-500).
+// (un plus chico: de 5 a 15 en el rango I hasta 30 a 90 en el VI).
 const TIERS = {
-  1: { label: 'Cofre de rango I',   blines: [40, 80],    weights: [80, 18, 2, 0] },
-  2: { label: 'Cofre de rango II',  blines: [80, 120],   weights: [60, 30, 9, 1] },
-  3: { label: 'Cofre de rango III', blines: [100, 180],  weights: [40, 38, 18, 4] },
-  4: { label: 'Cofre de rango IV',  blines: [150, 250],  weights: [25, 38, 27, 10] },
-  5: { label: 'Cofre de rango V',   blines: [250, 350],  weights: [12, 30, 38, 20] },
-  6: { label: 'Cofre de rango VI',  blines: [300, 500],  weights: [5, 20, 40, 35] }
+  1: { label: 'Cofre de rango I',   blines: [5, 15],   weights: [80, 18, 2, 0] },
+  2: { label: 'Cofre de rango II',  blines: [10, 25],  weights: [60, 30, 9, 1] },
+  3: { label: 'Cofre de rango III', blines: [15, 40],  weights: [40, 38, 18, 4] },
+  4: { label: 'Cofre de rango IV',  blines: [20, 55],  weights: [25, 38, 27, 10] },
+  5: { label: 'Cofre de rango V',   blines: [25, 70],  weights: [12, 30, 38, 20] },
+  6: { label: 'Cofre de rango VI',  blines: [30, 90],  weights: [5, 20, 40, 35] }
 };
-const MODES = ['tirada', 'dm', 'rapido'];
+const MODES = ['orden', 'tirada', 'dm', 'rapido'];
 const POOL_MIN = 8;
 const POOL_MAX = 14;
 const LOOT_CATEGORIES = new Set(['armas', 'armaduras', 'objetos', 'baratijas']);
@@ -79,6 +79,36 @@ const poolSizeFor = (rolled, totalPicks) => Math.min(Math.max(rolled, totalPicks
 const d20 = () => require('crypto').randomInt(1, 21);
 
 /**
+ * Orden de elección: cada personaje aparece tantas veces como objetos puede llevarse y se mezclan
+ * todos los turnos al azar (un personaje fuerte puede quedarse con los dos primeros turnos).
+ */
+function draftTurns(characters, rand = (n) => require('crypto').randomInt(n)) {
+  const turns = characters.flatMap((c) => Array(c.picks).fill(c.characterId));
+  for (let i = turns.length - 1; i > 0; i--) {
+    const j = rand(i + 1);
+    [turns[i], turns[j]] = [turns[j], turns[i]];
+  }
+  return turns;
+}
+
+/**
+ * De quién es el turno. Regla de oro: todos tienen que poder llevarse al menos 1. Un turno extra
+ * (de quien ya tiene un objeto) se cede si lo que queda no alcanza para los que todavía no tienen ninguno.
+ * @returns {{ index: number, characterId: string|null }} index ya salteando los turnos cedidos
+ */
+function currentTurn(r) {
+  const d = r.draft;
+  if (!d) return { index: 0, characterId: null };
+  const free = r.pool.filter((i) => !i.takenBy).length;
+  const empty = r.characters.filter((c) => !c.took.length).length;
+  for (let k = d.index; k < d.turns.length; k++) {
+    const me = r.characters.find((c) => c.characterId === d.turns[k]);
+    if (free > 0 && me.took.length < me.picks && (!me.took.length || free > empty)) return { index: k, characterId: me.characterId };
+  }
+  return { index: d.turns.length, characterId: null };
+}
+
+/**
  * Tiradas de d20 por cada objeto que alguien pidió. Se va objeto por objeto, en el orden del montón:
  * entre quienes lo pidieron y todavía tienen cupo, gana la tirada más alta (los empates se repiten
  * solo entre los empatados). Devuelve quién se lleva qué y el registro de todas las tiradas.
@@ -106,4 +136,4 @@ function resolveWishes(pool, characters, roll = d20) {
   return { assignments, log };
 }
 
-module.exports = { TIERS, MODES, BANDS, BAND_LABEL, POOL, buildPool, rollChest, picksForLevel, poolSizeFor, resolveWishes, d20 };
+module.exports = { draftTurns, currentTurn, TIERS, MODES, BANDS, BAND_LABEL, POOL, buildPool, rollChest, picksForLevel, poolSizeFor, resolveWishes, d20 };

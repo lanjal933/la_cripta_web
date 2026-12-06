@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { TIERS, POOL, rollChest, picksForLevel, resolveWishes } = require('../lib/chests');
+const { TIERS, POOL, rollChest, picksForLevel, resolveWishes, draftTurns, currentTurn } = require('../lib/chests');
 
 // Azar determinista para que el test no sea flaky
 const seeded = (seed) => () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
@@ -41,7 +41,7 @@ test('cupo por nivel: 1-4 → 1 objeto, 5-8 → 2, 9 en adelante → 3', () => {
 });
 
 test('blines por rango según la tabla de La Cripta', () => {
-  assert.deepStrictEqual(Object.values(TIERS).map((t) => t.blines), [[40, 80], [80, 120], [100, 180], [150, 250], [250, 350], [300, 500]]);
+  assert.deepStrictEqual(Object.values(TIERS).map((t) => t.blines), [[5, 15], [10, 25], [15, 40], [20, 55], [25, 70], [30, 90]]);
 });
 
 test('el montón alcanza para el cupo de todos', () => {
@@ -64,4 +64,34 @@ test('tiradas: gana el d20 más alto, respeta el cupo y los empates se repiten',
   assert.strictEqual(t.log[0].rounds.length, 2);
   // nadie lo pidió → nadie se lo lleva
   assert.deepStrictEqual(resolveWishes(pool, [ch('x', 2, [])], () => 10).assignments, []);
+});
+
+test('orden de elección: cada personaje aparece tantas veces como su cupo', () => {
+  const chars = [{ characterId: 'a', picks: 3 }, { characterId: 'b', picks: 1 }, { characterId: 'c', picks: 2 }];
+  const turns = draftTurns(chars, () => 0);
+  assert.strictEqual(turns.length, 6);
+  assert.deepStrictEqual(['a', 'b', 'c'].map((id) => turns.filter((t) => t === id).length), [3, 1, 2]);
+});
+
+test('a todos les toca al menos 1: el turno extra se cede si no alcanzan los objetos', () => {
+  const pool = ['x', 'y', 'z'].map((slug) => ({ slug, name: slug, takenBy: null }));
+  const chars = [
+    { characterId: 'a', picks: 3, took: [] }, { characterId: 'b', picks: 1, took: [] }, { characterId: 'c', picks: 1, took: [] }
+  ];
+  const r = { pool, characters: chars, draft: { turns: ['a', 'a', 'a', 'b', 'c'], index: 0 } };
+  // a elige primero: queda 2 objetos y 2 sin nada (b, c) → su segundo turno se cede y pasa a b
+  pool[0].takenBy = 'a'; chars[0].took.push('x');
+  assert.strictEqual(currentTurn(r).characterId, 'b');
+  pool[1].takenBy = 'b'; chars[1].took.push('y');
+  assert.strictEqual(currentTurn(r).characterId, 'c');
+  pool[2].takenBy = 'c'; chars[2].took.push('z');
+  assert.strictEqual(currentTurn(r).characterId, null);
+});
+
+test('si sobran objetos, los turnos extra se usan', () => {
+  const pool = ['x', 'y', 'z', 'w'].map((slug) => ({ slug, name: slug, takenBy: null }));
+  const chars = [{ characterId: 'a', picks: 2, took: [] }, { characterId: 'b', picks: 1, took: [] }];
+  const r = { pool, characters: chars, draft: { turns: ['a', 'a', 'b'], index: 0 } };
+  pool[0].takenBy = 'a'; chars[0].took.push('x');
+  assert.strictEqual(currentTurn(r).characterId, 'a');   // quedan 3, solo b sin nada
 });
