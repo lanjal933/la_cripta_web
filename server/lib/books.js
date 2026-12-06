@@ -2,6 +2,7 @@
 'use strict';
 
 const { HttpError } = require('./httpError');
+const BE = require('./bookEntries');
 
 const MAX_BOOKS = 50, MAX_SECTIONS = 60, MAX_CREATURES = 150, MAX_BODY = 20000;
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -32,12 +33,12 @@ function cleanSections(list) {
 const summary = (b) => ({
   id: b.id, title: b.title, description: b.description, coverUrl: b.coverUrl, refUrl: b.refUrl, status: b.status, statusNote: b.statusNote,
   shareCode: b.shareCode, author: b.owner?.username, updatedAt: b.updatedAt,
-  sections: b._count?.sections ?? 0, creatures: b._count?.creatures ?? 0, campaigns: b._count?.campaigns ?? 0
+  sections: b._count?.sections ?? 0, creatures: b._count?.creatures ?? 0, campaigns: b._count?.campaigns ?? 0, entries: b._count?.entries ?? 0
 });
 /** full = dueño o DM: incluye las criaturas. Un jugador solo recibe los capítulos. */
 function detail(b, full) {
   const { shareCode, statusNote, ...s } = summary(b);
-  const out = { ...s, chapters: b.sections.map((x) => ({ title: x.title, body: x.body })) };
+  const out = { ...s, chapters: b.sections.map((x) => ({ title: x.title, body: x.body })), entries: (b.entries || []).map((e) => BE.present(e, full)) };
   if (!full) { delete out.creatures; return out; }
   return { ...out, shareCode, statusNote, creatureList: b.creatures.filter((c) => !c.creature.deletedAt).map((c) => ({ id: c.creatureId, ref: `db:${c.creatureId}`, name: c.creature.name, cr: c.creature.cr })) };
 }

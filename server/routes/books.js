@@ -14,6 +14,8 @@ const L = require('../lib/creatures/library');
 const F = require('../lib/creatures/format');
 const V = require('../lib/creatures/versions');
 const B = require('../lib/books');
+const BE = require('../lib/bookEntries');
+const CF = require('../lib/contentForms');
 
 const handle = (fn) => async (req, res, next) => {
   try { await fn(req, res); } catch (e) {
@@ -22,8 +24,8 @@ const handle = (fn) => async (req, res, next) => {
   }
 };
 const LIVE = { status: 'ACTIVE', deletedAt: null };
-const COUNTS = { owner: { select: { username: true } }, _count: { select: { sections: true, creatures: true, campaigns: true } } };
-const FULL = { ...COUNTS, sections: { orderBy: { order: 'asc' } }, creatures: { include: { creature: true } } };
+const COUNTS = { owner: { select: { username: true } }, _count: { select: { sections: true, creatures: true, campaigns: true, entries: true } } };
+const FULL = { ...COUNTS, sections: { orderBy: { order: 'asc' } }, creatures: { include: { creature: true } }, entries: { orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] } };
 
 const router = express.Router();
 router.use(auth);
@@ -139,6 +141,45 @@ router.delete('/:id/creatures/:cid', handle(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ─────────────── Contenido de reglas: rasgos, objetos, razas, subrazas, clases y subclases ───────────────
+router.post('/:id/entries', handle(async (req, res) => {
+  ROLES.requireAdvanced(req.user);
+  const b = await mine(req);
+  if (b.entries.length >= BE.MAX_ENTRIES) throw new HttpError(400, `Un libro admite hasta ${BE.MAX_ENTRIES} entradas.`);
+  const kind = String(req.body?.kind || '');
+  const { name, data } = BE.clean(kind, req.body, b.entries);
+  const e = await prisma.bookEntry.create({ data: { bookId: b.id, kind, name, data, order: b.entries.length } });
+  await log(req, 'book.entry.add', b, { after: { kind, name } });
+  res.status(201).json(BE.present(e));
+}));
+
+router.patch('/:id/entries/:eid', handle(async (req, res) => {
+  ROLES.requireAdvanced(req.user);
+  const b = await mine(req);
+  const before = b.entries.find((x) => x.id === String(req.params.eid));
+  if (!before) throw new HttpError(404, 'Esa entrada no está en el libro.');
+  const { name, data } = BE.clean(before.kind, { ...before.data, ...req.body }, b.entries.filter((x) => x.id !== before.id));
+  const e = await prisma.bookEntry.update({ where: { id: before.id }, data: { name, data } });
+  await log(req, 'book.entry.update', b, { before: { name: before.name }, after: { name } });
+  res.json(BE.present(e));
+}));
+
+router.delete('/:id/entries/:eid', handle(async (req, res) => {
+  ROLES.requireAdvanced(req.user);
+  const b = await mine(req);
+  const before = b.entries.find((x) => x.id === String(req.params.eid));
+  if (!before) throw new HttpError(404, 'Esa entrada no está en el libro.');
+  await prisma.$transaction(async (tx) => {
+    await tx.bookEntry.delete({ where: { id: before.id } });
+    // Los grupos que la repartían dejan de hacerlo
+    for (const g of b.entries.filter((x) => BE.GROUPS.includes(x.kind) && (x.data?.grants || []).some((r) => r.entry === before.id))) {
+      await tx.bookEntry.update({ where: { id: g.id }, data: { data: { ...g.data, grants: g.data.grants.filter((r) => r.entry !== before.id) } } });
+    }
+    await log(req, 'book.entry.remove', b, { before: { kind: before.kind, name: before.name } }, tx);
+  });
+  res.json({ ok: true });
+}));
+
 router.post('/:id/share', handle(async (req, res) => {
   const b = await mine(req);
   if (b.status !== 'ACTIVE') throw new HttpError(409, 'El libro está retirado: no se puede compartir.');
@@ -194,6 +235,53 @@ router.mountCampaign = (r, h) => {
     await prisma.campaignBook.update({ where: { campaignId_bookId: { campaignId: ctx.c.id, bookId: l.bookId } }, data: { visibleToPlayers } });
     await clog(req, ctx, 'campaign.book.visibility', l.book, { visibleToPlayers });
     res.json({ ok: true });
+  }));
+
+  // Entrega una entrada del libro a un personaje de la campaña. Un rasgo u objeto se copia como Rasgo/Objeto de la
+  // campaña (y aparece en la consola con su activación); un grupo (raza, clase…) reparte lo suyo hasta el nivel del PJ.
+  r.post('/:ref/books/:bookId/entries/:eid/grant', h.handle(async (req, res) => {
+    const ctx = await h.access(req, 'dm');
+    ROLES.requireAdvanced(req.user);
+    const l = await linked(ctx, req.params.bookId);
+    const entry = l.book.entries.find((x) => x.id === String(req.params.eid));
+    if (!entry) throw new HttpError(404, 'Esa entrada no está en el libro.');
+    const target = await h.targetCharacter(ctx.c, req.body?.linkId);
+    if (!target) throw new HttpError(400, 'Elegí a qué personaje se la das.');
+    const ch = await prisma.character.findUnique({ where: { id: target.characterId }, select: { level: true } });
+    const qty = Math.max(1, Math.min(99, Math.trunc(Number(req.body?.qty)) || 1));
+
+    // Qué se entrega: la entrada misma o lo que reparte el grupo (según nivel)
+    const leaves = BE.GROUPS.includes(entry.kind)
+      ? (entry.data.grants || []).map((g) => ({ g, e: l.book.entries.find((x) => x.id === g.entry) })).filter(({ g, e }) => e && (g.level ?? e.data?.level ?? 1) <= ch.level).map(({ e }) => e)
+      : [entry];
+    const done = { traits: [], items: [], skipped: [] };
+    await prisma.$transaction(async (tx) => {
+      for (const e of leaves) {
+        if (e.kind === 'rasgo') {
+          const has = await tx.trait.findFirst({ where: { campaignId: ctx.c.id, characterId: target.characterId, deletedAt: null, data: { path: ['entry'], equals: e.id } }, select: { id: true } });
+          if (has) { done.skipped.push(e.name); continue; }
+          const { level, ...fields } = e.data;
+          await tx.trait.create({ data: { ...fields, campaignId: ctx.c.id, authorId: req.user.id, characterId: target.characterId, source: 'libro', data: { book: l.bookId, entry: e.id } } });
+          done.traits.push(e.name);
+        } else if (e.kind === 'objeto') {
+          let it = await tx.item.findFirst({ where: { campaignId: ctx.c.id, active: true, properties: { path: ['bookEntry'], equals: e.id } }, select: { id: true } });
+          if (!it) {
+            const d = e.data;
+            it = await tx.item.create({ data: { name: d.name, description: d.description, type: d.type, rarity: d.rarity, weight: d.weight, requirements: d.requirements || {},
+              properties: { ...d.properties, bookEntry: e.id }, slug: `camp-${ctx.c.shortId.toLowerCase()}-${crypto.randomBytes(4).toString('hex')}`,
+              campaignId: ctx.c.id, authorId: req.user.id, source: 'libro', forSale: false, kind: 'item' }, select: { id: true } });
+          } else if (BE.GROUPS.includes(entry.kind) && await tx.inventoryEntry.findFirst({ where: { characterId: target.characterId, itemId: it.id }, select: { id: true } })) {
+            done.skipped.push(e.name); continue;
+          }
+          await tx.inventoryEntry.create({ data: { characterId: target.characterId, itemId: it.id, quantity: BE.GROUPS.includes(entry.kind) ? 1 : qty, origin: 'CAMPAIGN', sessionRef: ctx.c.shortId } });
+          done.items.push(e.name);
+        }
+      }
+      await audit({ actorId: req.user.id, action: 'book.entry.grant', entityType: 'Book', entityId: l.bookId, source: 'VTT', campaignRef: ctx.c.id,
+        after: { entry: entry.name, kind: entry.kind, character: target.character.name, ...done } }, tx);
+    });
+    h.tableChanged(req, ctx.c, { linkId: target.id, content: true });
+    res.status(201).json(done);
   }));
 
   r.delete('/:ref/books/:bookId', h.handle(async (req, res) => {

@@ -44,7 +44,7 @@
       <p><a class="camp-link" href="libros.html">← Mis libros</a></p>
       <h2 class="camp-h2">${esc(b.title)}</h2>${meta(b)}
       ${b.statusNote && b.status === 'WITHDRAWN' ? `<p class="camp-note">Motivo del retiro: ${esc(b.statusNote)}</p>` : ''}
-      ${!edit ? reading(b) : `
+      ${!edit ? `${reading(b)}<div data-entries></div>` : `
       <section class="camp-section"><form class="camp-form camp-form--wide" data-meta>
         <label>Título<input name="title" required minlength="2" maxlength="120" value="${esc(b.title)}"></label>
         <label>Descripción<textarea name="description" rows="3" maxlength="2000">${esc(b.description || '')}</textarea></label>
@@ -57,12 +57,15 @@
         <ul>${b.creatureList.map((c) => `<li class="lib-row">${esc(c.name)} · VD ${esc(c.cr)} <button type="button" class="camp-btn camp-btn--ghost" data-rm="${esc(c.id)}">Quitar</button></li>`).join('') || '<li class="camp-empty">Sin criaturas.</li>'}</ul>
         <form class="lib-row" data-creature><label for="libCre">Copiar una criatura</label><select id="libCre" name="ref">${lib.creatureOptions.map((c) => `<option value="${esc(c.ref)}">${c.mine ? '★ ' : ''}${esc(c.name)} · VD ${esc(c.cr)}</option>`).join('')}</select><button type="submit" class="camp-btn">Agregar</button></form>
         <p class="camp-hint">★ son tus fichas. Para una criatura nueva, creala en la pestaña Criaturas de tu campaña y después copiala acá.</p></section>`}
+      <section class="camp-section" data-entries></section>
       <section class="camp-section"><h3 class="camp-h3">Compartir y usar</h3>
         ${share ? `<label for="libShare">Enlace para compartir</label><input id="libShare" readonly value="${esc(share)}">` : '<p class="camp-hint">Es privado: no tiene enlace.</p>'}
         <div class="lib-row">${b.status === 'ACTIVE' ? `<button type="button" class="camp-btn" data-share>${share ? 'Cambiar enlace' : 'Crear enlace'}</button>` : ''}${share ? '<button type="button" class="camp-btn" data-copy>Copiar</button><button type="button" class="camp-btn camp-btn--ghost" data-unshare>Revocar enlace</button>' : ''}</div>
         ${b.status === 'ACTIVE' ? campaignForm(camps) : ''}</section>
       <p><button type="button" class="camp-btn camp-btn--ghost" data-delete>Borrar libro</button></p></div>`;
     const base = `/books/${enc(id)}`;
+    if (edit) window.BookEntries.editor(root().querySelector('[data-entries]'), b, () => editor(id));
+    else window.BookEntries.reading(root().querySelector('[data-entries]'), b, null);
     const done = async (msg) => { toast(msg); await editor(id); };
     const bindDrop = (el) => el.querySelector('[data-drop]').addEventListener('click', () => el.remove());
     root().querySelectorAll('[data-chapter]').forEach(bindDrop);
@@ -88,7 +91,8 @@
     const d = await apiClient.get(camp(c));
     if (open) {
       const b = await apiClient.get(`${camp(c)}/${enc(open)}`);
-      root().innerHTML = `<div class="lib"><p><a class="camp-link" href="libros.html?campana=${enc(c)}">← Libros de la campaña</a></p><h2 class="camp-h2">${esc(b.title)}</h2>${reading(b)}</div>`;
+      root().innerHTML = `<div class="lib"><p><a class="camp-link" href="libros.html?campana=${enc(c)}">← Libros de la campaña</a></p><h2 class="camp-h2">${esc(b.title)}</h2>${reading(b)}<div data-entries></div></div>`;
+      window.BookEntries.reading(root().querySelector('[data-entries]'), b, { isDm: d.isDm, ref: c });
       return;
     }
     const own = d.isDm ? (await apiClient.books()).books.filter((b) => b.status === 'ACTIVE' && !d.books.some((x) => x.id === b.id)) : [];

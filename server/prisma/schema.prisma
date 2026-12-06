@@ -845,6 +845,7 @@ model Book {
   deletedAt   DateTime?
   sections    BookSection[]
   creatures   BookCreature[]
+  entries     BookEntry[]
   campaigns   CampaignBook[]
 
   @@index([ownerId])
@@ -857,6 +858,22 @@ model BookSection {
   title  String
   body   String
   order  Int
+}
+
+// Contenido de reglas de un libro: rasgos, objetos y grupos (raza, subraza, clase, subclase) que reparten rasgos.
+// `data` guarda el formulario ya validado (lib/bookEntries.js); se entrega a personajes desde la campaña.
+model BookEntry {
+  id        String   @id @default(cuid())
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  kind      String   // rasgo | objeto | raza | subraza | clase | subclase
+  name      String
+  data      Json     @default("{}")
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bookId])
 }
 
 model BookCreature {
