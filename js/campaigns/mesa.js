@@ -187,7 +187,7 @@
     return terms.map((t, i) => {
       const sign = i === 0 ? (t.kind === 'dice' ? (t.sign < 0 ? '−' : '') : (t.value < 0 ? '−' : '')) : ((t.kind === 'dice' ? t.sign < 0 : t.value < 0) ? ' − ' : ' + ');
       if (t.kind === 'mod') return `${sign}<span class="rt-mod">${Math.abs(t.value)}</span>`;
-      const res = t.results.map((r) => `<span class="rt-die ${r === t.sides ? 'is-max' : r === 1 ? 'is-min' : ''}" title="d${t.sides}">${r}</span>`).join('');
+      const res = t.results.map((r) => `<span class="rt-die die--${DIE_SHAPES[t.sides] || 'dx'} ${r === t.sides ? 'is-max' : r === 1 ? 'is-min' : ''}" title="d${t.sides}">${r}</span>`).join('');
       return `${sign}<span class="rt-group"><span class="rt-label">${t.count}d${t.sides}</span>${res}</span>`;
     }).join('');
   }

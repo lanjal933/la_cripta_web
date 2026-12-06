@@ -2,6 +2,7 @@
 // Los permisos se validan en el servidor; acá solo se muestran las acciones que corresponden.
 (function () {
   const { esc, toast, confirm } = window.CriptaUI;
+  const MD = (t) => (window.CriptaMarkdown ? window.CriptaMarkdown.render(t) : esc(t));
   const q = new URLSearchParams(location.search);
   const enc = encodeURIComponent;
   const SRD = [
@@ -24,9 +25,9 @@
   const bindAdd = (payload) => on('[data-addto]', 'submit', async (f) => { const c = f.elements.c.value; await apiClient.post(camp(c), payload); location.href = `libros.html?campana=${enc(c)}`; });
   const reading = (b) => `
     ${b.coverUrl && /^https:\/\//i.test(b.coverUrl) ? `<img class="lib-cover" src="${esc(b.coverUrl)}" alt="Portada de ${esc(b.title)}" referrerpolicy="no-referrer">` : ''}
-    ${b.description ? `<p class="lib-chapter__body">${esc(b.description)}</p>` : ''}
+    ${b.description ? `<div class="lib-chapter__body md">${MD(b.description)}</div>` : ''}
     ${link(b.refUrl, 'Enlace de consulta')}
-    ${(b.chapters || []).map((s) => `<section class="camp-section"><h3 class="camp-h3">${esc(s.title)}</h3><p class="lib-chapter__body">${esc(s.body)}</p></section>`).join('') || '<p class="camp-empty">Sin capítulos todavía.</p>'}
+    ${(b.chapters || []).map((s) => `<section class="camp-section"><h3 class="camp-h3">${esc(s.title)}</h3><div class="lib-chapter__body md">${MD(s.body)}</div></section>`).join('') || '<p class="camp-empty">Sin capítulos todavía.</p>'}
     ${b.creatureList?.length ? `<section class="camp-section"><h3 class="camp-h3">Criaturas</h3><ul>${b.creatureList.map((c) => `<li>${esc(c.name)} · VD ${esc(c.cr)}</li>`).join('')}</ul></section>` : ''}`;
 
   async function mine() {
@@ -51,7 +52,7 @@
       ${!edit ? `${reading(b)}<div data-entries></div>` : `
       <section class="camp-section"><form class="camp-form camp-form--wide" data-meta>
         <label>Título<input name="title" required minlength="2" maxlength="120" value="${esc(b.title)}"></label>
-        <label>Descripción<textarea name="description" rows="3" maxlength="2000">${esc(b.description || '')}</textarea></label>
+        <label>Descripción<textarea name="description" rows="3" maxlength="2000" placeholder="Admite Markdown: **negrita**, *cursiva*, listas, títulos, tablas…">${esc(b.description || '')}</textarea></label>
         <label>Portada (https)<input name="coverUrl" type="url" value="${esc(b.coverUrl || '')}"></label>
         <label>Enlace de consulta (https, no se importa nada)<input name="refUrl" type="url" value="${esc(b.refUrl || '')}"></label>
         <button type="submit" class="btn-primary">Guardar datos</button></form></section>
@@ -87,7 +88,7 @@
 
   async function shared(code) {
     const [b, camps] = await Promise.all([apiClient.sharedBook(code), dmCampaigns()]);
-    root().innerHTML = `<div class="lib"><section class="camp-section"><h2 class="camp-h2">${esc(b.title)}</h2>${meta(b)}${b.description ? `<p class="lib-chapter__body">${esc(b.description)}</p>` : ''}${link(b.refUrl, 'Enlace de consulta')}${campaignForm(camps)}</section></div>`;
+    root().innerHTML = `<div class="lib"><section class="camp-section"><h2 class="camp-h2">${esc(b.title)}</h2>${meta(b)}${b.description ? `<div class="lib-chapter__body md">${MD(b.description)}</div>` : ''}${link(b.refUrl, 'Enlace de consulta')}${campaignForm(camps)}</section></div>`;
     bindAdd({ code });
   }
 

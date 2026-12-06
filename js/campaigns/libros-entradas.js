@@ -3,6 +3,7 @@
 // campaña, así que aparece en la consola según su activación (acción, adicional, reacción, pasivo…).
 (function () {
   const { esc, toast, confirm } = window.CriptaUI;
+  const MD = (t) => (window.CriptaMarkdown ? window.CriptaMarkdown.render(t) : esc(t));
   const enc = encodeURIComponent;
   const KINDS = [['rasgo', 'Rasgo'], ['conjuro', 'Conjuro'], ['objeto', 'Objeto'], ['raza', 'Raza'], ['subraza', 'Subraza'], ['clase', 'Clase'], ['subclase', 'Subclase']];
   const LABEL = Object.fromEntries(KINDS);
@@ -95,7 +96,7 @@
       ${fld('Nivel en que se obtiene', inp('level', d.level, 'type="number" min="1" max="20" placeholder="vacío = siempre"'))}
       ${fld('Categoría', inp('kindLabel', d.kind && d.kind !== 'Rasgo de libro' ? d.kind : '', 'maxlength="60" placeholder="Rasgo de clase, de especie…"'))}
     </div>
-    ${fld('Descripción', `<textarea data-f="description" rows="3" maxlength="4000">${esc(d.description || '')}</textarea>`)}
+    ${fld('Descripción', `<textarea data-f="description" rows="3" maxlength="4000" placeholder="Admite Markdown: **negrita**, *cursiva*, listas, títulos, tablas…">${esc(d.description || '')}</textarea>`)}
     ${fld('Efecto en juego', `<textarea data-f="effect" rows="2" maxlength="2000">${esc(d.effect || '')}</textarea>`)}
     ${usesFields(d)}
     <div class="le-grid">
@@ -118,7 +119,7 @@
       ${fld('Se obtiene en el nivel', inp('from', d.from, 'type="number" min="1" max="20" placeholder="vacío = siempre"'))}
     </div>
     <div class="le-checks"><label><input type="checkbox" data-f="conc" ${d.conc ? 'checked' : ''}> Concentración</label><label><input type="checkbox" data-f="ritual" ${d.ritual ? 'checked' : ''}> Ritual</label></div>
-    ${fld('Descripción', `<textarea data-f="description" rows="3" maxlength="4000">${esc(d.description || '')}</textarea>`)}
+    ${fld('Descripción', `<textarea data-f="description" rows="3" maxlength="4000" placeholder="Admite Markdown: **negrita**, *cursiva*, listas, títulos, tablas…">${esc(d.description || '')}</textarea>`)}
     <p class="camp-hint">Los conjuros añadidos se lanzan sin gastar espacios. Si limitás los usos, también aparecen en Recursos.</p>
     ${usesFields(d)}`;
 
@@ -138,7 +139,7 @@
       ${fld('Cargas', inp('charges', p.charges || 0, 'type="number" min="0" max="99"'))}
       ${fld('Cargas se recuperan', `<select data-f="recovery">${opts(REC, p.recovery || 'dia')}</select>`)}
     </div>
-    ${fld('Descripción', `<textarea data-f="description" rows="3" maxlength="4000">${esc(d.description || '')}</textarea>`)}
+    ${fld('Descripción', `<textarea data-f="description" rows="3" maxlength="4000" placeholder="Admite Markdown: **negrita**, *cursiva*, listas, títulos, tablas…">${esc(d.description || '')}</textarea>`)}
     ${fld('Efectos', `<textarea data-f="effects" rows="2" maxlength="2000">${esc(p.effects || '')}</textarea>`)}
     <fieldset class="le-fs"><legend>Acciones del objeto (aparecen en la consola)</legend>
       ${acts.map((a) => `<div class="le-grid le-grid--act" data-act>
@@ -162,7 +163,7 @@
         ${fld('Nombre', inp('name', e?.name, 'maxlength="80" required'))}
         ${kind === 'subraza' || kind === 'subclase' ? fld(kind === 'subraza' ? 'De qué raza viene' : 'De qué clase viene', inp('parent', d.parent, 'maxlength="80"')) : ''}
       </div>
-      ${fld('Descripción', `<textarea data-f="description" rows="3" maxlength="4000">${esc(d.description || '')}</textarea>`)}
+      ${fld('Descripción', `<textarea data-f="description" rows="3" maxlength="4000" placeholder="Admite Markdown: **negrita**, *cursiva*, listas, títulos, tablas…">${esc(d.description || '')}</textarea>`)}
       <details class="le-sec" ${Object.values(r).some((v) => v != null) ? 'open' : ''}><summary>Reglas de ${LABEL[kind].toLowerCase()}</summary>
         <div class="le-grid">${RULE_FIELDS.filter(([k]) => (kind === 'clase' || kind === 'subclase') ? !['size', 'darkvision', 'speed', 'resistances'].includes(k) || kind === 'subclase' : k !== 'hitDie' && k !== 'saves').map(([k, l, ph, t]) => fld(l, inp(`rules.${k}`, r[k], `placeholder="${esc(ph)}" ${t ? `type="${t}" min="0"` : 'maxlength="400"'}`))).join('')}</div>
         <p class="camp-hint">Estas reglas se entregan como un rasgo pasivo con el resumen; la ficha no las aplica sola.</p></details>
@@ -302,7 +303,7 @@
       <div class="le-card__head">${ico(e.data?.icon, e.kind, 40)}<div class="le-card__title"><h4>${esc(e.name)}</h4><span class="le-tag">${LABEL[e.kind]}</span></div></div>
       <p class="le-card__sum">${esc(summary(e))}</p>
       ${kids.length ? `<ul class="le-chips">${kids.map((x) => `<li>${ico(x.data?.icon, x.kind, 16)}${esc(x.name)}</li>`).join('')}</ul>` : ''}
-      ${e.data?.description ? `<p class="le-card__desc">${esc(e.data.description)}</p>` : ''}
+      ${e.data?.description ? `<div class="le-card__desc md">${MD(e.data.description)}</div>` : ''}
       ${withActions ? `<div class="le-card__actions">${withActions(e)}</div>` : ''}
     </article>`;
   };

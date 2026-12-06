@@ -4,6 +4,7 @@
 (function () {
   const A = window.CampaignsApi;
   const { esc, toast, confirm } = window.CriptaUI;
+  const MD = (t) => (window.CriptaMarkdown ? window.CriptaMarkdown.render(t) : esc(t));
 
   const KIND_ICON = { PERSONAL: '🔒', COMPARTIDO: '👥', OFICIAL: '📜' };
   const KIND_HINT = {
@@ -53,7 +54,7 @@
               <label>Visibilidad<select name="kind"></select></label>
             </div>
             <p class="camp-note" data-kind-hint></p>
-            <label>Contenido<textarea name="body" rows="8" required maxlength="20000"></textarea></label>
+            <label>Contenido<textarea name="body" rows="8" required maxlength="20000" placeholder="Admite Markdown: **negrita**, *cursiva*, listas, títulos, tablas…"></textarea></label>
             <div class="dia-form__row">
               <label>Lugar <span class="camp-hint">(opcional)</span><input name="place" maxlength="120" placeholder="Ej.: Puente viejo"></label>
               <label>Etiquetas <span class="camp-hint">(separadas por coma)</span><input name="tags" maxlength="400" placeholder="misión, pista"></label>
@@ -93,7 +94,7 @@
             <span class="dia-kind" title="${esc(KIND_HINT[e.kind])}"><span aria-hidden="true">${KIND_ICON[e.kind]}</span> ${esc(e.kindLabel)}</span>
           </header>
           <p class="dia-entry__meta">${e.time ? `${esc(e.time)} · ` : ''}${esc(e.author.username)}${e.place ? ` · 📍 ${esc(e.place)}` : ''}</p>
-          <div class="dia-entry__body">${esc(e.body)}</div>
+          <div class="dia-entry__body md">${MD(e.body)}</div>
           ${e.characters.length || e.tags.length ? `<p class="dia-entry__links">
             ${e.characters.map((c) => `<button class="dia-chip dia-chip--pj" type="button" data-f-character="${esc(c.linkId)}" title="Ver las entradas de ${esc(c.name)}">${esc(c.name)}</button>`).join('')}
             ${e.tags.map((t) => `<button class="dia-chip" type="button" data-f-tag="${esc(t)}" title="Filtrar por #${esc(t)}">#${esc(t)}</button>`).join('')}
