@@ -14,7 +14,7 @@
     "refinamiento"
   ],
   "thumbnail": "",
-  "author": "Admin",
+  "author": "Rocco",
   "content": {
     "type": "html",
     "file": "index.html"
@@ -24,6 +24,7 @@
     "gobierno": "Presidencialismo",
     "economia": "Refinamiento de Productos y Gran centro de comercios",
     "religion": "Bane - Señor Oscuro",
-    "militar": "Militarmente subdesarrollados, protección interna"
+    "militar": "Militarmente subdesarrollados, protección interna",
+    "credit": "Por Rocco"
   }
 }

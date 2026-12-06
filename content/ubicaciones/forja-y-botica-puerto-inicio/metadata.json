@@ -1,0 +1,29 @@
+{
+  "id": "forja-y-botica-puerto-inicio",
+  "title": "Las Gemelas de Puerto Inicio",
+  "description": "La Forja y La Botica: un edificio dividido en herrería y botica donde un enano gruñón y una elfa sarcástica discuten, trabajan y se necesitan.",
+  "category": "ubicaciones",
+  "order": 2,
+  "created": "2026-12-06T00:00:00Z",
+  "updated": "2026-12-06T00:00:00Z",
+  "published": true,
+  "tags": [
+    "comercio",
+    "puerto-inicio",
+    "herreria",
+    "botica"
+  ],
+  "thumbnail": "",
+  "author": "Larcen",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "ubicacion",
+    "tipo": "Comercio · Herrería y botica",
+    "estado": "Abierta",
+    "coordenadas": "Puerto Inicio",
+    "credit": "Creado por Larcen"
+  }
+}

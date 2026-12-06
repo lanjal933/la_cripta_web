@@ -1,8 +1,8 @@
 {
   "category": "ciudades",
   "version": "1.0",
-  "generated": "2026-06-16T21:25:59.809Z",
-  "total": 5,
+  "generated": "2026-12-06T00:00:00Z",
+  "total": 6,
   "items": [
     {
       "id": "mordicuis",
@@ -20,7 +20,7 @@
         "refinamiento"
       ],
       "thumbnail": "",
-      "author": "Admin",
+      "author": "Rocco",
       "content": {
         "type": "html",
         "file": "index.html"
@@ -30,7 +30,8 @@
         "gobierno": "Presidencialismo",
         "economia": "Refinamiento de Productos y Gran centro de comercios",
         "religion": "Bane - Señor Oscuro",
-        "militar": "Militarmente subdesarrollados, protección interna"
+        "militar": "Militarmente subdesarrollados, protección interna",
+        "credit": "Por Rocco"
       },
       "path": "./content/ciudades/mordicuis/"
     },
@@ -81,7 +82,7 @@
         "codicia"
       ],
       "thumbnail": "",
-      "author": "Admin",
+      "author": "Hollow",
       "content": {
         "type": "html",
         "file": "index.html"
@@ -91,7 +92,8 @@
         "gobierno": "Plutocracia; acciones de la ciudad",
         "economia": "Producción de Joyas y minerales preciosos",
         "religion": "Abbathor - Dios de la Codicia",
-        "militar": "Militarmente Avanzados, 6.700 soldados"
+        "militar": "Militarmente Avanzados, 6.700 soldados",
+        "credit": "Por Hollow"
       },
       "path": "./content/ciudades/avarus/"
     },
@@ -111,7 +113,7 @@
         "tortogas"
       ],
       "thumbnail": "",
-      "author": "Admin",
+      "author": "Rocco",
       "content": {
         "type": "html",
         "file": "index.html"
@@ -121,7 +123,8 @@
         "gobierno": "Consejo de Tortogas ancianas; teocracia natural",
         "economia": "Hongos, resinas, madera viva, medicina natural",
         "religion": "Sylvara - Madre del Bosque Eterno",
-        "militar": "Defensa del bosque, druidas y criaturas aliadas"
+        "militar": "Defensa del bosque, druidas y criaturas aliadas",
+        "credit": "Por Rocco"
       },
       "path": "./content/ciudades/reino-esmeralda/"
     },
@@ -156,6 +159,34 @@
         "credit": "Creado por Larcen"
       },
       "path": "./content/ciudades/bahia-del-campeon/"
+    },
+    {
+      "id": "ariana",
+      "title": "Ariana, la pequeña ciudad",
+      "description": "Pequeño asentamiento costero entre el campo y las fronteras salvajes: una taberna famosa, una iglesia que escucha cualquier ruego y un lago con un oscuro secreto.",
+      "category": "ciudades",
+      "order": 6,
+      "created": "2026-12-06T00:00:00Z",
+      "updated": "2026-12-06T00:00:00Z",
+      "published": true,
+      "tags": [
+        "costa",
+        "taberna",
+        "oriana",
+        "arknon",
+        "laguebelt"
+      ],
+      "thumbnail": "",
+      "author": "Eli",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "ciudad",
+        "credit": "Por Eli"
+      },
+      "path": "./content/ciudades/ariana/"
     }
   ]
 }

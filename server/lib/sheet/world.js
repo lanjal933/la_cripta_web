@@ -27,7 +27,10 @@
       jobs: [['recolector-hongos', 'Recolector de hongos'], ['resinero', 'Resinero'], ['herbolario', 'Herbolario']] },
     { id: 'bahia-del-campeon', name: 'Bahía del Campeón', force: 'Guardia Costera de la Bahía',
       forceNote: 'Marineros veteranos, exploradores dracónicos y atletas locales que responden a las amenazas del océano.',
-      jobs: [['atleta-torneo', 'Atleta del torneo'], ['bardo-costero', 'Bardo de la costa'], ['vendedor-salino', 'Vendedor del Mercado Salino']] }
+      jobs: [['atleta-torneo', 'Atleta del torneo'], ['bardo-costero', 'Bardo de la costa'], ['vendedor-salino', 'Vendedor del Mercado Salino']] },
+    { id: 'ariana', name: 'Ariana', force: 'Guardia del Muro de Ariana',
+      forceNote: 'Vecinos armados que vigilan el muro de piedra y los caminos hacia el bosque.',
+      jobs: [['pescador-laguebelt', 'Pescador de Laguebelt'], ['cocinero-hill-cross', 'Cocinero de Hill Cross'], ['mercader-mediano', 'Mercader del Mercado Mediano']] }
   ];
   const CITY = Object.fromEntries(CITIES.map((c) => [c.id, c]));
   const ENLIST_MIN_LEVEL = 5;

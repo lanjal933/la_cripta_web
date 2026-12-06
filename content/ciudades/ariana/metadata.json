@@ -1,0 +1,27 @@
+{
+  "id": "ariana",
+  "title": "Ariana, la pequeña ciudad",
+  "description": "Pequeño asentamiento costero entre el campo y las fronteras salvajes: una taberna famosa, una iglesia que escucha cualquier ruego y un lago con un oscuro secreto.",
+  "category": "ciudades",
+  "order": 6,
+  "created": "2026-12-06T00:00:00Z",
+  "updated": "2026-12-06T00:00:00Z",
+  "published": true,
+  "tags": [
+    "costa",
+    "taberna",
+    "oriana",
+    "arknon",
+    "laguebelt"
+  ],
+  "thumbnail": "",
+  "author": "Eli",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "ciudad",
+    "credit": "Por Eli"
+  }
+}

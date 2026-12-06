@@ -14,7 +14,7 @@
     "codicia"
   ],
   "thumbnail": "",
-  "author": "Admin",
+  "author": "Hollow",
   "content": {
     "type": "html",
     "file": "index.html"
@@ -24,6 +24,7 @@
     "gobierno": "Plutocracia; acciones de la ciudad",
     "economia": "Producción de Joyas y minerales preciosos",
     "religion": "Abbathor - Dios de la Codicia",
-    "militar": "Militarmente Avanzados, 6.700 soldados"
+    "militar": "Militarmente Avanzados, 6.700 soldados",
+    "credit": "Por Hollow"
   }
 }

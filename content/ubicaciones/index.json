@@ -2,7 +2,7 @@
   "category": "ubicaciones",
   "version": "1.0",
   "generated": "2026-12-06T00:00:00.000Z",
-  "total": 1,
+  "total": 3,
   "items": [
     {
       "id": "bastion-de-escamafria",
@@ -36,6 +36,66 @@
         "credit": "Creado por Larcen"
       },
       "path": "./content/ubicaciones/bastion-de-escamafria/"
+    },
+    {
+      "id": "forja-y-botica-puerto-inicio",
+      "title": "Las Gemelas de Puerto Inicio",
+      "description": "La Forja y La Botica: un edificio dividido en herrería y botica donde un enano gruñón y una elfa sarcástica discuten, trabajan y se necesitan.",
+      "category": "ubicaciones",
+      "order": 2,
+      "created": "2026-12-06T00:00:00Z",
+      "updated": "2026-12-06T00:00:00Z",
+      "published": true,
+      "tags": [
+        "comercio",
+        "puerto-inicio",
+        "herreria",
+        "botica"
+      ],
+      "thumbnail": "",
+      "author": "Larcen",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "ubicacion",
+        "tipo": "Comercio · Herrería y botica",
+        "estado": "Abierta",
+        "coordenadas": "Puerto Inicio",
+        "credit": "Creado por Larcen"
+      },
+      "path": "./content/ubicaciones/forja-y-botica-puerto-inicio/"
+    },
+    {
+      "id": "ruinas-de-xol-tek",
+      "title": "Las Ruinas de Xol-Tek",
+      "description": "Vestigios de los Escamosos Antiguos en el corazón del Bosque Esmeralda, con un templo subterráneo donde descansa el supuesto santuario de Xol-Tek, el Devorador de Pieles.",
+      "category": "ubicaciones",
+      "order": 3,
+      "created": "2026-12-06T00:00:00Z",
+      "updated": "2026-12-06T00:00:00Z",
+      "published": true,
+      "tags": [
+        "ruinas",
+        "bosque-esmeralda",
+        "xol-tek",
+        "escamosos"
+      ],
+      "thumbnail": "",
+      "author": "Larcen",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "ubicacion",
+        "tipo": "Ruinas antiguas / templo subterráneo",
+        "estado": "Abandonadas, sagradas para los Tortoga",
+        "coordenadas": "Corazón del Bosque Esmeralda",
+        "credit": "Creado por Larcen"
+      },
+      "path": "./content/ubicaciones/ruinas-de-xol-tek/"
     }
   ]
 }

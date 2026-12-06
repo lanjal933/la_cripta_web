@@ -1,0 +1,29 @@
+{
+  "id": "ruinas-de-xol-tek",
+  "title": "Las Ruinas de Xol-Tek",
+  "description": "Vestigios de los Escamosos Antiguos en el corazón del Bosque Esmeralda, con un templo subterráneo donde descansa el supuesto santuario de Xol-Tek, el Devorador de Pieles.",
+  "category": "ubicaciones",
+  "order": 3,
+  "created": "2026-12-06T00:00:00Z",
+  "updated": "2026-12-06T00:00:00Z",
+  "published": true,
+  "tags": [
+    "ruinas",
+    "bosque-esmeralda",
+    "xol-tek",
+    "escamosos"
+  ],
+  "thumbnail": "",
+  "author": "Larcen",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "ubicacion",
+    "tipo": "Ruinas antiguas / templo subterráneo",
+    "estado": "Abandonadas, sagradas para los Tortoga",
+    "coordenadas": "Corazón del Bosque Esmeralda",
+    "credit": "Creado por Larcen"
+  }
+}

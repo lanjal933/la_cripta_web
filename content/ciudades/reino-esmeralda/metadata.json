@@ -14,7 +14,7 @@
     "tortogas"
   ],
   "thumbnail": "",
-  "author": "Admin",
+  "author": "Rocco",
   "content": {
     "type": "html",
     "file": "index.html"
@@ -24,6 +24,7 @@
     "gobierno": "Consejo de Tortogas ancianas; teocracia natural",
     "economia": "Hongos, resinas, madera viva, medicina natural",
     "religion": "Sylvara - Madre del Bosque Eterno",
-    "militar": "Defensa del bosque, druidas y criaturas aliadas"
+    "militar": "Defensa del bosque, druidas y criaturas aliadas",
+    "credit": "Por Rocco"
   }
 }
