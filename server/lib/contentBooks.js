@@ -2,16 +2,32 @@
 const prisma = require('./prisma');
 const Books = require('./sheet/books');
 const Spells = require('./sheet/spells');
+const Catalog = require('./sheet/catalog');
+const Features = require('./sheet/features');
 
 let cache = null;
 let cachedAt = 0;
 const TTL_MS = 30 * 1000;
 
 /** Estado de todos los libros: [{ ...libro, enabled }] */
-async function listBooks() {
+async function listBooks({ contents = false } = {}) {
   const rows = await prisma.contentBook.findMany();
   const state = Object.fromEntries(rows.map((r) => [r.id, r.enabled]));
-  return Books.BOOKS.map((b) => ({ ...b, enabled: state[b.id] !== false }));
+  const inside = contents ? contentsByBook() : null;
+  return Books.BOOKS.map((b) => ({ ...b, enabled: state[b.id] !== false, ...(inside ? { contents: inside[b.id] || EMPTY() } : {}) }));
+}
+
+const EMPTY = () => ({ races: [], classes: [], backgrounds: [], subclasses: [] });
+
+/** Qué aporta cada libro al asistente: { libro: { races, classes, backgrounds, subclasses } }. */
+function contentsByBook() {
+  const out = {};
+  const add = (id, key, label) => { (out[id] ||= EMPTY())[key].push(label); };
+  Catalog.RACES.forEach((r) => add(Books.bookOf('race', r.name), 'races', r.name));
+  Object.entries(Catalog.CLASSES).forEach(([k, c]) => add(Books.bookOf('class', k), 'classes', c.name));
+  Catalog.BACKGROUNDS.forEach((b) => add(Books.bookOf('background', b.name), 'backgrounds', b.name));
+  Object.values(Features.SUBCLASSES).forEach((x) => add(x.book, 'subclasses', `${x.name} (${Catalog.CLASSES[x.classKey]?.name || x.classKey})`));
+  return out;
 }
 
 /** Set con los ids de libros activos (cacheado unos segundos). */

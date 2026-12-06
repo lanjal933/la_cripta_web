@@ -4,6 +4,7 @@ const { audit } = require('../lib/audit');
 const { auth, requireRole, requireBot } = require('../middleware/auth');
 const rules = require('../lib/characterRules');
 const contentBooks = require('../lib/contentBooks');
+const Features = require('../lib/sheet/features');
 const { HttpError } = require('../lib/httpError');
 const { changeBlines, validBlinesAmount, MAX_BLINES_CHANGE } = require('../lib/economy');
 const World = require('../lib/sheet/world');
@@ -54,7 +55,7 @@ const canSee = (user, c) => canView(user, c) || (c.mode === 'CRIPTA' && c.status
 const hasReason = (r) => typeof r === 'string' && r.trim().length >= 3;
 
 // Campos del personaje que la ficha tiene que respetar.
-const pickSheetFields = (c) => ({ race: c.race, class: c.class, background: c.background });
+const pickSheetFields = (c) => ({ race: c.race, class: c.class, background: c.background, level: c.level });
 
 // Envuelve handlers async: HttpError → respuesta; P2002 → 409; el resto al manejador global.
 const handle = (fn) => async (req, res, next) => {
@@ -586,6 +587,55 @@ router.post('/:ref/level-up', handle(async (req, res) => {
     return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
   });
   res.json({ ...present(updated, req.user), editable: rules.editableFields(updated, req.user), spent: cost });
+}));
+
+// ─────────────── Elegir subclase ───────────────
+// Las clases que eligen subclase en el nivel 2 o 3 la suman acá cuando llegan a ese nivel (una sola vez).
+// body: { subclass: '<id>' | 'otra', subclassName? }. La subclase tiene que ser de un libro activo.
+router.post('/:ref/subclass', handle(async (req, res) => {
+  const current = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!current || !canView(req.user, current)) throw new HttpError(404, 'Personaje no encontrado');
+  if (current.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño puede elegir la subclase de su personaje');
+  if (['ARCHIVADO', 'SUSPENDIDO'].includes(current.status)) throw new HttpError(409, `No se puede cambiar un personaje ${current.status.toLowerCase()}`);
+  const build = current.sheet?.build;
+  if (!build || typeof build !== 'object') throw new HttpError(409, 'Este personaje no tiene ficha del asistente');
+  const choice = Features.CHOICE[build.class];
+  if (!choice) throw new HttpError(409, 'Tu clase no elige subclase');
+  if (current.level < choice.level) throw new HttpError(409, `Tu clase elige subclase en el nivel ${choice.level}`);
+  if (build.subclass) throw new HttpError(409, 'Este personaje ya eligió su subclase');
+
+  const id = String(req.body?.subclass || '');
+  let patch;
+  if (id === 'otra') {
+    const name = typeof req.body?.subclassName === 'string' ? req.body.subclassName.trim() : '';
+    if (name.length < 3 || name.length > 60) throw new HttpError(400, 'Escribí el nombre de tu subclase (3 a 60 letras)');
+    patch = { subclass: 'otra', subclassName: name };
+  } else {
+    const sub = Features.subclassesOf(build.class).find((x) => x.id === id);
+    if (!sub) throw new HttpError(400, 'Esa subclase no es de tu clase');
+    if (!(await contentBooks.enabledBookIds()).has(sub.book)) throw new HttpError(400, 'La subclase sale de un libro que está desactivado en La Cripta');
+    patch = { subclass: id };
+  }
+  const sheet = { ...current.sheet, build: { ...build, ...patch } };
+  const updated = await prisma.$transaction(async (tx) => {
+    const r = await tx.character.updateMany({ where: { id: current.id, updatedAt: current.updatedAt }, data: { sheet } });
+    if (r.count === 0) throw new HttpError(409, 'El personaje cambió mientras elegías. Recargá e intentá de nuevo.');
+    const c = await tx.character.findUnique({ where: { id: current.id } });
+    await saveVersion(tx, c, `Eligió subclase: ${patch.subclassName || Features.SUBCLASSES[patch.subclass].name}`, req.user.id);
+    await audit({
+      actorId: req.user.id, action: 'character.subclass', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
+      before: { subclass: null }, after: patch
+    }, tx);
+    return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
+  });
+  res.json({ ...present(updated, req.user), editable: rules.editableFields(updated, req.user) });
+}));
+
+// Subclases que se pueden elegir con los libros activos: [{ id, name, book, srd, hasText }]
+router.get('/subclasses/:classKey', handle(async (req, res) => {
+  const enabled = await contentBooks.enabledBookIds();
+  res.json({ choice: Features.CHOICE[req.params.classKey] || null,
+    options: Features.subclassesOf(req.params.classKey).filter((x) => enabled.has(x.book)) });
 }));
 
 // ─────────────── Loot semanal: +1 ficha semanal ───────────────

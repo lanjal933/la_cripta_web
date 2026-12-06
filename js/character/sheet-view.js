@@ -185,12 +185,53 @@
     const cripta = c.mode === 'CRIPTA';
     const ready = cripta ? c.status === 'APROBADO' && !!c.levelUp?.ok : !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) && c.level < 20;
     const why = cripta && c.status !== 'APROBADO' ? 'Solo un personaje Cripta aprobado sube de nivel' : (c.levelUp?.reason || 'No se puede subir más');
+    const pickSub = d?.subclassChoice?.pending && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status)
+      ? `<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-pick-subclass>Elegir ${esc(d.subclassChoice.label.toLowerCase())}</button>` : '';
     return `<div class="ficha-head__actions">
+      ${pickSub}
       ${cripta || c.mode === 'LIBRE' ? `<button type="button" class="lvl-up-btn" data-level-up ${ready ? '' : 'aria-disabled="true"'} title="${esc(ready ? `Subir a nivel ${c.level + 1}` : why)}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Subir nivel</span></button>` : ''}
       ${c.status !== 'ARCHIVADO' ? '<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-share>Compartir</button>' : ''}
     </div>`;
+  }
+
+  async function openSubclassDialog() {
+    const choice = d?.subclassChoice;
+    if (!choice) return;
+    let options = [];
+    try { options = (await apiClient.get(`/characters/subclasses/${encodeURIComponent(choice.classKey)}`)).options; }
+    catch (e) { return toast(e.message, 'error'); }
+    const BOOK = (window.CriptaBooks && window.CriptaBooks.byId) || {};
+    const groups = {};
+    options.forEach((o) => { (groups[o.book] ||= []).push(o); });
+    const opts = Object.entries(groups).map(([book, list]) => `<optgroup label="${esc(BOOK[book]?.name || book)}">${list.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}${o.hasText ? '' : ' (rasgos según el libro)'}</option>`).join('')}</optgroup>`).join('');
+    const dlg = openDialog(`
+      <form class="ficha-dialog__form" data-subclass-form>
+        <header class="ficha-dialog__head"><h2>${esc(choice.label)}</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <div class="ficha-dialog__body">
+          <p class="text-sm text-silver-soft">Se elige una sola vez. Las subclases de libros distintos del SRD solo registran el nombre: un DM confirma sus rasgos.</p>
+          <label class="residence-field"><span>Subclase</span>
+            <select name="subclass" required><option value="">Elegí…</option>${opts}<option value="otra">Otra (la revisa un DM)</option></select>
+          </label>
+          <label class="residence-field" data-other hidden><span>Nombre de la subclase</span><input name="subclassName" maxlength="60"></label>
+        </div>
+        <footer class="ficha-dialog__foot"><button type="button" class="btn-secondary" data-close>Cancelar</button><button type="submit" class="btn-primary">Elegir</button></footer>
+      </form>`);
+    const form = dlg.querySelector('[data-subclass-form]');
+    form.subclass.addEventListener('change', () => { form.querySelector('[data-other]').hidden = form.subclass.value !== 'otra'; });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.subclass.value) return;
+      try {
+        const r = await apiClient.post(`/characters/${encodeURIComponent(character.shortId)}/subclass`, { subclass: form.subclass.value, subclassName: form.subclassName.value });
+        character = { ...character, ...r };
+        derive();
+        dlg.close();
+        renderAll(true);
+        toast('Subclase elegida');
+      } catch (err) { toast(err.message, 'error'); }
+    });
   }
 
   async function levelUp(btn) {
@@ -205,6 +246,7 @@
       derive();
       renderAll(true);
       toast(`¡${c.name} subió a nivel ${character.level}!`);
+      if (d?.subclassChoice?.pending) openSubclassDialog();
     } catch (e) {
       toast(e.message, 'error');
       btn.disabled = false;
@@ -1440,6 +1482,7 @@
       if (tf) { traitFilter = tf.dataset.traitFilter; document.querySelectorAll('[data-trait-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === tf))); return renderTraitList(); }
       // Trasfondo
       if (e.target.closest('[data-edit-narrative]')) return openNarrativeDialog();
+      if (e.target.closest('[data-pick-subclass]')) return openSubclassDialog();
       const lu = e.target.closest('[data-level-up]');
       if (lu) return levelUp(lu);
       if (e.target.closest('[data-share]')) return openShareDialog();

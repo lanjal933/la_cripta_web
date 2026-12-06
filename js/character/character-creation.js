@@ -604,8 +604,10 @@ function renderSkills() {
     }
 
     if (cls?.subclass) {
-        const opts = cls.subclass.options.map((id) => `<option value="${id}" ${s.subclass === id ? 'selected' : ''}>${esc(CAT.SUBCLASSES[id].name)} (SRD)</option>`).join('');
-        const sc = CAT.SUBCLASSES[s.subclass];
+        const FT = window.CriptaFeatures;
+        const list = FT.subclassesOf(s.class).filter((o) => !BOOKS || !enabledBooks || enabledBooks.has(o.book));
+        const opts = list.map((o) => `<option value="${o.id}" ${s.subclass === o.id ? 'selected' : ''}>${esc(o.name)}${o.srd ? ' (SRD)' : BOOKS?.byId[o.book] ? ` · ${esc(BOOKS.byId[o.book].name)}` : ''}</option>`).join('');
+        const sc = CAT.SUBCLASSES[s.subclass] || (FT.SUBCLASSES[s.subclass]?.features.length ? { features: FT.SUBCLASSES[s.subclass].features.filter((f) => f.level <= 1) } : null);
         html += `<div class="bg-bg-card rounded-lg p-5">
             <h3 class="font-title text-xl text-violet-soft mb-3">${esc(cls.subclass.label)}</h3>
             <select id="subclassSelect" class="bg-bg-panel border border-violet-primary/30 rounded px-3 py-2 w-full sm:w-auto">

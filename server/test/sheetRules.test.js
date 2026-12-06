@@ -404,3 +404,25 @@ test('rasgos raciales del SRD con frases completas', () => {
   const names = S.deriveSheet({ level: 1, sheet }).traits.race.map((t) => t.name);
   for (const n of ['Visión en la oscuridad', 'Aguante incansable', 'Ataques salvajes', 'Idiomas']) assert.ok(names.includes(n), n);
 });
+
+test('rasgos por nivel y subclases (nivel 2+)', () => {
+  const F = require('../lib/sheet/features');
+  const R = require('../lib/sheet/rules');
+  const ch = (level, subclass) => ({ level, race: 'Humano', class: 'Monje', background: 'Acolito', sheet: { build: {
+    race: 'Humano', class: 'Monje', background: 'Acolito', subclass,
+    abilities: { method: 'standard', base: { FUE: 10, DES: 15, CON: 14, INT: 8, SAB: 13, CAR: 10 }, racial: {} }, skills: {}, spells: {}, equipment: [] } } });
+  const names = (d) => d.traits.class.map((t) => t.name);
+  // nivel 1: sin rasgos extra; nivel 5: Ki, Desviar proyectiles, Ataque adicional…
+  assert.ok(!names(R.deriveSheet(ch(1, null), {})).some((n) => /Ki \(nivel/.test(n)));
+  const n5 = names(R.deriveSheet(ch(5, 'mano-abierta'), {}));
+  assert.ok(n5.some((n) => /^Ki \(nivel 2\)/.test(n)) && n5.some((n) => /^Ataque adicional \(nivel 5\)/.test(n)));
+  assert.ok(n5.some((n) => /Técnica de la mano abierta/.test(n)));
+  assert.equal(R.deriveSheet(ch(5, 'mano-abierta'), {}).subclassChoice, null);
+  // subclase pendiente a partir del nivel 3
+  assert.equal(R.deriveSheet(ch(2, null), {}).subclassChoice, null);
+  assert.equal(R.deriveSheet(ch(3, null), {}).subclassChoice.pending, true);
+  // subclase de libro (solo nombre) y libros
+  assert.equal(R.deriveSheet(ch(3, 'sombra'), {}).subclass, 'Camino de la Sombra');
+  assert.ok(F.subclassesOf('Monje').some((s) => s.book === 'phb') && F.subclassesOf('Monje').some((s) => s.srd));
+  assert.ok(Object.values(F.SUBCLASSES).every((s) => ['srd51', 'phb', 'xanathar', 'tasha'].includes(s.book)));
+});

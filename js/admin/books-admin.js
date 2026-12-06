@@ -1,25 +1,10 @@
 // Panel admin: activar o desactivar libros de contenido (server/lib/sheet/books.js).
 // La protección real está en la API (/api/admin/books exige rol ADMIN); esto solo es la interfaz.
 (function () {
-    const C = window.CriptaCatalog;
     const B = window.CriptaBooks;
     const $ = (id) => document.getElementById(id);
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const KIND = { srd: 'SRD', oficial: 'Oficial', terceros: 'Terceros', propio: 'Propio' };
-
-    // Qué aporta cada libro al asistente: { bookId: { race: [...], class: [...], background: [...] } }
-    function contents() {
-        const out = {};
-        const add = (kind, value, label) => {
-            const id = B.bookOf(kind, value);
-            ((out[id] ||= { race: [], class: [], background: [] })[kind]).push(label || value);
-        };
-        C.RACES.forEach((r) => add('race', r.name));
-        Object.entries(C.CLASSES).forEach(([k, c]) => add('class', k, c.name));
-        C.BACKGROUNDS.forEach((b) => add('background', b.name));
-        return out;
-    }
-    const CONTENT = contents();
 
     function setStatus(text, error) {
         const el = $('librosStatus');
@@ -34,8 +19,8 @@
 
     function render(books) {
         $('librosList').innerHTML = books.map((b) => {
-            const c = CONTENT[b.id] || { race: [], class: [], background: [] };
-            const empty = !c.race.length && !c.class.length && !c.background.length;
+            const c = b.contents || { races: [], classes: [], backgrounds: [], subclasses: [] };
+            const empty = !c.races.length && !c.classes.length && !c.backgrounds.length && !c.subclasses.length;
             return `
             <article class="book-card ${b.enabled ? '' : 'is-off'}">
                 <div class="book-card__head">
@@ -50,8 +35,8 @@
                 </div>
                 ${b.note ? `<p class="book-card__note">${esc(b.note)}</p>` : ''}
                 ${b.url ? `<p class="book-card__note"><a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Ver el libro</a></p>` : ''}
-                ${empty ? '<p class="book-card__note">Todavía no hay razas, clases ni trasfondos de este libro en el asistente.</p>' : ''}
-                ${list('Razas', c.race)}${list('Clases', c.class)}${list('Trasfondos', c.background)}
+                ${empty ? '<p class="book-card__note">Todavía no hay razas, clases, subclases ni trasfondos de este libro en el asistente.</p>' : ''}
+                ${list('Razas', c.races)}${list('Clases', c.classes)}${list('Subclases', c.subclasses)}${list('Trasfondos', c.backgrounds)}
             </article>`;
         }).join('');
         $('librosList').querySelectorAll('[data-book]').forEach((input) => input.addEventListener('change', () => toggle(input)));

@@ -4,9 +4,9 @@
 // js/character/sheet/ se genera con `node server/scripts/sync-sheet.js`.
 // Reglas basadas en el SRD 5.1 (Wizards of the Coast LLC, CC-BY-4.0).
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./catalog'), require('./spells'));
-  else root.CriptaSheet = factory(root.CriptaCatalog, root.CriptaSpells);
-})(typeof self !== 'undefined' ? self : this, function (C, SP) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./catalog'), require('./spells'), require('./features'));
+  else root.CriptaSheet = factory(root.CriptaCatalog, root.CriptaSpells, root.CriptaFeatures);
+})(typeof self !== 'undefined' ? self : this, function (C, SP, F) {
   'use strict';
 
   const WIZARD_VERSION = 2;
@@ -368,13 +368,18 @@
 
     // Competencias, subclase, estilo
     errors.push(...skillErrors(b));
+    const subclassIds = new Set([...(cls.subclass?.options || []), ...F.subclassesOf(b.class).map((x) => x.id)]);
     if (cls.subclass) {
       if (!b.subclass) errors.push(`Elegí ${cls.subclass.label.toLowerCase()}`);
       else if (b.subclass === 'otra') {
         if (!(typeof b.subclassName === 'string' && b.subclassName.trim().length >= 3 && b.subclassName.length <= 60)) errors.push('Escribí el nombre de tu subclase');
-      } else if (!cls.subclass.options.includes(b.subclass)) errors.push('Subclase inválida para tu clase');
+      } else if (!subclassIds.has(b.subclass)) errors.push('Subclase inválida para tu clase');
     } else if (b.subclass) {
-      errors.push('Tu clase no elige subclase a nivel 1');
+      // Las clases que eligen subclase en el nivel 2 o 3 la suman al subir de nivel (POST /characters/:ref/subclass)
+      if (b.subclass === 'otra') {
+        if (!(typeof b.subclassName === 'string' && b.subclassName.trim().length >= 3 && b.subclassName.length <= 60)) errors.push('Escribí el nombre de tu subclase');
+      } else if (!subclassIds.has(b.subclass)) errors.push('Subclase inválida para tu clase');
+      else if ((F.CHOICE[b.class]?.level || 1) > (ctx.level || 1) && !ctx.allowLaterSubclass) errors.push(`Tu clase elige subclase en el nivel ${F.CHOICE[b.class].level}`);
     }
     if (cls.fightingStyle) {
       if (!C.FIGHTING_STYLES[b.fightingStyle]) errors.push('Elegí un estilo de combate');
@@ -636,6 +641,8 @@
     const bg = findBackground(b.background) || { name: b.background || '—' };
     const cls = findClass(b.class);
     const sub = C.SUBCLASSES[b.subclass] || null;
+    const subExt = F.SUBCLASSES[b.subclass] && F.SUBCLASSES[b.subclass].classKey === b.class ? F.SUBCLASSES[b.subclass] : null;
+    const choice = F.CHOICE[b.class] || null;
     const special = C.RACE_SPECIAL[race.name] || {};
     const prof = profBonus(level);
 
@@ -932,6 +939,15 @@
     classTraits.push(...(cls?.features || []).map(({ name, text }) => ({ name, text })));
     if (sub) classTraits.push(...sub.features.map((f) => ({ ...f, name: `${f.name} (${sub.name})` })));
     else if (b.subclass === 'otra' && b.subclassName) classTraits.push({ name: b.subclassName, text: 'Subclase fuera del SRD: sus rasgos los revisa un DM.' });
+    else if (subExt && !subExt.features.length) classTraits.push({ name: subExt.name, text: 'Subclase de un libro de contenido: sus rasgos los confirma un DM según el libro.' });
+    // Rasgos que se ganan al subir de nivel (nivel 2 en adelante) y rasgos de la subclase
+    const subLabel = sub || subExt;
+    const upto = cls && C.CLASS_PROGRESSION[cls.name] ? F.classFeaturesUpTo(b.class, C.CLASS_PROGRESSION[cls.name].levels, level) : [];
+    classTraits.push(...upto.map((f) => ({ name: `${f.name} (nivel ${f.level})`, text: f.text, level: f.level })));
+    if (subLabel) classTraits.push(...F.subclassFeaturesUpTo(b.subclass, level).filter((f) => f.level > 1).map((f) => ({ name: `${f.name} (${subLabel.name}, nivel ${f.level})`, text: f.text, level: f.level })));
+    const subclassChoice = choice && !b.subclass && level >= choice.level
+      ? { pending: true, level: choice.level, label: choice.label, classKey: b.class } : null;
+    if (subclassChoice) classTraits.push({ name: `Elegí tu ${choice.label.toLowerCase()}`, text: `Desde el nivel ${choice.level} tu clase elige subclase. Hacelo desde el botón de la ficha.`, level: choice.level });
     if (b.fightingStyle && C.FIGHTING_STYLES[b.fightingStyle]) {
       const fs = C.FIGHTING_STYLES[b.fightingStyle];
       classTraits.push({ name: `Estilo de combate: ${fs.name}`, text: fs.text });
@@ -959,7 +975,8 @@
       legacy: false,
       level, proficiencyBonus: prof,
       race: race.name, background: bg.name, className: cls?.name || b.class, classKey: b.class,
-      subclass: sub ? sub.name : b.subclass === 'otra' ? b.subclassName : null,
+      subclass: sub ? sub.name : subExt ? subExt.name : b.subclass === 'otra' ? b.subclassName : null,
+      subclassChoice,
       abilities: ABILITIES.map((a) => ({ key: a, name: C.ABILITY_NAMES[a], score: scores[a], mod: mods[a], base: b.abilities?.base?.[a] })),
       method: b.abilities?.method,
       saves, skills,
@@ -996,7 +1013,7 @@
     pointBuyCost, parseRaceBonuses, racialChoiceErrors, racialBonuses, finalAbilities,
     parseSkillGrant, skillSources, skillErrors, proficientSkills,
     spellSlots, maxSpellLevel, spellLimits, classSpells, raceGrantsCantrip, spellErrors,
-    validateBuild, classifyItem, gearWeight, carrying, deriveSheet,
+    SUBCLASS_CHOICE: F.CHOICE, validateBuild, classifyItem, gearWeight, carrying, deriveSheet,
     sheetExtrasErrors, NARRATIVE_KEYS, AC_EFFECTS,
     equipmentOptions, splitEquipmentText, equipmentPickErrors,
     PROGRESSION, MAX_SERVER_LEVEL, tierOf, levelUpStatus

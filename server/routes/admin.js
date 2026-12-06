@@ -140,7 +140,7 @@ require('./adminContent')(router, { handle, str });
 
 router.get('/books', async (req, res, next) => {
   try {
-    res.json(await contentBooks.listBooks());
+    res.json(await contentBooks.listBooks({ contents: true }));
   } catch (error) {
     next(error);
   }
@@ -167,7 +167,7 @@ router.put('/books/:id', async (req, res, next) => {
       }, tx);
     });
     contentBooks.invalidate();
-    res.json(await contentBooks.listBooks());
+    res.json(await contentBooks.listBooks({ contents: true }));
   } catch (error) {
     next(error);
   }

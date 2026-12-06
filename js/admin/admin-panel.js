@@ -545,7 +545,40 @@
 
   // ─────────────── Libros ───────────────
 
+  // Libros de contenido (razas, clases, subclases y trasfondos de cada libro): retirar uno los saca del asistente.
+  async function renderContentBooks(box) {
+    const list = (label, items) => (items && items.length
+      ? `<details><summary>${label} (${items.length})</summary><p class="camp-hint">${items.map(esc).join(' · ')}</p></details>` : '');
+    const draw = (books) => {
+      box.innerHTML = books.map((b) => {
+        const c = b.contents || {};
+        return `<article class="adm-review">
+          <h3>${esc(b.name)} ${b.enabled ? '' : '<span class="adm-label adm-label--PENDING">Retirado</span>'}</h3>
+          ${b.note ? `<p class="camp-hint">${esc(b.note)}</p>` : ''}
+          ${list('Razas', c.races)}${list('Clases', c.classes)}${list('Subclases', c.subclasses)}${list('Trasfondos', c.backgrounds)}
+          <p><button type="button" class="camp-btn" data-content-book="${esc(b.id)}" data-name="${esc(b.name)}" data-enable="${b.enabled ? 'false' : 'true'}">${b.enabled ? 'Retirar' : 'Restaurar'}</button></p>
+        </article>`;
+      }).join('');
+    };
+    box.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-content-book]');
+      if (!btn) return;
+      const enable = btn.dataset.enable === 'true';
+      const ok = await window.CriptaUI.confirm({
+        title: `${enable ? 'Restaurar' : 'Retirar'} «${btn.dataset.name}»`, danger: !enable, confirmLabel: enable ? 'Restaurar' : 'Retirar',
+        body: enable ? '' : 'Sus razas, clases, subclases y trasfondos dejan de poder elegirse. Los personajes que ya los tienen se conservan.'
+      });
+      if (!ok.ok) return;
+      try { draw(await apiClient.request(`/admin/books/${encodeURIComponent(btn.dataset.contentBook)}`, { method: 'PUT', body: JSON.stringify({ enabled: enable }) })); }
+      catch (err) { window.CriptaUI.toast(err.message, 'error'); }
+    });
+    try { draw(await apiClient.request('/admin/books')); } catch (err) { box.innerHTML = `<p class="camp-empty camp-empty--error" role="alert">${esc(err.message)}</p>`; }
+  }
+
   async function renderBooks(pane) {
+    pane.innerHTML = '<section class="camp-section"><h2 class="camp-h2">Libros de contenido</h2><p class="camp-note">Libros de reglas del asistente de fichas. Retirar uno oculta sus razas, clases, subclases y trasfondos al crear personajes; se puede restaurar cuando quieras.</p><div data-content-books><p class="camp-empty" role="status">Cargando…</p></div></section><div data-dm-books></div>';
+    renderContentBooks(pane.querySelector('[data-content-books]'));
+    pane = pane.querySelector('[data-dm-books]');
     pane.innerHTML = '<section class="camp-section"><h2 class="camp-h2">Libros</h2><p class="camp-note">Los libros que arman los DM. Retirar uno lo oculta de todas las campañas y corta su enlace; no se borra y se puede restaurar.</p><div data-list><p class="camp-empty" role="status">Cargando…</p></div></section>';
     const list = pane.querySelector('[data-list]');
     const load = async () => {
