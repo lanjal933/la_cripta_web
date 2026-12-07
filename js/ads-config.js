@@ -23,14 +23,7 @@ window.CRIPTA_ADS = {
     }
   },
 
-  sidebar: [
-    {
-      title: 'Tu anuncio puede ir acá',
-      text: 'Tiendas de dados, ilustradores, otras mesas: escribinos en el Discord.',
-      href: 'https://discord.gg/gsdHM8fDeB',
-      cta: 'Escribirnos'
-    }
-  ],
+  sidebar: [],
   sidebar2: [],
   banner: [],
   rail: []
