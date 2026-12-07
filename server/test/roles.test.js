@@ -7,7 +7,7 @@ const user = (role, id = 'u') => ({ id, role });
 const base = { actor: admin, reason: 'pedido del staff', adminCount: 2 };
 
 test('capacidades por rol', () => {
-  assert.deepEqual(R.capabilities(user('PLAYER')), { createCampaigns: false, createContent: false, contentTools: true, admin: false });
+  assert.deepEqual(R.capabilities(user('PLAYER')), { createCampaigns: true, createContent: false, contentTools: true, admin: false });
   assert.deepEqual(R.capabilities(user('DM')), { createCampaigns: true, createContent: false, contentTools: true, admin: false });
   assert.deepEqual(R.capabilities(user('DM_AVANZADO')), { createCampaigns: true, createContent: true, contentTools: true, admin: false });
   assert.deepEqual(R.capabilities(user('ADMIN')), { createCampaigns: true, createContent: true, contentTools: true, admin: true });

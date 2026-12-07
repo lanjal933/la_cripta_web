@@ -38,7 +38,7 @@
     root().innerHTML = `
       <section class="camp-section">
         <h2 class="camp-h2">Mis campañas</h2>
-        ${cards ? `<div class="camp-grid">${cards}</div>` : '<p class="camp-empty">Todavía no estás en ninguna campaña. Pedile a tu DM el enlace de invitación.</p>'}
+        ${cards ? `<div class="camp-grid">${cards}</div>` : '<p class="camp-empty">Todavía no estás en ninguna campaña. Creá la tuya o pedile a tu DM el enlace de invitación.</p>'}
         <form id="campCode" class="camp-inline">
           <label>¿Tenés un código de invitación?<input name="code" required minlength="6" maxlength="80" autocomplete="off" placeholder="Pegá el código o el enlace"></label>
           <button class="camp-btn" type="submit">Ver invitación</button>
@@ -47,12 +47,13 @@
       ${data.canCreate ? `
       <section class="camp-section">
         <h2 class="camp-h2">Crear campaña</h2>
+        <p class="camp-note">Modo libre: cualquiera puede crear la suya e invitar a su grupo.</p>
         <form id="campCreate" class="camp-form">
           <label>Nombre<input name="name" required minlength="3" maxlength="80" autocomplete="off"></label>
           <label>Descripción <span class="camp-hint">(opcional)</span><textarea name="description" rows="3" maxlength="1000"></textarea></label>
           <button class="btn-primary" type="submit">Crear campaña</button>
         </form>
-      </section>` : '<p class="camp-note">Crear campañas es para cuentas con rol DM Cripta.</p>'}`;
+      </section>` : ''}`;
     $('campCode').addEventListener('submit', (e) => {
       e.preventDefault();
       const raw = String(new FormData(e.target).get('code') || '').trim();

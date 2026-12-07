@@ -14,7 +14,7 @@ const ASSIGNABLE = ['PLAYER', 'DM', 'DM_AVANZADO'];
 /** Qué puede hacer una cuenta, para el servidor y para mostrar u ocultar herramientas. */
 function capabilities(user) {
   return {
-    createCampaigns: atLeast(user, 'DM'),
+    createCampaigns: true, // modo libre: cualquiera crea su campaña
     // DM CRIPTA AVANZADO: objetos, rasgos y criaturas propias; entregarlos y asignarlos; bibliotecas compartidas
     createContent: atLeast(user, 'DM_AVANZADO'),
     // Libros de contenido (razas, clases, rasgos, conjuros, objetos): herramienta pública y gratuita por ahora.
@@ -58,6 +58,7 @@ const AUDIT_CATEGORIES = {
   criaturas: { label: 'Criaturas', actions: ['campaign.creature.', 'admin.creature.'] },
   recursos: { label: 'Recursos', actions: ['vtt.resources', 'table.', 'vtt.act'] },
   combate: { label: 'Combate', actions: ['vtt.combat.'] },
+  tiradas: { label: 'Tiradas Cripta', actions: ['vtt.roll.'] },
   sesiones: { label: 'Sesiones', actions: ['campaign.session.'] },
   contenido: { label: 'Fuentes, licencias y revisión', actions: ['admin.source.', 'admin.creature.review', 'admin.creature.restore', 'campaign.creature.restore', 'book.', 'admin.book.', 'campaign.book.'] }
 };

@@ -172,6 +172,12 @@
     sel.innerHTML = opts.map(([v, l]) => `<option value="${v}" ${v === want ? 'selected' : ''}>${l}</option>`).join('');
   }
 
+  function renderCripta() {
+    const can = !!state.table.me.criptaRoll;
+    $('mesaCriptaBox').hidden = !can;
+    $('mesaCripta').checked = can && sessionStorage.getItem('criptaRoll') === ref;
+  }
+
   function renderRollingAs() {
     const cd = state.selected ? cardOf(state.selected) : null;
     $('mesaAs').innerHTML = cd
@@ -212,7 +218,7 @@
           <span class="roll__total ${nat === 20 ? 'is-crit' : nat === 1 ? 'is-fumble' : ''}" aria-label="Total ${r.total}">${r.total}</span>
         </div>`}
         ${extra.length ? `<p class="roll__extra">${extra.map(esc).join(' · ')}</p>` : ''}
-        <p class="roll__meta">${used ? 'Uso registrado' : `<code>${esc(r.formula)}</code>`} · <span class="roll__vis">${visIcon} ${visLabel}</span>${nat === 20 ? ' · <strong>¡20 natural!</strong>' : nat === 1 ? ' · <strong>1 natural</strong>' : ''}</p>
+        <p class="roll__meta">${used ? 'Uso registrado' : `<code>${esc(r.formula)}</code>`} · <span class="roll__vis">${visIcon} ${visLabel}</span>${r.context?.cripta ? ' · <strong>Cripta</strong>' : ''}${nat === 20 ? ' · <strong>¡20 natural!</strong>' : nat === 1 ? ' · <strong>1 natural</strong>' : ''}</p>
       </li>`;
   }
 
@@ -419,6 +425,7 @@
     if (!state.selected || !cardOf(state.selected)) state.selected = t.cards.find((c) => c.mine && c.active)?.linkId || null;
     renderCards();
     renderVisibility();
+    renderCripta();
   }
 
   async function loadRolls(older = false) {
@@ -461,6 +468,9 @@
       saveDraft();
     });
     $('mesaLabel').addEventListener('input', () => { state.draft.label = $('mesaLabel').value; saveDraft(); });
+    $('mesaCripta').addEventListener('change', (e) => {
+      if (e.target.checked) sessionStorage.setItem('criptaRoll', ref); else sessionStorage.removeItem('criptaRoll');
+    });
     $('mesaVis').addEventListener('change', () => { state.draft.visibility = $('mesaVis').value; saveDraft(); });
     $('mesaClear').addEventListener('click', () => {
       state.draft = { counts: {}, mod: 0, formula: '', label: '', visibility: state.draft.visibility };

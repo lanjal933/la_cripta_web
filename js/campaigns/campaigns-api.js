@@ -4,6 +4,10 @@
   const enc = encodeURIComponent;
   const base = (c) => `/campaigns/${enc(c)}`;
 
+  // Modo Cripta: el interruptor de la mesa guarda el código de la campaña en esta pestaña
+  const post = (url, data) => apiClient.post(url, sessionStorage.getItem('criptaRoll') && url.includes(`/${sessionStorage.getItem('criptaRoll')}/`)
+    ? { ...data, cripta: true } : data);
+
   const CampaignsApi = {
     list: () => apiClient.get('/campaigns'),
     create: (data) => apiClient.post('/campaigns', data),
@@ -23,9 +27,9 @@
     conditions: (c, linkId, conditions) => apiClient.put(`${base(c)}/characters/${enc(linkId)}/conditions`, { conditions }),
     hands: (c, linkId, main, off) => apiClient.put(`${base(c)}/characters/${enc(linkId)}/hands`, { main, off }),
     history: (c, linkId) => apiClient.get(`${base(c)}/characters/${enc(linkId)}/history`),
-    roll: (c, data) => apiClient.post(`${base(c)}/rolls`, data),
+    roll: (c, data) => post(`${base(c)}/rolls`, data),
     console: (c, linkId) => apiClient.get(`${base(c)}/characters/${enc(linkId)}/console`),
-    act: (c, linkId, data) => apiClient.post(`${base(c)}/characters/${enc(linkId)}/act`, data),
+    act: (c, linkId, data) => post(`${base(c)}/characters/${enc(linkId)}/act`, data),
     rest: (c, linkId, type) => apiClient.post(`${base(c)}/characters/${enc(linkId)}/rest`, { type }),
     setResource: (c, linkId, data) => apiClient.put(`${base(c)}/characters/${enc(linkId)}/resources`, data),
     content: (c) => apiClient.get(`${base(c)}/content`),
@@ -41,19 +45,19 @@
 
     // Etapa 3 · combate
     combat: (c) => apiClient.get(`${base(c)}/combat`),
-    combatCreate: (c, data) => apiClient.post(`${base(c)}/combat`, data),
-    combatAdd: (c, data) => apiClient.post(`${base(c)}/combat/combatants`, data),
+    combatCreate: (c, data) => post(`${base(c)}/combat`, data),
+    combatAdd: (c, data) => post(`${base(c)}/combat/combatants`, data),
     combatEdit: (c, id, data) => apiClient.patch(`${base(c)}/combat/combatants/${enc(id)}`, data),
     combatRemove: (c, id) => apiClient.delete(`${base(c)}/combat/combatants/${enc(id)}`),
-    combatInitiative: (c, id) => apiClient.post(`${base(c)}/combat/combatants/${enc(id)}/initiative`, {}),
-    combatStart: (c) => apiClient.post(`${base(c)}/combat/start`, {}),
-    combatOrder: (c, ids) => apiClient.post(`${base(c)}/combat/order`, { ids }),
-    combatTurn: (c, data) => apiClient.post(`${base(c)}/combat/turn`, data),
+    combatInitiative: (c, id) => post(`${base(c)}/combat/combatants/${enc(id)}/initiative`, {}),
+    combatStart: (c) => post(`${base(c)}/combat/start`, {}),
+    combatOrder: (c, ids) => post(`${base(c)}/combat/order`, { ids }),
+    combatTurn: (c, data) => post(`${base(c)}/combat/turn`, data),
     combatTurnUse: (c, id, data) => apiClient.put(`${base(c)}/combat/combatants/${enc(id)}/turn`, data),
-    combatHp: (c, id, op, amount) => apiClient.post(`${base(c)}/combat/combatants/${enc(id)}/hp`, { op, amount }),
+    combatHp: (c, id, op, amount) => post(`${base(c)}/combat/combatants/${enc(id)}/hp`, { op, amount }),
     combatConditions: (c, id, conditions) => apiClient.put(`${base(c)}/combat/combatants/${enc(id)}/conditions`, { conditions }),
-    combatReview: (c, id, data) => apiClient.post(`${base(c)}/combat/actions/${enc(id)}/review`, data),
-    combatEnd: (c) => apiClient.post(`${base(c)}/combat/end`, {}),
+    combatReview: (c, id, data) => post(`${base(c)}/combat/actions/${enc(id)}/review`, data),
+    combatEnd: (c) => post(`${base(c)}/combat/end`, {}),
     // Etapa 4 · Home y diario
     home: (c) => apiClient.get(`${base(c)}/home`),
     diary: (c, filters = {}) => {
@@ -75,7 +79,7 @@
     creatureDelete: (c, ref) => apiClient.delete(`${base(c)}/creatures/${enc(ref)}`),
     creatureVersions: (c, ref) => apiClient.get(`${base(c)}/creatures/${enc(ref)}/versions`),
     creatureRestore: (c, ref, v) => apiClient.post(`${base(c)}/creatures/${enc(ref)}/versions/${enc(v)}/restore`, {}),
-    combatRoll: (c, id, data) => apiClient.post(`${base(c)}/combat/combatants/${enc(id)}/roll`, data),
+    combatRoll: (c, id, data) => post(`${base(c)}/combat/combatants/${enc(id)}/roll`, data),
     sessions: (c) => apiClient.get(`${base(c)}/sessions`),
     sessionStart: (c) => apiClient.post(`${base(c)}/sessions/start`, {}),
     sessionEnd: (c, summary) => apiClient.post(`${base(c)}/sessions/end`, { summary }),

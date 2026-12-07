@@ -13,7 +13,7 @@
 
   const ROLE_LABEL = { PLAYER: 'Jugador', DM: 'DM CRIPTA', DM_AVANZADO: 'DM CRIPTA AVANZADO', ADMIN: 'ADMIN' };
   const ROLE_HELP = {
-    PLAYER: 'Juega con sus personajes; no crea campañas.',
+    PLAYER: 'Juega con sus personajes y puede crear campañas libres.',
     DM: 'Crea y dirige campañas: jugadores, encuentros, criaturas del bestiario y sesiones.',
     DM_AVANZADO: 'Además crea rasgos, objetos y criaturas propias, los entrega y comparte bibliotecas.',
     ADMIN: 'Administra la plataforma: roles, auditoría, campañas y biblioteca global.'
@@ -35,6 +35,7 @@
     'trait.create': 'Rasgo creado', 'trait.update': 'Rasgo modificado', 'trait.delete': 'Rasgo borrado',
     'character.create': 'Personaje creado', 'character.approve': 'Personaje aprobado', 'character.xp': 'Experiencia', 'character.level_up': 'Subida de nivel',
     'campaign.session.start': 'Sesión iniciada', 'campaign.session.end': 'Sesión terminada', 'vtt.combat.start': 'Combate iniciado', 'vtt.combat.end': 'Combate terminado',
+    'vtt.roll.cripta': 'Tirada en modo Cripta',
     'admin.source.create': 'Fuente registrada', 'admin.source.update': 'Fuente modificada', 'admin.source.status': 'Estado de una fuente',
     'admin.creature.review': 'Revisión de criatura', 'admin.creature.restore': 'Criatura global restaurada', 'campaign.creature.restore': 'Criatura restaurada'
   };

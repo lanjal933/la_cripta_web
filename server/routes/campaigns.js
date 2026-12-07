@@ -20,6 +20,7 @@ let combat = null;
 
 const CAMPAIGN_ID_RE = /^CA-[2-9A-HJKMNP-Z]{6}$/;
 const CAMPAIGN_STATUS = ['ACTIVA', 'PAUSADA', 'TERMINADA'];
+const MAX_FREE_CAMPAIGNS = 10;
 const handle = (fn) => async (req, res, next) => {
   try {
     await fn(req, res);
@@ -190,7 +191,7 @@ router.get('/', handle(async (req, res) => {
     orderBy: { updatedAt: 'desc' }
   });
   res.json({
-    canCreate: rules.atLeast(req.user, 'DM'),
+    canCreate: true,
     campaigns: rows.map((c) => presentCampaign(c, {
       dm: c.dm.username, isDm: c.dmId === req.user.id,
       membership: c.members[0] || null, players: c._count.members, characters: c._count.characters
@@ -199,7 +200,10 @@ router.get('/', handle(async (req, res) => {
 }));
 
 router.post('/', handle(async (req, res) => {
-  if (!rules.atLeast(req.user, 'DM')) throw new HttpError(403, 'Crear campañas es para cuentas con rol DM Cripta. Pedile a un admin que te lo asigne.');
+  // Cualquiera crea campañas (modo libre). Sin rol DM Cripta hay un tope, para que nadie llene la base.
+  if (!rules.atLeast(req.user, 'DM') && (await prisma.campaign.count({ where: { dmId: req.user.id, deletedAt: null } })) >= MAX_FREE_CAMPAIGNS) {
+    throw new HttpError(409, `Podés tener hasta ${MAX_FREE_CAMPAIGNS} campañas propias.`);
+  }
   const name = str(req.body?.name, 80);
   if (name.length < 3) throw new HttpError(400, 'El nombre necesita al menos 3 caracteres.');
   const description = str(req.body?.description, 1000) || null;
@@ -414,7 +418,7 @@ router.get('/:ref/table', handle(async (req, res) => {
   });
   res.json({
     campaign: presentCampaign(ctx.c, { isDm: ctx.isDm }),
-    me: { id: req.user.id, username: req.user.username, isDm: ctx.isDm },
+    me: { id: req.user.id, username: req.user.username, isDm: ctx.isDm, criptaRoll: rules.atLeast(req.user, 'DM') },
     conditions: T.CONDITIONS,
     cards: links.map((l) => card(l, { userId: req.user.id, isDm: ctx.isDm })),
     linkable: mine
@@ -512,6 +516,24 @@ router.get('/:ref/characters/:linkId/history', handle(async (req, res) => {
 
 // ─────────────── Tiradas ───────────────
 
+/** ¿La tirada va en modo Cripta? Solo cuentas DM Cripta (o más); queda en la auditoría. */
+function criptaMode(req) {
+  if (req.body?.cripta !== true) return false;
+  if (!rules.atLeast(req.user, 'DM')) throw new HttpError(403, 'Tirar en modo Cripta es para cuentas DM Cripta.');
+  return true;
+}
+
+function auditCriptaRoll(tx, req, ctx, row) {
+  return audit({
+    actorId: req.user.id, action: 'vtt.roll.cripta', entityType: 'DiceRoll', entityId: row.id, source: 'VTT', campaignRef: ctx.c.id,
+    reason: row.label || null,
+    after: {
+      formula: row.formula, total: row.total, dados: row.terms.filter((t) => t.kind === 'dice').flatMap((t) => t.results),
+      visibilidad: row.visibility, personaje: row.context?.character?.name || null
+    }
+  }, tx);
+}
+
 const presentRoll = (r) => ({
   id: r.id, userId: r.userId, user: r.user?.username || null, character: r.character || null,
   formula: r.formula, terms: r.terms, total: r.total, visibility: r.visibility, label: r.label, context: r.context, at: r.createdAt
@@ -529,16 +551,21 @@ router.post('/:ref/rolls', handle(async (req, res) => {
     character = { linkId: link.id, shortId: link.character.shortId, name: link.character.name };
     characterId = link.character.id;
   }
+  const cripta = criptaMode(req);
   const r = T.roll(req.body?.formula, rng);
   if (r.errors.length) throw new HttpError(400, r.errors[0], { errors: r.errors });
   const label = str(req.body?.label, 120) || null;
-  const row = await prisma.diceRoll.create({
-    data: {
-      campaignId: ctx.c.id, userId: req.user.id, characterId,
-      formula: r.formula, terms: r.terms, total: r.total, visibility, label,
-      context: { ...(character ? { character } : {}), modifier: r.modifier, kind: str(req.body?.kind, 30) || 'libre' }
-    },
-    include: { user: { select: { username: true } } }
+  const row = await prisma.$transaction(async (tx) => {
+    const created = await tx.diceRoll.create({
+      data: {
+        campaignId: ctx.c.id, userId: req.user.id, characterId,
+        formula: r.formula, terms: r.terms, total: r.total, visibility, label,
+        context: { ...(character ? { character } : {}), modifier: r.modifier, kind: str(req.body?.kind, 30) || 'libre', ...(cripta ? { cripta: true } : {}) }
+      },
+      include: { user: { select: { username: true } } }
+    });
+    if (cripta) await auditCriptaRoll(tx, req, ctx, created);
+    return created;
   });
   const out = presentRoll({ ...row, character });
   await emitRoll(req, ctx.c, out);
@@ -643,7 +670,12 @@ router.post('/:ref/characters/:linkId/act', handle(async (req, res) => {
   let turnAction = null;
   const created = await prisma.$transaction(async (tx) => {
     const out = [];
-    for (const data of rows) out.push(await tx.diceRoll.create({ data, include: { user: { select: { username: true } } } }));
+    for (const data of rows) {
+      const cripta = !!data.formula && criptaMode(req);
+      const row = await tx.diceRoll.create({ data: cripta ? { ...data, context: { ...data.context, cripta: true } } : data, include: { user: { select: { username: true } } } });
+      if (cripta) await auditCriptaRoll(tx, req, ctx, row);
+      out.push(row);
+    }
     if (g) {
       turnAction = await combat.record(tx, {
         g, ctx, req, entry, spent: spent.spent, before: st, after: spent.state, target,
@@ -887,7 +919,7 @@ require('./books').mountCampaign(router, { handle, access, targetCharacter, tabl
 const dmTools = require('./campaignCreatures')(router, { handle, access, str, tableChanged });
 // ─────────────── Etapa 3: combate ───────────────
 combat = require('./campaignCombat')(router, {
-  handle, access, loadLink, card, LINK_SELECT, saveState, emitRoll, presentRoll, str, rng, cleanConditions, tableChanged, io, resolveCreature: dmTools.resolve
+  handle, access, loadLink, card, LINK_SELECT, saveState, emitRoll, presentRoll, str, rng, cleanConditions, tableChanged, io, criptaMode, auditCriptaRoll, resolveCreature: dmTools.resolve
 });
 // ─────────────── Etapa 4: Home y diario ───────────────
 require('./campaignDiary')(router, { handle, access, tableChanged, sessionsInfo: dmTools.sessionsInfo });

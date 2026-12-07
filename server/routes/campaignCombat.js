@@ -14,7 +14,7 @@ const UNKNOWN = 'Participante no identificado';
 const LIVE = { in: ['PREPARANDO', 'ACTIVO'] };
 
 module.exports = function mountCombat(router, h) {
-  const { handle, access, loadLink, card, LINK_SELECT, saveState, emitRoll, presentRoll, str, rng, cleanConditions } = h;
+  const { handle, access, loadLink, card, LINK_SELECT, saveState, emitRoll, presentRoll, str, rng, cleanConditions, criptaMode, auditCriptaRoll } = h;
 
   const combatChanged = (req, c) => h.io(req)?.to(`campaign:${c.id}`).emit('combat:update', { campaign: c.shortId });
 
@@ -214,10 +214,11 @@ module.exports = function mountCombat(router, h) {
         campaignId: ctx.c.id, userId: req.user.id, characterId: pcLink ? pcLink.character.id : null,
         formula: `1d20 ${r.mod < 0 ? '-' : '+'} ${Math.abs(r.mod)}`, terms: [{ kind: 'dice', count: 1, sides: 20, sign: 1, results: [r.die], sum: r.die }, { kind: 'mod', value: r.mod }],
         total: r.total, visibility, label: `Iniciativa · ${cb.name}`.slice(0, 120),
-        context: { kind: 'accion', character, rollKind: 'iniciativa', action: { name: 'Iniciativa', cat: 'special', catLabel: 'Iniciativa' }, combatant: { id: cb.id, name: cb.name }, modifier: r.mod }
+        context: { kind: 'accion', character, rollKind: 'iniciativa', action: { name: 'Iniciativa', cat: 'special', catLabel: 'Iniciativa' }, combatant: { id: cb.id, name: cb.name }, modifier: r.mod, ...(criptaMode(req) ? { cripta: true } : {}) }
       },
       include: { user: { select: { username: true } } }
     });
+    if (criptaMode(req)) await auditCriptaRoll(tx, req, ctx, row);
     const initRoll = { die: r.die, mod: r.mod, total: r.total, rollId: row.id, by: req.user.username };
     await tx.combatant.update({ where: { id: cb.id }, data: { initiative: r.total, initRoll } });
     return { cb: { ...cb, initiative: r.total, initRoll }, roll: presentRoll({ ...row, character }) };
@@ -286,10 +287,11 @@ module.exports = function mountCombat(router, h) {
           data: {
             campaignId: ctx.c.id, userId: req.user.id, formula: p.formula, terms: p.terms, total: p.total, visibility,
             label: `${shown} · ${p.label}`.slice(0, 120),
-            context: { kind: 'accion', rollKind: p.rollKind, combatant: visibility === 'PUBLICA' && cb.hidden ? null : { id: cb.id, name: cb.name }, modifier: p.modifier, ...(p.extra || {}) }
+            context: { kind: 'accion', rollKind: p.rollKind, combatant: visibility === 'PUBLICA' && cb.hidden ? null : { id: cb.id, name: cb.name }, modifier: p.modifier, ...(p.extra || {}), ...(criptaMode(req) ? { cripta: true } : {}) }
           },
           include: { user: { select: { username: true } } }
         });
+        if (criptaMode(req)) await auditCriptaRoll(tx, req, ctx, row);
         rows.push(presentRoll(row));
       }
     });
