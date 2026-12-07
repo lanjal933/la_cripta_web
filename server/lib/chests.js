@@ -10,12 +10,12 @@ const BAND_LABEL = { comun: 'Común', 'poco comun': 'Poco común', raro: 'Raro',
 // weights: probabilidad relativa de cada banda al elegir un objeto. blines: premio por personaje
 // (un plus chico: de 5 a 15 en el rango I hasta 30 a 90 en el VI).
 const TIERS = {
-  1: { label: 'Cofre de rango I',   blines: [5, 15],   weights: [80, 18, 2, 0] },
-  2: { label: 'Cofre de rango II',  blines: [10, 25],  weights: [60, 30, 9, 1] },
-  3: { label: 'Cofre de rango III', blines: [15, 40],  weights: [40, 38, 18, 4] },
-  4: { label: 'Cofre de rango IV',  blines: [20, 55],  weights: [25, 38, 27, 10] },
-  5: { label: 'Cofre de rango V',   blines: [25, 70],  weights: [12, 30, 38, 20] },
-  6: { label: 'Cofre de rango VI',  blines: [30, 90],  weights: [5, 20, 40, 35] }
+  1: { label: 'Cofre de rango I',   blines: [20, 60],  weights: [80, 18, 2, 0] },
+  2: { label: 'Cofre de rango II',  blines: [40, 100], weights: [60, 30, 9, 1] },
+  3: { label: 'Cofre de rango III', blines: [60, 160], weights: [40, 38, 18, 4] },
+  4: { label: 'Cofre de rango IV',  blines: [80, 220], weights: [25, 38, 27, 10] },
+  5: { label: 'Cofre de rango V',   blines: [100, 280], weights: [12, 30, 38, 20] },
+  6: { label: 'Cofre de rango VI',  blines: [120, 360], weights: [5, 20, 40, 35] }
 };
 const MODES = ['orden', 'tirada', 'dm', 'rapido'];
 const POOL_MIN = 8;
@@ -136,7 +136,7 @@ function resolveWishes(pool, characters, roll = d20) {
   return { assignments, log };
 }
 
-// Baúl de Boost: 10 objetos con la rareza de un cofre de rango V; el personaje elige 4, y se lleva 100 blines y 5 XP.
-const BOOST = { tier: 5, poolSize: 10, picks: 4, blines: 100, xp: 5, label: 'Baúl de Boost' };
+// Baúl de Boost: 10 objetos con la rareza de un cofre de rango V; el personaje elige 4, y se lleva 400 blines y 5 XP.
+const BOOST = { tier: 5, poolSize: 10, picks: 4, blines: 400, xp: 5, label: 'Baúl de Boost' };
 
 module.exports = { BOOST, draftTurns, currentTurn, TIERS, MODES, BANDS, BAND_LABEL, POOL, buildPool, rollChest, picksForLevel, poolSizeFor, resolveWishes, d20 };

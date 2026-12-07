@@ -17,8 +17,8 @@ test('cada tipo de cofre respeta su rango de blines', () => {
 });
 
 test('el mínimo y el máximo del rango son alcanzables', () => {
-  assert.equal(rollChest('menor', () => 0).blines, 10);
-  assert.equal(rollChest('menor', () => 0.9999999).blines, 20);
+  assert.equal(rollChest('menor', () => 0).blines, 20);
+  assert.equal(rollChest('menor', () => 0.9999999).blines, 40);
 });
 
 test('cofre menor: un objeto mundano', () => {

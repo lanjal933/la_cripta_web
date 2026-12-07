@@ -97,6 +97,13 @@ test('placeSignup: el sello VIP desplaza incluso a quien tiene prioridad', () =>
   assert.equal(p.bump.id, 1);
 });
 
+test('sessionPay: 60 blines por hora jugada, de a media hora y con tope de 6 h', () => {
+  assert.equal(r.sessionPay(180), 180);
+  assert.equal(r.sessionPay(100), 90);
+  assert.equal(r.sessionPay(0), 0);
+  assert.equal(r.sessionPay(900), 360);
+});
+
 test('sessionPddm: 10 por hora y 5 extra con novatos', () => {
   assert.equal(r.sessionPddm(180, false), 30);
   assert.equal(r.sessionPddm(180, true), 35);

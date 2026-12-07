@@ -3,6 +3,7 @@
 const WORK = {
   MIN_HOURS: 1,
   MAX_HOURS: 6,
+  MAX_HOURS_PER_DAY: 6, // el trabajo es un extra: la plata de verdad sale de jugar
   PER_HOUR_MIN: 5,
   PER_HOUR_MAX: 15,
   THEFT_CHANCE: 0.3,
@@ -12,22 +13,26 @@ const WORK = {
 
 const VAULT = { EXTRA_KEY_CHANCE: 0.2, MAX_KEYS_PER_CHEST: 2 };
 
+// Escala de riqueza buscada: <5.000 blines clase baja, 8.000 clase media, 20.000+ muy rico.
+// Una sesión de 3 h deja unos 300-350 blines (paga + cofre + destacados), y dirigirla, lo mismo en PdDM.
+const PLAY = { PER_HOUR: 60, MAX_HOURS: 6 };
+
 // Plus de fin de mesa (van a la bóveda del personaje)
 const HIGHLIGHTS = {
-  mvp: { label: 'MVP de la Sesión', blines: 25 },
-  heal: { label: 'Mayor Curación / Soporte', blines: 15 },
-  dice: { label: 'Dado Destacado', blines: 10 },
-  damage: { label: 'Mayor Daño en un Turno', blines: 15 },
-  roleplay: { label: 'Mejor Roleplay', blines: 15 }
+  mvp: { label: 'MVP de la Sesión', blines: 100 },
+  heal: { label: 'Mayor Curación / Soporte', blines: 60 },
+  dice: { label: 'Dado Destacado', blines: 40 },
+  damage: { label: 'Mayor Daño en un Turno', blines: 60 },
+  roleplay: { label: 'Mejor Roleplay', blines: 60 }
 };
 
-const PDDM = { PER_HOUR: 10, NOVICE_BONUS: 5, BLINES_RATE: 15, NOVICE_MAX_LEVEL: 2 };
+const PDDM = { PER_HOUR: 10, NOVICE_BONUS: 5, BLINES_RATE: 10, NOVICE_MAX_LEVEL: 2 };
 
 // XP de una sesión completa según el nivel del personaje (rangos de la Cripta)
 const SESSION_XP = [[4, 100], [10, 200], [16, 300], [20, 400]];
 
 const DM_SHOP = {
-  1: { id: 1, name: 'Bolsa de Blines de Gremio', cost: 10, kind: 'BLINES', blines: 150, desc: 'Otorga 150 blines a un PJ propio.' },
+  1: { id: 1, name: 'Bolsa de Blines de Gremio', cost: 10, kind: 'BLINES', blines: 120, desc: 'Otorga 120 blines a un PJ propio.' },
   2: { id: 2, name: 'Llave Maestra de Bóveda', cost: 15, kind: 'KEY', desc: 'Otorga 1 llave de bóveda a un PJ propio.' },
   3: { id: 3, name: 'Sello de Protagonista', cost: 35, kind: 'SEAL', desc: 'Cupo VIP (salta listas de espera y prioridad) en la próxima Misión Global.' },
   4: { id: 4, name: 'Bono de XP de Veterano', cost: 40, kind: 'XP', desc: 'La XP de una sesión completa de su nivel actual, sin jugarla.' },
@@ -125,6 +130,12 @@ function placeSignup({ slots, confirmed, priority, vip = false }) {
 
 const levelXp = (level) => (SESSION_XP.find(([max]) => level <= max) || SESSION_XP[SESSION_XP.length - 1])[1];
 
+/** Blines que cobra cada jugador al cerrar la mesa: por hora jugada (de a media hora, tope 6 h). */
+function sessionPay(minutes) {
+  const hours = Math.min(PLAY.MAX_HOURS, Math.round((minutes / 60) * 2) / 2);
+  return Math.floor(hours * PLAY.PER_HOUR);
+}
+
 /** PdDM por una sesión: 10 por hora (se redondea a 0,5 h) + 5 si hubo novatos. */
 function sessionPddm(minutes, hasNovice) {
   const hours = Math.round((minutes / 60) * 2) / 2;
@@ -165,6 +176,6 @@ function seniority(since, now = new Date()) {
 }
 
 module.exports = {
-  WORK, VAULT, HIGHLIGHTS, PDDM, DM_SHOP, hourlyBlines, validHours, advanceJob, stealOpen, chestKeys,
-  weekStart, nextWeekStart, waitlistOrder, placeSignup, levelXp, sessionPddm, parseFirstSession, seniority
+  WORK, VAULT, PLAY, HIGHLIGHTS, PDDM, DM_SHOP, hourlyBlines, validHours, advanceJob, stealOpen, chestKeys,
+  weekStart, nextWeekStart, waitlistOrder, placeSignup, levelXp, sessionPay, sessionPddm, parseFirstSession, seniority
 };

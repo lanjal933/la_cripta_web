@@ -41,7 +41,7 @@ test('cupo por nivel: 1-4 → 1 objeto, 5-8 → 2, 9 en adelante → 3', () => {
 });
 
 test('blines por rango según la tabla de La Cripta', () => {
-  assert.deepStrictEqual(Object.values(TIERS).map((t) => t.blines), [[5, 15], [10, 25], [15, 40], [20, 55], [25, 70], [30, 90]]);
+  assert.deepStrictEqual(Object.values(TIERS).map((t) => t.blines), [[20, 60], [40, 100], [60, 160], [80, 220], [100, 280], [120, 360]]);
 });
 
 test('el montón alcanza para el cupo de todos', () => {
@@ -96,9 +96,9 @@ test('si sobran objetos, los turnos extra se usan', () => {
   assert.strictEqual(currentTurn(r).characterId, 'a');   // quedan 3, solo b sin nada
 });
 
-test('baúl de boost: 10 objetos con la rareza del rango V, elige 4, 100 blines y 5 XP', () => {
+test('baúl de boost: 10 objetos con la rareza del rango V, elige 4, 400 blines y 5 XP', () => {
   const { BOOST } = require('../lib/chests');
-  assert.deepStrictEqual([BOOST.tier, BOOST.poolSize, BOOST.picks, BOOST.blines, BOOST.xp], [5, 10, 4, 100, 5]);
+  assert.deepStrictEqual([BOOST.tier, BOOST.poolSize, BOOST.picks, BOOST.blines, BOOST.xp], [5, 10, 4, 400, 5]);
   const { items } = rollChest(BOOST.tier, seeded(3), POOL, 0, BOOST.poolSize);
   assert.strictEqual(items.length, 10);
   assert.strictEqual(new Set(items.map((i) => i.slug)).size, 10);

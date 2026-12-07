@@ -32,7 +32,7 @@ async function seedMarket(prisma) {
     const data = {
       name: i.name, description: i.description || null, value: i.price, type: TYPE[i.category] || 'objeto',
       weight, forSale: true, kind, shopCategory: i.category, shopSubcategory: i.subcategory || null,
-      properties: { marketId: i.id, weightEstimated: true }
+      properties: { marketId: i.id, weightEstimated: true, priceVersion: seed.priceVersion }
     };
     await prisma.item.upsert({ where: { slug }, update: data, create: { slug, ...data } });
     counts[i.category] = (counts[i.category] || 0) + 1;
@@ -40,9 +40,13 @@ async function seedMarket(prisma) {
   return counts;
 }
 
-/** Primer arranque: carga el catálogo solo si no hay nada a la venta. */
+/**
+ * Al arrancar: carga el catálogo si no hay nada a la venta o si cambió `priceVersion` en el JSON.
+ * Entre versiones no se toca nada, así los cambios de precio hechos a mano se mantienen.
+ */
 async function seedMarketIfEmpty(prisma) {
-  if (await prisma.item.count({ where: { forSale: true } })) return null;
+  const current = { forSale: true, properties: { path: ['priceVersion'], equals: seed.priceVersion } };
+  if (await prisma.item.count({ where: current })) return null;
   return seedMarket(prisma);
 }
 

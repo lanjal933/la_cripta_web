@@ -7,6 +7,7 @@ const { snapshotOf, atLeast } = require('../lib/characterRules');
 const rules = require('../lib/expeditionRules');
 const work = require('../lib/workRules');
 const { depositVault } = require('../lib/vault');
+const { changeBlines } = require('../lib/economy');
 
 const router = express.Router();
 
@@ -553,6 +554,16 @@ router.post('/:id/session/close', auth, requireRoleOrBot('DM'), handle(async (re
       awarded.push({ key, label: cfg.label, blines: cfg.blines, character: s.character.name, discordId: s.user.discordId });
     }
 
+    const pay = work.sessionPay(minutes);
+    if (pay > 0) {
+      for (const s of signups) {
+        await changeBlines(tx, {
+          characterId: s.character.id, amount: pay, type: 'REWARD', reason: `Mesa jugada: "${exp.title}"`,
+          actorId: req.user.id, source: req.source || 'BOT', sessionRef: exp.id
+        });
+      }
+    }
+
     const hasNovice = signups.some((s) => s.character.level <= work.PDDM.NOVICE_MAX_LEVEL);
     const pddm = work.sessionPddm(minutes, hasNovice);
     const dm = await tx.user.findUnique({ where: { id: exp.dmId } });
@@ -569,7 +580,7 @@ router.post('/:id/session/close', auth, requireRoleOrBot('DM'), handle(async (re
       actorId: req.user.id, action: 'expedition.session.close', entityType: 'Expedition', entityId: exp.id, source: req.source || 'BOT',
       after: { minutes, pddm, awarded: awarded.map((a) => [a.key, a.character]) }
     }, tx);
-    return { title: exp.title, minutes, pddm, hasNovice, pddmTotal: profile.pddm, awarded };
+    return { title: exp.title, minutes, pay, pddm, hasNovice, pddmTotal: profile.pddm, awarded };
   }, { timeout: 30000 });
   broadcast(req, req.params.id);
   res.json(result);

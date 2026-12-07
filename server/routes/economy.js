@@ -76,6 +76,13 @@ router.post('/work/start', handle(async (req, res) => {
   if (!work.validHours(hours)) throw new HttpError(400, `Las horas van de ${work.WORK.MIN_HOURS} a ${work.WORK.MAX_HOURS}`);
   const busy = await prisma.workJob.findFirst({ where: { characterId: c.id, status: 'ACTIVE' } });
   if (busy) throw new HttpError(409, `${c.name} ya está trabajando`);
+  const today = await prisma.workJob.aggregate({
+    _sum: { hours: true }, where: { characterId: c.id, startedAt: { gte: new Date(Date.now() - 24 * work.WORK.HOUR_MS) } }
+  });
+  const left = work.WORK.MAX_HOURS_PER_DAY - (today._sum.hours || 0);
+  if (hours > left) {
+    throw new HttpError(409, left > 0 ? `A ${c.name} le quedan ${left} h de trabajo por hoy` : `${c.name} ya trabajó ${work.WORK.MAX_HOURS_PER_DAY} h en las últimas 24`);
+  }
   const job = await prisma.workJob.create({ data: { characterId: c.id, userId: req.user.id, hours } });
   await audit({ actorId: req.user.id, action: 'work.start', entityType: 'Character', entityId: c.id, source: src(req), after: { hours } });
   res.status(201).json(jobView(job, c));
@@ -249,7 +256,7 @@ async function spendPddm(tx, userId, cost) {
   return p.pddm - cost;
 }
 
-// PdDM → blines (1 PdDM = 15). body: { character, pddm, destination?: 'cartera'|'boveda' }
+// PdDM → blines (1 PdDM = 10). body: { character, pddm, destination?: 'cartera'|'boveda' }
 router.post('/dm/convert', handle(async (req, res) => {
   const c = await myCharacter(req, req.body?.character);
   const n = req.body?.pddm;
