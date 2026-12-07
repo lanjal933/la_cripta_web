@@ -36,6 +36,7 @@
     'character.create': 'Personaje creado', 'character.approve': 'Personaje aprobado', 'character.xp': 'Experiencia', 'character.level_up': 'Subida de nivel',
     'campaign.session.start': 'Sesión iniciada', 'campaign.session.end': 'Sesión terminada', 'vtt.combat.start': 'Combate iniciado', 'vtt.combat.end': 'Combate terminado',
     'vtt.roll.cripta': 'Tirada en modo Cripta',
+    'character.to_libre': 'Pasó de Cripta a Libre',
     'admin.source.create': 'Fuente registrada', 'admin.source.update': 'Fuente modificada', 'admin.source.status': 'Estado de una fuente',
     'admin.creature.review': 'Revisión de criatura', 'admin.creature.restore': 'Criatura global restaurada', 'campaign.creature.restore': 'Criatura restaurada'
   };

@@ -21,7 +21,7 @@ const SHORT_ID_RE = /^CR-[2-9A-HJKMNP-Z]{6}$/;
 // ─────────────── Progresión del servidor ───────────────
 // La XP ya no sube el nivel sola: el jugador sube con "Subir nivel" cuando tiene la XP
 // y gasta las fichas semanales que pide la tabla (sheet/rules.js → PROGRESSION).
-const { PROGRESSION, MAX_SERVER_LEVEL, levelUpStatus, tierOf } = sheetRules;
+const { PROGRESSION, MAX_SERVER_LEVEL, levelUpStatus, tierOf, LIBRE_XP, libreXpFor } = sheetRules;
 
 /** Semana ISO ("2026-W49") en hora de Argentina (UTC−3): el loot semanal se reinicia el lunes a las 00:00. */
 function lootWeek(date = new Date()) {
@@ -198,6 +198,8 @@ module.exports = {
   MAX_SERVER_LEVEL,
   levelUpStatus,
   tierOf,
+  LIBRE_XP,
+  libreXpFor,
   lootWeek,
   nextLootReset,
   TRANSITIONS,

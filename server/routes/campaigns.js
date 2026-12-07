@@ -372,7 +372,7 @@ router.post('/:ref/characters', handle(async (req, res) => {
   const ref = String(req.body?.character || '').toUpperCase();
   const ch = await prisma.character.findFirst({ where: { shortId: ref } });
   if (!ch || ch.ownerId !== req.user.id) throw new HttpError(404, 'No encontramos ese personaje entre los tuyos.');
-  if (['ARCHIVADO', 'SUSPENDIDO', 'BORRADOR'].includes(ch.status)) throw new HttpError(400, 'Ese personaje no puede entrar a una campaña (está en borrador, suspendido o archivado).');
+  if (['ARCHIVADO', 'SUSPENDIDO', ...(ch.mode === 'LIBRE' ? [] : ['BORRADOR'])].includes(ch.status)) throw new HttpError(400, 'Ese personaje no puede entrar a una campaña (está en borrador, suspendido o archivado).');
   const existing = await prisma.campaignCharacter.findUnique({ where: { campaignId_characterId: { campaignId: ctx.c.id, characterId: ch.id } } });
   if (existing && ['PENDIENTE', 'APROBADO'].includes(existing.status)) throw new HttpError(409, 'Ese personaje ya está en la campaña.');
   // El DM no necesita aprobarse a sí mismo
@@ -413,7 +413,7 @@ router.get('/:ref/table', handle(async (req, res) => {
   const ctx = await access(req);
   const links = await prisma.campaignCharacter.findMany({ where: { campaignId: ctx.c.id, status: 'APROBADO' }, select: LINK_SELECT, orderBy: { createdAt: 'asc' } });
   const mine = await prisma.character.findMany({
-    where: { ownerId: req.user.id, status: { notIn: ['ARCHIVADO', 'SUSPENDIDO', 'BORRADOR'] }, campaignLinks: { none: { campaignId: ctx.c.id, status: { in: ['PENDIENTE', 'APROBADO'] } } } },
+    where: { ownerId: req.user.id, status: { notIn: ['ARCHIVADO', 'SUSPENDIDO'] }, NOT: { mode: 'CRIPTA', status: 'BORRADOR' }, campaignLinks: { none: { campaignId: ctx.c.id, status: { in: ['PENDIENTE', 'APROBADO'] } } } },
     select: { shortId: true, name: true, level: true, mode: true }, orderBy: { updatedAt: 'desc' }, take: 50
   });
   res.json({

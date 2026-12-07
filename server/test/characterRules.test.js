@@ -174,3 +174,11 @@ test('pickValid valida tipos y límites', () => {
   assert.equal(r.pickValid({ sheet: { x: 'a'.repeat(70000) } }, ['sheet']).ok, false);
   assert.equal(r.pickValid(null, ['name']).ok, false);
 });
+
+test('modo libre: XP de la tabla normal, acotada a los niveles 1-20', () => {
+  assert.equal(r.libreXpFor(1), 0);
+  assert.equal(r.libreXpFor(5), 6500);
+  assert.equal(r.libreXpFor(20), 355000);
+  assert.equal(r.libreXpFor(99), 355000);
+  assert.equal(r.LIBRE_XP.length, 20);
+});

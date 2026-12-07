@@ -87,7 +87,7 @@
       <button type="button" class="pj-row" data-open="${esc(c.shortId)}" aria-haspopup="dialog">
         ${c.portrait ? `<img src="${esc(c.portrait)}" alt="" class="pj-face">` : `<span class="pj-face" aria-hidden="true">${initial}</span>`}
         <span class="pj-id"><strong>${esc(c.name)}</strong><span>Nivel ${c.level}${meta ? ` · ${meta}` : ''}</span></span>
-        <span class="pj-state">${statusBadge(c.status)}</span>
+        <span class="pj-state">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status)}</span>
         <span class="pj-stats">
           ${d ? d.abilities.map((a) => stat(esc(a.key), `${a.score} <i>${signed(a.mod)}</i>`, 'pj-ability')).join('') : ''}
           ${d ? stat('PG', esc(d.hp)) + stat('CA', esc(d.armorClass.ac)) + stat('Inic.', signed(d.initiative)) : ''}
@@ -120,7 +120,7 @@
             ? `<img src="${esc(c.portrait)}" alt="" class="w-16 h-16 rounded-full object-cover border border-violet-primary/40 shrink-0">`
             : `<div class="w-16 h-16 rounded-full shrink-0 grid place-items-center font-title text-2xl text-violet-bright bg-violet-primary/10 border border-violet-primary/40" aria-hidden="true">${initial}</div>`}
           <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2 mb-1">${statusBadge(c.status)} ${modeBadge(c.mode)}</div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status)} ${modeBadge(c.mode)}</div>
             <h2 id="n-${esc(c.shortId)}" class="font-title text-2xl text-white-warm">${esc(c.name)}</h2>
             <p class="text-silver-soft text-sm">Nivel ${c.level}${meta ? ` · ${meta}` : ''}</p>
           </div>
@@ -217,7 +217,7 @@
 
   const CONFIRM = {
     archive: { title: 'Archivar personaje', body: 'Deja de aparecer en tu lista y no puede jugar. Podés restaurarlo después, pero vuelve a borrador y tendrá que revisarse de nuevo.', confirmLabel: 'Archivar', danger: true },
-    copy: { title: 'Duplicar personaje', body: 'Se crea una copia con DNI nuevo, sin aprobar y sin inventario ni blines.', confirmLabel: 'Duplicar' },
+    copy: { title: 'Duplicar personaje', body: 'Se crea una copia con DNI nuevo y sin inventario. Si es de la Cripta, queda sin aprobar y sin blines.', confirmLabel: 'Duplicar' },
     withdraw: { title: 'Retirar de revisión', body: 'Vuelve a borrador para que puedas editarlo.', confirmLabel: 'Retirar' },
     unarchive: { title: 'Restaurar personaje', body: 'Vuelve como borrador. Si era Cripta, tendrá que pasar otra revisión.', confirmLabel: 'Restaurar' }
   };

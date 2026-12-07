@@ -514,6 +514,10 @@
   const tierOf = (level) => (PROGRESSION.find((p) => p.level === level) || PROGRESSION[PROGRESSION.length - 1]).tier;
 
   /** ¿Puede subir de nivel? { next, ok, missingXp, missingTokens, reason } */
+  // Modo libre: la tabla de XP normal de 5e (índice 0 = nivel 1). Es una referencia: se sube de nivel igual.
+  const LIBRE_XP = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
+  const libreXpFor = (level) => LIBRE_XP[Math.max(1, Math.min(LIBRE_XP.length, level || 1)) - 1];
+
   function levelUpStatus({ level, xp, weeklyTokens }) {
     const next = PROGRESSION.find((p) => p.level === level + 1);
     if (!next) return { next: null, ok: false, missingXp: 0, missingTokens: 0, reason: `El nivel ${level} es el máximo del servidor.` };
@@ -1067,6 +1071,6 @@
     SUBCLASS_CHOICE: F.CHOICE, parseRacialSpells, validateBuild, classifyItem, gearWeight, carrying, deriveSheet,
     sheetExtrasErrors, NARRATIVE_KEYS, AC_EFFECTS,
     equipmentOptions, splitEquipmentText, equipmentPickErrors,
-    PROGRESSION, MAX_SERVER_LEVEL, tierOf, levelUpStatus
+    PROGRESSION, MAX_SERVER_LEVEL, tierOf, levelUpStatus, LIBRE_XP, libreXpFor
   };
 });

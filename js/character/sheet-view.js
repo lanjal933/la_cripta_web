@@ -106,6 +106,15 @@
   const isOwner = () => !shared && character.shareToken !== undefined; // el backend solo manda shareToken al dueño (o DM+)
   function progressHtml() {
     const c = character, up = c.levelUp;
+    if (c.mode === 'LIBRE') {
+      if (c.level >= 20) return '';
+      const goal = R.libreXpFor(c.level + 1);
+      const num = (n) => n.toLocaleString('es-AR');
+      return `<div class="lvl-progress">
+      <div class="lvl-progress__bar" role="progressbar" aria-label="XP para el nivel ${c.level + 1}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(c.xp, goal)}"><span style="width:${Math.min(100, (c.xp / goal) * 100)}%"></span></div>
+      <p class="lvl-progress__note">Nivel ${c.level + 1}: ${num(c.xp)}/${num(goal)} XP · podés subir igual aunque no llegues${isOwner() && canEditBuild() ? ' · <button type="button" class="underline text-violet-soft" data-add-xp>Anotar XP</button>' : ''}</p>
+    </div>`;
+    }
     if (c.mode !== 'CRIPTA' || !up) return '';
     if (!up.next) return '<p class="lvl-progress__note">Nivel máximo del servidor.</p>';
     const pct = Math.min(100, up.next.xp ? (c.xp / up.next.xp) * 100 : 100);
@@ -321,6 +330,47 @@
     }
   }
 
+  async function addXp() {
+    const c = character;
+    const answer = prompt(`¿Cuánta XP ganó ${c.name}? (con un número negativo la restás)`);
+    const gained = Number(String(answer ?? '').trim());
+    if (!answer || !Number.isInteger(gained) || !gained) return answer ? toast('Escribí un número entero', 'error') : undefined;
+    try {
+      const updated = await apiClient.patch(`/characters/${encodeURIComponent(c.shortId)}`, { xp: Math.max(0, c.xp + gained) });
+      character = { ...character, xp: updated.xp };
+      renderHead();
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
+  // Cripta → Libre: no tiene vuelta, así que se confirma en un cuadro aparte.
+  function openToLibreDialog() {
+    const dlg = openDialog(`
+      <div class="p-5">
+      <h2 class="font-title text-xl text-violet-bright">¿Pasar a ${esc(character.name)} a modo Libre?</h2>
+      <p class="mt-2"><strong>Es para siempre: no vas a poder volver a la Cripta con este personaje.</strong></p>
+      <ul class="list-disc pl-5 mt-3 space-y-1 text-silver-soft">
+        <li>Deja de contar blines y fichas semanales.</li>
+        <li>Sale del West Marches: mercado, expediciones, cofres y ciudad.</li>
+        <li>La XP pasa a la tabla normal, al mínimo de su nivel ${character.level}.</li>
+        <li>Conserva nivel, ficha e inventario, y sube de nivel cuando quieras.</li>
+      </ul>
+      <div class="flex flex-wrap justify-end gap-2 mt-5">
+        <button type="button" class="btn-secondary" data-close>Cancelar</button>
+        <button type="button" class="btn-primary" data-confirm-libre>Sí, pasar a Libre para siempre</button>
+      </div>
+      </div>`);
+    dlg.querySelector('[data-confirm-libre]').addEventListener('click', async (e) => {
+      e.target.disabled = true;
+      try {
+        await apiClient.post(`/characters/${encodeURIComponent(character.shortId)}/to-libre`, { confirm: true });
+        location.reload();
+      } catch (err) {
+        toast(err.message, 'error');
+        dlg.close();
+      }
+    });
+  }
+
   function shareUrl(token) {
     const u = new URL(location.href);
     u.search = `?compartido=${encodeURIComponent(token)}`;
@@ -388,7 +438,7 @@
       <div class="ficha-head__top">
         <span class="seal" ${seal ? `data-state="${seal}"` : ''} aria-hidden="true"></span>
         <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap gap-2 mb-2">${statusBadge(c.status)} ${modeBadge(c.mode)}</div>
+          <div class="flex flex-wrap gap-2 mb-2">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status)} ${modeBadge(c.mode)}</div>
           <h1 id="charName" class="ficha-name">${esc(c.name)}</h1>
           <p class="ficha-sub">${esc(sub)} · nivel ${c.level}${c.mode === 'CRIPTA' ? ` · tier ${esc(c.tier || R.tierOf(c.level))}` : ''}</p>
           <div class="ficha-meta">
@@ -1030,7 +1080,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="!mb-0">Inventario</h2>
           <div class="flex flex-wrap items-center gap-3">
-            ${inventory ? `<span class="text-silver-soft"><span class="col-label">blines</span> <strong class="tabular text-white-warm">${Number(inventory.balance || 0).toLocaleString('es-AR')}</strong></span>` : ''}
+            ${inventory && character.mode !== 'LIBRE' ? `<span class="text-silver-soft"><span class="col-label">blines</span> <strong class="tabular text-white-warm">${Number(inventory.balance || 0).toLocaleString('es-AR')}</strong></span>` : ''}
             ${addBtn}
           </div>
         </div>
@@ -1468,6 +1518,8 @@
 
   function renderAll(keepTab = false) {
     renderHead();
+    // Al pie de la ficha, solo para el dueño (un DM no puede cambiarle el modo a nadie).
+    $('toLibreZone').hidden = !(!shared && character.isMine && character.mode === 'CRIPTA' && !['ARCHIVADO', 'SUSPENDIDO'].includes(character.status));
     if (d.legacy) {
       $('tabs').classList.add('hidden');
       ALL_TABS.forEach((t) => { $(`panel-${t}`).hidden = true; });
@@ -1580,6 +1632,8 @@
       const lu = e.target.closest('[data-level-up]');
       if (lu) return levelUp(lu);
       if (e.target.closest('[data-share]')) return openShareDialog();
+      if (e.target.closest('[data-add-xp]')) return addXp();
+      if (e.target.closest('[data-to-libre]')) return openToLibreDialog();
       if (e.target.closest('[data-residence]')) return openResidenceDialog();
       const pk = e.target.closest('[data-pick]');
       if (pk) return pickOption(pk.dataset.pick, Number(pk.dataset.option));

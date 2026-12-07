@@ -586,4 +586,4 @@ router.post('/:id/session/close', auth, requireRoleOrBot('DM'), handle(async (re
   res.json(result);
 }));
 
-module.exports = router;
+module.exports = Object.assign(router, { lockExpedition, promoteWaitlist });

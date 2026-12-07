@@ -11,6 +11,7 @@ const Catalog = require('../lib/sheet/catalog');
 const { HttpError } = require('../lib/httpError');
 const { changeBlines, validBlinesAmount, MAX_BLINES_CHANGE } = require('../lib/economy');
 const World = require('../lib/sheet/world');
+const expeditions = require('./expeditions');
 
 const router = express.Router();
 router.use(auth);
@@ -39,6 +40,7 @@ function present(c, user) {
   return {
     ...rest,
     ...(mine ? { shareToken } : {}),
+    isMine: !!user && c.ownerId === user.id,
     tier: rules.tierOf(c.level),
     levelUp: c.mode === 'CRIPTA' ? rules.levelUpStatus(c) : null,
     lootAvailable: c.mode === 'CRIPTA' && c.weeklyLootWeek !== rules.lootWeek(),
@@ -222,7 +224,7 @@ router.post('/', async (req, res, next) => {
             shortId,
             mode,
             ownerId: req.user.id,
-            status: 'BORRADOR',
+            status: mode === 'LIBRE' ? 'APROBADO' : 'BORRADOR', // modo libre: sin aprobación
             ...(mode === 'CRIPTA' ? { wallet: { create: {} } } : {})
           }
         });
@@ -374,6 +376,9 @@ router.post('/:ref/:action(submit|withdraw|approve|reject|suspend|reactivate|arc
       return res.status(400).json({ error: `Máximo ${MAX_ACTIVE_CHARACTERS} personajes activos` });
     }
 
+    // Un personaje libre no necesita aprobación: al desarchivarlo queda listo para jugar.
+    if (action === 'unarchive' && current.mode === 'LIBRE') check.to = 'APROBADO';
+
     const data = { status: check.to };
     if (action === 'approve') Object.assign(data, { approvedById: req.user.id, approvedAt: new Date() });
     // Al volver a borrador se pierde la aprobación previa.
@@ -433,7 +438,7 @@ router.post('/:ref/copy', async (req, res, next) => {
             shortId,
             ownerId: src.ownerId,
             mode: src.mode,
-            status: 'SIN_APROBAR',
+            status: src.mode === 'LIBRE' ? 'APROBADO' : 'SIN_APROBAR',
             name: `${src.name} (copia)`.slice(0, 60),
             race: src.race, class: src.class, background: src.background,
             level: src.level, xp: src.xp, portrait: src.portrait, sheet: src.sheet,
@@ -601,6 +606,51 @@ router.post('/:ref/level-up', handle(async (req, res) => {
     return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
   });
   res.json({ ...present(updated, req.user), editable: rules.editableFields(updated, req.user), spent: cost });
+}));
+
+// ─────────────── Pasar de Cripta a Libre (sin vuelta atrás) ───────────────
+router.post('/:ref/to-libre', handle(async (req, res) => {
+  const current = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!current || !canView(req.user, current)) throw new HttpError(404, 'Personaje no encontrado');
+  if (current.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño puede pasar su personaje a modo libre');
+  if (current.mode !== 'CRIPTA') throw new HttpError(409, 'Este personaje no es de la Cripta');
+  if (['ARCHIVADO', 'SUSPENDIDO'].includes(current.status)) throw new HttpError(409, `No se puede cambiar un personaje ${current.status.toLowerCase()}`);
+  if (req.body?.confirm !== true) throw new HttpError(400, 'Falta confirmar: el cambio es para siempre');
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const signups = await tx.expeditionSignup.findMany({
+      where: { characterId: current.id, status: { in: ['PENDIENTE', 'CONFIRMADO', 'ESPERA'] }, expedition: { status: { notIn: ['FINALIZADA', 'CANCELADA'] } } },
+      include: { expedition: { select: { status: true, title: true } } }
+    });
+    const running = signups.find((s) => s.expedition.status === 'EN_CURSO');
+    if (running) throw new HttpError(409, `Está jugando "${running.expedition.title}". Cambialo cuando termine la expedición.`);
+
+    const r = await tx.character.updateMany({
+      where: { id: current.id, mode: 'CRIPTA', status: current.status, level: current.level },
+      data: {
+        mode: 'LIBRE', status: 'APROBADO', xp: rules.libreXpFor(current.level), weeklyTokens: 0,
+        residenceCity: null, enlistedCity: null, enlistedAt: null
+      }
+    });
+    if (r.count === 0) throw new HttpError(409, 'El personaje cambió mientras tanto. Recargá e intentá de nuevo.');
+
+    // Libera sus lugares en expediciones y sube a quien estaba en la lista de espera.
+    for (const s of signups) {
+      const exp = await expeditions.lockExpedition(tx, s.expeditionId);
+      await tx.expeditionSignup.update({ where: { id: s.id }, data: { status: 'RETIRADO' } });
+      if (s.status === 'CONFIRMADO') await expeditions.promoteWaitlist(tx, exp);
+    }
+
+    const c = await tx.character.findUnique({ where: { id: current.id } });
+    await saveVersion(tx, c, 'Pasó de Cripta a Libre', req.user.id);
+    await audit({
+      actorId: req.user.id, action: 'character.to_libre', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
+      before: { mode: 'CRIPTA', status: current.status, xp: current.xp, weeklyTokens: current.weeklyTokens },
+      after: { mode: c.mode, status: c.status, xp: c.xp, expeditionsLeft: signups.length }
+    }, tx);
+    return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
+  });
+  res.json({ ...present(updated, req.user), editable: rules.editableFields(updated, req.user) });
 }));
 
 // ─────────────── Elegir subclase ───────────────
