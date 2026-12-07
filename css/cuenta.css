@@ -4,7 +4,7 @@
   width: 100%; max-width: 30rem;
   border: 1px solid var(--rule-2); border-radius: 4px;
   padding: 2.25rem 2.25rem 2rem;
-  box-shadow: 0 24px 40px -24px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 24px 40px -24px rgb(0 0 0 / calc(0.8 * var(--shadow-k)));
 }
 .account-title { font-size: clamp(1.9rem, 5vw, 2.4rem); line-height: 1.15; color: var(--ink); margin: 0 0 0.75rem; outline: none; }
 .account-lede { color: var(--ink-2); margin: 0 0 1.5rem; }
@@ -33,7 +33,7 @@
   padding: 0.7rem 0.85rem; font-size: 1.05rem; line-height: 1.4;
   transition: border-color 0.15s;
 }
-.field input:hover { border-color: rgba(185, 163, 255, 0.38); }
+.field input:hover { border-color: rgb(var(--c-tint) / 0.38); }
 .field input:focus { outline: none; border-color: var(--seal-ink); box-shadow: 0 0 0 3px rgba(126, 91, 239, 0.25); }
 .field input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: 0 0 0 40px var(--leather-2) inset; }
 .field-hint { font-size: 0.88rem; color: var(--ink-3); margin: 0; }

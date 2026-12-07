@@ -1,12 +1,12 @@
 /* Páginas del mundo: Lore (crónica por eras) y Ciudades (atlas). */
 .world-page {
-  --wp-ink: #ece4d3;
-  --wp-muted: #bdb2cc;
-  --wp-faint: #978ca8;
-  --wp-accent: #c0abff;
-  --wp-gold: #d8b878;
-  --wp-line: rgba(192, 171, 255, 0.18);
-  --wp-panel: rgba(18, 14, 24, 0.82);
+  --wp-ink: var(--ink);
+  --wp-muted: var(--ink-2);
+  --wp-faint: var(--ink-3);
+  --wp-accent: var(--seal-ink);
+  --wp-gold: var(--brass);
+  --wp-line: rgb(var(--c-tint) / 0.18);
+  --wp-panel: rgb(var(--c-panel) / 0.82);
   max-width: 72rem;
   margin: 0 auto;
   padding: 9rem 1.25rem 5rem;
@@ -31,7 +31,7 @@
   padding: 0.4rem 0.95rem; border: 1px solid var(--wp-line); border-radius: 999px;
   background: rgba(126, 91, 239, 0.08); transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
-.world-hero__links a:hover { background: rgba(126, 91, 239, 0.2); border-color: rgba(192, 171, 255, 0.45); color: var(--wp-ink); }
+.world-hero__links a:hover { background: rgba(126, 91, 239, 0.2); border-color: rgb(var(--c-tint) / 0.45); color: var(--wp-ink); }
 
 .world-loading { color: var(--wp-faint); font-style: italic; text-align: center; padding: 2rem 0; }
 .world-foot { text-align: center; margin-top: 3rem; color: var(--wp-faint); }
@@ -44,7 +44,7 @@
   color: var(--wp-gold); font-size: 1.05rem; margin-bottom: 0.6rem;
   display: flex; align-items: center; gap: 0.75rem;
 }
-.lore-part__title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(216, 184, 120, 0.4), transparent); }
+.lore-part__title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgb(var(--c-gold) / 0.4), transparent); }
 .lore-prose { font-size: 1.1rem; line-height: 1.75; color: var(--wp-ink); }
 .lore-prose p + p { margin-top: 0.9rem; }
 .lore-prose h5 { font-family: 'IM Fell English', Georgia, serif; font-size: 1.2rem; color: var(--wp-accent); margin: 1.2rem 0 0.4rem; }
@@ -71,21 +71,21 @@
 
 .era-list { position: relative; display: grid; gap: 2.5rem; }
 /* El hilo de la historia */
-.era-list::before { content: ''; position: absolute; left: 2.15rem; top: 2rem; bottom: 2rem; width: 1px; background: linear-gradient(var(--wp-gold), rgba(216, 184, 120, 0.05)); opacity: 0.5; }
+.era-list::before { content: ''; position: absolute; left: 2.15rem; top: 2rem; bottom: 2rem; width: 1px; background: linear-gradient(var(--wp-gold), rgb(var(--c-gold) / 0.05)); opacity: 0.5; }
 @media (max-width: 640px) { .era-list::before { display: none; } }
 
 .era-folio {
   position: relative; scroll-margin-top: 7rem;
   background: var(--wp-panel); border: 1px solid var(--wp-line); border-radius: 18px;
   padding: 2rem clamp(1.25rem, 3vw, 2.5rem) 2.2rem; backdrop-filter: blur(6px);
-  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / calc(0.8 * var(--shadow-k)));
 }
 .era-folio__head { display: flex; gap: 1.3rem; align-items: flex-start; margin-bottom: 1.2rem; }
 .era-folio__num {
   flex: none; width: 2.9rem; height: 2.9rem; margin-left: -0.15rem; display: grid; place-items: center;
   font-family: 'IM Fell English SC', Georgia, serif; font-size: 1.2rem; color: #1a1322;
   background: radial-gradient(circle at 35% 30%, #f1d9a2, var(--wp-gold) 60%, #9c7d43); border-radius: 50%;
-  box-shadow: 0 0 0 4px rgba(18, 14, 24, 0.9), 0 0 18px rgba(216, 184, 120, 0.35);
+  box-shadow: 0 0 0 4px rgb(var(--c-panel) / 0.9), 0 0 18px rgb(var(--c-gold) / 0.35);
 }
 .era-folio__when { font-family: 'Alegreya Sans SC', sans-serif; letter-spacing: 0.12em; font-size: 0.85rem; color: var(--wp-gold); }
 .era-folio__title { font-family: 'IM Fell English', Georgia, serif; font-size: clamp(1.7rem, 3.5vw, 2.3rem); line-height: 1.15; margin: 0.2rem 0 0.35rem; }
@@ -102,7 +102,7 @@
 @media (min-width: 900px) { .city-list { grid-template-columns: 1fr 1fr; align-items: start; } }
 .city-folio {
   scroll-margin-top: 7rem; background: var(--wp-panel); border: 1px solid var(--wp-line); border-radius: 18px;
-  padding: 1.8rem clamp(1.25rem, 3vw, 2rem); backdrop-filter: blur(6px); box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  padding: 1.8rem clamp(1.25rem, 3vw, 2rem); backdrop-filter: blur(6px); box-shadow: 0 18px 40px -24px rgb(0 0 0 / calc(0.8 * var(--shadow-k)));
   position: relative; overflow: hidden;
 }
 .city-folio::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, transparent, var(--wp-gold), transparent); opacity: 0.6; }
@@ -110,7 +110,7 @@
 .city-folio__seal {
   flex: none; width: 3.2rem; height: 3.2rem; display: grid; place-items: center; border-radius: 12px;
   font-family: 'IM Fell English SC', Georgia, serif; font-size: 1.7rem; color: var(--wp-gold);
-  background: rgba(216, 184, 120, 0.08); border: 1px solid rgba(216, 184, 120, 0.35);
+  background: rgb(var(--c-gold) / 0.08); border: 1px solid rgb(var(--c-gold) / 0.35);
 }
 .city-folio__kind { font-family: 'Alegreya Sans SC', sans-serif; letter-spacing: 0.14em; font-size: 0.78rem; color: var(--wp-faint); }
 .city-folio__name { font-family: 'IM Fell English', Georgia, serif; font-size: 2rem; line-height: 1.1; }

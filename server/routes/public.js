@@ -74,6 +74,16 @@ router.get('/books', async (req, res, next) => {
   }
 });
 
+// Opciones que un admin movió de libro (el asistente las necesita para filtrar igual que el servidor).
+router.get('/content-overrides', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await contentBooks.loadOverrides());
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Vida de una ciudad: personajes Cripta aprobados que viven ahí (y si están alistados) y cuántos NPCs tiene.
 // Sin datos de los dueños. Los NPCs se leen con sesión en /api/npcs.
 router.get('/cities/:id', async (req, res, next) => {

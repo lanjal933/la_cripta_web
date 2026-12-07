@@ -4,9 +4,9 @@
 // js/character/sheet/ se genera con `node server/scripts/sync-sheet.js`.
 // Reglas basadas en el SRD 5.1 (Wizards of the Coast LLC, CC-BY-4.0).
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./catalog'), require('./spells'), require('./features'));
-  else root.CriptaSheet = factory(root.CriptaCatalog, root.CriptaSpells, root.CriptaFeatures);
-})(typeof self !== 'undefined' ? self : this, function (C, SP, F) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./catalog'), require('./spells'), require('./features'), require('./feats'));
+  else root.CriptaSheet = factory(root.CriptaCatalog, root.CriptaSpells, root.CriptaFeatures, root.CriptaFeats);
+})(typeof self !== 'undefined' ? self : this, function (C, SP, F, FE) {
   'use strict';
 
   // ─────────────── Conjuros raciales ───────────────
@@ -121,7 +121,12 @@
 
   function finalAbilities(build, race) {
     const bonus = racialBonuses(race, build?.abilities?.racial);
-    return Object.fromEntries(ABILITIES.map((a) => [a, (Number(build?.abilities?.base?.[a]) || 10) + bonus[a]]));
+    const feats = FE.featBonuses(build?.feats);
+    return Object.fromEntries(ABILITIES.map((a) => {
+      const score = (Number(build?.abilities?.base?.[a]) || 10) + bonus[a];
+      // Las dotes nunca llevan una característica por encima de 20
+      return [a, feats[a] ? Math.max(score, Math.min(20, score + feats[a])) : score];
+    }));
   }
 
   // ─────────────── Competencias en habilidades ───────────────
@@ -981,6 +986,14 @@
     const upto = cls && C.CLASS_PROGRESSION[cls.name] ? F.classFeaturesUpTo(b.class, C.CLASS_PROGRESSION[cls.name].levels, level) : [];
     classTraits.push(...upto.map((f) => ({ name: `${f.name} (nivel ${f.level})`, text: f.text, level: f.level })));
     if (subLabel) classTraits.push(...F.subclassFeaturesUpTo(b.subclass, level).filter((f) => subExt || f.level > 1).map((f) => ({ name: `${f.name} (${subLabel.name}, nivel ${f.level})`, text: f.text, level: f.level })));
+    const chosenFeats = (Array.isArray(b.feats) ? b.feats : []).filter((f) => isObj(f) && f.name);
+    const featTraits = chosenFeats.map((f) => {
+      const up = Object.entries(FE.featBonuses([f])).map(([a, n]) => `+${n} ${C.ABILITY_NAMES[a]}`);
+      const text = String(f.summary || 'Los detalles están en el libro de la dote.');
+      return { name: String(f.name), text: up.length ? `${text} **${listEs(up)}.**` : text };
+    });
+    const featTotal = FE.featSlots(race, b.class, level);
+    const featChoice = { total: featTotal, used: chosenFeats.length, pending: chosenFeats.length < featTotal };
     const subclassChoice = choice && !b.subclass && level >= choice.level
       ? { pending: true, level: choice.level, label: choice.label, classKey: b.class } : null;
     if (subclassChoice) classTraits.push({ name: `Elegí tu ${choice.label.toLowerCase()}`, text: `Desde el nivel ${choice.level} tu clase elige subclase. Hacelo desde el botón de la ficha.`, level: choice.level });
@@ -1038,7 +1051,8 @@
       carry: carrying(scores.FUE),
       attacks, spellActions, featureActions, bonusActions, reactions,
       standardActions: standardActions.map(([label, text]) => ({ label, text })),
-      traits: { race: raceTraits, class: classTraits, background: backgroundTraits },
+      featChoice,
+      traits: { race: raceTraits, class: classTraits, background: backgroundTraits, feat: featTraits },
       companions, companionSuggestions: suggestions
     };
   }

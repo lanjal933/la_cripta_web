@@ -138,7 +138,7 @@ require('./adminContent')(router, { handle, str });
 
 // ─────────────── Libros de contenido ───────────────
 
-router.get('/books', async (req, res, next) => {
+router.get('/content-books', async (req, res, next) => {
   try {
     res.json(await contentBooks.listBooks({ contents: true }));
   } catch (error) {
@@ -173,6 +173,42 @@ router.put('/books/:id', async (req, res, next) => {
   }
 });
 
+// ─────────────── Mover contenido de libro y dotes propias ───────────────
+
+const OVERRIDE_KINDS = ['race', 'class', 'subclass', 'background', 'feat', 'spell', 'creature'];
+
+router.put('/content-item', handle(async (req, res) => {
+  const kind = String(req.body?.kind || '');
+  const key = str(req.body?.key, 120);
+  const bookId = String(req.body?.bookId || '');
+  if (!OVERRIDE_KINDS.includes(kind) || !key || !Books.byId[bookId]) throw new HttpError(400, 'Datos inválidos');
+  const id = `${kind}:${key}`;
+  await prisma.contentOverride.upsert({ where: { id }, create: { id, bookId }, update: { bookId } });
+  await audit({ actorId: req.user.id, action: 'book.item.move', entityType: 'ContentBook', entityId: bookId, source: req.source || 'WEB', after: { item: id } });
+  contentBooks.invalidate();
+  res.json(await contentBooks.listBooks({ contents: true }));
+}));
+
+router.post('/feats', handle(async (req, res) => {
+  const name = str(req.body?.name, 80);
+  const bookId = String(req.body?.bookId || '');
+  if (name.length < 3) throw new HttpError(400, 'El nombre necesita al menos 3 letras.');
+  if (!Books.byId[bookId]) throw new HttpError(400, 'Elegí un libro.');
+  const feat = await prisma.customFeat.create({ data: { name, bookId, prereq: str(req.body?.prereq, 120), summary: str(req.body?.summary, 2000) } });
+  await audit({ actorId: req.user.id, action: 'feat.create', entityType: 'CustomFeat', entityId: feat.id, source: req.source || 'WEB', after: { name, bookId } });
+  res.status(201).json(await contentBooks.listBooks({ contents: true }));
+}));
+
+router.delete('/feats/:id', handle(async (req, res) => {
+  const id = String(req.params.id).replace(/^custom:/, '');
+  const found = await prisma.customFeat.findUnique({ where: { id } });
+  if (!found) throw new HttpError(404, 'No encontramos esa dote.');
+  await prisma.customFeat.delete({ where: { id } });
+  await prisma.contentOverride.deleteMany({ where: { id: `feat:custom:${id}` } });
+  await audit({ actorId: req.user.id, action: 'feat.delete', entityType: 'CustomFeat', entityId: id, source: req.source || 'WEB', before: { name: found.name } });
+  res.json(await contentBooks.listBooks({ contents: true }));
+}));
+
 // ─────────────── Auditoría (12.3) ───────────────
 
 // Filtros: categoría, acción, tipo y id de entidad, quién (nombre), campaña, fechas; paginado hacia atrás con `before`.
@@ -198,6 +234,15 @@ router.get('/audit', handle(async (req, res) => {
     logs: page.map((l) => ({ ...l, campaign: l.campaignRef ? cName[l.campaignRef] || l.campaignRef : null })),
     next: logs.length > take ? page[page.length - 1].createdAt : null
   });
+}));
+
+// ─────────────── Reseñas ───────────────
+
+router.get('/reviews', handle(async (req, res) => {
+  res.json(await prisma.review.findMany({
+    orderBy: { updatedAt: 'desc' }, take: 200,
+    select: { opinion: true, impression: true, improve: true, updatedAt: true, user: { select: { username: true } } }
+  }));
 }));
 
 module.exports = router;

@@ -81,6 +81,8 @@ async function loadBooks() {
         if (!res.ok) return;
         const list = await res.json();
         enabledBooks = new Set(list.filter((b) => b.enabled).map((b) => b.id));
+        const moved = await fetch(`${API_BASE_URL}/public/content-overrides`, { cache: 'no-store' });
+        if (moved.ok) BOOKS.setOverrides(await moved.json());
     } catch (e) {
         return; // sin conexión: el servidor igual valida al guardar
     }
@@ -605,7 +607,7 @@ function renderSkills() {
 
     if (cls?.subclass) {
         const FT = window.CriptaFeatures;
-        const list = FT.subclassesOf(s.class).filter((o) => !BOOKS || !enabledBooks || enabledBooks.has(o.book));
+        const list = FT.subclassesOf(s.class).filter((o) => !BOOKS || !enabledBooks || enabledBooks.has(BOOKS.bookOf('subclass', o)));
         const opts = list.map((o) => `<option value="${o.id}" ${s.subclass === o.id ? 'selected' : ''}>${esc(o.name)}${o.srd ? ' (SRD)' : BOOKS?.byId[o.book] ? ` · ${esc(BOOKS.byId[o.book].name)}` : ''}</option>`).join('');
         const sc = CAT.SUBCLASSES[s.subclass] || (FT.SUBCLASSES[s.subclass]?.features.length ? { features: FT.SUBCLASSES[s.subclass].features.filter((f) => f.level <= 1) } : null);
         html += `<div class="bg-bg-card rounded-lg p-5">

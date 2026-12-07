@@ -5,28 +5,54 @@ const Spells = require('./sheet/spells');
 const Catalog = require('./sheet/catalog');
 const Features = require('./sheet/features');
 
+const Feats = require('./sheet/feats');
+const { SRD_CREATURES, CRIPTA_CREATURES } = require('./creatures/srd-bestiary');
+
 let cache = null;
 let cachedAt = 0;
 const TTL_MS = 30 * 1000;
 
+/** Aplica los cambios de libro hechos por un admin. */
+async function loadOverrides() {
+  const rows = await prisma.contentOverride.findMany();
+  const map = Object.fromEntries(rows.map((r) => [r.id, r.bookId]));
+  Books.setOverrides(map);
+  return map;
+}
+
+/** Dotes del catálogo más las cargadas por un admin. */
+async function allFeats() {
+  const own = await prisma.customFeat.findMany({ orderBy: { name: 'asc' } });
+  return Feats.FEATS.concat(own.map((f) => ({ id: `custom:${f.id}`, name: f.name, book: f.bookId, prereq: f.prereq, summary: f.summary, up: [] })));
+}
+
 /** Estado de todos los libros: [{ ...libro, enabled }] */
 async function listBooks({ contents = false } = {}) {
   const rows = await prisma.contentBook.findMany();
+  await loadOverrides();
   const state = Object.fromEntries(rows.map((r) => [r.id, r.enabled]));
-  const inside = contents ? contentsByBook() : null;
+  const inside = contents ? contentsByBook(await allFeats()) : null;
   return Books.BOOKS.map((b) => ({ ...b, enabled: state[b.id] !== false, ...(inside ? { contents: inside[b.id] || EMPTY() } : {}) }));
 }
 
-const EMPTY = () => ({ races: [], classes: [], backgrounds: [], subclasses: [] });
+const EMPTY = () => ({ races: [], classes: [], subclasses: [], backgrounds: [], feats: [], spells: [], creatures: [] });
 
-/** Qué aporta cada libro al asistente: { libro: { races, classes, backgrounds, subclasses } }. */
-function contentsByBook() {
+/** Qué hay en cada libro: { libro: { races: [{ key, label }], … } }. */
+function contentsByBook(feats) {
   const out = {};
-  const add = (id, key, label) => { (out[id] ||= EMPTY())[key].push(label); };
-  Catalog.RACES.forEach((r) => add(Books.bookOf('race', r.name), 'races', r.name));
-  Object.entries(Catalog.CLASSES).forEach(([k, c]) => add(Books.bookOf('class', k), 'classes', c.name));
-  Catalog.BACKGROUNDS.forEach((b) => add(Books.bookOf('background', b.name), 'backgrounds', b.name));
-  Object.values(Features.SUBCLASSES).forEach((x) => add(x.book, 'subclasses', `${x.name} (${Catalog.CLASSES[x.classKey]?.name || x.classKey})`));
+  const add = (kind, list, value, key, label) => {
+    const id = Books.bookOf(kind, value);
+    if (id) (out[id] ||= EMPTY())[list].push({ key, label });
+  };
+  Catalog.RACES.forEach((r) => add('race', 'races', r.name, r.name, r.name));
+  Object.entries(Catalog.CLASSES).forEach(([k, c]) => add('class', 'classes', k, k, c.name));
+  Catalog.BACKGROUNDS.forEach((b) => add('background', 'backgrounds', b.name, b.name, b.name));
+  Object.entries(Features.SUBCLASSES).forEach(([id, x]) => add('subclass', 'subclasses', { id, book: x.book }, id, `${x.name} (${Catalog.CLASSES[x.classKey]?.name || x.classKey})`));
+  feats.filter((f) => f.id !== 'asi').forEach((f) => add('feat', 'feats', f, f.id, f.name));
+  Object.values(Spells.BY_ID).forEach((x) => add('spell', 'spells', x, x.id, x.name));
+  for (const [prefix, map] of [['srd', SRD_CREATURES], ['cripta', CRIPTA_CREATURES]]) {
+    Object.entries(map).forEach(([slug, c]) => add('creature', 'creatures', `${prefix}:${slug}`, `${prefix}:${slug}`, c.name));
+  }
   return out;
 }
 
@@ -78,4 +104,4 @@ async function disabledChoiceErrors(after, before = {}) {
   return errors;
 }
 
-module.exports = { listBooks, enabledBookIds, invalidate, disabledChoiceErrors };
+module.exports = { listBooks, enabledBookIds, invalidate, disabledChoiceErrors, loadOverrides, allFeats };

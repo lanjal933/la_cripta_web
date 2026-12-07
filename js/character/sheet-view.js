@@ -187,13 +187,81 @@
     const why = cripta && c.status !== 'APROBADO' ? 'Solo un personaje Cripta aprobado sube de nivel' : (c.levelUp?.reason || 'No se puede subir más');
     const pickSub = d?.subclassChoice?.pending && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status)
       ? `<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-pick-subclass>Elegir ${esc(d.subclassChoice.label.toLowerCase())}</button>` : '';
+    const left = d?.featChoice ? d.featChoice.total - d.featChoice.used : 0;
+    const removable = !cripta || c.status === 'BORRADOR';
+    const showFeats = !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) && (left > 0 || (removable && d?.featChoice?.used > 0));
+    const featBtn = showFeats
+      ? `<button type="button" class="${left > 0 ? 'btn-primary' : 'btn-secondary'} !py-1.5 !px-3 text-sm" data-feats>${left > 0 ? `Elegir dote (${left})` : 'Dotes'}</button>` : '';
     return `<div class="ficha-head__actions">
       ${pickSub}
+      ${featBtn}
       ${cripta || c.mode === 'LIBRE' ? `<button type="button" class="lvl-up-btn" data-level-up ${ready ? '' : 'aria-disabled="true"'} title="${esc(ready ? `Subir a nivel ${c.level + 1}` : why)}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Subir nivel</span></button>` : ''}
       ${c.status !== 'ARCHIVADO' ? '<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-share>Compartir</button>' : ''}
     </div>`;
+  }
+
+  async function openFeatDialog() {
+    const url = `/characters/${encodeURIComponent(character.shortId)}`;
+    let data;
+    try { data = await apiClient.get(`${url}/feats`); } catch (e) { return toast(e.message, 'error'); }
+    const mine = character.sheet?.build?.feats || [];
+    const removable = character.mode !== 'CRIPTA' || character.status === 'BORRADOR';
+    const left = data.total - data.used;
+    const dlg = openDialog(`
+      <form class="ficha-dialog__form" data-feat-form>
+        <header class="ficha-dialog__head"><h2>Dotes (${data.used} de ${data.total})</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <div class="ficha-dialog__body">
+          ${mine.length ? `<ul class="feat-mine">${mine.map((f, i) => `<li><strong>${esc(f.name)}</strong>${removable ? `<button type="button" class="btn-secondary !py-1 !px-2 text-sm" data-remove="${i}">Quitar</button>` : ''}</li>`).join('')}</ul>` : ''}
+          ${left > 0 ? `<p class="text-sm text-silver-soft">${removable ? 'Podés cambiarla después.' : 'En un personaje Cripta aprobado la dote queda fija.'}</p>
+          <label class="residence-field"><span>Buscar</span><input type="search" name="q" placeholder="Nombre de la dote"></label>
+          <label class="residence-field"><span>Dote</span><select name="feat" size="8"></select></label>
+          <p class="text-sm text-silver-soft" data-info></p>
+          <label class="residence-field" data-up1 hidden><span>Mejora</span><select name="up1"></select></label>
+          <label class="residence-field" data-up2 hidden><span>Segunda mejora (vacía = +2 a la primera)</span><select name="up2"></select></label>` : '<p class="text-sm text-silver-soft">No te quedan dotes por elegir en este nivel.</p>'}
+        </div>
+        <footer class="ficha-dialog__foot"><button type="button" class="btn-secondary" data-close>Cerrar</button>${left > 0 ? '<button type="submit" class="btn-primary">Elegir dote</button>' : ''}</footer>
+      </form>`);
+    const form = dlg.querySelector('[data-feat-form]');
+    const done = (updated, message) => {
+      character = { ...character, ...updated };
+      derive();
+      dlg.close();
+      renderAll(true);
+      toast(message);
+    };
+    form.addEventListener('click', async (e) => {
+      const rm = e.target.closest('[data-remove]');
+      if (!rm) return;
+      try { done(await apiClient.delete(`${url}/feat/${rm.dataset.remove}`), 'Dote quitada'); } catch (err) { toast(err.message, 'error'); }
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!form.feat?.value) return toast('Elegí una dote de la lista', 'error');
+      const up = [form.up1.value, form.feat.value === 'asi' ? form.up2.value : ''].filter(Boolean);
+      try { done(await apiClient.post(`${url}/feat`, { id: form.feat.value, up }), 'Dote agregada'); } catch (err) { toast(err.message, 'error'); }
+    });
+    if (left <= 0) return;
+    const NAMES = { FUE: 'Fuerza', DES: 'Destreza', CON: 'Constitución', INT: 'Inteligencia', SAB: 'Sabiduría', CAR: 'Carisma' };
+    const info = () => {
+      const f = data.options.find((x) => x.id === form.feat.value);
+      form.querySelector('[data-info]').textContent = f ? `${f.prereq ? `Requisito: ${f.prereq}. ` : ''}${f.summary || 'Los detalles están en el libro.'}` : '';
+      const opts = (f?.up || []).map((a) => `<option value="${a}">${NAMES[a]}</option>`).join('');
+      form.querySelector('[data-up1]').hidden = !opts;
+      form.querySelector('[data-up2]').hidden = f?.id !== 'asi';
+      form.up1.innerHTML = opts;
+      form.up2.innerHTML = `<option value="">—</option>${opts}`;
+    };
+    const list = () => {
+      const q = R.norm(form.q.value);
+      form.feat.innerHTML = data.options.filter((f) => !q || R.norm(f.name).includes(q))
+        .map((f) => `<option value="${esc(f.id)}">${esc(f.name)} · ${esc(f.bookName)}</option>`).join('');
+      info();
+    };
+    form.q.addEventListener('input', list);
+    form.feat.addEventListener('change', info);
+    list();
   }
 
   async function openSubclassDialog() {
@@ -392,7 +460,7 @@
   // ─────────────── Rasgos ───────────────
   let traitFilter = 'todos';
   let traitQuery = '';
-  const TRAIT_GROUPS = [['race', 'Raza'], ['class', 'Clase'], ['background', 'Trasfondo']];
+  const TRAIT_GROUPS = [['race', 'Raza'], ['class', 'Clase'], ['background', 'Trasfondo'], ['feat', 'Dotes']];
 
   // Ícono de un rasgo según palabras de su nombre: usa los íconos de images/items/game-icons (el primero que coincide gana)
   const TRAIT_ICONS = [
@@ -418,7 +486,7 @@
     </article>`;
 
   function renderTraits() {
-    const src = { race: d.race, class: d.className, background: d.background };
+    const src = { race: d.race, class: d.className, background: d.background, feat: '' };
     const total = TRAIT_GROUPS.reduce((n, [k]) => n + d.traits[k].length, 0);
     const chips = [['todos', `Todos · ${total}`], ...TRAIT_GROUPS.map(([k, l]) => [k, `${l} · ${d.traits[k].length}`])]
       .map(([k, l]) => `<button type="button" class="chip" data-trait-filter="${k}" aria-pressed="${traitFilter === k}">${esc(l)}</button>`).join('');
@@ -433,7 +501,7 @@
       </div>`;
     renderTraitList(src);
   }
-  function renderTraitList(src = { race: d.race, class: d.className, background: d.background }) {
+  function renderTraitList(src = { race: d.race, class: d.className, background: d.background, feat: '' }) {
     const q = R.norm(traitQuery);
     const groups = TRAIT_GROUPS.filter(([k]) => traitFilter === 'todos' || traitFilter === k).map(([k, label]) => {
       const list = d.traits[k].filter((t) => !q || R.norm(`${t.name} ${t.text}`).includes(q));
@@ -1508,6 +1576,7 @@
       // Trasfondo
       if (e.target.closest('[data-edit-narrative]')) return openNarrativeDialog();
       if (e.target.closest('[data-pick-subclass]')) return openSubclassDialog();
+      if (e.target.closest('[data-feats]')) return openFeatDialog();
       const lu = e.target.closest('[data-level-up]');
       if (lu) return levelUp(lu);
       if (e.target.closest('[data-share]')) return openShareDialog();

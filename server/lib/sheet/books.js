@@ -29,6 +29,9 @@
     { id: 'vrgr', name: 'Guía de Van Richten para Ravenloft', kind: 'oficial', url: N20 + '316-guia-de-van-richten-para-ravenloft' },
     { id: 'celulas', name: 'Diario del Explorador: La Isla de las Células Muertas', kind: 'terceros', url: N20 + '707-diario-del-explorador-la-isla-de-las-celulas-muertas',
       note: 'Creación de Zafa en Nivel20.' },
+    { id: 'academia', name: 'Libro Oficial de la Academia de Héroes', kind: 'terceros', url: N20 + '706-academia-de-heroes-zafadm',
+      note: 'Creación de Zafa en Nivel20.' },
+    { id: 'cripta', name: 'Cripta20 Original', kind: 'propio', note: 'Contenido creado por La Cripta.' },
     { id: 'otros', name: 'Otros libros oficiales', kind: 'oficial',
       note: 'Spelljammer, Ravnica, Plane Shift y Mordenkainen: tomo de enemigos.' },
     { id: 'homebrew', name: 'Homebrew de la comunidad', kind: 'terceros',
@@ -70,8 +73,14 @@
     'Aven (Cabeza de Búho)': 'otros', 'Aven (Cabeza de Halcón)': 'otros', 'Aven (Cabeza de Serpentario)': 'otros',
     'Tiefling Asmodeus': 'otros', 'Tiefling Baalzebul': 'otros', 'Tiefling Dispater': 'otros', 'Tiefling Fierna': 'otros',
     'Tiefling Glasya': 'otros', 'Tiefling Levintus': 'otros', 'Tiefling Mammon': 'otros', 'Tiefling Mefistofeles': 'otros',
-    'Tiefling Zariel': 'otros'
-    // Lo que no figura acá (Arakne, Kitsune, Cánidos, variantes "(zafa)", etc.) es homebrew.
+    'Tiefling Zariel': 'otros',
+    // Academia de Héroes (Zafa)
+    'Semielfo (zafa)': 'academia', 'Semielfo del bosque (zafa)': 'academia', 'Semi Elfo Drow (zafa)': 'academia',
+    'Semielfo Lunar (zafa)': 'academia', 'Semielfo Marino (zafa)': 'academia', 'Semielfo Solar (zafa)': 'academia',
+    'Pseudo-Salamander Herencia de mar de llamas': 'academia', 'Pseudo-Salamander Herencia de Rafaga': 'academia',
+    'Pseudo-Salamander Herencia de Robustez': 'academia', 'Pseudo-Salamander Herencia de Torrente': 'academia',
+    'Vástago Oseo': 'academia'
+    // Lo que no figura acá (Arakne, Kitsune, Cánidos, etc.) es homebrew; un admin puede moverlo de libro.
   };
 
   // ─────────────── Trasfondos ───────────────
@@ -83,7 +92,7 @@
     'Artesano de Clan': 'scag', 'Cortesano': 'scag', 'Guardia de la Ciudad': 'scag', 'Guardia de la Ciudad (Variante Investigador)': 'scag',
     'Mercenario Veterano': 'scag', 'Miembro de la Tribu Uthgardt': 'scag', 'Noble Waterdeep': 'scag',
     'Atormentado': 'vrgr', 'Investigador': 'vrgr',
-    'Vagabundo Astral': 'otros'
+    'Vagabundo Astral': 'otros', 'Oriundo de la Luna': 'academia'
   };
   const BACKGROUND_PREFIX = [
     ['Agente de una faccion', 'scag'], ['Caballero de la Orden', 'scag'], ['Caza Recompensas urbano', 'scag'],
@@ -105,20 +114,32 @@
   // (S(..., { book: 'xanathar' })) o se anota acá por id; si su libro se apaga, deja de aparecer.
   const SPELL_BOOK = {};
 
-  /** Libro de una opción del asistente. kind: 'race' | 'background' | 'class' | 'spell'. Devuelve null si el valor está vacío. */
+  // Cambios de libro hechos por un admin: { "tipo:clave": libro }
+  let overrides = {};
+  function setOverrides(map) { overrides = map && typeof map === 'object' ? map : {}; }
+
+  /**
+   * Libro de una opción. kind: 'race' | 'background' | 'class' | 'subclass' | 'feat' | 'spell' | 'creature'.
+   * `value` es el nombre o clave; en subclases, dotes y conjuros puede ser la entrada entera ({ id, book }).
+   * Devuelve null si el valor está vacío.
+   */
   function bookOf(kind, value) {
-    if (kind === 'spell') {
-      if (value && typeof value === 'object') return value.book || SPELL_BOOK[value.id] || 'srd51';
-      return value && typeof value === 'string' ? SPELL_BOOK[value] || 'srd51' : null;
-    }
-    if (!value || typeof value !== 'string') return null;
-    if (kind === 'race') return RACE_BOOK[value] || 'homebrew';
+    if (!value) return null;
+    const entry = typeof value === 'object' ? value : null;
+    let key = entry ? entry.id : value;
+    if (typeof key !== 'string' || !key) return null;
+    if (kind === 'class') key = CLASS_NAMES[key] || key;
+    if (overrides[kind + ':' + key]) return overrides[kind + ':' + key];
+    if (kind === 'spell') return entry?.book || SPELL_BOOK[key] || 'srd51';
+    if (kind === 'subclass' || kind === 'feat') return entry?.book || 'homebrew';
+    if (kind === 'creature') return key.startsWith('cripta:') ? 'cripta' : key.startsWith('srd:') ? 'srd51' : null;
+    if (kind === 'race') return RACE_BOOK[key] || 'homebrew';
+    if (kind === 'class') return CLASS_BOOK[key] || 'homebrew';
     if (kind === 'background') {
-      if (BACKGROUND_BOOK[value]) return BACKGROUND_BOOK[value];
-      const p = BACKGROUND_PREFIX.find(([pre]) => value.startsWith(pre));
+      if (BACKGROUND_BOOK[key]) return BACKGROUND_BOOK[key];
+      const p = BACKGROUND_PREFIX.find(([pre]) => key.startsWith(pre));
       return p ? p[1] : 'homebrew';
     }
-    if (kind === 'class') return CLASS_BOOK[value] || CLASS_BOOK[CLASS_NAMES[value]] || 'homebrew';
     return null;
   }
 
@@ -130,5 +151,5 @@
     return set.has(id);
   }
 
-  return { BOOKS, BOOK_IDS, byId, RACE_BOOK, BACKGROUND_BOOK, CLASS_BOOK, SPELL_BOOK, bookOf, allowed };
+  return { BOOKS, BOOK_IDS, byId, RACE_BOOK, BACKGROUND_BOOK, CLASS_BOOK, SPELL_BOOK, bookOf, allowed, setOverrides };
 });

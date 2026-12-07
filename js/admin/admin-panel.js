@@ -38,7 +38,7 @@
     'admin.source.create': 'Fuente registrada', 'admin.source.update': 'Fuente modificada', 'admin.source.status': 'Estado de una fuente',
     'admin.creature.review': 'Revisión de criatura', 'admin.creature.restore': 'Criatura global restaurada', 'campaign.creature.restore': 'Criatura restaurada'
   };
-  const TABS = [['resumen', 'Resumen'], ['roles', 'Gestión de roles'], ['auditoria', 'Auditoría'], ['campanas', 'Campañas'], ['biblioteca', 'Biblioteca global'], ['revision', 'Revisión'], ['fuentes', 'Fuentes y licencias'], ['libros', 'Libros']];
+  const TABS = [['resumen', 'Resumen'], ['roles', 'Gestión de roles'], ['auditoria', 'Auditoría'], ['campanas', 'Campañas'], ['biblioteca', 'Biblioteca global'], ['revision', 'Revisión'], ['fuentes', 'Fuentes y licencias'], ['libros', 'Libros'], ['resenas', 'Reseñas']];
 
   let me = null;
   let summary = null;
@@ -95,7 +95,25 @@
     const pane = old.cloneNode(false);
     old.replaceWith(pane);
     pane.setAttribute('aria-labelledby', `admTab-${id}`);
-    ({ resumen: renderSummary, roles: renderRoles, auditoria: renderAudit, campanas: renderCampaigns, biblioteca: renderLibrary, revision: renderReview, fuentes: renderSources, libros: renderBooks })[id](pane);
+    ({ resumen: renderSummary, roles: renderRoles, auditoria: renderAudit, campanas: renderCampaigns, biblioteca: renderLibrary, revision: renderReview, fuentes: renderSources, libros: renderBooks, resenas: renderReviews })[id](pane);
+  }
+
+  // ─────────────── Reseñas ───────────────
+
+  async function renderReviews(pane) {
+    pane.innerHTML = '<p class="camp-empty" role="status">Cargando…</p>';
+    try {
+      const list = await api.adminReviews();
+      const answer = (q, a) => (a ? `<h4>${q}</h4><p>${esc(a)}</p>` : '');
+      pane.innerHTML = list.length
+        ? list.map((r) => `<article class="review-card">
+            <header><strong>${esc(r.user.username)}</strong><time>${fmt(r.updatedAt)}</time></header>
+            ${answer('Qué opina', r.opinion)}${answer('Qué le parece la página', r.impression)}${answer('Qué mejoraría o cambiaría', r.improve)}
+          </article>`).join('')
+        : '<p class="camp-empty">Todavía no llegó ninguna reseña.</p>';
+    } catch (e) {
+      pane.innerHTML = `<p class="camp-empty camp-empty--error" role="alert">${esc(errText(e))}</p>`;
+    }
   }
 
   // ─────────────── Resumen ───────────────
@@ -545,38 +563,87 @@
 
   // ─────────────── Libros ───────────────
 
-  // Libros de contenido (razas, clases, subclases y trasfondos de cada libro): retirar uno los saca del asistente.
+  // Libros de contenido: qué trae cada uno, retirarlo, mover una opción a otro libro y cargar dotes propias.
   async function renderContentBooks(box) {
-    const list = (label, items) => (items && items.length
-      ? `<details><summary>${label} (${items.length})</summary><p class="camp-hint">${items.map(esc).join(' · ')}</p></details>` : '');
-    const draw = (books) => {
-      box.innerHTML = books.map((b) => {
+    const fam = window.CriptaRaceFamilies;
+    const isSub = (x) => !!fam && fam.familyOf(x.label) !== x.label;
+    const send = (url, method, body) => apiClient.request(url, { method, ...(body ? { body: JSON.stringify(body) } : {}) });
+    let books = [];
+    const options = (current) => books.map((b) => `<option value="${esc(b.id)}" ${b.id === current ? 'selected' : ''}>${esc(b.name)}</option>`).join('');
+    const draw = (data) => {
+      books = data;
+      const open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.id));
+      const attr = (id) => `data-id="${esc(id)}" ${open.has(id) ? 'open' : ''}`;
+      const list = (book, label, kind, items) => (items && items.length
+        ? `<details ${attr(`${book}:${label}`)}><summary>${label} (${items.length})</summary><ul class="book-items">${items.map((x) => `<li><span>${esc(x.label)}</span>
+            <button type="button" class="camp-btn" data-move="${kind}" data-key="${esc(x.key)}" data-book="${esc(book)}">Mover</button>
+            ${x.key.startsWith('custom:') ? `<button type="button" class="camp-btn" data-del-feat="${esc(x.key)}" data-name="${esc(x.label)}">Borrar</button>` : ''}</li>`).join('')}</ul></details>` : '');
+      box.innerHTML = `
+        <details ${attr('new-feat')}><summary>Agregar una dote propia</summary>
+          <form class="book-form" data-feat-form>
+            <label>Nombre<input name="name" required minlength="3" maxlength="80"></label>
+            <label>Libro<select name="bookId">${options('homebrew')}</select></label>
+            <label>Requisito (opcional)<input name="prereq" maxlength="120"></label>
+            <label>Qué hace<textarea name="summary" rows="4" maxlength="2000"></textarea></label>
+            <p><button type="submit" class="camp-btn">Guardar dote</button></p>
+          </form>
+        </details>` + books.map((b) => {
         const c = b.contents || {};
+        const races = c.races || [];
         return `<article class="adm-review">
           <h3>${esc(b.name)} ${b.enabled ? '' : '<span class="adm-label adm-label--PENDING">Retirado</span>'}</h3>
           ${b.note ? `<p class="camp-hint">${esc(b.note)}</p>` : ''}
-          ${list('Razas', c.races)}${list('Clases', c.classes)}${list('Subclases', c.subclasses)}${list('Trasfondos', c.backgrounds)}
+          ${list(b.id, 'Razas', 'race', races.filter((x) => !isSub(x)))}${list(b.id, 'Subrazas', 'race', races.filter(isSub))}
+          ${list(b.id, 'Clases', 'class', c.classes)}${list(b.id, 'Subclases', 'subclass', c.subclasses)}${list(b.id, 'Dotes', 'feat', c.feats)}
+          ${list(b.id, 'Conjuros', 'spell', c.spells)}${list(b.id, 'Enemigos', 'creature', c.creatures)}${list(b.id, 'Trasfondos', 'background', c.backgrounds)}
           <p><button type="button" class="camp-btn" data-content-book="${esc(b.id)}" data-name="${esc(b.name)}" data-enable="${b.enabled ? 'false' : 'true'}">${b.enabled ? 'Retirar' : 'Restaurar'}</button></p>
         </article>`;
       }).join('');
     };
-    box.addEventListener('click', async (e) => {
+    const run = async (fn, message) => {
+      try { draw(await fn()); if (message) window.CriptaUI.toast(message); } catch (err) { window.CriptaUI.toast(err.message, 'error'); }
+    };
+    // onsubmit / onclick (y no addEventListener) para no duplicar manejadores al volver a la pestaña
+    box.onsubmit = (e) => {
+      const form = e.target.closest('[data-feat-form]');
+      if (!form) return;
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(form));
+      form.reset();
+      run(() => send('/admin/feats', 'POST', body), 'Dote guardada');
+    };
+    box.onclick = async (e) => {
+      const move = e.target.closest('[data-move]');
+      if (move) {
+        // El botón se cambia por un selector: elegir el libro ya guarda
+        const select = document.createElement('select');
+        select.innerHTML = options(move.dataset.book);
+        select.setAttribute('aria-label', 'Mover a otro libro');
+        select.onchange = () => run(() => send('/admin/content-item', 'PUT', { kind: move.dataset.move, key: move.dataset.key, bookId: select.value }), 'Movido');
+        move.replaceWith(select);
+        select.focus();
+        return;
+      }
+      const del = e.target.closest('[data-del-feat]');
+      if (del) {
+        const ok = await window.CriptaUI.confirm({ title: `Borrar «${del.dataset.name}»`, body: 'Los personajes que ya la eligieron la conservan.', confirmLabel: 'Borrar', danger: true });
+        if (ok.ok) run(() => send(`/admin/feats/${encodeURIComponent(del.dataset.delFeat)}`, 'DELETE'), 'Dote borrada');
+        return;
+      }
       const btn = e.target.closest('[data-content-book]');
       if (!btn) return;
       const enable = btn.dataset.enable === 'true';
       const ok = await window.CriptaUI.confirm({
         title: `${enable ? 'Restaurar' : 'Retirar'} «${btn.dataset.name}»`, danger: !enable, confirmLabel: enable ? 'Restaurar' : 'Retirar',
-        body: enable ? '' : 'Sus razas, clases, subclases y trasfondos dejan de poder elegirse. Los personajes que ya los tienen se conservan.'
+        body: enable ? '' : 'Lo que trae deja de poder elegirse. Los personajes que ya lo tienen se conservan.'
       });
-      if (!ok.ok) return;
-      try { draw(await apiClient.request(`/admin/books/${encodeURIComponent(btn.dataset.contentBook)}`, { method: 'PUT', body: JSON.stringify({ enabled: enable }) })); }
-      catch (err) { window.CriptaUI.toast(err.message, 'error'); }
-    });
-    try { draw(await apiClient.request('/admin/books')); } catch (err) { box.innerHTML = `<p class="camp-empty camp-empty--error" role="alert">${esc(err.message)}</p>`; }
+      if (ok.ok) run(() => send(`/admin/books/${encodeURIComponent(btn.dataset.contentBook)}`, 'PUT', { enabled: enable }));
+    };
+    try { draw(await apiClient.request('/admin/content-books')); } catch (err) { box.innerHTML = `<p class="camp-empty camp-empty--error" role="alert">${esc(err.message)}</p>`; }
   }
 
   async function renderBooks(pane) {
-    pane.innerHTML = '<section class="camp-section"><h2 class="camp-h2">Libros de contenido</h2><p class="camp-note">Libros de reglas del asistente de fichas. Retirar uno oculta sus razas, clases, subclases y trasfondos al crear personajes; se puede restaurar cuando quieras.</p><div data-content-books><p class="camp-empty" role="status">Cargando…</p></div></section><div data-dm-books></div>';
+    pane.innerHTML = '<section class="camp-section"><h2 class="camp-h2">Libros de contenido</h2><p class="camp-note">Razas, subrazas, clases, subclases, dotes, conjuros, enemigos y trasfondos, ordenados por libro. Retirar un libro oculta lo que trae; se puede restaurar cuando quieras.</p><div data-content-books><p class="camp-empty" role="status">Cargando…</p></div></section><div data-dm-books></div>';
     renderContentBooks(pane.querySelector('[data-content-books]'));
     pane = pane.querySelector('[data-dm-books]');
     pane.innerHTML = '<section class="camp-section"><h2 class="camp-h2">Libros</h2><p class="camp-note">Los libros que arman los DM. Retirar uno lo oculta de todas las campañas y corta su enlace; no se borra y se puede restaurar.</p><div data-list><p class="camp-empty" role="status">Cargando…</p></div></section>';

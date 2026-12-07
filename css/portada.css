@@ -1,21 +1,52 @@
-/* Portada: el folio abierto */
-.spread { max-width: 76rem; margin: 0 auto; padding: 8.5rem 1.25rem 4rem; display: grid; gap: 0; grid-template-columns: 1fr; }
-@media (min-width: 960px) { .spread { grid-template-columns: 1fr 1fr; } .spread .folio + .folio { border-left: 1px dashed var(--rule-2); } }
-.folio { background: var(--folio); border: 1px solid var(--rule-2); padding: 2.75rem 2.5rem; box-shadow: 0 24px 40px -24px rgba(0,0,0,.8); }
-.spread-title { font-size: clamp(3.2rem, 7vw, 5.75rem); line-height: 1; color: var(--ink); margin-bottom: 1.5rem; }
-.spread-mark { color: var(--seal-hi); font-size: .6em; vertical-align: .35em; }
-.spread-lede { font-size: 1.35rem; line-height: 1.5; font-style: italic; color: var(--ink); margin-bottom: 1rem; max-width: 32rem; }
-.folio p { color: var(--ink-2); max-width: 34rem; }
-.tally { margin-top: 1.25rem; font-family: var(--font-ui-sc); letter-spacing: .05em; color: var(--brass) !important; font-variant-numeric: lining-nums tabular-nums; }
-.signature { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid var(--rule-2); display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
-.signature .btn-primary { padding: .85rem 1.5rem !important; }
-.signature-alt { color: var(--seal-ink); font-style: italic; text-decoration: underline; }
-.folio-title { font-size: 1.9rem; margin-bottom: 1.25rem; }
-.entries { list-style: none; padding: 0; margin: 0; }
-.entry { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: 1rem; align-items: center; padding: .9rem 0; border-bottom: 1px solid var(--rule-2); }
-.entry-num { font-family: var(--font-display); font-size: 1.4rem; color: var(--ink-3); }
-.entry h3 { font-size: 1.3rem; color: var(--ink); }
-.entry p { font-size: 1rem; line-height: 1.5; }
-.plate { margin: 1.75rem 0 0; border: 1px solid var(--rule-2); padding: .4rem; background: var(--leather-2); }
-.plate img { display: block; width: 100%; height: 13rem; object-fit: cover; }
-@media (max-width: 640px) { .folio { padding: 2rem 1.25rem; } .spread { padding-top: 11rem; } }
+/* Inicio: columna principal y barra lateral */
+.home { max-width: 74rem; margin: 0 auto; padding: 6rem 1rem 2rem; display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 900px) { .home { grid-template-columns: minmax(0, 1fr) 21rem; } }
+.home-main, .home-side { display: grid; gap: 1.5rem; min-width: 0; }
+.panel { background: var(--folio); border: 1px solid var(--rule-2); border-radius: 6px; overflow: hidden; }
+.panel-body { padding: 1.5rem; }
+.panel h2 { font-size: 1.7rem; line-height: 1.2; color: var(--ink); margin-bottom: 0.75rem; }
+.panel p { color: var(--ink-2); max-width: 44rem; }
+.panel p strong { color: var(--ink); }
+
+/* La lámina siempre se lee en oscuro, en los dos temas */
+.hero { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 20rem; padding: 2rem 1rem; text-align: center; background: #14101d; }
+.hero-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.hero::after { content: ''; position: absolute; inset: 0; background: rgb(10 8 16 / 0.5); z-index: -1; }
+.hero-brand { display: grid; justify-items: center; gap: 0.35rem; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.7)); }
+.hero-brand h1 { font-size: clamp(3rem, 8vw, 5rem); line-height: 1; color: #fff; }
+.hero-brand p { color: #fff !important; font-family: var(--font-ui-sc); font-weight: 700; font-size: 1.25rem; letter-spacing: 0.05em; }
+
+.tally { margin-top: 0.75rem; font-family: var(--font-ui); font-weight: 700; color: var(--brass) !important; font-variant-numeric: lining-nums tabular-nums; }
+.home-actions { margin-top: 1.25rem; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.home-actions a { padding: 0.75rem 1.4rem !important; }
+
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { display: flex; align-items: center; gap: 1rem; padding: 0.85rem 0; border-top: 1px solid var(--rule); }
+.steps h3 { font-size: 1.25rem; color: var(--ink); line-height: 1.3; }
+.steps p { line-height: 1.45; }
+
+.side-title { font-family: var(--font-ui-sc) !important; font-weight: 700 !important; font-size: 1.1rem !important; color: var(--ink-2) !important; margin: 0; }
+nav.panel .side-title { padding: 1rem 1.25rem 0.75rem; }
+.panel-body .side-title { margin-bottom: 0.75rem; }
+.side-menu { list-style: none; margin: 0; padding: 0; }
+.side-menu a { display: flex; align-items: center; gap: 0.9rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--rule); color: var(--ink); font-family: var(--font-ui); line-height: 1.3; }
+.side-menu a:hover { background: var(--folio-2); }
+.side-menu svg { width: 1.35rem; height: 1.35rem; flex: none; color: var(--seal-ink); }
+.side-menu strong { display: block; font-weight: 700; }
+.side-menu small { display: block; font-size: 0.9rem; color: var(--ink-3); }
+
+.socials { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.social { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; border: 1px solid var(--rule-2); border-radius: 3px; color: var(--ink); font-family: var(--font-ui); }
+.social:hover { background: var(--folio-2); border-color: var(--seal-hi); }
+
+footer.home-foot { background: transparent !important; border: 0 !important; text-align: center; padding: 1rem 1rem 2rem; color: var(--ink-3); font-family: var(--font-ui); font-size: 0.95rem; }
+
+@media (max-width: 767px) { .home { padding-top: 8rem; } .panel-body { padding: 1.25rem 1rem; } .hero { min-height: 15rem; } }
+
+.review-link { color: var(--seal-ink); text-decoration: underline; }
+.review-form { display: grid; gap: 1rem; justify-items: start; }
+.review-form[hidden] { display: none; }
+.review-form label { display: grid; gap: 0.35rem; width: 100%; font-family: var(--font-ui); font-weight: 700; color: var(--ink); }
+.review-form textarea { width: 100%; resize: vertical; padding: 0.6rem 0.75rem; background: var(--leather); border: 1px solid var(--rule-2); border-radius: 3px; color: var(--ink); font-family: var(--font-ui); font-weight: 400; }
+.review-form textarea:focus-visible { outline: 2px solid var(--seal-hi); outline-offset: 1px; }
+.review-form button { padding: 0.75rem 1.4rem !important; }

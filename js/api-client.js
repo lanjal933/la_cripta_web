@@ -151,6 +151,9 @@ class APIClient {
   books() { return this.get('/books'); }
   book(id) { return this.get(`/books/${encodeURIComponent(id)}`); }
   sharedBook(code) { return this.get(`/books/shared/${encodeURIComponent(code)}`); }
+  myReview() { return this.get('/users/review'); }
+  saveReview(data) { return this.put('/users/review', data); }
+  adminReviews() { return this.get('/admin/reviews'); }
   adminBooks() { return this.get('/admin/books'); }
   adminBookStatus(id, status, reason) { return this.put(`/admin/books/${encodeURIComponent(id)}/status`, { status, reason }); }
   contentSources() { return this.get('/public/content-sources'); }

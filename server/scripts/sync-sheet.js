@@ -7,7 +7,7 @@ const path = require('path');
 
 const SRC = path.join(__dirname, '..', 'lib', 'sheet');
 const DEST = path.join(__dirname, '..', '..', 'js', 'character', 'sheet');
-const FILES = ['catalog.js', 'features.js', 'spells.js', 'spell-details.js', 'rules.js', 'books.js', 'world.js', 'table.js'];
+const FILES = ['catalog.js', 'features.js', 'feats.js', 'spells.js', 'spell-details.js', 'rules.js', 'books.js', 'world.js', 'table.js'];
 
 fs.mkdirSync(DEST, { recursive: true });
 for (const f of FILES) fs.copyFileSync(path.join(SRC, f), path.join(DEST, f));

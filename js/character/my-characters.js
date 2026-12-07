@@ -68,6 +68,42 @@
       </details>`;
   }
 
+  // Fila compacta de la lista: lo esencial de un vistazo; el resto sale al tocarla
+  function stats(c) {
+    let d = null;
+    try { d = window.CriptaSheet?.deriveSheet(c); } catch { /* ficha vieja o incompleta */ }
+    if (!d || d.legacy) return null;
+    return d;
+  }
+
+  const signed = (n) => (n > 0 ? `+${n}` : String(n));
+  const stat = (label, value, extra = '') => `<span class="pj-stat ${extra}"><small>${label}</small><b>${value}</b></span>`;
+
+  function row(c) {
+    const d = stats(c);
+    const meta = [c.race, c.class].filter(Boolean).map(esc).join(' · ');
+    const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
+    return `
+      <button type="button" class="pj-row" data-open="${esc(c.shortId)}" aria-haspopup="dialog">
+        ${c.portrait ? `<img src="${esc(c.portrait)}" alt="" class="pj-face">` : `<span class="pj-face" aria-hidden="true">${initial}</span>`}
+        <span class="pj-id"><strong>${esc(c.name)}</strong><span>Nivel ${c.level}${meta ? ` · ${meta}` : ''}</span></span>
+        <span class="pj-state">${statusBadge(c.status)}</span>
+        <span class="pj-stats">
+          ${d ? d.abilities.map((a) => stat(esc(a.key), `${a.score} <i>${signed(a.mod)}</i>`, 'pj-ability')).join('') : ''}
+          ${d ? stat('PG', esc(d.hp)) + stat('CA', esc(d.armorClass.ac)) + stat('Inic.', signed(d.initiative)) : ''}
+          ${c.mode === 'CRIPTA' ? stat('Blines', (c.wallet?.balance ?? 0).toLocaleString('es-AR'), 'pj-money') : stat('XP', c.xp.toLocaleString('es-AR'))}
+        </span>
+      </button>`;
+  }
+
+  function openDetail(ref) {
+    const c = characters.find((x) => x.shortId === ref);
+    if (!c) return;
+    const dlg = $('pjDetail');
+    dlg.innerHTML = `<button type="button" class="pj-close" data-close aria-label="Cerrar">✕</button>${card(c)}`;
+    dlg.showModal();
+  }
+
   function card(c) {
     const isNew = new URLSearchParams(location.search).get('nuevo') === c.shortId;
     const btnClass = { primary: 'btn-primary', secondary: 'btn-secondary', ghost: 'text-silver-soft hover:text-violet-bright px-3' };
@@ -85,7 +121,7 @@
             : `<div class="w-16 h-16 rounded-full shrink-0 grid place-items-center font-title text-2xl text-violet-bright bg-violet-primary/10 border border-violet-primary/40" aria-hidden="true">${initial}</div>`}
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2 mb-1">${statusBadge(c.status)} ${modeBadge(c.mode)}</div>
-            <h2 id="n-${esc(c.shortId)}" class="font-title text-2xl text-white-warm truncate">${esc(c.name)}</h2>
+            <h2 id="n-${esc(c.shortId)}" class="font-title text-2xl text-white-warm">${esc(c.name)}</h2>
             <p class="text-silver-soft text-sm">Nivel ${c.level}${meta ? ` · ${meta}` : ''}</p>
           </div>
         </div>
@@ -118,7 +154,7 @@
   }
 
   function render() {
-    $('list').innerHTML = characters.length ? characters.map(card).join('') : emptyState();
+    $('list').innerHTML = characters.length ? characters.map(row).join('') : emptyState();
   }
 
   function renderTabs() {
@@ -229,16 +265,23 @@
     document.querySelectorAll('.view-tab').forEach((t) =>
       t.addEventListener('click', () => { view = t.dataset.view; load(); }));
 
-    $('list').addEventListener('click', async (e) => {
+    const dlg = $('pjDetail');
+    $('list').addEventListener('click', (e) => {
+      const r = e.target.closest('[data-open]');
+      if (r) openDetail(r.dataset.open);
+    });
+    dlg.addEventListener('click', async (e) => {
+      // Fuera del panel (el fondo) o la cruz
+      if (e.target === dlg || e.target.closest('[data-close]')) return dlg.close();
       const act = e.target.closest('[data-act]');
-      if (act) return runAction(act);
+      if (act) { dlg.close(); return runAction(act); }
       const copy = e.target.closest('[data-copy]');
       if (copy) {
         try { await navigator.clipboard.writeText(copy.dataset.copy); toast(`DNI ${copy.dataset.copy} copiado`); }
         catch { toast('No se pudo copiar', 'error'); }
       }
     });
-    $('list').addEventListener('toggle', (e) => { if (e.target.open) loadHistory(e.target); }, true);
+    dlg.addEventListener('toggle', (e) => { if (e.target !== dlg && e.target.open) loadHistory(e.target); }, true);
     $('notices').addEventListener('click', async (e) => {
       const b = e.target.closest('[data-notice]');
       if (!b) return;

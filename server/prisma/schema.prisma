@@ -139,6 +139,7 @@ model User {
   dmProfile    DmProfile?
   dmPerks      DmPerk[]
   workJobs     WorkJob[]
+  review       Review?
 }
 
 model UserSettings {
@@ -481,6 +482,35 @@ model MatchmakingSearch {
   @@index([userId])
   @@index([isActive])
   @@index([activityType])
+}
+
+// Opinión sobre La Cripta: una por cuenta (al volver a enviarla se actualiza). Solo la lee el ADMIN.
+model Review {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opinion    String   @default("")
+  impression String   @default("")
+  improve    String   @default("")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Dotes propias cargadas por un admin (homebrew o libros de la comunidad)
+model CustomFeat {
+  id        String   @id @default(cuid())
+  name      String
+  bookId    String
+  prereq    String   @default("")
+  summary   String   @default("")
+  createdAt DateTime @default(now())
+}
+
+// Opción que un admin movió a otro libro. id = "tipo:clave"
+model ContentOverride {
+  id        String   @id
+  bookId    String
+  updatedAt DateTime @updatedAt
 }
 
 model Notification {

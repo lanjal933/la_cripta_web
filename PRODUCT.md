@@ -32,7 +32,7 @@ Not a single campaign site and not a generic VTT: a living, shared world whose s
 ## Brand Commitments
 - Name **La Cripta** and the **✦** mark (confirmed).
 - **Violet** as the brand color (confirmed).
-- **Dark / nocturnal** tone (confirmed).
+- **Dark and light modes**, both on neutral backgrounds; dark is the default (owner request, Dec 2026).
 - Existing illustrations in `images/` keep being used (confirmed): home backgrounds (`inicio_pc.png`, `inicio_responsivo.png`), section covers, battlemaps, portraits.
 - Voice: Rioplatense Spanish ("vos"), direct, a bit ominous.
 

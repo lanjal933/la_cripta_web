@@ -29,12 +29,12 @@
   gap: 0.6rem;
   margin-top: 0.75rem;
   padding-bottom: 0.4rem;
-  border-bottom: 1px solid rgba(185, 163, 255, 0.18);
+  border-bottom: 1px solid rgb(var(--c-tint) / 0.18);
 }
 .book-group-head:first-child { margin-top: 0; }
-.book-group-head__name { font-family: 'IM Fell English', Georgia, serif; font-size: 1.3rem; color: #ece4d3; }
+.book-group-head__name { font-family: 'IM Fell English', Georgia, serif; font-size: 1.3rem; color: var(--ink); }
 .book-group-head .book-tag { margin-top: 0; }
-.book-group-head__count { margin-left: auto; font-size: 0.85rem; color: #978ca8; }
+.book-group-head__count { margin-left: auto; font-size: 0.85rem; color: var(--ink-3); }
 
 /* Tarjetas de raza y clase con ícono */
 .heritage-card { display: flex; align-items: center; gap: 0.9rem; }
@@ -56,15 +56,15 @@
   border-radius: 0.75rem;
   padding: 0.9rem 1rem 1rem;
 }
-.subrace-panel__title { font-size: 0.97rem; color: #c0abff; margin: 0 0 0.6rem; }
+.subrace-panel__title { font-size: 0.97rem; color: var(--seal-ink); margin: 0 0 0.6rem; }
 .subrace-panel__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.6rem; }
 .subrace-option {
   display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left;
-  background: #1e1829; border: 1px solid rgba(126, 91, 239, 0.25); border-radius: 0.55rem; padding: 0.6rem 0.75rem;
+  background: var(--folio); border: 1px solid rgba(126, 91, 239, 0.25); border-radius: 0.55rem; padding: 0.6rem 0.75rem;
   cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
 }
 .subrace-option:hover { border-color: rgba(126, 91, 239, 0.7); }
 .subrace-option.is-on { border-color: #7e5bef; background: rgba(126, 91, 239, 0.18); }
-.subrace-option__name { font-family: 'IM Fell English', Georgia, serif; font-size: 1.1rem; color: #ece4d3; }
-.subrace-option__meta { font-size: 0.88rem; color: #bdb2cc; }
+.subrace-option__name { font-family: 'IM Fell English', Georgia, serif; font-size: 1.1rem; color: var(--ink); }
+.subrace-option__meta { font-size: 0.88rem; color: var(--ink-2); }
 .subrace-option .book-tag { margin-top: 0.25rem; }

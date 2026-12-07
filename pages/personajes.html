@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
     <script src="../js/core/world-gate.js"></script>
+    <script src="../js/core/shell.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Personajes · La Cripta</title>
@@ -95,14 +96,25 @@
                     <button role="tab" aria-selected="true" data-view="active" class="view-tab">Activos</button>
                     <button role="tab" aria-selected="false" data-view="archived" class="view-tab">Archivados</button>
                 </div>
-                <div id="list" class="grid gap-6 md:grid-cols-2 items-start" aria-live="polite"></div>
+                <div id="list" class="pj-list" aria-live="polite"></div>
             </div>
         </section>
+
+        <div data-ad="banner"></div>
+        <dialog id="pjDetail" class="pj-detail" aria-label="Detalle del personaje"></dialog>
     </main>
 
     <script src="../js/api-config.js"></script>
     <script src="../js/api-client.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/character/sheet/catalog.js"></script>
+    <script src="../js/character/sheet/books.js"></script>
+    <script src="../js/character/sheet/spells.js"></script>
+    <script src="../js/character/sheet/spell-details.js"></script>
+    <script src="../js/character/sheet/features.js"></script>
+    <script src="../js/character/sheet/feats.js"></script>
+    <script src="../js/character/sheet/rules.js"></script>
+    <script src="../js/character/sheet/world.js"></script>
     <script src="../js/character/my-characters.js"></script>
     <script>
     // Aviso para quien entró con correo y todavía no vinculó Discord

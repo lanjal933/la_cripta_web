@@ -5,6 +5,9 @@ const { auth, requireRole, requireBot } = require('../middleware/auth');
 const rules = require('../lib/characterRules');
 const contentBooks = require('../lib/contentBooks');
 const Features = require('../lib/sheet/features');
+const Feats = require('../lib/sheet/feats');
+const Books = require('../lib/sheet/books');
+const Catalog = require('../lib/sheet/catalog');
 const { HttpError } = require('../lib/httpError');
 const { changeBlines, validBlinesAmount, MAX_BLINES_CHANGE } = require('../lib/economy');
 const World = require('../lib/sheet/world');
@@ -191,6 +194,9 @@ router.post('/', async (req, res, next) => {
     if (!parsed.ok) return res.status(400).json({ error: parsed.error });
     if (!parsed.data.name) return res.status(400).json({ error: 'El nombre es obligatorio' });
 
+    // Cripta: las dotes se eligen desde la ficha (POST /:ref/feat), no al crear.
+    if (mode === 'CRIPTA' && parsed.data.sheet?.build) delete parsed.data.sheet.build.feats;
+
     // Raza, clase y trasfondo tienen que salir de libros activados por un admin.
     const bookErrors = await contentBooks.disabledChoiceErrors(parsed.data);
     if (bookErrors.length) return res.status(400).json({ error: bookErrors[0], errors: bookErrors });
@@ -280,6 +286,14 @@ router.patch('/:ref', async (req, res, next) => {
       const patch = {};
       for (const k of keys) patch[k] = data.sheet[k];
       data.sheet = { ...(current.sheet || {}), ...patch };
+    }
+    // Editar la ficha no borra las dotes ya elegidas; en Cripta solo cambian desde su propia ruta.
+    // Si cambian la raza o la clase, se vuelven a elegir.
+    if (data.sheet?.build && !(current.mode === 'LIBRE' && data.sheet.build.feats)) {
+      const old = current.sheet?.build || {};
+      const same = data.sheet.build.race === old.race && data.sheet.build.class === old.class;
+      const { feats, ...build } = data.sheet.build;
+      data.sheet = { ...data.sheet, build: same && old.feats ? { ...build, feats: old.feats } : build };
     }
     if (!rules.atLeast(req.user, 'ADMIN')) {
       const bookErrors = await contentBooks.disabledChoiceErrors(data, current);
@@ -613,7 +627,8 @@ router.post('/:ref/subclass', handle(async (req, res) => {
   } else {
     const sub = Features.subclassesOf(build.class).find((x) => x.id === id);
     if (!sub) throw new HttpError(400, 'Esa subclase no es de tu clase');
-    if (!(await contentBooks.enabledBookIds()).has(sub.book)) throw new HttpError(400, 'La subclase sale de un libro que está desactivado en La Cripta');
+    const enabled = await contentBooks.enabledBookIds();
+    if (!enabled.has(Books.bookOf('subclass', sub))) throw new HttpError(400, 'La subclase sale de un libro que está desactivado en La Cripta');
     patch = { subclass: id };
   }
   const sheet = { ...current.sheet, build: { ...build, ...patch } };
@@ -635,7 +650,72 @@ router.post('/:ref/subclass', handle(async (req, res) => {
 router.get('/subclasses/:classKey', handle(async (req, res) => {
   const enabled = await contentBooks.enabledBookIds();
   res.json({ choice: Features.CHOICE[req.params.classKey] || null,
-    options: Features.subclassesOf(req.params.classKey).filter((x) => enabled.has(x.book)) });
+    options: Features.subclassesOf(req.params.classKey).filter((x) => enabled.has(Books.bookOf('subclass', x))) });
+}));
+
+// ─────────────── Dotes ───────────────
+
+async function ownBuild(req) {
+  const current = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!current || !canView(req.user, current)) throw new HttpError(404, 'Personaje no encontrado');
+  if (current.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño puede cambiar las dotes de su personaje');
+  if (['ARCHIVADO', 'SUSPENDIDO'].includes(current.status)) throw new HttpError(409, `No se puede cambiar un personaje ${current.status.toLowerCase()}`);
+  const build = current.sheet?.build;
+  if (!build || typeof build !== 'object') throw new HttpError(409, 'Este personaje no tiene ficha del asistente');
+  const feats = Array.isArray(build.feats) ? build.feats : [];
+  const total = Feats.featSlots(Catalog.RACES.find((r) => r.name === build.race), build.class, current.level || 1);
+  return { current, build, feats, total };
+}
+
+async function saveFeats(req, current, build, feats, note) {
+  const sheet = { ...current.sheet, build: { ...build, feats } };
+  const updated = await prisma.$transaction(async (tx) => {
+    const r = await tx.character.updateMany({ where: { id: current.id, updatedAt: current.updatedAt }, data: { sheet } });
+    if (r.count === 0) throw new HttpError(409, 'El personaje cambió mientras elegías. Recargá e intentá de nuevo.');
+    const c = await tx.character.findUnique({ where: { id: current.id } });
+    await saveVersion(tx, c, note, req.user.id);
+    await audit({
+      actorId: req.user.id, action: 'character.feat', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
+      after: { feats: feats.map((f) => f.name) }
+    }, tx);
+    return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
+  });
+  return { ...present(updated, req.user), editable: rules.editableFields(updated, req.user) };
+}
+
+router.get('/:ref/feats', handle(async (req, res) => {
+  const { feats, total } = await ownBuild(req);
+  const enabled = await contentBooks.enabledBookIds();
+  const taken = new Set(feats.map((f) => f.id));
+  const options = (await contentBooks.allFeats())
+    .filter((f) => (f.id === 'asi' || !taken.has(f.id)) && enabled.has(Books.bookOf('feat', f)))
+    .map((f) => ({ ...f, bookName: Books.byId[Books.bookOf('feat', f)]?.name || '' }));
+  res.json({ total, used: feats.length, options });
+}));
+
+// body: { id, up: ['FUE'] }. La dote tiene que ser de un libro activo y quedar un lugar libre.
+router.post('/:ref/feat', handle(async (req, res) => {
+  const { current, build, feats, total } = await ownBuild(req);
+  if (feats.length >= total) throw new HttpError(409, 'Este personaje no tiene dotes por elegir');
+  const enabled = await contentBooks.enabledBookIds();
+  const feat = (await contentBooks.allFeats()).find((f) => f.id === String(req.body?.id || ''));
+  if (!feat || !enabled.has(Books.bookOf('feat', feat))) throw new HttpError(400, 'Esa dote no está disponible');
+  if (feat.id !== 'asi' && feats.some((f) => f.id === feat.id)) throw new HttpError(409, 'Ya tenés esa dote');
+  const asked = [...new Set(Array.isArray(req.body?.up) ? req.body.up : [])];
+  const max = feat.id === 'asi' ? 2 : feat.up.length ? 1 : 0;
+  const up = asked.filter((a) => feat.up.includes(a)).slice(0, max);
+  if (max && !up.length) throw new HttpError(400, 'Elegí qué característica mejora');
+  const entry = { id: feat.id, name: feat.name, summary: feat.summary, ...(up.length ? { up } : {}) };
+  res.json(await saveFeats(req, current, build, [...feats, entry], `Eligió dote: ${feat.name}`));
+}));
+
+// Quitar: solo en personajes Libres o en borrador (en un Cripta aprobado queda fija, como la subclase).
+router.delete('/:ref/feat/:index', handle(async (req, res) => {
+  const { current, build, feats } = await ownBuild(req);
+  if (current.mode === 'CRIPTA' && current.status !== 'BORRADOR') throw new HttpError(409, 'En un personaje Cripta la dote queda fija');
+  const i = Number(req.params.index);
+  if (!Number.isInteger(i) || !feats[i]) throw new HttpError(404, 'No encontramos esa dote');
+  res.json(await saveFeats(req, current, build, feats.filter((_, j) => j !== i), `Quitó dote: ${feats[i].name}`));
 }));
 
 // ─────────────── Loot semanal: +1 ficha semanal ───────────────

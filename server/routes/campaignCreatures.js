@@ -45,7 +45,9 @@ module.exports = function mountCreatures(router, h) {
     const ctx = await access(req, 'dm');
     const f = L.cleanFilters(req.query);
     const rows = await prisma.creature.findMany({ where: await rowsWhere(ctx.c), include: ROW_INCLUDE, orderBy: { name: 'asc' }, take: 500 });
-    const all = [...rows.map((r) => L.fromRow(r, ctx.c.id)), ...L.BUILTIN];
+    const enabled = await require('../lib/contentBooks').enabledBookIds();
+    const builtin = L.BUILTIN.filter((e) => require('../lib/sheet/books').allowed('creature', e.ref, enabled));
+    const all = [...rows.map((r) => L.fromRow(r, ctx.c.id)), ...builtin];
     const items = all.filter((e) => L.matches(e, f)).sort(L.sortEntries);
     res.json({
       items: items.map(L.listItem), total: all.length,
