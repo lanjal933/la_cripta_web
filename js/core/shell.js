@@ -77,10 +77,15 @@
     nav.classList.add('site-nav');
     links.classList.add('site-links');
 
+    // Ícono de la pestaña en todas las páginas
+    var icon = document.querySelector('link[rel="icon"]') || document.head.appendChild(document.createElement('link'));
+    icon.rel = 'icon';
+    icon.href = base + 'images/logo-cripta.png';
+
     var brand = links.parentElement.querySelector('a');
     if (brand) {
       brand.classList.add('site-brand');
-      brand.innerHTML = '<img src="' + base + 'images/logo-cripta.svg" alt="" width="28" height="32"><span>La Cripta</span>';
+      brand.innerHTML = '<img src="' + base + 'images/logo-cripta.png" alt="" width="34" height="34"><span>La Cripta</span>';
     }
     if (!links.querySelector('a[href$="index.html"]')) {
       var home = document.createElement('a');
