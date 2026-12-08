@@ -624,7 +624,7 @@ function renderSkills() {
     if (cls?.fightingStyle) {
         html += `<div class="bg-bg-card rounded-lg p-5">
             <h3 class="font-title text-xl text-violet-soft mb-3">Estilo de combate</h3>
-            <div class="grid sm:grid-cols-2 gap-2">${Object.entries(CAT.FIGHTING_STYLES).map(([id, fs]) => `
+            <div class="grid sm:grid-cols-2 gap-2">${Object.entries(CAT.FIGHTING_STYLES).filter(([, f]) => f.classes.includes(s.class) && (!f.book || !enabledBooks || enabledBooks.has(f.book))).map(([id, fs]) => `
                 <label class="flex gap-2 items-start rounded border px-3 py-2 cursor-pointer ${s.fightingStyle === id ? 'border-violet-primary bg-violet-primary/10' : 'border-violet-primary/20'}">
                     <input type="radio" name="fightingStyle" value="${id}" class="mt-1 accent-violet-500" ${s.fightingStyle === id ? 'checked' : ''}>
                     <span><span class="block text-white-warm">${esc(fs.name)}</span><span class="block text-sm text-silver-soft">${esc(fs.text)}</span></span>

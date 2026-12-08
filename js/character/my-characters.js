@@ -21,7 +21,6 @@
     }
     return `
       <div class="md:col-span-2 card text-center py-12">
-        <div class="text-5xl mb-4" aria-hidden="true">✦</div>
         <h2 class="font-title text-2xl text-violet-bright mb-2">Todavía no tenés personajes</h2>
         <p class="text-silver-soft mb-6">Creá el primero con el asistente: raza, clase, trasfondo, idiomas y equipo, paso a paso.</p>
         <a href="creacion-personaje.html" class="btn-primary inline-block">Crear mi primer personaje</a>

@@ -175,6 +175,25 @@ test('pickValid valida tipos y límites', () => {
   assert.equal(r.pickValid(null, ['name']).ok, false);
 });
 
+test('explorador: estilo de combate y rasgos opcionales', () => {
+  const S = require('../lib/sheet/rules');
+  const build = { race: 'Enano', class: 'Explorador', abilities: { base: { FUE: 10, DES: 12, CON: 14, INT: 8, SAB: 16, CAR: 10 } }, skills: { class: ['percepcion'] } };
+  assert.equal(S.classOptions(build, 1, null).styles.length, 0);
+  assert.ok(S.classOptions(build, 2, null).styles.some((x) => x.id === 'druidico'));
+  assert.ok(!S.classOptions(build, 2, new Set()).styles.some((x) => x.id === 'druidico'));
+  const bad = S.applyClassOptions(build, 6, { fightingStyle: 'druidico', styleCantrips: ['shillelagh'] }, null, false);
+  assert.ok(bad.error);
+  const ok = S.applyClassOptions(build, 6, { fightingStyle: 'druidico', styleCantrips: ['shillelagh', 'druidcraft'], optional: ['exploradorDiestro'], canny: 'percepcion' }, null, false);
+  assert.equal(ok.error, undefined);
+  const d = S.deriveSheet({ level: 6, sheet: { build: ok.build, equipment: [{ item: 'Un bastón' }] } });
+  const staff = d.attacks.find((a) => a.name === 'Bastón (Shillelagh)');
+  assert.equal(staff.ability, 'SAB');
+  assert.ok(d.skills.find((x) => x.key === 'percepcion').expert);
+  assert.ok(!d.traits.class.some((t) => t.name.startsWith('Explorador nato')));
+  // Cripta ya aprobada: no cambia lo elegido
+  assert.equal(S.applyClassOptions(ok.build, 6, { fightingStyle: 'defensa' }, null, true).build.fightingStyle, 'druidico');
+});
+
 test('modo libre: XP de la tabla normal, acotada a los niveles 1-20', () => {
   assert.equal(r.libreXpFor(1), 0);
   assert.equal(r.libreXpFor(5), 6500);

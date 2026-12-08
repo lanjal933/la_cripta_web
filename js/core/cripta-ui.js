@@ -8,7 +8,7 @@
   const STATUS = {
     BORRADOR:    { label: 'Borrador',     icon: '✎', cls: 'border-silver-muted/40 text-silver-soft bg-white/5' },
     PENDIENTE:   { label: 'En revisión',  icon: '⌛', cls: 'border-amber-400/40 text-amber-200 bg-amber-400/10' },
-    APROBADO:    { label: 'Aprobado',     icon: '✦', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
+    APROBADO:    { label: 'Aprobado',     icon: '✓', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
     SUSPENDIDO:  { label: 'Suspendido',   icon: '⛔', cls: 'border-red-400/40 text-red-200 bg-red-400/10' },
     ARCHIVADO:   { label: 'Archivado',    icon: '▣', cls: 'border-silver-muted/30 text-silver-muted bg-white/5' },
     SIN_APROBAR: { label: 'Sin aprobar',  icon: '◇', cls: 'border-violet-primary/40 text-violet-bright bg-violet-primary/10' }
@@ -24,7 +24,7 @@
     ABIERTA:    { label: 'Inscripción abierta', icon: '◉', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
     CERRADA:    { label: 'Inscripción cerrada', icon: '◎', cls: 'border-amber-400/40 text-amber-200 bg-amber-400/10' },
     EN_CURSO:   { label: 'En curso',   icon: '⚔', cls: 'border-violet-soft/50 text-violet-bright bg-violet-primary/15' },
-    FINALIZADA: { label: 'Finalizada', icon: '✦', cls: 'border-silver-muted/30 text-silver-soft bg-white/5' },
+    FINALIZADA: { label: 'Finalizada', icon: '✓', cls: 'border-silver-muted/30 text-silver-soft bg-white/5' },
     CANCELADA:  { label: 'Cancelada',  icon: '✕', cls: 'border-red-400/40 text-red-200 bg-red-400/10' }
   };
   const SIGNUP_STATUS = {
@@ -33,13 +33,13 @@
     ESPERA:     { label: 'Lista de espera', icon: '⋯', cls: 'border-violet-primary/40 text-violet-bright bg-violet-primary/10' },
     RETIRADO:   { label: 'Retirado',        icon: '↩', cls: 'border-silver-muted/30 text-silver-muted bg-white/5' },
     RECHAZADO:  { label: 'Rechazado',       icon: '✕', cls: 'border-red-400/40 text-red-200 bg-red-400/10' },
-    ASISTIO:    { label: 'Asistió',         icon: '✦', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
+    ASISTIO:    { label: 'Asistió',         icon: '✓', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
     AUSENTE:    { label: 'Ausente',         icon: '—', cls: 'border-silver-muted/30 text-silver-muted bg-white/5' }
   };
 
   const pill = (map) => (s) => {
     const st = map[s] || { label: s, icon: '•', cls: '' };
-    return `<span class="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border ${st.cls}"><span aria-hidden="true">${st.icon}</span>${esc(st.label)}</span>`;
+    return `<span class="cripta-badge border ${st.cls}"><span aria-hidden="true">${st.icon}</span>${esc(st.label)}</span>`;
   };
   const expStatusBadge = pill(EXP_STATUS);
   const signupBadge = pill(SIGNUP_STATUS);
@@ -50,10 +50,10 @@
 
   const statusBadge = (s) => {
     const st = STATUS[s] || { label: s, icon: '•', cls: '' };
-    return `<span class="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border ${st.cls}"><span aria-hidden="true">${st.icon}</span>${esc(st.label)}</span>`;
+    return `<span class="cripta-badge border ${st.cls}"><span aria-hidden="true">${st.icon}</span>${esc(st.label)}</span>`;
   };
   const modeBadge = (m) =>
-    `<span class="text-xs uppercase tracking-wider px-2.5 py-1 rounded-full border border-violet-primary/30 text-violet-soft" title="${esc(MODE[m]?.hint || '')}">${esc(MODE[m]?.label || m)}</span>`;
+    `<span class="cripta-badge border border-violet-primary/30 text-violet-soft" title="${esc(MODE[m]?.hint || '')}">${esc(MODE[m]?.label || m)}</span>`;
 
   // Aviso flotante breve (role=status para lectores de pantalla)
   function toast(message, type = 'ok') {
@@ -140,22 +140,27 @@
     const link = (file, label) =>
       `<a href="${p(file)}" class="nav-link text-sm uppercase tracking-wider ${here === file ? 'active' : ''}">${label}</a>`;
 
+    // La cuenta vive en la franja de arriba; los enlaces, en la fila de abajo
+    const account = document.querySelector('nav .site-account') || slot.appendChild(document.createElement('span'));
+    const shell = window.CriptaShell || {};
+
     const me = await getMe();
     if (!me) {
-      slot.innerHTML = `<button type="button" class="nav-link text-sm uppercase tracking-wider text-violet-bright">Entrar</button>`;
-      slot.querySelector('button').addEventListener('click', () => apiClient.goToLogin());
+      account.innerHTML = `<button type="button" class="acct">${shell.avatar || ''}<span class="acct__name">Iniciar sesión</span>${shell.enter || ''}</button>`;
+      account.querySelector('button').addEventListener('click', () => apiClient.goToLogin());
       return;
     }
     slot.innerHTML = `
       ${link('campanas.html', 'Campañas')}
       ${link('libros.html', 'Libros')}
-      ${me.role === 'ADMIN' ? link('admin.html', 'Panel ADMIN') : ''}
-      <span class="flex items-center gap-2 text-sm text-silver-soft">
-        ${me.avatar ? `<img src="${esc(me.avatar)}" alt="" class="w-6 h-6 rounded-full border border-violet-primary/40">` : ''}
-        <span>${esc(me.username)}</span>
-        <button type="button" id="logoutBtn" class="text-xs text-silver-muted hover:text-violet-soft underline-offset-4 hover:underline">Salir</button>
+      ${me.role === 'ADMIN' ? link('admin.html', 'Panel ADMIN') : ''}`;
+    account.innerHTML = `
+      <span class="acct">
+        ${me.avatar ? `<img src="${esc(me.avatar)}" alt="" class="acct__pic">` : shell.avatar || ''}
+        <span class="acct__name">${esc(me.username)}</span>
+        <button type="button" id="logoutBtn" class="acct__out" aria-label="Cerrar sesión" title="Cerrar sesión">${shell.exit || 'Salir'}</button>
       </span>`;
-    slot.querySelector('#logoutBtn').addEventListener('click', async () => {
+    account.querySelector('#logoutBtn').addEventListener('click', async () => {
       try { await apiClient.logout(); } catch { apiClient.setToken(null); }
       location.reload();
     });

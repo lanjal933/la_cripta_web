@@ -60,8 +60,8 @@
         <div class="lib-row"><button type="button" class="camp-btn" data-more>Agregar capítulo</button><button type="button" class="btn-primary" data-savech>Guardar capítulos</button></div></section>
       <section class="camp-section"><h3 class="camp-h3">Criaturas</h3>
         <ul>${b.creatureList.map((c) => `<li class="lib-row">${esc(c.name)} · VD ${esc(c.cr)} <button type="button" class="camp-btn camp-btn--ghost" data-rm="${esc(c.id)}">Quitar</button></li>`).join('') || '<li class="camp-empty">Sin criaturas.</li>'}</ul>
-        <form class="lib-row" data-creature><label for="libCre">Copiar una criatura</label><select id="libCre" name="ref">${lib.creatureOptions.map((c) => `<option value="${esc(c.ref)}">${c.mine ? '★ ' : ''}${esc(c.name)} · VD ${esc(c.cr)}</option>`).join('')}</select><button type="submit" class="camp-btn">Agregar</button></form>
-        <p class="camp-hint">★ son tus fichas. Para una criatura nueva, creala en la pestaña Criaturas de tu campaña y después copiala acá.</p></section>`}
+        <form class="lib-row" data-creature><label for="libCre">Copiar una criatura</label><select id="libCre" name="ref">${lib.creatureOptions.map((c) => `<option value="${esc(c.ref)}">${esc(c.name)} · VD ${esc(c.cr)}${c.mine ? ' (tuya)' : ''}</option>`).join('')}</select><button type="submit" class="camp-btn">Agregar</button></form>
+        <p class="camp-hint">Las marcadas "(tuya)" son tus fichas. Para una criatura nueva, creala en la pestaña Criaturas de tu campaña y después copiala acá.</p></section>`}
       <section class="camp-section" data-entries></section>
       <section class="camp-section"><h3 class="camp-h3">Compartir y usar</h3>
         ${share ? `<label for="libShare">Enlace para compartir</label><input id="libShare" readonly value="${esc(share)}">` : '<p class="camp-hint">Es privado: no tiene enlace.</p>'}

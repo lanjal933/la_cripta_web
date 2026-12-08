@@ -423,13 +423,46 @@
     }
   };
 
+  // classes: qué clases lo pueden elegir. book: libro que tiene que estar activo (sin book = Manual básico).
+  const GPE = ['Guerrero', 'Paladin', 'Explorador'];
   const FIGHTING_STYLES = {
-    tiro: { name: 'Combate a distancia', text: '+2 a las tiradas de ataque con armas a distancia.' },
-    defensa: { name: 'Defensa', text: '+1 a la CA mientras llevás armadura.' },
-    duelo: { name: 'Duelo', text: '+2 al daño con un arma cuerpo a cuerpo en una mano si no empuñás otra arma.' },
-    armasGrandes: { name: 'Armas a dos manos', text: 'Con armas a dos manos o versátiles empuñadas a dos manos, podés volver a tirar los 1 y 2 de daño.' },
-    proteccion: { name: 'Protección', text: 'Con escudo, como reacción imponés desventaja a un ataque contra una criatura a 5 pies de vos.' },
-    dosArmas: { name: 'Combate con dos armas', text: 'Sumás tu modificador de característica al daño del segundo ataque.' }
+    tiro: { name: 'Combate a distancia', classes: ['Guerrero', 'Explorador'], text: '+2 a las tiradas de ataque con armas a distancia.' },
+    defensa: { name: 'Defensa', classes: GPE, text: '+1 a la CA mientras llevás armadura.' },
+    duelo: { name: 'Duelo', classes: GPE, text: '+2 al daño con un arma cuerpo a cuerpo en una mano si no empuñás otra arma.' },
+    armasGrandes: { name: 'Armas a dos manos', classes: ['Guerrero', 'Paladin'], text: 'Con armas a dos manos o versátiles empuñadas a dos manos, podés volver a tirar los 1 y 2 de daño.' },
+    proteccion: { name: 'Protección', classes: ['Guerrero', 'Paladin'], text: 'Con escudo, como reacción imponés desventaja a un ataque contra una criatura a 5 pies de vos.' },
+    dosArmas: { name: 'Combate con dos armas', classes: ['Guerrero', 'Explorador'], text: 'Sumás tu modificador de característica al daño del segundo ataque.' },
+    ciego: { name: 'Combate a ciegas', classes: GPE, book: 'tasha', text: 'Tenés visión ciega hasta 10 pies.' },
+    interceptar: { name: 'Interceptar', classes: ['Guerrero', 'Paladin'], book: 'tasha', text: 'Con escudo o arma, tu reacción reduce el daño que recibe alguien a 5 pies en 1d10 + competencia.' },
+    arrojadizas: { name: 'Armas arrojadizas', classes: ['Guerrero', 'Explorador'], book: 'tasha', text: 'Sacás el arma como parte del ataque y sumás +2 al daño al arrojarla.' },
+    sinArmas: { name: 'Pelea sin armas', classes: ['Guerrero'], book: 'tasha', text: 'Tus golpes sin armas hacen 1d6 (1d8 con las manos libres) y dañás a quien tengas agarrado.' },
+    tecnica: { name: 'Técnica superior', classes: ['Guerrero'], book: 'tasha', text: 'Aprendés una maniobra de Maestro de batalla y ganás un dado de superioridad d6.' },
+    druidico: { name: 'Guerrero druídico', classes: ['Explorador'], book: 'tasha', cantrips: 'Druida', text: 'Aprendés dos trucos de druida, que lanzás con Sabiduría.' },
+    bendito: { name: 'Guerrero bendito', classes: ['Paladin'], book: 'tasha', cantrips: 'Clerigo', text: 'Aprendés dos trucos de clérigo, que lanzás con Carisma.' }
+  };
+  const STYLE_LEVEL = { Guerrero: 1, Explorador: 2, Paladin: 2 };
+
+  // Rasgos opcionales del explorador (Caldero de Tasha), resumidos con palabras de La Cripta.
+  // replaces: el rasgo del Manual al que sustituye.
+  const OPTIONAL_FEATURES = {
+    Explorador: [
+      { id: 'enemigoSenalado', level: 1, name: 'Enemigo señalado', replaces: 'Enemigo predilecto',
+        text: 'Al impactar, marcás al objetivo (concentración): una vez por turno le hacés 1d4 extra (1d6 en nivel 6, 1d8 en 14). Usos: tu competencia por descanso largo.' },
+      { id: 'exploradorDiestro', level: 1, name: 'Explorador diestro', replaces: 'Explorador nato',
+        text: 'Pericia en una habilidad y dos idiomas. En nivel 6: +5 pies de velocidad y velocidad de trepar y nadar. En nivel 10: puntos de golpe temporales y menos agotamiento.' },
+      { id: 'conscienciaPrimordial', level: 3, name: 'Consciencia primordial', replaces: 'Consciencia primigenia',
+        text: 'Aprendés conjuros extra que no cuentan entre los conocidos y lanzás cada uno una vez por descanso largo sin gastar espacio.',
+        spells: [[3, 'speak-with-animals'], [5, 'beast-sense'], [9, 'speak-with-plants'], [13, 'locate-creature'], [17, 'commune-with-nature']] },
+      { id: 'veloNaturaleza', level: 10, name: 'Velo de la naturaleza', replaces: 'Ocultarse a plena vista',
+        text: 'Acción adicional: sos invisible hasta el inicio de tu próximo turno. Usos: tu competencia por descanso largo.' }
+    ]
+  };
+
+  // Compañero primigenio del Señor de las Bestias (alternativa de Tasha al compañero del Manual).
+  const PRIMAL_COMPANIONS = {
+    tierra: { name: 'Bestia de la tierra', hp: 5, dice: '1d8', bonus: 2, attack: 'Zarpazo', speed: '40 pies, trepar 40' },
+    mar: { name: 'Bestia del mar', hp: 5, dice: '1d6', bonus: 2, attack: 'Apresar', speed: '5 pies, nadar 60' },
+    aire: { name: 'Bestia del cielo', hp: 4, dice: '1d4', bonus: 3, attack: 'Desgarrar', speed: '10 pies, volar 60' }
   };
 
   // ─────────────── Armas y armaduras (SRD 5.1) ───────────────
@@ -689,7 +722,7 @@
 
   return {
     ABILITIES, ABILITY_NAMES, SKILLS, ALL_SKILLS, SKILL_ALIASES,
-    RACES, BACKGROUNDS, CLASSES, SUBCLASSES, FIGHTING_STYLES,
+    RACES, BACKGROUNDS, CLASSES, SUBCLASSES, FIGHTING_STYLES, STYLE_LEVEL, OPTIONAL_FEATURES, PRIMAL_COMPANIONS,
     WEAPONS, ARMORS, SHIELD, ITEM_WEIGHT, GEAR_WEIGHT, RACE_SPEED, RACE_SPECIAL, NATURAL_WEAPONS, FAMILIARS, RACE_TRAITS, BACKGROUND_FEATURES, CLASS_PROGRESSION,
     LANGUAGES: ['Común', 'Élfico', 'Enano', 'Dracónido', 'Infernal', 'Orco', 'Gnomo', 'Silvano', 'Infra Común',
       'Habla Profunda', 'Primordial', 'Gigante', 'Auran', 'Ignan', 'Terran', 'Aquán', 'Suelo', 'Celestial', 'Abyssal']

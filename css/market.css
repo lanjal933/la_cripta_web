@@ -11,7 +11,7 @@
 .purse-msg p { margin: 0; color: var(--ink-2); }
 .purse-msg .btn-secondary { padding: 0.55rem 1rem !important; }
 .purse-on { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
-.purse-label { font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.05em; text-transform: lowercase; color: var(--ink-3); }
+.purse-label { font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.05em; color: var(--ink-3); }
 .purse-select { background: var(--folio); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 3px; padding: 0.5rem 0.75rem; font-size: 1rem; min-width: 14rem; }
 .purse-select:focus { outline: none; border-color: var(--seal-ink); box-shadow: 0 0 0 3px rgba(126, 91, 239, 0.25); }
 .purse-balance { margin: 0 0 0 auto; display: flex; align-items: baseline; gap: 0.45rem; }
@@ -20,7 +20,7 @@
 
 .shop-tools { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--rule-2); margin-bottom: 1.75rem; }
 .shop-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
-.shop-tabs button { font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.04em; text-transform: lowercase; font-size: 1rem; color: var(--ink-3); background: none; padding: 0 0 0.65rem; margin-bottom: -1px; border-bottom: 2px solid transparent; cursor: pointer; }
+.shop-tabs button { font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.04em; font-size: 1rem; color: var(--ink-3); background: none; padding: 0 0 0.65rem; margin-bottom: -1px; border-bottom: 2px solid transparent; cursor: pointer; }
 .shop-tabs button:hover { color: var(--ink-2); }
 .shop-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--seal-hi); }
 .shop-search { margin-bottom: 0.6rem; }
@@ -31,7 +31,7 @@
 .ware-group-title { font-size: 1.55rem; color: var(--ink); margin: 0 0 0.6rem; }
 .ware-head, .ware { display: grid; grid-template-columns: 1fr 5.5rem 5rem 11.5rem; gap: 1rem; align-items: center; }
 .ware-head { padding: 0 1rem 0.35rem; }
-.ware-head span { font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.05em; text-transform: lowercase; font-size: 0.85rem; color: var(--ink-3); }
+.ware-head span { font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.05em; font-size: 0.85rem; color: var(--ink-3); }
 .ware-head span:nth-child(2), .ware-head span:nth-child(3) { text-align: right; }
 .ware-list { list-style: none; margin: 0; padding: 0; background: var(--folio); border: 1px solid var(--rule-2); border-radius: 4px; }
 .ware { padding: 0.85rem 1rem; border-bottom: 1px solid var(--rule); }

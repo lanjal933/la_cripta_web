@@ -348,6 +348,59 @@
     return errors;
   }
 
+  // ─────────────── Opciones de clase: estilo de combate y rasgos opcionales ───────────────
+  /** Qué puede elegir este personaje con los libros activos (null en `books` = todos). null = su clase no tiene nada. */
+  function classOptions(build, level, books) {
+    const key = build?.class;
+    const on = (book) => !book || !books || books.has(book);
+    const styles = C.STYLE_LEVEL[key] && level >= C.STYLE_LEVEL[key]
+      ? Object.entries(C.FIGHTING_STYLES).filter(([, s]) => s.classes.includes(key) && on(s.book)).map(([id, s]) => ({ id, ...s }))
+      : [];
+    const optional = on('tasha') ? (C.OPTIONAL_FEATURES[key] || []).filter((f) => level >= f.level) : [];
+    const companions = on('tasha') && build?.subclass === 'senor-bestias' && level >= 3
+      ? Object.entries(C.PRIMAL_COMPANIONS).map(([id, c]) => ({ id, ...c })) : [];
+    return styles.length || optional.length || companions.length ? { styles, optional, companions } : null;
+  }
+
+  /**
+   * Aplica lo elegido sobre la ficha. body: { fightingStyle, styleCantrips, optional: [ids], canny, companion }.
+   * fixed = true (Cripta ya enviada): lo que ya estaba elegido no se cambia, solo se agrega.
+   * @returns {{ build?: object, error?: string }}
+   */
+  function applyClassOptions(build, level, body, books, fixed) {
+    const opts = classOptions(build, level, books);
+    if (!opts) return { error: 'Tu clase no tiene opciones para elegir en este nivel' };
+    const next = { ...build };
+    const keep = (prev, value) => (fixed && prev ? prev : value);
+
+    const styleId = keep(build.fightingStyle, String(body?.fightingStyle || '') || null);
+    if (styleId && styleId !== build.fightingStyle && !opts.styles.some((s) => s.id === styleId)) return { error: 'Ese estilo de combate no está disponible' };
+    next.fightingStyle = styleId;
+    const from = C.FIGHTING_STYLES[styleId]?.cantrips;
+    if (from) {
+      const picks = uniq(keep(build.styleCantrips?.length, null) ? build.styleCantrips : arr(body?.styleCantrips).map(String));
+      const list = classSpells(from).filter((s) => s.level === 0).map((s) => s.id);
+      if (picks.length !== 2 || picks.some((id) => !list.includes(id))) return { error: 'Elegí dos trucos distintos para tu estilo' };
+      next.styleCantrips = picks;
+    } else delete next.styleCantrips;
+
+    const allowed = new Set(opts.optional.map((f) => f.id));
+    const wanted = arr(body?.optional).map(String);
+    if (wanted.some((id) => !allowed.has(id))) return { error: 'Ese rasgo opcional no está disponible' };
+    next.optional = uniq([...(fixed ? arr(build.optional) : []), ...wanted]);
+
+    if (next.optional.includes('exploradorDiestro')) {
+      const canny = keep(build.canny, String(body?.canny || ''));
+      if (!proficientSkills(build).includes(canny)) return { error: 'Explorador diestro: elegí una habilidad en la que ya seas competente' };
+      next.canny = canny;
+    } else delete next.canny;
+
+    const companion = keep(build.primalCompanion, String(body?.companion || '') || null);
+    if (companion && companion !== build.primalCompanion && !opts.companions.some((c) => c.id === companion)) return { error: 'Ese compañero no está disponible' };
+    next.primalCompanion = companion;
+    return { build: next };
+  }
+
   // ─────────────── Validación de la ficha de entrada ───────────────
   /**
    * Valida la ficha que arma el asistente (sheet.build).
@@ -413,10 +466,13 @@
       } else if (!subclassIds.has(b.subclass)) errors.push('Subclase inválida para tu clase');
       else if ((F.CHOICE[b.class]?.level || 1) > (ctx.level || 1) && !ctx.allowLaterSubclass) errors.push(`Tu clase elige subclase en el nivel ${F.CHOICE[b.class].level}`);
     }
+    const style = C.FIGHTING_STYLES[b.fightingStyle];
     if (cls.fightingStyle) {
-      if (!C.FIGHTING_STYLES[b.fightingStyle]) errors.push('Elegí un estilo de combate');
+      if (!style?.classes.includes(b.class)) errors.push('Elegí un estilo de combate');
     } else if (b.fightingStyle) {
-      errors.push('Tu clase no tiene estilo de combate a nivel 1');
+      // Paladín y explorador lo eligen en el nivel 2, desde la ficha
+      if (!style?.classes.includes(b.class)) errors.push('Ese estilo de combate no es de tu clase');
+      else if ((ctx.level || 1) < C.STYLE_LEVEL[b.class] && !ctx.allowLaterSubclass) errors.push(`Tu clase elige estilo de combate en el nivel ${C.STYLE_LEVEL[b.class]}`);
     }
 
     // Conjuros
@@ -692,7 +748,9 @@
 
     // Habilidades
     const profSkills = proficientSkills(b);
-    const expertise = arr(b.skills?.expertise);
+    const optionalOn = new Set(arr(b.optional));
+    const optionalFeatures = (C.OPTIONAL_FEATURES[b.class] || []).filter((f) => optionalOn.has(f.id) && level >= f.level);
+    const expertise = [...arr(b.skills?.expertise), ...(optionalOn.has('exploradorDiestro') && b.canny ? [b.canny] : [])];
     const skills = ALL_SKILLS.map((k) => {
       const proficient = profSkills.includes(k);
       const expert = proficient && expertise.includes(k);
@@ -839,6 +897,9 @@
     else if (caster?.known) leveled = arr(sp.known).map((id) => ({ ...byId(id), prepared: true }));
     else leveled = arr(sp.prepared).map((id) => ({ ...byId(id), prepared: true }));
     leveled = leveled.filter((s) => s.id);
+    // Conjuros extra de los rasgos opcionales y trucos del estilo de combate: siempre disponibles
+    for (const f of optionalFeatures) for (const [at, id] of f.spells || []) if (level >= at && byId(id)) always.push(byId(id));
+    for (const id of arr(b.styleCantrips)) if (byId(id) && !cantrips.some((c) => c.id === id)) cantrips.push({ ...byId(id), always: true });
     leveled = leveled.filter((s) => !always.some((a) => a.id === s.id));
     for (const s of always) leveled.push({ ...s, prepared: true, always: true });
 
@@ -873,8 +934,18 @@
       });
       }
     }
+    // Shillelagh: el garrote o el bastón pega con la característica de lanzamiento
+    if (caster && cantrips.some((c) => c.id === 'shillelagh')) {
+      for (const a of attacks.filter((x) => /^(Bastón|Garrote)$/.test(x.name))) {
+        attacks.push({ ...a, name: `${a.name} (Shillelagh)`, ability: caster.ability, toHit: spellAttack, damage: withMod('1d8', castMod + dueling), versatile: null });
+      }
+    }
+    const primal = C.PRIMAL_COMPANIONS[b.primalCompanion];
+    if (primal && b.subclass === 'senor-bestias' && level >= 3) {
+      attacks.push({ name: `Compañero: ${primal.attack}`, kind: primal.name, ability: 'SAB', proficient: true, toHit: spellAttack, damage: withMod(primal.dice, primal.bonus + prof), damageType: primal.name === 'Bestia del mar' ? 'contundente' : 'cortante', props: [] });
+    }
     // Golpe sin armas y armas naturales
-    const unarmedDie = cls?.unarmedDie || monkDie || 0;
+    const unarmedDie = cls?.unarmedDie || monkDie || (b.fightingStyle === 'sinArmas' ? 6 : 0);
     const unarmedAbility = unarmedDie && mods.DES > mods.FUE ? 'DES' : 'FUE';
     attacks.push({
       name: 'Golpe sin armas', kind: 'Cuerpo a cuerpo', ability: unarmedAbility, proficient: true,
@@ -1005,6 +1076,23 @@
       const fs = C.FIGHTING_STYLES[b.fightingStyle];
       classTraits.push({ name: `Estilo de combate: ${fs.name}`, text: fs.text });
     }
+    // Rasgos opcionales: sacan al que reemplazan (y sus mejoras) y se suman con su nombre
+    if (optionalFeatures.length) {
+      const gone = optionalFeatures.map((f) => f.replaces);
+      const replaced = (name) => {
+        const base = name.split(' (')[0];
+        if (gone.includes(base)) return true;
+        const upgrade = /^Mejoras? de (.+)$/.exec(base);
+        return !!upgrade && upgrade[1].split(' y ').every((n) => gone.includes(n));
+      };
+      for (let i = classTraits.length - 1; i >= 0; i--) if (replaced(classTraits[i].name)) classTraits.splice(i, 1);
+      classTraits.push(...optionalFeatures.map((f) => ({ name: `${f.name} (opcional)`, text: f.text, level: f.level })));
+    }
+    if (arr(b.styleCantrips).length) classTraits.push({ name: 'Trucos del estilo', text: `${listEs(arr(b.styleCantrips).map((id) => byId(id)?.name).filter(Boolean))}.` });
+    if (primal && b.subclass === 'senor-bestias' && level >= 3) {
+      classTraits.push({ name: `Compañero primigenio: ${primal.name}`, level: 3,
+        text: `CA ${13 + prof}, ${primal.hp + primal.hp * level} puntos de golpe, velocidad ${primal.speed}. ${primal.attack}: ${signed(spellAttack)} para impactar, ${withMod(primal.dice, primal.bonus + prof)} de daño. Actúa en tu turno; con tu acción adicional le ordenás atacar.` });
+    }
     const prog = cls && C.CLASS_PROGRESSION[cls.name];
     if (prog) classTraits.push({ name: 'Progresión por nivel', text: progressionTable(prog, level), wide: true, level });
     const backgroundTraits = [];
@@ -1024,8 +1112,12 @@
       suggestions.push({ kind: 'mascota', name: 'Rata', text: 'La rata de tu trasfondo puede ser tu mascota.' });
     }
 
+    const options = classOptions(b, level, null);
+    const classChoice = options ? { stylePending: options.styles.length > 0 && !b.fightingStyle } : null;
+
     return {
       legacy: false,
+      classChoice,
       level, proficiencyBonus: prof,
       race: race.name, background: bg.name, className: cls?.name || b.class, classKey: b.class,
       subclass: sub ? sub.name : subExt ? subExt.name : b.subclass === 'otra' ? b.subclassName : null,
@@ -1035,7 +1127,7 @@
       saves, skills,
       passivePerception: 10 + (perception ? perception.bonus : mods.SAB),
       initiative: mods.DES,
-      speed: raceSpeed(race.name),
+      speed: raceSpeed(race.name) + (optionalOn.has('exploradorDiestro') && level >= 6 ? 5 : 0),
       armorClass,
       hp, hitDice: `${level}d${hitDie}`,
       proficiencies: {
@@ -1071,6 +1163,6 @@
     SUBCLASS_CHOICE: F.CHOICE, parseRacialSpells, validateBuild, classifyItem, gearWeight, carrying, deriveSheet,
     sheetExtrasErrors, NARRATIVE_KEYS, AC_EFFECTS,
     equipmentOptions, splitEquipmentText, equipmentPickErrors,
-    PROGRESSION, MAX_SERVER_LEVEL, tierOf, levelUpStatus, LIBRE_XP, libreXpFor
+    PROGRESSION, MAX_SERVER_LEVEL, tierOf, levelUpStatus, LIBRE_XP, libreXpFor, classOptions, applyClassOptions
   };
 });

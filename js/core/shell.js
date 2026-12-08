@@ -39,6 +39,33 @@
     moon: '<path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/>'
   };
 
+  // Piezas del acceso a la cuenta (las usa también cripta-ui.js)
+  var icon24 = function (cls, d) {
+    return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  };
+  var ACCT = {
+    avatar: '<span class="acct__pic acct__pic--empty" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM3 24c0-6 4-9 9-9s9 3 9 9z"/></svg></span>',
+    enter: icon24('acct__ico', '<path d="M14 4h5v16h-5"/><path d="M4 12h11M11 8l4 4-4 4"/>'),
+    exit: icon24('acct__ico', '<path d="M10 4H5v16h5"/><path d="M9 12h11M16 8l4 4-4 4"/>')
+  };
+  window.CriptaShell = ACCT;
+
+  // Botones de redes: por ahora no llevan a ningún lado
+  var glyph = function (d) { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + d + '</svg>'; };
+  var REDES = [
+    ['mail', 'Correo', glyph('<path d="M3 5h18v14H3zm2 3.2V17h14V8.2l-7 5zM6.4 7 12 11l5.6-4z"/>')],
+    ['facebook', 'Facebook', glyph('<path d="M13.5 22v-8h2.8l.5-3.6h-3.3V8.2c0-1 .3-1.7 1.8-1.7H17V3.3c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.8H7.2V14h2.9v8z"/>')],
+    ['x', 'X', glyph('<path d="M17.8 3H21l-7 8 8.2 10h-6.4l-5-6.2L5 21H1.8l7.5-8.6L1.5 3H8l4.5 5.7zm-1.1 16.2h1.8L7.1 4.7H5.2z"/>')],
+    ['instagram', 'Instagram', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01" stroke-linecap="round" stroke-width="3"/></svg>'],
+    ['patreon', 'Patreon', glyph('<path d="M3 3h3.5v18H3z"/><circle cx="15" cy="9.5" r="6.5"/>')],
+    ['bluesky', 'Bluesky', glyph('<path d="M5.4 4.2c2.6 2 5.4 5.9 6.6 8 1.2-2.1 4-6 6.6-8 1.9-1.4 4.9-2.5 4.9 1 0 .7-.4 5.8-.6 6.6-.8 2.9-3.7 3.6-6.2 3.2 4.4.8 5.5 3.2 3.1 5.7-4.6 4.7-6.6-1.2-7.1-2.7l-.7-1.5-.7 1.5c-.5 1.5-2.5 7.4-7.1 2.7-2.4-2.5-1.3-4.9 3.1-5.7-2.5.4-5.4-.3-6.2-3.2C.9 11 .5 5.9.5 5.2c0-3.5 3-2.4 4.9-1z"/>')]
+  ];
+  function socialRow() {
+    return '<div class="redes">' + REDES.map(function (r) {
+      return '<button type="button" class="red red--' + r[0] + '" aria-label="' + r[1] + '" title="' + r[1] + '">' + r[2] + '</button>';
+    }).join('') + '</div>';
+  }
+
   function addIcons(nav) {
     var items = nav.querySelectorAll('.nav-link:not([data-icon])');
     for (var i = 0; i < items.length; i++) {
@@ -96,10 +123,42 @@
       if (!page || page === 'index.html') home.classList.add('active');
       links.insertBefore(home, links.firstChild);
     }
-    links.parentElement.appendChild(themeButton());
+
+    // Franja de arriba: redes, logo al centro y cuenta
+    var top = document.createElement('div');
+    top.className = 'site-top';
+    top.innerHTML = '<div class="site-top__in">' + socialRow() + '<div class="site-top__brand"></div><div class="site-top__right"><div class="site-account"></div></div></div>';
+    if (brand) top.querySelector('.site-top__brand').appendChild(brand);
+    var right = top.querySelector('.site-top__right');
+    right.insertBefore(themeButton(), right.firstChild);
+    // Sin sesión se ve enseguida; con sesión la completa cripta-ui.js
+    if (!localStorage.getItem('token')) {
+      right.lastChild.innerHTML = '<a class="acct" href="' + base + 'pages/cuenta.html#entrar">' + ACCT.avatar + '<span class="acct__name">Iniciar sesión</span>' + ACCT.enter + '</a>';
+    }
+    nav.insertBefore(top, nav.firstChild);
     addIcons(nav);
     // La cuenta y el VTT se agregan después: cada vez que aparecen, reciben su ícono
     new MutationObserver(function () { addIcons(nav); }).observe(nav, { childList: true, subtree: true });
+  }
+
+  // Pie común. Las pantallas de juego a pantalla completa no lo llevan.
+  var SIN_PIE = /\/(mesa|aventura-play|aventura-editor|contrahechizo|objeto)(\.html)?$/;
+  function siteFooter() {
+    if (SIN_PIE.test(location.pathname)) return;
+    var foot = document.querySelector('body > footer') || document.body.appendChild(document.createElement('footer'));
+    var list = function (items) {
+      return '<ul>' + items.map(function (i) {
+        var out = /^https?:/.test(i[0]);
+        return '<li><a href="' + (out ? i[0] : base + i[0]) + '"' + (out ? ' target="_blank" rel="noopener"' : '') + '>' + i[1] + '</a></li>';
+      }).join('') + '</ul>';
+    };
+    foot.className = 'site-foot';
+    foot.innerHTML = '<div class="site-foot__in">' +
+      '<div class="site-foot__brand"><img src="' + base + 'images/logo-cripta.png" alt="" width="40" height="40">' +
+      '<div><p><strong>La Cripta</strong>Comunidad de Dungeons &amp; Dragons 5e en español, jugada como West Marches.</p>' + socialRow() + '</div></div>' +
+      '<div><h2>En el sitio</h2>' + list([['index.html', 'Inicio'], ['pages/personajes.html', 'Personajes'], ['pages/cripta.html', 'El mundo'], ['pages/campanas.html', 'Campañas'], ['pages/libros.html', 'Libros']]) + '</div>' +
+      '<div><h2>Comunidad</h2>' + list([['https://discord.gg/gsdHM8fDeB', 'Discord'], ['https://www.instagram.com/la_cripta_comunidad_dnd', 'Instagram'], ['pages/licencias.html', 'Licencias y créditos'], ['pages/privacidad.html', 'Privacidad']]) + '</div>' +
+      '</div><p class="site-foot__legal"><span>© La Cripta · Creado por Roko</span><span>Incluye material del SRD 5.1 y 5.2.1 (CC-BY-4.0).</span></p>';
   }
 
   // Anuncios: <div data-ad="sidebar|banner|rail"></div> + js/ads-config.js
@@ -115,14 +174,15 @@
     return node;
   }
 
-  // Páginas de formularios, juego o administración: sin publicidad
-  var SIN_ANUNCIOS = /\/(admin|cuenta|verificar|restablecer|vincular-discord|mesa|creacion-personaje|aventura-editor|aventura-play)(\.html)?$/;
+  // La publicidad sale solo en Inicio, el mundo, la biblioteca y el Mercado.
+  // En fichas, formularios, campañas, mesa y administración no hay.
+  var CON_ANUNCIOS = /(^\/|\/(index|cripta|lore|mapa|ciudades|ciudad|ubicaciones|facciones|npcs|libros|mercado)(\.html)?)$/;
   // En la computadora de desarrollo se ven los huecos vacíos, para saber dónde caen
   var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
   // Reparte los huecos sin tener que tocar cada página
   function placeAds() {
-    if (SIN_ANUNCIOS.test(location.pathname)) return;
+    if (!CON_ANUNCIOS.test(location.pathname)) return;
     var main = document.querySelector('body > main') || document.querySelector('main');
     if (!main) return;
     var slot = function (kind, cls) {
@@ -146,7 +206,7 @@
   // Bloque de Google AdSense
   var adsenseLoaded = false;
   function adsense(slot, kind, client, block) {
-    if (!adsenseLoaded) {
+    if (!adsenseLoaded && !document.querySelector('script[src*="adsbygoogle.js"]')) {
       var s = document.createElement('script');
       s.async = true;
       s.crossOrigin = 'anonymous';
@@ -164,7 +224,7 @@
       ins.setAttribute('data-ad-format', 'auto');
       ins.setAttribute('data-full-width-responsive', 'true');
     }
-    slot.replaceChildren(ins);
+    slot.replaceChildren(el('span', 'ad-label', 'Publicidad'), ins);
     (window.adsbygoogle = window.adsbygoogle || []).push({});
   }
 
@@ -182,6 +242,7 @@
   }
 
   function fillAds() {
+    if (document.querySelector('.world-lock')) return;
     var ads = window.CRIPTA_ADS || {};
     var google = ads.adsense || {};
     var slots = document.querySelectorAll('[data-ad]');
@@ -259,6 +320,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     themeTailwind();
     decorateNav();
+    siteFooter();
     mountAds();
   });
 })();

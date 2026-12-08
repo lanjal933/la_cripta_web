@@ -37,6 +37,7 @@
     'campaign.session.start': 'Sesión iniciada', 'campaign.session.end': 'Sesión terminada', 'vtt.combat.start': 'Combate iniciado', 'vtt.combat.end': 'Combate terminado',
     'vtt.roll.cripta': 'Tirada en modo Cripta',
     'character.to_libre': 'Pasó de Cripta a Libre',
+    'character.class_options': 'Opciones de clase',
     'admin.source.create': 'Fuente registrada', 'admin.source.update': 'Fuente modificada', 'admin.source.status': 'Estado de una fuente',
     'admin.creature.review': 'Revisión de criatura', 'admin.creature.restore': 'Criatura global restaurada', 'campaign.creature.restore': 'Criatura restaurada'
   };

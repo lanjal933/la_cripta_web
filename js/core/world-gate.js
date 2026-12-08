@@ -51,7 +51,6 @@
     box.setAttribute('aria-labelledby', 'worldLockTitle');
     box.innerHTML =
       '<div class="world-lock__folio">' +
-        '<p class="world-lock__seal" aria-hidden="true">✦</p>' +
         '<h1 id="worldLockTitle" class="world-lock__title">Tenés que tener un personaje activo</h1>' +
         '<p class="world-lock__text">' + (page === 'market' || page === 'mercado' ? 'El Mercado' : 'La Cripta (lore, mapa, ciudades, facciones y juegos)') +
           ' se abre cuando tenés un <strong>personaje aprobado</strong>. Crealo y pedí que lo verifiquen en el Discord.</p>' +

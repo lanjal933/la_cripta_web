@@ -14,7 +14,7 @@
 // Cada hueco muestra uno al azar. En la web publicada, un hueco sin nada no se ve.
 window.CRIPTA_ADS = {
   adsense: {
-    client: '',
+    client: 'ca-pub-3153289621679960',
     bloques: {
       banner: '',   // franjas anchas, entre secciones y al final de cada página
       sidebar: '',  // columna derecha del Inicio, arriba

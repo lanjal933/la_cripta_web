@@ -42,8 +42,8 @@
     --info: #4A7DE8;
 
     /* Typography */
-    --font-title: 'IM Fell English', Georgia, serif;
-    --font-body: 'Alegreya', Georgia, serif;
+    --font-title: 'Ubuntu', system-ui, sans-serif;
+    --font-body: 'Ubuntu', system-ui, sans-serif;
 
     /* Spacing */
     --spacing-xs: 0.5rem;
@@ -1067,7 +1067,7 @@ tr:hover td {
     width: 4px;
     height: 4px;
     background: var(--violet-primary);
-    border-radius: 50%;
+    border-radius: 3px;
     box-shadow: 0 0 8px rgba(123, 92, 232, 0.5);
 }
 
@@ -1540,6 +1540,6 @@ html[data-gate="world"]:not(.cripta-world) body > *:not(nav):not(.world-lock):no
 .cripta-subnav { border-top: 1px solid var(--rule-2, rgba(185, 163, 255, 0.14)); background: var(--folio, rgba(18, 14, 24, 0.55)); }
 html:not(.cripta-world) .cripta-subnav { display: none; }
 .cripta-subnav__row { max-width: 80rem; margin: 0 auto; padding: 0.55rem 1rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.6rem; }
-.cripta-subnav a { font-family: 'Alegreya Sans SC', 'Alegreya Sans', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.06em; text-transform: lowercase; font-size: 1rem; color: var(--ink-2, #bdb2cc); text-decoration: none; padding: 0.15rem 0; border-bottom: 2px solid transparent; transition: color 0.15s ease, border-color 0.15s ease; }
+.cripta-subnav a { font-family: 'Ubuntu', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.06em; font-size: 1rem; color: var(--ink-2, #bdb2cc); text-decoration: none; padding: 0.15rem 0; border-bottom: 2px solid transparent; transition: color 0.15s ease, border-color 0.15s ease; }
 .cripta-subnav a:hover { color: var(--ink, #ece4d3); }
 .cripta-subnav a.is-active { color: var(--ink, #ece4d3); border-bottom-color: var(--seal, #7e5bef); }

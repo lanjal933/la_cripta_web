@@ -15,7 +15,7 @@
 /* Pestañas como separadores de un libro */
 .tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--rule-2); margin: -0.25rem 0 1.75rem; }
 .tabs [role="tab"] {
-  font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.05em; text-transform: lowercase;
+  font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.05em;
   font-size: 1.05rem; color: var(--ink-3);
   padding: 0 0 0.6rem; margin-bottom: -1px; border-bottom: 2px solid transparent;
   background: none; cursor: pointer;

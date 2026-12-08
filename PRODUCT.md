@@ -30,7 +30,7 @@ Not a single campaign site and not a generic VTT: a living, shared world whose s
 - Undecided: VTT scope and launch date.
 
 ## Brand Commitments
-- Name **La Cripta** and the **✦** mark (confirmed).
+- Name **La Cripta** and its logo. No star icons. Ubuntu typeface. Square or barely rounded shapes, no circles.
 - **Violet** as the brand color (confirmed).
 - **Dark and light modes**, both on neutral backgrounds; dark is the default (owner request, Dec 2026).
 - Existing illustrations in `images/` keep being used (confirmed): home backgrounds (`inicio_pc.png`, `inicio_responsivo.png`), section covers, battlemaps, portraits.

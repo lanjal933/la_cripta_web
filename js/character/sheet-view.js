@@ -201,8 +201,12 @@
     const showFeats = !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) && (left > 0 || (removable && d?.featChoice?.used > 0));
     const featBtn = showFeats
       ? `<button type="button" class="${left > 0 ? 'btn-primary' : 'btn-secondary'} !py-1.5 !px-3 text-sm" data-feats>${left > 0 ? `Elegir dote (${left})` : 'Dotes'}</button>` : '';
+    const pending = d?.classChoice?.stylePending;
+    const optBtn = d?.classChoice && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status)
+      ? `<button type="button" class="${pending ? 'btn-primary' : 'btn-secondary'} !py-1.5 !px-3 text-sm" data-class-options>${pending ? 'Elegir estilo de combate' : 'Opciones de clase'}</button>` : '';
     return `<div class="ficha-head__actions">
       ${pickSub}
+      ${optBtn}
       ${featBtn}
       ${cripta || c.mode === 'LIBRE' ? `<button type="button" class="lvl-up-btn" data-level-up ${ready ? '' : 'aria-disabled="true"'} title="${esc(ready ? `Subir a nivel ${c.level + 1}` : why)}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -307,6 +311,62 @@
         dlg.close();
         renderAll(true);
         toast('Subclase elegida');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+  }
+
+  async function openClassOptionsDialog() {
+    const url = `/characters/${encodeURIComponent(character.shortId)}/class-options`;
+    let data;
+    try { data = await apiClient.get(url); } catch (e) { return toast(e.message, 'error'); }
+    const { options, cantrips, skills, current, fixed } = data;
+    if (!options) return toast('No hay opciones para elegir en este nivel');
+    const lock = (done) => (fixed && done ? 'disabled' : '');
+    const check = (type, name, value, on, disabled, title, text) => `<label class="flex gap-2 items-start rounded border border-violet-primary/20 px-3 py-2 cursor-pointer">
+      <input type="${type}" name="${name}" value="${esc(value)}" class="mt-1 accent-violet-500" ${on ? 'checked' : ''} ${disabled}>
+      <span><span class="block text-white-warm">${esc(title)}</span>${text ? `<span class="block text-sm text-silver-soft">${esc(text)}</span>` : ''}</span></label>`;
+    const styles = options.styles.length ? `<fieldset class="space-y-2"><legend class="font-title text-lg text-violet-soft mb-2">Estilo de combate</legend>
+      ${options.styles.map((s) => check('radio', 'fightingStyle', s.id, current.fightingStyle === s.id, lock(current.fightingStyle), `${s.name}${s.book === 'tasha' ? ' · Tasha' : ''}`, s.text)).join('')}</fieldset>
+      ${Object.entries(cantrips).map(([id, list]) => `<fieldset data-cantrips="${esc(id)}" hidden><legend class="text-violet-soft mb-2">Elegí dos trucos</legend>
+        <div class="flex flex-wrap gap-2">${list.map((x) => check('checkbox', `cantrip-${id}`, x.id, current.styleCantrips.includes(x.id), lock(current.styleCantrips.length), x.name)).join('')}</div></fieldset>`).join('')}` : '';
+    const optional = options.optional.length ? `<fieldset class="space-y-2"><legend class="font-title text-lg text-violet-soft mb-2">Rasgos opcionales de Tasha</legend>
+      ${options.optional.map((f) => check('checkbox', 'optional', f.id, current.optional.includes(f.id), lock(current.optional.includes(f.id)), `${f.name} (en lugar de ${f.replaces})`, f.text)).join('')}
+      <label class="residence-field" data-canny hidden><span>Habilidad con pericia (Explorador diestro)</span><select name="canny" ${lock(current.canny)}><option value="">Elegí…</option>${skills.map((s) => `<option value="${esc(s.id)}" ${current.canny === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label></fieldset>` : '';
+    const companion = options.companions.length ? `<fieldset class="space-y-2"><legend class="font-title text-lg text-violet-soft mb-2">Compañero primigenio (Tasha)</legend>
+      ${check('radio', 'companion', '', !current.companion, lock(current.companion), 'Compañero del Manual', 'Una bestia normal: cargala en la pestaña Compañeros.')}
+      ${options.companions.map((c) => check('radio', 'companion', c.id, current.companion === c.id, lock(current.companion), c.name, `Velocidad ${c.speed}. Ataque: ${c.attack}.`)).join('')}</fieldset>` : '';
+    const dlg = openDialog(`
+      <form class="ficha-dialog__form" data-options-form>
+        <header class="ficha-dialog__head"><h2>Opciones de clase</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <div class="ficha-dialog__body space-y-5">
+          ${fixed ? '<p class="text-sm text-silver-soft">Personaje de la Cripta: lo que ya elegiste no se puede cambiar.</p>' : ''}
+          ${styles}${optional}${companion}
+        </div>
+        <footer class="ficha-dialog__foot"><button type="button" class="btn-secondary" data-close>Cancelar</button><button type="submit" class="btn-primary">Guardar</button></footer>
+      </form>`);
+    const form = dlg.querySelector('[data-options-form]');
+    const checked = (name) => [...form.querySelectorAll(`[name="${name}"]:checked`)].map((el) => el.value);
+    const sync = () => {
+      const style = checked('fightingStyle')[0];
+      form.querySelectorAll('[data-cantrips]').forEach((f) => { f.hidden = f.dataset.cantrips !== style; });
+      const canny = form.querySelector('[data-canny]');
+      if (canny) canny.hidden = !checked('optional').includes('exploradorDiestro');
+    };
+    form.addEventListener('change', sync);
+    sync();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const style = checked('fightingStyle')[0] || null;
+      try {
+        const r = await apiClient.post(url, {
+          fightingStyle: style, styleCantrips: style ? checked(`cantrip-${style}`) : [],
+          optional: checked('optional'), canny: form.elements.canny?.value || null, companion: checked('companion')[0] || null
+        });
+        character = { ...character, ...r };
+        derive();
+        dlg.close();
+        renderAll(true);
+        toast('Opciones guardadas');
       } catch (err) { toast(err.message, 'error'); }
     });
   }
@@ -727,7 +787,7 @@
           <p class="hidden text-red-300 text-sm" role="alert" data-error></p>
         </div>
         <footer class="ficha-dialog__foot"><button type="button" class="btn-secondary" data-close>Cancelar</button><button type="submit" class="btn-primary">Guardar</button></footer>
-      </form>`, { wide: true });
+      </form>`);
     dlg.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target.elements;
@@ -1292,7 +1352,7 @@
           <p class="hidden text-red-300 text-sm" role="alert" data-error></p>
         </div>
         <footer class="ficha-dialog__foot"><button type="button" class="btn-secondary" data-close>Cancelar</button><button type="submit" class="btn-primary">${existing ? 'Guardar cambios' : 'Añadir'}</button></footer>
-      </form>`, { wide: true });
+      </form>`);
     const form = dlg.querySelector('form');
     const f = form.elements;
 
@@ -1629,6 +1689,7 @@
       if (e.target.closest('[data-edit-narrative]')) return openNarrativeDialog();
       if (e.target.closest('[data-pick-subclass]')) return openSubclassDialog();
       if (e.target.closest('[data-feats]')) return openFeatDialog();
+      if (e.target.closest('[data-class-options]')) return openClassOptionsDialog();
       const lu = e.target.closest('[data-level-up]');
       if (lu) return levelUp(lu);
       if (e.target.closest('[data-share]')) return openShareDialog();

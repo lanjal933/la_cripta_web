@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <script src="../js/core/shell.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacidad - La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&family=Ubuntu:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/world-pages.css">
+    <link rel="stylesheet" href="../css/campaigns.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"Ubuntu"', 'Georgia', 'serif'],
+                        'body': ['"Ubuntu"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+    <div class="absolute inset-0 -z-10" style="background-image: url('../images/mundo_pc.png'); background-size: cover; background-position: center center; background-repeat: no-repeat; background-attachment: fixed; filter: contrast(1.05) saturate(1.05) brightness(0.92) hue-rotate(5deg);"></div>
+    <div id="flashOverlay" class="flash-overlay"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider">La Cripta</a>
+                    <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
+                    <a href="mercado.html" class="nav-link text-sm uppercase tracking-wider">Mercado</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="world-page camp-page">
+        <header class="world-hero">
+            <h1 class="world-hero__title">Privacidad</h1>
+            <p class="world-hero__lede">Qué datos guarda La Cripta, para qué se usan y qué terceros intervienen. Última actualización: 7 de diciembre de 2026.</p>
+        </header>
+        <div class="camp-root">
+            <section class="camp-section">
+                <h2>Datos que guardamos</h2>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>De tu cuenta: nombre de usuario, correo y contraseña (la contraseña se guarda cifrada, no en texto).</li>
+                    <li>Si vinculás Discord: tu identificador y tu avatar de Discord.</li>
+                    <li>Lo que creás o hacés en el sitio: personajes, campañas, tiradas, compras con blines, libros, NPCs y reseñas.</li>
+                    <li>Un registro de las acciones de administración y moderación.</li>
+                </ul>
+                <p>Usamos esos datos para que la plataforma funcione: iniciar sesión, mostrar tus fichas, jugar las mesas, mandarte los correos de verificación y de cambio de contraseña, y moderar la comunidad. No vendemos tus datos.</p>
+            </section>
+            <section class="camp-section">
+                <h2>Lo que queda en tu navegador</h2>
+                <p>Guardamos en el almacenamiento local tu sesión, el tema claro u oscuro y algunas preferencias. Podés borrarlo desde la configuración del navegador; vas a tener que iniciar sesión de nuevo.</p>
+            </section>
+            <section class="camp-section">
+                <h2>Publicidad</h2>
+                <p>Algunas páginas pueden mostrar anuncios de Google AdSense. Google y sus socios usan cookies para mostrar anuncios según tus visitas a este y a otros sitios. Podés desactivar los anuncios personalizados en <a href="https://adssettings.google.com" target="_blank" rel="noopener">la configuración de anuncios de Google</a> y leer <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">cómo usa Google los datos de los sitios asociados</a>.</p>
+            </section>
+            <section class="camp-section">
+                <h2>Servicios de terceros</h2>
+                <p>El sitio está alojado en GitHub Pages; el servidor y la base de datos, en Render. Los correos salen por un proveedor de envío. Las tipografías y algunas librerías se cargan desde Google Fonts y redes de distribución de contenido, que reciben tu dirección IP como en cualquier visita.</p>
+            </section>
+            <section class="camp-section">
+                <h2>Tus datos</h2>
+                <p>Para pedir una copia, corregirlos o borrar tu cuenta, escribinos en el <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener">Discord de La Cripta</a>.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer></footer>
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+</body>
+</html>

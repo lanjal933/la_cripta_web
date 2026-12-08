@@ -491,7 +491,12 @@
     "name": "Señor de las Bestias",
     "classKey": "Explorador",
     "book": "phb",
-    "features": []
+    "features": [
+      { "level": 3, "name": "Compañero del explorador", "text": "Una bestia pelea a tu lado y actúa en tu turno según tus órdenes; mejora con tu bonificador de competencia." },
+      { "level": 7, "name": "Entrenamiento excepcional", "text": "Con tu acción adicional podés ordenarle Destrabarse, Correr o Ayudar, y sus ataques cuentan como mágicos." },
+      { "level": 11, "name": "Furia bestial", "text": "Cuando le ordenás atacar, tu compañero ataca dos veces." },
+      { "level": 15, "name": "Compartir conjuros", "text": "Los conjuros que lanzás sobre vos también afectan a tu compañero si está a 30 pies." }
+    ]
   },
   "caminante": {
     "id": "caminante",

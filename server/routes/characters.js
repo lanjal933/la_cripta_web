@@ -12,6 +12,7 @@ const { HttpError } = require('../lib/httpError');
 const { changeBlines, validBlinesAmount, MAX_BLINES_CHANGE } = require('../lib/economy');
 const World = require('../lib/sheet/world');
 const expeditions = require('./expeditions');
+const sheetRules = require('../lib/sheet/rules');
 
 const router = express.Router();
 router.use(auth);
@@ -647,6 +648,51 @@ router.post('/:ref/to-libre', handle(async (req, res) => {
       actorId: req.user.id, action: 'character.to_libre', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
       before: { mode: 'CRIPTA', status: current.status, xp: current.xp, weeklyTokens: current.weeklyTokens },
       after: { mode: c.mode, status: c.status, xp: c.xp, expeditionsLeft: signups.length }
+    }, tx);
+    return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
+  });
+  res.json({ ...present(updated, req.user), editable: rules.editableFields(updated, req.user) });
+}));
+
+// ─────────────── Estilo de combate y rasgos opcionales ───────────────
+async function ownBuildForOptions(req) {
+  const current = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!current || !canView(req.user, current)) throw new HttpError(404, 'Personaje no encontrado');
+  if (current.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño puede elegir las opciones de su personaje');
+  if (['ARCHIVADO', 'SUSPENDIDO'].includes(current.status)) throw new HttpError(409, `No se puede cambiar un personaje ${current.status.toLowerCase()}`);
+  const build = current.sheet?.build;
+  if (!build || typeof build !== 'object') throw new HttpError(409, 'Este personaje no tiene ficha del asistente');
+  // Un personaje Cripta ya enviado o aprobado suma elecciones, pero no cambia las que hizo.
+  return { current, build, fixed: current.mode === 'CRIPTA' && current.status !== 'BORRADOR', books: await contentBooks.enabledBookIds() };
+}
+
+router.get('/:ref/class-options', handle(async (req, res) => {
+  const { current, build, fixed, books } = await ownBuildForOptions(req);
+  const options = sheetRules.classOptions(build, current.level, books);
+  const cantrips = {};
+  for (const s of options?.styles || []) {
+    if (s.cantrips) cantrips[s.id] = sheetRules.classSpells(s.cantrips).filter((x) => x.level === 0 && Books.allowed('spell', x, books)).map((x) => ({ id: x.id, name: x.name }));
+  }
+  res.json({
+    options, cantrips, fixed,
+    skills: sheetRules.proficientSkills(build).map((k) => ({ id: k, name: Catalog.SKILLS[k].name })),
+    current: { fightingStyle: build.fightingStyle || null, styleCantrips: build.styleCantrips || [], optional: build.optional || [], canny: build.canny || null, companion: build.primalCompanion || null }
+  });
+}));
+
+router.post('/:ref/class-options', handle(async (req, res) => {
+  const { current, build, fixed, books } = await ownBuildForOptions(req);
+  const result = sheetRules.applyClassOptions(build, current.level, req.body, books, fixed);
+  if (result.error) throw new HttpError(400, result.error);
+  const updated = await prisma.$transaction(async (tx) => {
+    const r = await tx.character.updateMany({ where: { id: current.id, updatedAt: current.updatedAt }, data: { sheet: { ...current.sheet, build: result.build } } });
+    if (r.count === 0) throw new HttpError(409, 'El personaje cambió mientras elegías. Recargá e intentá de nuevo.');
+    const c = await tx.character.findUnique({ where: { id: current.id } });
+    await saveVersion(tx, c, 'Opciones de clase', req.user.id);
+    const pick = (b) => ({ fightingStyle: b.fightingStyle || null, optional: b.optional || [], primalCompanion: b.primalCompanion || null });
+    await audit({
+      actorId: req.user.id, action: 'character.class_options', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
+      before: pick(build), after: pick(result.build)
     }, tx);
     return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
   });
