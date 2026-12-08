@@ -151,8 +151,6 @@
       return;
     }
     slot.innerHTML = `
-      ${link('campanas.html', 'Campañas')}
-      ${link('libros.html', 'Libros')}
       ${me.role === 'ADMIN' ? link('admin.html', 'Panel ADMIN') : ''}`;
     account.innerHTML = `
       <span class="acct">

@@ -123,7 +123,7 @@
             const me = await apiClient.getCurrentUser();
             if (me.discordId) return;
             const box = document.createElement('p');
-            box.style.cssText = 'text-align:center;margin:.75rem auto;padding:.6rem 1rem;max-width:42rem;border:1px solid rgba(126,91,239,.4);border-radius:.5rem;background:rgba(126,91,239,.12)';
+            box.style.cssText = 'text-align:center;margin:.75rem auto;padding:.6rem 1rem;max-width:42rem;border:1px solid rgba(126,91,239,.4);border-radius:0;background:rgba(126,91,239,.12)';
             box.innerHTML = 'Para que el bot de Discord vea tus personajes, <a href="vincular-discord.html" style="text-decoration:underline">vinculá tu cuenta con el servidor</a>.';
             document.querySelector('main').prepend(box);
         } catch { /* sin aviso */ }

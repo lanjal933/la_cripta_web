@@ -68,18 +68,18 @@
     if (login) login.addEventListener('click', function () { sessionStorage.setItem('postLoginReturn', location.href); });
   }
 
-  // "VTT · próximamente" en la navegación (no es un link: todavía no existe)
+  // Lo que todavía no está abierto se muestra en la barra, sin enlace
   function addVttTeaser() {
     var links = document.querySelector('nav .flex.flex-wrap, nav [data-nav-links]');
     if (!links || document.getElementById('navVtt')) return;
-    var vtt = document.createElement('span');
-    vtt.id = 'navVtt';
-    vtt.className = 'nav-link nav-soon';
-    vtt.setAttribute('aria-disabled', 'true');
-    vtt.innerHTML = 'VTT <small>próximamente</small>';
-    var creation = links.querySelector('a[href*="mercado.html"]');
-    if (creation && creation.nextSibling) links.insertBefore(vtt, creation.nextSibling);
-    else links.appendChild(vtt);
+    [['navCampanas', 'Campañas'], ['navVtt', 'VTT']].forEach(function (item) {
+      var soon = document.createElement('span');
+      soon.id = item[0];
+      soon.className = 'nav-link nav-soon';
+      soon.setAttribute('aria-disabled', 'true');
+      soon.innerHTML = item[1] + ' <small>próximamente</small>';
+      links.appendChild(soon);
+    });
   }
 
   // Barra secundaria de La Cripta: segunda fila de la barra fija

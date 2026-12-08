@@ -14,20 +14,20 @@
 /* ── Filtros y grilla ── */
 .npc-filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.6rem; margin-bottom: 1.25rem; }
 .npc-filters input, .npc-filters select, .npc-form input, .npc-form select, .npc-form textarea {
-  width: 100%; padding: 0.6rem 0.75rem; border-radius: 6px; font: inherit; font-size: 1rem;
+  width: 100%; padding: 0.6rem 0.75rem; border-radius: 0; font: inherit; font-size: 1rem;
   background: rgb(var(--c-bg) / 0.75); border: 1px solid var(--wp-line); color: var(--wp-ink);
 }
 .npc-filters input:focus, .npc-filters select:focus, .npc-form :is(input, select, textarea):focus { outline: 2px solid var(--wp-accent); outline-offset: 1px; }
 .npc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.9rem; }
 .npc-card {
-  display: flex; gap: 0.85rem; text-align: left; padding: 1rem; border-radius: 10px; cursor: pointer;
+  display: flex; gap: 0.85rem; text-align: left; padding: 1rem; border-radius: 0; cursor: pointer;
   background: var(--wp-panel); border: 1px solid var(--wp-line); color: var(--wp-ink);
   transition: border-color 0.2s, transform 0.2s;
 }
 .npc-card:hover { border-color: rgb(var(--c-gold) / 0.5); transform: translateY(-2px); }
 .npc-card:focus-visible { outline: 2px solid var(--wp-accent); outline-offset: 2px; }
 .npc-card__seal {
-  flex: none; width: 2.6rem; height: 2.6rem; border-radius: 3px; display: grid; place-items: center;
+  flex: none; width: 2.6rem; height: 2.6rem; border-radius: 0; display: grid; place-items: center;
   font-family: 'Ubuntu', serif; font-size: 1.3rem; color: var(--wp-gold);
   border: 1px solid rgb(var(--c-gold) / 0.45); background: rgb(var(--c-gold) / 0.08);
 }
@@ -36,13 +36,13 @@
 .npc-card__role { font-family: 'Ubuntu', sans-serif; font-size: 0.85rem; color: var(--wp-gold); }
 .npc-card__sum { font-size: 0.95rem; color: var(--wp-muted); line-height: 1.45; }
 .npc-card__tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.2rem; }
-.npc-card__tags span { font-family: 'Ubuntu', sans-serif; font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 3px; border: 1px solid var(--wp-line); color: var(--wp-faint); }
+.npc-card__tags span { font-family: 'Ubuntu', sans-serif; font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 0; border: 1px solid var(--wp-line); color: var(--wp-faint); }
 .npc-card__tags .is-warn { color: var(--blood); border-color: rgba(240, 165, 138, 0.4); }
 .npc-pager { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1.5rem; color: var(--wp-faint); }
 
 /* ── Botones ── */
 .npc-btn {
-  font-family: 'Ubuntu', sans-serif; font-weight: 500; font-size: 0.95rem; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer;
+  font-family: 'Ubuntu', sans-serif; font-weight: 500; font-size: 0.95rem; padding: 0.5rem 1rem; border-radius: 0; cursor: pointer;
   border: 1px solid var(--wp-line); background: rgba(126, 91, 239, 0.1); color: var(--wp-ink); transition: background 0.2s, border-color 0.2s;
 }
 .npc-btn:hover:not(:disabled) { background: rgba(126, 91, 239, 0.25); border-color: rgb(var(--c-tint) / 0.45); }
@@ -52,7 +52,7 @@
 .npc-btn--danger { color: var(--blood); border-color: rgba(240, 165, 138, 0.35); background: none; }
 
 /* ── Ficha (diálogo) ── */
-.npc-dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); padding: 0; border: 1px solid rgb(var(--c-gold) / 0.35); border-radius: 12px; background: var(--leather-2); color: var(--ink); }
+.npc-dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); padding: 0; border: 1px solid rgb(var(--c-gold) / 0.35); border-radius: 0; background: var(--leather-2); color: var(--ink); }
 .npc-dialog::backdrop { background: rgba(8, 5, 12, 0.7); backdrop-filter: blur(3px); }
 .npc-sheet { --wp-ink: var(--ink); --wp-muted: var(--ink-2); --wp-faint: var(--ink-3); --wp-gold: var(--brass); --wp-line: var(--rule-2); --wp-accent: var(--seal-ink); }
 .npc-sheet__head { display: flex; justify-content: space-between; gap: 1rem; padding: 1.4rem 1.5rem 1rem; border-bottom: 1px solid var(--wp-line); }
@@ -84,14 +84,14 @@
 .npc-quota { text-align: center; color: var(--wp-muted); margin-bottom: 1.5rem; }
 .npc-quota a { color: var(--wp-accent); text-decoration: underline; }
 .npc-form { display: grid; gap: 1.2rem; max-width: 52rem; margin: 0 auto; }
-.npc-step { background: var(--wp-panel); border: 1px solid var(--wp-line); border-radius: 12px; padding: 1.25rem 1.4rem; display: grid; gap: 1rem; }
+.npc-step { background: var(--wp-panel); border: 1px solid var(--wp-line); border-radius: 0; padding: 1.25rem 1.4rem; display: grid; gap: 1rem; }
 .npc-step--hidden { border-style: dashed; border-color: rgb(var(--c-tint) / 0.3); }
 .npc-step > header { display: flex; align-items: flex-start; gap: 0.9rem; }
 .npc-step > header > div { flex: 1; }
 .npc-step h3 { font-family: 'Ubuntu', serif; font-size: 1.35rem; }
 .npc-step header p { color: var(--wp-faint); font-size: 0.92rem; }
-.npc-step__n { flex: none; width: 2rem; height: 2rem; border-radius: 3px; display: grid; place-items: center; font-family: 'Ubuntu', sans-serif; font-weight: 700; color: var(--wp-gold); border: 1px solid rgb(var(--c-gold) / 0.45); }
-.npc-lock, .npc-open { font-family: 'Ubuntu', sans-serif; font-size: 0.75rem; padding: 0.15rem 0.55rem; border-radius: 3px; white-space: nowrap; }
+.npc-step__n { flex: none; width: 2rem; height: 2rem; border-radius: 0; display: grid; place-items: center; font-family: 'Ubuntu', sans-serif; font-weight: 700; color: var(--wp-gold); border: 1px solid rgb(var(--c-gold) / 0.45); }
+.npc-lock, .npc-open { font-family: 'Ubuntu', sans-serif; font-size: 0.75rem; padding: 0.15rem 0.55rem; border-radius: 0; white-space: nowrap; }
 .npc-lock { color: var(--wp-accent); border: 1px solid rgb(var(--c-tint) / 0.4); }
 .npc-open { color: var(--wp-faint); border: 1px solid var(--wp-line); }
 .npc-field { display: grid; gap: 0.45rem; }
@@ -100,46 +100,46 @@
 .npc-field small.is-ok { color: #9fd8a8; }
 .npc-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .npc-chip {
-  font-family: 'Ubuntu', sans-serif; font-size: 0.9rem; padding: 0.35rem 0.8rem; border-radius: 3px; cursor: pointer;
+  font-family: 'Ubuntu', sans-serif; font-size: 0.9rem; padding: 0.35rem 0.8rem; border-radius: 0; cursor: pointer;
   border: 1px solid var(--wp-line); background: rgb(var(--c-bg) / 0.6); color: var(--wp-muted); transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .npc-chip:hover { color: var(--wp-ink); border-color: rgb(var(--c-tint) / 0.4); }
 .npc-chip[aria-pressed="true"] { background: rgba(126, 91, 239, 0.3); border-color: #9b80f2; color: #fff; }
 .npc-points { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; }
-.npc-point { display: grid; grid-template-columns: 1.8rem 1fr 1.8rem; align-items: center; justify-items: center; gap: 0.2rem; padding: 0.5rem 0.3rem; border-radius: 8px; border: 1px solid var(--wp-line); background: rgb(var(--c-bg) / 0.5); }
+.npc-point { display: grid; grid-template-columns: 1.8rem 1fr 1.8rem; align-items: center; justify-items: center; gap: 0.2rem; padding: 0.5rem 0.3rem; border-radius: 0; border: 1px solid var(--wp-line); background: rgb(var(--c-bg) / 0.5); }
 .npc-point b { grid-column: 1 / -1; font-family: 'Ubuntu', sans-serif; font-size: 0.78rem; letter-spacing: 0.08em; color: var(--wp-gold); }
 .npc-point output { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .npc-point small { grid-column: 1 / -1; }
-.npc-point button { width: 1.8rem; height: 1.8rem; border-radius: 3px; border: 1px solid var(--wp-line); background: none; color: var(--wp-ink); cursor: pointer; font-size: 1.1rem; line-height: 1; }
+.npc-point button { width: 1.8rem; height: 1.8rem; border-radius: 0; border: 1px solid var(--wp-line); background: none; color: var(--wp-ink); cursor: pointer; font-size: 1.1rem; line-height: 1; }
 .npc-point button:disabled { opacity: 0.3; cursor: not-allowed; }
-.npc-preview { padding: 0.9rem 1rem; border-radius: 8px; background: rgba(126, 91, 239, 0.07); border: 1px solid rgb(var(--c-tint) / 0.2); }
+.npc-preview { padding: 0.9rem 1rem; border-radius: 0; background: rgba(126, 91, 239, 0.07); border: 1px solid rgb(var(--c-tint) / 0.2); }
 .npc-items { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.npc-item { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.4rem 0.3rem 0.75rem; border-radius: 3px; background: rgb(var(--c-gold) / 0.12); border: 1px solid rgb(var(--c-gold) / 0.35); font-size: 0.9rem; }
+.npc-item { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.4rem 0.3rem 0.75rem; border-radius: 0; background: rgb(var(--c-gold) / 0.12); border: 1px solid rgb(var(--c-gold) / 0.35); font-size: 0.9rem; }
 .npc-item button { background: none; border: 0; color: var(--wp-faint); cursor: pointer; }
 .npc-item-results { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.npc-item-results button { font-size: 0.88rem; padding: 0.3rem 0.7rem; border-radius: 6px; border: 1px dashed var(--wp-line); background: none; color: var(--wp-muted); cursor: pointer; }
+.npc-item-results button { font-size: 0.88rem; padding: 0.3rem 0.7rem; border-radius: 0; border: 1px dashed var(--wp-line); background: none; color: var(--wp-muted); cursor: pointer; }
 .npc-item-results button:hover { color: var(--wp-ink); border-style: solid; }
 .npc-item-results p { color: var(--wp-faint); font-size: 0.9rem; }
 .npc-errors:empty { display: none; }
-.npc-errors { padding: 0.9rem 1.1rem; border-radius: 8px; border: 1px solid rgba(240, 165, 138, 0.4); background: rgba(240, 165, 138, 0.08); color: #f3c3b1; }
+.npc-errors { padding: 0.9rem 1.1rem; border-radius: 0; border: 1px solid rgba(240, 165, 138, 0.4); background: rgba(240, 165, 138, 0.08); color: #f3c3b1; }
 .npc-errors ul { margin: 0.4rem 0 0 1.1rem; list-style: disc; }
 .npc-actions { display: flex; justify-content: center; }
 
 /* ── Página de ciudad ── */
 .world-hero__eyebrow a { color: inherit; }
 .city-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
-.city-card { background: var(--wp-panel); border: 1px solid var(--wp-line); border-radius: 12px; padding: 1.2rem 1.3rem; display: grid; gap: 0.6rem; align-content: start; }
+.city-card { background: var(--wp-panel); border: 1px solid var(--wp-line); border-radius: 0; padding: 1.2rem 1.3rem; display: grid; gap: 0.6rem; align-content: start; }
 .city-card h3 { font-family: 'Ubuntu', serif; font-size: 1.3rem; color: var(--wp-ink); }
 .city-card p, .city-card li { color: var(--wp-muted); line-height: 1.55; }
 .city-card ul { list-style: disc; margin-left: 1.1rem; }
 .city-card strong { color: var(--wp-ink); }
 .city-card__note { font-size: 0.88rem; color: var(--wp-faint) !important; }
 .city-residents { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.6rem; }
-.city-residents a { display: grid; gap: 0.15rem; padding: 0.85rem 1rem; border-radius: 10px; background: var(--wp-panel); border: 1px solid var(--wp-line); transition: border-color 0.2s; }
+.city-residents a { display: grid; gap: 0.15rem; padding: 0.85rem 1rem; border-radius: 0; background: var(--wp-panel); border: 1px solid var(--wp-line); transition: border-color 0.2s; }
 .city-residents a:hover { border-color: rgb(var(--c-gold) / 0.5); }
 .city-residents__name { font-family: 'Ubuntu', serif; font-size: 1.15rem; }
 .city-residents__meta { font-size: 0.88rem; color: var(--wp-faint); }
-.city-residents__badge { justify-self: start; margin-top: 0.3rem; font-family: 'Ubuntu', sans-serif; font-size: 0.75rem; padding: 0.1rem 0.55rem; border-radius: 3px; color: var(--wp-gold); border: 1px solid rgb(var(--c-gold) / 0.45); }
+.city-residents__badge { justify-self: start; margin-top: 0.3rem; font-family: 'Ubuntu', sans-serif; font-size: 0.75rem; padding: 0.1rem 0.55rem; border-radius: 0; color: var(--wp-gold); border: 1px solid rgb(var(--c-gold) / 0.45); }
 .city-npcs__head { margin-bottom: 1rem; color: var(--wp-muted); }
 .city-npcs__head a, .city-folio__page { color: var(--wp-accent); text-decoration: underline; text-underline-offset: 3px; }
 .city-folio__page { display: inline-block; margin-top: 1rem; font-family: 'Ubuntu', sans-serif; }

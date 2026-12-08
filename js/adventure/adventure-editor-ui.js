@@ -168,22 +168,22 @@ function createNodeElement(node) {
     // Connection points (3 top, 3 sides, 3 bottom)
     const connectionPoints = `
         <!-- Top points -->
-        <div class="connection-point top-left" data-position="top-left" style="position: absolute; top: -6px; left: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
-        <div class="connection-point top-center" data-position="top-center" style="position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
-        <div class="connection-point top-right" data-position="top-right" style="position: absolute; top: -6px; right: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point top-left" data-position="top-left" style="position: absolute; top: -6px; left: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point top-center" data-position="top-center" style="position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point top-right" data-position="top-right" style="position: absolute; top: -6px; right: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
         
         <!-- Side points -->
-        <div class="connection-point left-top" data-position="left-top" style="position: absolute; left: -6px; top: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
-        <div class="connection-point left-center" data-position="left-center" style="position: absolute; left: -6px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
-        <div class="connection-point left-bottom" data-position="left-bottom" style="position: absolute; left: -6px; bottom: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
-        <div class="connection-point right-top" data-position="right-top" style="position: absolute; right: -6px; top: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
-        <div class="connection-point right-center" data-position="right-center" style="position: absolute; right: -6px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
-        <div class="connection-point right-bottom" data-position="right-bottom" style="position: absolute; right: -6px; bottom: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point left-top" data-position="left-top" style="position: absolute; left: -6px; top: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point left-center" data-position="left-center" style="position: absolute; left: -6px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point left-bottom" data-position="left-bottom" style="position: absolute; left: -6px; bottom: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point right-top" data-position="right-top" style="position: absolute; right: -6px; top: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point right-center" data-position="right-center" style="position: absolute; right: -6px; top: 50%; transform: translateY(-50%); width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point right-bottom" data-position="right-bottom" style="position: absolute; right: -6px; bottom: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
         
         <!-- Bottom points -->
-        <div class="connection-point bottom-left" data-position="bottom-left" style="position: absolute; bottom: -6px; left: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
-        <div class="connection-point bottom-center" data-position="bottom-center" style="position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
-        <div class="connection-point bottom-right" data-position="bottom-right" style="position: absolute; bottom: -6px; right: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 50%; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point bottom-left" data-position="bottom-left" style="position: absolute; bottom: -6px; left: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point bottom-center" data-position="bottom-center" style="position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
+        <div class="connection-point bottom-right" data-position="bottom-right" style="position: absolute; bottom: -6px; right: 25%; width: 12px; height: 12px; background: #8b5cf6; border-radius: 0; cursor: crosshair; z-index: 10;"></div>
     `;
     
     // Build choices HTML

@@ -8,7 +8,7 @@
     <style>
         body { margin: 0; background: #120e18; color: #ece4d3; font-family: 'Ubuntu', system-ui, sans-serif; }
         main { max-width: 640px; margin: 0 auto; padding: 48px 20px; }
-        .card { background: #1e1829; border: 1px solid #3a2f4d; border-radius: 12px; padding: 28px; }
+        .card { background: #1e1829; border: 1px solid #3a2f4d; border-radius: 0; padding: 28px; }
         h1 { font-family: 'Ubuntu', system-ui, sans-serif; font-weight: 400; margin: 0 0 4px; color: #c0abff; }
         .meta { color: #978ca8; margin: 0 0 18px; }
         dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 18px; }
@@ -16,7 +16,8 @@
         dd { margin: 0; }
         p.desc { line-height: 1.6; white-space: pre-line; }
         a { color: #c0abff; }
-    </style>
+        *, *::before, *::after { border-radius:0 !important; }
+</style>
 </head>
 <body>
 <main>

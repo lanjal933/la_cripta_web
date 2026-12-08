@@ -184,7 +184,7 @@ class EventParser {
                 background: #2f3136;
                 border-left: 4px solid ${event.color};
                 padding: 16px;
-                border-radius: 8px;
+                border-radius: 0;
                 margin-bottom: 12px;
             ">
                 <div class="event-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
@@ -193,7 +193,7 @@ class EventParser {
                         background: ${event.color};
                         color: white;
                         padding: 4px 12px;
-                        border-radius: 12px;
+                        border-radius: 0;
                         font-size: 12px;
                         font-weight: bold;
                     ">#${event.type}</span>
@@ -207,7 +207,7 @@ class EventParser {
                 ${event.description ? `<p style="color: #dcddde; margin: 8px 0;">${event.description}</p>` : ''}
                 ${event.tags.length > 0 ? `
                     <div style="margin-top: 8px;">
-                        ${event.tags.map(tag => `<span style="background: #5865F2; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-right: 4px;">${tag}</span>`).join('')}
+                        ${event.tags.map(tag => `<span style="background: #5865F2; color: white; padding: 2px 8px; border-radius: 0; font-size: 12px; margin-right: 4px;">${tag}</span>`).join('')}
                     </div>
                 ` : ''}
             </div>

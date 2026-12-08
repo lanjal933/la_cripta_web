@@ -7,6 +7,12 @@
 
   root.setAttribute('data-theme', localStorage.getItem(KEY) === 'light' ? 'light' : 'dark');
 
+  // Campañas y mesa fuera de servicio. Para reabrirlas, borrar este bloque.
+  if (/\/(campanas|mesa)(\.html)?$/.test(location.pathname)) {
+    location.replace(base + 'pages/proximamente.html');
+    return;
+  }
+
   // Los colores de Tailwind de cada página pasan a seguir el tema
   var v = function (name) { return 'rgb(var(--c-' + name + ') / <alpha-value>)'; };
   var COLORS = {
@@ -70,7 +76,7 @@
     var items = nav.querySelectorAll('.nav-link:not([data-icon])');
     for (var i = 0; i < items.length; i++) {
       var el = items[i];
-      var key = el.id === 'navVtt' ? 'vtt' : ((el.getAttribute('href') || '').split('/').pop() || '').replace('.html', '');
+      var key = el.id === 'navVtt' ? 'vtt' : el.id === 'navCampanas' ? 'campanas' : ((el.getAttribute('href') || '').split('/').pop() || '').replace('.html', '');
       el.setAttribute('data-icon', key);
       if (ICONS[key]) el.insertAdjacentHTML('afterbegin', svg(ICONS[key]));
     }
@@ -156,7 +162,7 @@
     foot.innerHTML = '<div class="site-foot__in">' +
       '<div class="site-foot__brand"><img src="' + base + 'images/logo-cripta.png" alt="" width="40" height="40">' +
       '<div><p><strong>La Cripta</strong>Comunidad de Dungeons &amp; Dragons 5e en español, jugada como West Marches.</p>' + socialRow() + '</div></div>' +
-      '<div><h2>En el sitio</h2>' + list([['index.html', 'Inicio'], ['pages/personajes.html', 'Personajes'], ['pages/cripta.html', 'El mundo'], ['pages/campanas.html', 'Campañas'], ['pages/libros.html', 'Libros']]) + '</div>' +
+      '<div><h2>En el sitio</h2>' + list([['index.html', 'Inicio'], ['pages/personajes.html', 'Personajes'], ['pages/cripta.html', 'La Cripta']]) + '</div>' +
       '<div><h2>Comunidad</h2>' + list([['https://discord.gg/gsdHM8fDeB', 'Discord'], ['https://www.instagram.com/la_cripta_comunidad_dnd', 'Instagram'], ['pages/licencias.html', 'Licencias y créditos'], ['pages/privacidad.html', 'Privacidad']]) + '</div>' +
       '</div><p class="site-foot__legal"><span>© La Cripta · Creado por Roko</span><span>Incluye material del SRD 5.1 y 5.2.1 (CC-BY-4.0).</span></p>';
   }

@@ -122,7 +122,7 @@ body {
     flex: 0 0 200px;
     background: var(--bg-panel);
     border: 1px solid var(--violet-primary);
-    border-radius: 12px;
+    border-radius: 0;
     padding: 16px;
     text-align: center;
     transition: all 0.3s ease;
@@ -170,7 +170,7 @@ body {
 .category-tab {
     background: var(--bg-panel);
     border: 1px solid var(--violet-primary);
-    border-radius: 8px;
+    border-radius: 0;
     padding: 8px 16px;
     color: var(--silver-soft);
     cursor: pointer;
@@ -348,7 +348,7 @@ footer::after {
     align-items: center;
     gap: 0.625rem;
     padding: 0.875rem 1.5rem;
-    border-radius: var(--radius-lg);
+    border-radius: 0;
     font-weight: 600;
     font-size: 0.9rem;
     transition: all var(--transition-smooth);
@@ -561,7 +561,7 @@ footer::after {
 
 ::-webkit-scrollbar-thumb {
     background: var(--bg-hover);
-    border-radius: 4px;
+    border-radius: 0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -574,7 +574,7 @@ footer::after {
     backdrop-filter: blur(var(--glass-blur));
     -webkit-backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--glass-border);
-    border-radius: var(--radius-xl);
+    border-radius: 0;
     padding: var(--spacing-lg);
     transition: all var(--transition-smooth);
     box-shadow:
@@ -630,7 +630,7 @@ footer::after {
 /* Card Variants */
 .card-compact {
     padding: var(--spacing-md);
-    border-radius: var(--radius-lg);
+    border-radius: 0;
 }
 
 .card-elevated {
@@ -653,7 +653,7 @@ footer::after {
     background: var(--gradient-violet);
     color: var(--white-warm);
     border: none;
-    border-radius: var(--radius-lg);
+    border-radius: 0;
     padding: 1rem 2rem;
     font-family: var(--font-body);
     font-weight: 600;
@@ -699,7 +699,7 @@ footer::after {
     background: rgba(123, 92, 232, 0.12);
     color: var(--violet-soft);
     border: 1px solid rgba(123, 92, 232, 0.3);
-    border-radius: var(--radius-lg);
+    border-radius: 0;
     padding: 1rem 2rem;
     font-family: var(--font-body);
     font-weight: 600;
@@ -723,7 +723,7 @@ footer::after {
     background: transparent;
     color: var(--violet-soft);
     border: 1px solid transparent;
-    border-radius: var(--radius-lg);
+    border-radius: 0;
     padding: 0.875rem 1.75rem;
     font-family: var(--font-body);
     font-weight: 600;
@@ -761,7 +761,7 @@ footer::after {
     background: linear-gradient(90deg, var(--violet-primary), var(--violet-soft));
     transition: all var(--transition-smooth);
     transform: translateX(-50%);
-    border-radius: 2px;
+    border-radius: 0;
     box-shadow: 0 0 12px rgba(123, 92, 232, 0.5);
 }
 
@@ -786,7 +786,7 @@ select {
     background: rgba(15, 13, 24, 0.85);
     backdrop-filter: blur(12px);
     border: 1px solid rgba(123, 92, 232, 0.25);
-    border-radius: var(--radius-lg);
+    border-radius: 0;
     padding: 1rem 1.5rem;
     color: var(--white-warm);
     font-family: var(--font-body);
@@ -819,7 +819,7 @@ table {
     background: var(--glass-bg);
     backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--glass-border);
-    border-radius: var(--radius-xl);
+    border-radius: 0;
     overflow: hidden;
 }
 
@@ -1067,7 +1067,7 @@ tr:hover td {
     width: 4px;
     height: 4px;
     background: var(--violet-primary);
-    border-radius: 3px;
+    border-radius: 0;
     box-shadow: 0 0 8px rgba(123, 92, 232, 0.5);
 }
 
@@ -1115,7 +1115,7 @@ tr:hover td {
 /* Status Bar - Enhanced */
 .status-bar {
     background: linear-gradient(90deg, var(--violet-primary) var(--fill), var(--bg-panel) var(--fill));
-    border-radius: var(--radius-sm);
+    border-radius: 0;
     box-shadow: 0 0 16px rgba(123, 92, 232, 0.25);
     height: 8px;
     transition: all var(--transition-normal);
@@ -1282,7 +1282,7 @@ tr:hover td {
     background-color: var(--bg-panel);
     color: var(--violet-soft);
     padding: 0.25em 0.6em;
-    border-radius: var(--radius-sm);
+    border-radius: 0;
     font-family: 'Courier New', monospace;
     font-size: 0.9em;
     border: 1px solid rgba(123, 92, 232, 0.15);
@@ -1291,7 +1291,7 @@ tr:hover td {
 .markdown-content pre {
     background-color: var(--bg-panel);
     border: 1px solid rgba(123, 92, 232, 0.2);
-    border-radius: var(--radius-lg);
+    border-radius: 0;
     padding: 1.25em;
     overflow-x: auto;
     margin: 1.5em 0;
@@ -1331,7 +1331,7 @@ tr:hover td {
     color: var(--silver-soft);
     font-style: italic;
     background: rgba(123, 92, 232, 0.08);
-    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    border-radius: 0;
 }
 
 .markdown-content a {
@@ -1352,7 +1352,7 @@ tr:hover td {
     width: 100%;
     margin: 1.5em 0;
     background: var(--bg-card);
-    border-radius: var(--radius-lg);
+    border-radius: 0;
     overflow: hidden;
     border: 1px solid rgba(123, 92, 232, 0.15);
 }
@@ -1421,7 +1421,7 @@ tr:hover td {
 
     .card {
         padding: var(--spacing-md);
-        border-radius: var(--radius-lg);
+        border-radius: 0;
     }
 
     .btn-primary,

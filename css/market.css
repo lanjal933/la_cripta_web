@@ -3,16 +3,16 @@
 .market-head { margin-bottom: 2rem; }
 .market-title { font-size: clamp(2.8rem, 7vw, 4.5rem); line-height: 1; color: var(--ink); margin: 0 0 0.75rem; }
 .market-lede { color: var(--ink-2); font-size: 1.15rem; font-style: italic; max-width: 40rem; margin: 0; }
-.market-lede code { font-family: var(--font-ui); font-style: normal; background: var(--folio-2); color: var(--ink); padding: 0.05rem 0.35rem; border-radius: 3px; }
+.market-lede code { font-family: var(--font-ui); font-style: normal; background: var(--folio-2); color: var(--ink); padding: 0.05rem 0.35rem; border-radius: 0; }
 
 /* La bolsa: quién paga y cuánto tiene */
-.purse { position: sticky; top: 4.8rem; z-index: 6; background: var(--leather-2); border: 1px solid var(--rule-2); border-radius: 4px; padding: 0.9rem 1.1rem; margin-bottom: 1.75rem; box-shadow: 0 14px 24px -18px rgb(0 0 0 / calc(0.9 * var(--shadow-k))); }
+.purse { position: sticky; top: 4.8rem; z-index: 6; background: var(--leather-2); border: 1px solid var(--rule-2); border-radius: 0; padding: 0.9rem 1.1rem; margin-bottom: 1.75rem; box-shadow: 0 14px 24px -18px rgb(0 0 0 / calc(0.9 * var(--shadow-k))); }
 .purse-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
 .purse-msg p { margin: 0; color: var(--ink-2); }
 .purse-msg .btn-secondary { padding: 0.55rem 1rem !important; }
 .purse-on { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
 .purse-label { font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.05em; color: var(--ink-3); }
-.purse-select { background: var(--folio); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 3px; padding: 0.5rem 0.75rem; font-size: 1rem; min-width: 14rem; }
+.purse-select { background: var(--folio); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 0; padding: 0.5rem 0.75rem; font-size: 1rem; min-width: 14rem; }
 .purse-select:focus { outline: none; border-color: var(--seal-ink); box-shadow: 0 0 0 3px rgba(126, 91, 239, 0.25); }
 .purse-balance { margin: 0 0 0 auto; display: flex; align-items: baseline; gap: 0.45rem; }
 .purse-balance strong { font-family: var(--font-display); font-weight: 400; font-size: 1.8rem; color: var(--brass); line-height: 1; }
@@ -24,7 +24,7 @@
 .shop-tabs button:hover { color: var(--ink-2); }
 .shop-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--seal-hi); }
 .shop-search { margin-bottom: 0.6rem; }
-.shop-search input { background: var(--folio); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 3px; padding: 0.5rem 0.8rem; font-size: 1rem; width: 15rem; max-width: 100%; }
+.shop-search input { background: var(--folio); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 0; padding: 0.5rem 0.8rem; font-size: 1rem; width: 15rem; max-width: 100%; }
 .shop-search input:focus { outline: none; border-color: var(--seal-ink); }
 
 .ware-group { margin-bottom: 2.25rem; }
@@ -33,7 +33,7 @@
 .ware-head { padding: 0 1rem 0.35rem; }
 .ware-head span { font-family: var(--font-ui-sc); font-weight: 700; letter-spacing: 0.05em; font-size: 0.85rem; color: var(--ink-3); }
 .ware-head span:nth-child(2), .ware-head span:nth-child(3) { text-align: right; }
-.ware-list { list-style: none; margin: 0; padding: 0; background: var(--folio); border: 1px solid var(--rule-2); border-radius: 4px; }
+.ware-list { list-style: none; margin: 0; padding: 0; background: var(--folio); border: 1px solid var(--rule-2); border-radius: 0; }
 .ware { padding: 0.85rem 1rem; border-bottom: 1px solid var(--rule); }
 .ware:last-child { border-bottom: 0; }
 .ware:hover { background: rgb(var(--c-tint) / 0.035); }
@@ -42,7 +42,7 @@
 .ware-weight { text-align: right; color: var(--ink-3); font-size: 0.95rem; font-variant-numeric: lining-nums tabular-nums; }
 .ware-price { text-align: right; color: var(--brass); font-family: var(--font-display); font-size: 1.3rem; }
 .ware-buy { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.ware-qty { width: 3.6rem; background: var(--leather-2); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 3px; padding: 0.4rem 0.4rem; text-align: center; font-variant-numeric: tabular-nums; }
+.ware-qty { width: 3.6rem; background: var(--leather-2); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 0; padding: 0.4rem 0.4rem; text-align: center; font-variant-numeric: tabular-nums; }
 .ware-btn { padding: 0.45rem 0.9rem !important; font-size: 0.92rem !important; }
 .shop-empty, .loading { color: var(--ink-3); font-style: italic; }
 

@@ -2,7 +2,7 @@
 .home { max-width: 74rem; margin: 0 auto; padding: 6rem 1rem 2rem; display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .home { grid-template-columns: minmax(0, 1fr) 21rem; } }
 .home-main, .home-side { display: grid; gap: 1.5rem; min-width: 0; }
-.panel { background: var(--folio); border: 1px solid var(--rule-2); border-radius: 6px; overflow: hidden; }
+.panel { background: var(--folio); border: 1px solid var(--rule-2); border-radius: 0; overflow: hidden; }
 .panel-body { padding: 1.5rem; }
 .panel h2 { font-size: 1.7rem; line-height: 1.2; color: var(--ink); margin-bottom: 0.75rem; }
 .panel p { color: var(--ink-2); max-width: 44rem; }
@@ -36,7 +36,7 @@ nav.panel .side-title { padding: 1rem 1.25rem 0.75rem; }
 .side-menu small { display: block; font-size: 0.9rem; color: var(--ink-3); }
 
 .socials { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.social { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; border: 1px solid var(--rule-2); border-radius: 3px; color: var(--ink); font-family: var(--font-ui); }
+.social { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.9rem; border: 1px solid var(--rule-2); border-radius: 0; color: var(--ink); font-family: var(--font-ui); }
 .social:hover { background: var(--folio-2); border-color: var(--seal-hi); }
 
 footer.home-foot { background: transparent !important; border: 0 !important; text-align: center; padding: 1rem 1rem 2rem; color: var(--ink-3); font-family: var(--font-ui); font-size: 0.95rem; }
@@ -47,6 +47,8 @@ footer.home-foot { background: transparent !important; border: 0 !important; tex
 .review-form { display: grid; gap: 1rem; justify-items: start; }
 .review-form[hidden] { display: none; }
 .review-form label { display: grid; gap: 0.35rem; width: 100%; font-family: var(--font-ui); font-weight: 700; color: var(--ink); }
-.review-form textarea { width: 100%; resize: vertical; padding: 0.6rem 0.75rem; background: var(--leather); border: 1px solid var(--rule-2); border-radius: 3px; color: var(--ink); font-family: var(--font-ui); font-weight: 400; }
+.review-form textarea { width: 100%; resize: vertical; padding: 0.6rem 0.75rem; background: var(--leather); border: 1px solid var(--rule-2); border-radius: 0; color: var(--ink); font-family: var(--font-ui); font-weight: 400; }
 .review-form textarea:focus-visible { outline: 2px solid var(--seal-hi); outline-offset: 1px; }
 .review-form button { padding: 0.75rem 1.4rem !important; }
+.side-menu .side-soon { display: flex; align-items: center; gap: 0.9rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--rule); color: var(--ink-3); font-family: var(--font-ui); line-height: 1.3; }
+.side-menu .side-soon svg { color: var(--ink-3); }
