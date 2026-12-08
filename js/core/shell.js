@@ -246,6 +246,7 @@
     var ads = window.CRIPTA_ADS || {};
     var google = ads.adsense || {};
     var slots = document.querySelectorAll('[data-ad]');
+    var turn = Math.floor(Math.random() * 100);
     for (var i = 0; i < slots.length; i++) {
       var slot = slots[i];
       var kind = slot.getAttribute('data-ad');
@@ -253,7 +254,7 @@
       var list = ads[kind] || [];
       slot.hidden = false;
       if (google.client && block) adsense(slot, kind, google.client, block);
-      else if (list.length) houseAd(slot, list[Math.floor(Math.random() * list.length)]);
+      else if (list.length) houseAd(slot, list[turn++ % list.length]);
       else if (LOCAL) slot.replaceChildren(el('div', 'ad-empty', 'Espacio publicitario'));
       else slot.hidden = true;
     }

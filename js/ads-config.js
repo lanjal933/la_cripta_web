@@ -11,7 +11,15 @@
 //   href   a dónde lleva (https://… o una página del sitio)
 //   cta    texto del botón
 //   image  imagen opcional, por ejemplo 'images/anuncios/dados.jpg' (ancho ideal: 600 px)
-// Cada hueco muestra uno al azar. En la web publicada, un hueco sin nada no se ve.
+// Los huecos de una página se reparten los anuncios sin repetir mientras alcancen.
+// En la web publicada, un hueco sin nada no se ve.
+// Anuncios de la casa: se ven mientras no haya bloque de Google
+const DE_LA_CASA = [
+  { title: 'Sumate al Discord', text: 'Ahí se arman las expediciones de La Cripta.', href: 'https://discord.gg/gsdHM8fDeB', cta: 'Entrar al Discord' },
+  { title: 'Creá tu personaje', text: 'Asistente paso a paso para D&D 5e.', href: 'pages/creacion-personaje.html', cta: 'Empezar' },
+  { title: 'La Cripta en Instagram', text: 'Seguí las novedades de la comunidad.', href: 'https://www.instagram.com/la_cripta_comunidad_dnd', cta: 'Ver Instagram' }
+];
+
 window.CRIPTA_ADS = {
   adsense: {
     client: 'ca-pub-3153289621679960',
@@ -23,8 +31,8 @@ window.CRIPTA_ADS = {
     }
   },
 
-  sidebar: [],
-  sidebar2: [],
-  banner: [],
-  rail: []
+  sidebar: DE_LA_CASA,
+  sidebar2: DE_LA_CASA,
+  banner: DE_LA_CASA,
+  rail: DE_LA_CASA
 };

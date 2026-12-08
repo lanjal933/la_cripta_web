@@ -595,3 +595,5 @@ body:has(.world-lock) :is(.ad-slot, .ad-rail) { display: none; }
 /* ─────────────── Sin círculos: cuadrados o esquinas apenas redondeadas ─────────────── */
 .rounded-full { border-radius: var(--radius) !important; }
 .animate-spin.rounded-full { border-radius: 9999px !important; }
+/* Los anuncios laterales empiezan debajo de la cabecera */
+.ad-rail { top: 8.5rem; }
