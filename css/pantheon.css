@@ -46,3 +46,11 @@
 .camp-section > h3 { margin-top: 1.1rem; font-size: 1.1rem; font-weight: 700; color: var(--ink); }
 .camp-section > h2 { margin-bottom: 0.6rem; font-size: 1.4rem; font-weight: 700; }
 .camp-section > .pantheon-banner { margin-top: 0; }
+
+.plan-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin-bottom: 0.75rem; }
+.plan { display: grid; align-content: start; gap: 0.5rem; padding: 1rem; border: 2px solid var(--metal); border-top-width: 6px; background: color-mix(in srgb, var(--metal) 9%, var(--folio)); }
+.plan h3 { font-size: 1.2rem; font-weight: 700; color: var(--metal-ink); }
+.plan__rank { color: var(--ink-2); }
+.plan__price strong { font-size: 1.5rem; color: var(--ink); }
+.plan__price span { color: var(--ink-3); }
+.plan a { color: var(--seal-ink); text-decoration: underline; }

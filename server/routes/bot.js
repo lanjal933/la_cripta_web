@@ -5,6 +5,9 @@ const { audit } = require('../lib/audit');
 const { optionalAuth, requireBot } = require('../middleware/auth');
 const rules = require('../lib/characterRules');
 const pantheon = require('../lib/pantheon');
+const { HttpError } = require('../lib/httpError');
+const { changeBlines } = require('../lib/economy');
+const { grantKeys } = require('../lib/vault');
 
 /**
  * Rutas solo para el bot de Discord (X-Bot-Key).
@@ -13,31 +16,60 @@ const pantheon = require('../lib/pantheon');
  * - POST /sync-dm: el bot ya comprobó que la persona tiene el rol de DM en Discord; acá se refleja
  *   en la cuenta (solo PLAYER → DM; nunca baja ni toca DM avanzado o admin) y queda en la auditoría.
  */
+const TX_OPTS = { timeout: 20000 };
 const router = express.Router();
 router.use(optionalAuth, requireBot);
 
-// Título del Panteón. El bot ya comprobó que quien ejecuta /titulo_panteon tiene el rol que los entrega.
+// Plan del Panteón. El bot ya comprobó que quien ejecuta /titulo_panteon tiene el rol que los entrega.
+// title = null lo quita (el mes pagado se recuerda, así volver a ponerlo no entrega premios otra vez).
 router.post('/title', async (req, res, next) => {
   try {
     if (!req.user) return res.status(400).json({ error: 'X-Discord-User required' });
     const title = req.body?.title ?? null;
     if (title !== null && !pantheon.isTitle(title)) return res.status(400).json({ error: 'Título inválido' });
+    const collectible = String(req.body?.collectible || '').trim();
+    if (collectible.length > 40) return res.status(400).json({ error: 'El título coleccionable tiene como máximo 40 caracteres' });
     const ref = String(req.body?.character || '');
     const where = rules.SHORT_ID_RE.test(ref.toUpperCase()) ? { shortId: ref.toUpperCase() } : { id: ref };
-    const c = ref && await prisma.character.findUnique({
-      where, select: { id: true, shortId: true, name: true, status: true, pantheonTitle: true, owner: { select: { discordId: true, username: true } } }
-    });
-    if (!c || c.status === 'ARCHIVADO') return res.status(404).json({ error: 'Personaje no encontrado' });
 
-    if (c.pantheonTitle !== title) {
-      await prisma.$transaction(async (tx) => {
-        await tx.character.update({ where: { id: c.id }, data: { pantheonTitle: title } });
-        await audit({ actorId: req.user.id, action: 'character.title', entityType: 'Character', entityId: c.id, source: 'BOT',
-          before: { pantheonTitle: c.pantheonTitle }, after: { pantheonTitle: title } }, tx);
+    const out = await prisma.$transaction(async (tx) => {
+      const c = ref && await tx.character.findUnique({ where, include: { owner: { select: { discordId: true, username: true } } } });
+      if (!c || c.status === 'ARCHIVADO') throw new HttpError(404, 'Personaje no encontrado');
+      if (title && (c.mode !== 'CRIPTA' || c.status !== 'APROBADO')) throw new HttpError(409, 'Los planes se asignan a personajes Cripta aprobados');
+
+      const plan = title ? pantheon.assign(c, title) : null;
+      const collectibles = plan && collectible && !c.pantheonCollectibles.includes(collectible)
+        ? [...c.pantheonCollectibles, collectible] : c.pantheonCollectibles;
+      // Condicionado a lo que se leyó: dos comandos a la vez no entregan premios dobles.
+      const changed = await tx.character.updateMany({
+        where: { id: c.id, pantheonUntil: c.pantheonUntil, pantheonPaid: c.pantheonPaid },
+        data: {
+          pantheonTitle: title,
+          ...(plan ? { pantheonUntil: plan.until, pantheonPaid: plan.paid, pantheonCollectibles: collectibles, xp: { increment: plan.grant.xp } } : {})
+        }
       });
-    }
-    res.json({ character: { id: c.id, shortId: c.shortId, name: c.name, pantheonTitle: title, owner: c.owner }, previous: c.pantheonTitle });
-  } catch (e) { next(e); }
+      if (!changed.count) throw new HttpError(409, 'El personaje cambió mientras tanto. Probá de nuevo.');
+
+      const reason = title ? `${pantheon.PLANS[title].name} (plan del Panteón)` : 'Plan del Panteón quitado';
+      if (plan?.grant.blines) {
+        await changeBlines(tx, { characterId: c.id, amount: plan.grant.blines, type: 'REWARD', reason, actorId: req.user.id, source: 'BOT' });
+      }
+      if (plan?.grant.vaultKeys) await grantKeys(tx, { characterId: c.id, count: plan.grant.vaultKeys, reason, actorId: req.user.id, source: 'BOT' });
+      await audit({ actorId: req.user.id, action: 'character.title', entityType: 'Character', entityId: c.id, source: 'BOT', reason,
+        before: { pantheonTitle: c.pantheonTitle, pantheonUntil: c.pantheonUntil, xp: c.xp },
+        after: { pantheonTitle: title, pantheonUntil: plan?.until ?? c.pantheonUntil, grant: plan?.grant ?? null } }, tx);
+
+      return {
+        character: { id: c.id, shortId: c.shortId, name: c.name, owner: c.owner, pantheonTitle: title,
+          pantheonUntil: plan?.until ?? c.pantheonUntil, pantheonCollectibles: collectibles },
+        previous: c.pantheonTitle, grant: plan?.grant ?? null, manual: plan?.manual ?? [], newMonth: plan?.newMonth ?? false
+      };
+    }, TX_OPTS);
+    res.json(out);
+  } catch (e) {
+    if (e instanceof HttpError) return res.status(e.status).json({ error: e.message });
+    next(e);
+  }
 });
 
 router.get('/ranks', async (req, res, next) => {

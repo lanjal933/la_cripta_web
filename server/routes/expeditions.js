@@ -8,6 +8,7 @@ const rules = require('../lib/expeditionRules');
 const work = require('../lib/workRules');
 const { depositVault } = require('../lib/vault');
 const { changeBlines } = require('../lib/economy');
+const pantheon = require('../lib/pantheon');
 
 const router = express.Router();
 
@@ -307,7 +308,10 @@ router.post('/:id/signup', auth, handle(async (req, res) => {
       const played = await tx.expeditionSignup.count({
         where: { userId: req.user.id, status: 'ASISTIO', expedition: { finishedAt: { gte: work.weekStart(new Date()) } } }
       });
-      if (played) throw new HttpError(409, 'Ya jugaste esta semana. Tu prioridad se reinicia el próximo lunes. Usá Unirme', { alreadyPlayed: true });
+      // El plan del Panteón del personaje suma llaves de prioridad por semana
+      if (played > pantheon.extraPriority(character)) {
+        throw new HttpError(409, 'Ya usaste tu prioridad de esta semana. Se reinicia el próximo lunes. Usá Unirme', { alreadyPlayed: true });
+      }
     }
     // Sello de Protagonista: cupo VIP en una Misión Global
     const seal = exp.isGlobal ? await tx.dmPerk.findFirst({ where: { characterId, kind: 'SEAL', usedAt: null } }) : null;

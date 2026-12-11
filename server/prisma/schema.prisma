@@ -183,6 +183,11 @@ model Character {
   portrait   String?
   // Título del Panteón (plan de Patreon): ids de server/lib/pantheon.js. Solo lo cambia el bot (/titulo_panteon).
   pantheonTitle String?
+  // El plan dura un mes. `pantheonPaid` = plan ya entregado en ese mes (evita premios dobles).
+  pantheonUntil        DateTime?
+  pantheonPaid         String?
+  // Títulos coleccionables ganados, uno por mes
+  pantheonCollectibles String[]  @default([])
   // Ciudad de residencia (id de server/lib/sheet/world.js) y alistamiento en su fuerza (nivel 5+)
   residenceCity String?
   enlistedCity  String?

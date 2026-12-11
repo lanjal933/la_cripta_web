@@ -51,7 +51,7 @@
   }
   function derive() {
     d = R.deriveSheet(character, { inventory: invForDerive(), effects });
-    const title = Panteon.get(character.pantheonTitle);
+    const title = Panteon.of(character);
     if (title && typeof d.speed === 'number') d.speed += title.speed;
   }
 
@@ -497,14 +497,17 @@
   const ppKey = () => `ficha-pp:${character.shortId}`;
   const ppSpent = () => Number(localStorage.getItem(ppKey())) || 0;
   function pantheonHtml() {
-    const t = Panteon.get(character.pantheonTitle);
+    const t = Panteon.of(character);
     const info = '<a href="mas-informacion.html' + (t ? '#' + t.id : '') + '">' + (t ? 'Ver habilidades' : 'Conocé los planes') + '</a>';
-    if (!t) return `<p class="pantheon-none">${Panteon.NONE} · ${info}</p>`;
+    const got = character.pantheonCollectibles || [];
+    const medals = got.length ? `<p class="pantheon-none">Títulos coleccionados: ${got.map(esc).join(' · ')}</p>` : '';
+    if (!t) return `<p class="pantheon-none">${Panteon.NONE} · ${info}</p>${medals}`;
     const left = Math.max(0, t.pp - ppSpent());
     return `<section class="pantheon-banner" data-title="${t.id}" aria-label="Título del Panteón">
       ${Panteon.insignia(t.id)}
       <div class="pantheon-banner__body">
         <strong>${esc(t.name)}</strong>
+        <span>Asociado al Panteón · hasta el ${new Date(character.pantheonUntil).toLocaleDateString('es-AR')}</span>
         <span>Velocidad +${t.speed} pies (ya sumada) · ${info}</span>
       </div>
       <div class="pantheon-banner__pp">
@@ -512,12 +515,12 @@
         ${shared ? '' : `<span><button type="button" data-pp="spend" ${left ? '' : 'disabled'}>Gastar 1</button>
         <button type="button" data-pp="rest" ${left < t.pp ? '' : 'disabled'}>Descanso largo</button></span>`}
       </div>
-    </section>`;
+    </section>${medals}`;
   }
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('[data-pp]');
     if (!b || !character) return;
-    const t = Panteon.get(character.pantheonTitle);
+    const t = Panteon.of(character);
     if (!t) return;
     localStorage.setItem(ppKey(), b.dataset.pp === 'rest' ? 0 : Math.min(t.pp, ppSpent() + 1));
     renderHead();

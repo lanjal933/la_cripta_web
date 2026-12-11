@@ -30,7 +30,7 @@ router.get('/characters/:token', async (req, res, next) => {
       where: { shareToken: req.params.token },
       select: {
         id: true, shortId: true, mode: true, status: true, name: true, race: true, class: true, background: true,
-        level: true, xp: true, weeklyTokens: true, portrait: true, pantheonTitle: true, sheet: true, createdAt: true, updatedAt: true,
+        level: true, xp: true, weeklyTokens: true, portrait: true, pantheonTitle: true, pantheonUntil: true, pantheonCollectibles: true, sheet: true, createdAt: true, updatedAt: true,
         owner: { select: { username: true } },
         inventory: {
           orderBy: { createdAt: 'asc' },
