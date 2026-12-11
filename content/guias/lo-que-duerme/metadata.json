@@ -1,0 +1,27 @@
+{
+  "id": "lo-que-duerme",
+  "title": "Lo Que Duerme",
+  "description": "El cronista cierra su relato con lo que sabe, lo que sospecha y lo que pide: que alguien escuche lo que duerme bajo la tierra.",
+  "category": "guias",
+  "order": 8,
+  "created": "2026-12-11T00:00:00Z",
+  "updated": "2026-12-11T00:00:00Z",
+  "published": true,
+  "tags": [
+    "lore",
+    "misterio",
+    "presente"
+  ],
+  "thumbnail": "",
+  "author": "Admin",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "lore",
+    "formato": "relato",
+    "periodo": "Hoy",
+    "evento": "La advertencia y las preguntas sin responder"
+  }
+}

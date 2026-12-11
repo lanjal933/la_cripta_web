@@ -1,0 +1,28 @@
+{
+  "id": "la-voz-de-los-guardianes",
+  "title": "La Voz de los Guardianes",
+  "description": "Los Orcos, guardianes del continente, reciben un aviso y deciden. Los Tortogas aceptan un trato; los Antiguos responden con cuatro palabras.",
+  "category": "guias",
+  "order": 4,
+  "created": "2026-12-11T00:00:00Z",
+  "updated": "2026-12-11T00:00:00Z",
+  "published": true,
+  "tags": [
+    "lore",
+    "orcos",
+    "tortogas",
+    "antiguos"
+  ],
+  "thumbnail": "",
+  "author": "Admin",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "lore",
+    "formato": "relato",
+    "periodo": "Poco después del desembarco",
+    "evento": "El consejo de los Orcos y el trato rechazado"
+  }
+}

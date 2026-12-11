@@ -146,3 +146,24 @@
 .place-map { margin: 0 0 1.4rem; }
 .place-map img { display: block; width: 100%; height: auto; border-radius: 0; border: 1px solid var(--wp-line); }
 .place-map figcaption { margin-top: 0.4rem; font-size: 0.85rem; color: var(--wp-faint); text-align: center; }
+
+
+/* ── Lore como relato: Vidaloka para títulos, Bodoni Moda para la lectura ── */
+.world-hero--lore .world-hero__title,
+.lore-layout .era-folio__title,
+.lore-layout .era-folio__num,
+.lore-layout .era-index__num { font-family: 'Vidaloka', 'Bodoni Moda', Georgia, serif !important; font-weight: 400; } /* !important: registro.css fuerza la fuente en h1-h3 */
+.world-hero--lore .world-hero__title { letter-spacing: 0.04em; }
+.lore-layout .era-index a { font-family: 'Bodoni Moda', Georgia, serif; }
+.lore-layout .era-folio__when, .lore-layout .era-folio__event { font-family: 'Bodoni Moda', Georgia, serif; }
+
+.lore-relato { font-family: 'Bodoni Moda', Georgia, 'Times New Roman', serif; font-size: 1.2rem; line-height: 1.9; max-width: 40rem; font-variation-settings: 'opsz' 14; }
+.lore-relato p + p { margin-top: 1.15rem; }
+.lore-relato > p:first-of-type::first-letter { font-family: 'Vidaloka', Georgia, serif; float: left; font-size: 3.8rem; line-height: 0.85; padding: 0.3rem 0.55rem 0 0; color: var(--wp-gold); }
+.lore-relato blockquote { margin: 0 0 1.8rem; padding: 0.2rem 0 0.2rem 1.2rem; border-left: 2px solid var(--wp-gold); color: var(--wp-muted); font-style: italic; }
+.lore-relato blockquote p { font-size: 1.1rem; line-height: 1.7; }
+.lore-relato blockquote + p::first-letter { font-family: 'Vidaloka', Georgia, serif; float: left; font-size: 3.8rem; line-height: 0.85; padding: 0.3rem 0.55rem 0 0; color: var(--wp-gold); }
+.lore-relato hr { border: 0; margin: 2rem auto; width: 6rem; height: 1px; background: linear-gradient(90deg, transparent, var(--wp-gold), transparent); overflow: visible; position: relative; }
+.lore-relato hr::after { content: ''; position: absolute; left: 50%; top: -3px; width: 7px; height: 7px; transform: translateX(-50%) rotate(45deg); background: var(--wp-gold); }
+.lore-relato em { color: #fff6e6; }
+@media (max-width: 640px) { .lore-relato { font-size: 1.1rem; line-height: 1.8; } }

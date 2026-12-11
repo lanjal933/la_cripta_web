@@ -1,0 +1,28 @@
+{
+  "id": "lo-que-dejaron-los-antiguos",
+  "title": "Lo Que Dejaron los Antiguos",
+  "description": "Tras las guerras, los humanos fundan ciudades mientras los últimos Antiguos desaparecen, dejando una deuda sin pagar y una advertencia sin entender.",
+  "category": "guias",
+  "order": 7,
+  "created": "2026-12-11T00:00:00Z",
+  "updated": "2026-12-11T00:00:00Z",
+  "published": true,
+  "tags": [
+    "lore",
+    "antiguos",
+    "ciudades",
+    "xol-tek"
+  ],
+  "thumbnail": "",
+  "author": "Admin",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "lore",
+    "formato": "relato",
+    "periodo": "Los siglos siguientes",
+    "evento": "Las ciudades, la desaparición de los Antiguos y su legado"
+  }
+}

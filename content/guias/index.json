@@ -1,9 +1,235 @@
 {
   "category": "guias",
   "version": "1.0",
-  "generated": "2026-06-16T21:25:59.815Z",
-  "total": 5,
+  "generated": "2026-12-11T00:00:00.000Z",
+  "total": 8,
   "items": [
+    {
+      "id": "lo-que-quedo-atras",
+      "title": "Lo Que Quedó Atrás",
+      "description": "Antes de Expencior hubo una tierra sin nombre, hecha de guerras pequeñas y rencores heredados. De ella partió un hombre llamado Vyrreal.",
+      "category": "guias",
+      "order": 1,
+      "created": "2026-12-11T00:00:00Z",
+      "updated": "2026-12-11T00:00:00Z",
+      "published": true,
+      "tags": [
+        "lore",
+        "vyrreal",
+        "microcontinente"
+      ],
+      "thumbnail": "",
+      "author": "Admin",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "lore",
+        "formato": "relato",
+        "periodo": "Hace 12,250+ años",
+        "evento": "La tierra perdida y la decisión de Vyrreal"
+      },
+      "path": "./content/guias/lo-que-quedo-atras/"
+    },
+    {
+      "id": "la-travesia",
+      "title": "La Travesía",
+      "description": "Tres meses de mareas que no obedecían, sombras bajo el agua y una canción que nadie olvida, hasta que la niebla se abrió.",
+      "category": "guias",
+      "order": 2,
+      "created": "2026-12-11T00:00:00Z",
+      "updated": "2026-12-11T00:00:00Z",
+      "published": true,
+      "tags": [
+        "lore",
+        "vyrreal",
+        "viaje"
+      ],
+      "thumbnail": "",
+      "author": "Admin",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "lore",
+        "formato": "relato",
+        "periodo": "Hace 12,250 años",
+        "evento": "El viaje de la expedición hacia lo desconocido"
+      },
+      "path": "./content/guias/la-travesia/"
+    },
+    {
+      "id": "la-costa-que-los-recibio",
+      "title": "La Costa Que Los Recibió",
+      "description": "En una playa de arena oscura, unos seres altos de ojos enormes ofrecieron agua a los recién llegados. Los demás pueblos miraban.",
+      "category": "guias",
+      "order": 3,
+      "created": "2026-12-11T00:00:00Z",
+      "updated": "2026-12-11T00:00:00Z",
+      "published": true,
+      "tags": [
+        "lore",
+        "antiguos",
+        "costa-inicio"
+      ],
+      "thumbnail": "",
+      "author": "Admin",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "lore",
+        "formato": "relato",
+        "periodo": "Hace 12,250 años",
+        "evento": "El desembarco en Costa Inicio y los Antiguos"
+      },
+      "path": "./content/guias/la-costa-que-los-recibio/"
+    },
+    {
+      "id": "la-voz-de-los-guardianes",
+      "title": "La Voz de los Guardianes",
+      "description": "Los Orcos, guardianes del continente, reciben un aviso y deciden. Los Tortogas aceptan un trato; los Antiguos responden con cuatro palabras.",
+      "category": "guias",
+      "order": 4,
+      "created": "2026-12-11T00:00:00Z",
+      "updated": "2026-12-11T00:00:00Z",
+      "published": true,
+      "tags": [
+        "lore",
+        "orcos",
+        "tortogas",
+        "antiguos"
+      ],
+      "thumbnail": "",
+      "author": "Admin",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "lore",
+        "formato": "relato",
+        "periodo": "Poco después del desembarco",
+        "evento": "El consejo de los Orcos y el trato rechazado"
+      },
+      "path": "./content/guias/la-voz-de-los-guardianes/"
+    },
+    {
+      "id": "los-anos-largos",
+      "title": "Los Años Largos",
+      "description": "Seis años, o siete, de guerra vistos desde un niño sin nombre que creció corriendo mensajes y vio caer a quien lo acogió.",
+      "category": "guias",
+      "order": 5,
+      "created": "2026-12-11T00:00:00Z",
+      "updated": "2026-12-11T00:00:00Z",
+      "published": true,
+      "tags": [
+        "lore",
+        "guerra",
+        "antiguos"
+      ],
+      "thumbnail": "",
+      "author": "Admin",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "lore",
+        "formato": "relato",
+        "periodo": "Los años de guerra",
+        "evento": "La guerra entre los guardianes y la expedición"
+      },
+      "path": "./content/guias/los-anos-largos/"
+    },
+    {
+      "id": "costa-inicio",
+      "title": "Costa Inicio",
+      "description": "Dos relatos de la misma batalla, uno humano y uno orco, que no coinciden en nada salvo en un sonido bajo la arena.",
+      "category": "guias",
+      "order": 6,
+      "created": "2026-12-11T00:00:00Z",
+      "updated": "2026-12-11T00:00:00Z",
+      "published": true,
+      "tags": [
+        "lore",
+        "batalla",
+        "costa-inicio"
+      ],
+      "thumbnail": "",
+      "author": "Admin",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "lore",
+        "formato": "relato",
+        "periodo": "El último día de la guerra",
+        "evento": "La batalla de Costa Inicio"
+      },
+      "path": "./content/guias/costa-inicio/"
+    },
+    {
+      "id": "lo-que-dejaron-los-antiguos",
+      "title": "Lo Que Dejaron los Antiguos",
+      "description": "Tras las guerras, los humanos fundan ciudades mientras los últimos Antiguos desaparecen, dejando una deuda sin pagar y una advertencia sin entender.",
+      "category": "guias",
+      "order": 7,
+      "created": "2026-12-11T00:00:00Z",
+      "updated": "2026-12-11T00:00:00Z",
+      "published": true,
+      "tags": [
+        "lore",
+        "antiguos",
+        "ciudades",
+        "xol-tek"
+      ],
+      "thumbnail": "",
+      "author": "Admin",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "lore",
+        "formato": "relato",
+        "periodo": "Los siglos siguientes",
+        "evento": "Las ciudades, la desaparición de los Antiguos y su legado"
+      },
+      "path": "./content/guias/lo-que-dejaron-los-antiguos/"
+    },
+    {
+      "id": "lo-que-duerme",
+      "title": "Lo Que Duerme",
+      "description": "El cronista cierra su relato con lo que sabe, lo que sospecha y lo que pide: que alguien escuche lo que duerme bajo la tierra.",
+      "category": "guias",
+      "order": 8,
+      "created": "2026-12-11T00:00:00Z",
+      "updated": "2026-12-11T00:00:00Z",
+      "published": true,
+      "tags": [
+        "lore",
+        "misterio",
+        "presente"
+      ],
+      "thumbnail": "",
+      "author": "Admin",
+      "content": {
+        "type": "html",
+        "file": "index.html"
+      },
+      "metadata": {
+        "type": "lore",
+        "formato": "relato",
+        "periodo": "Hoy",
+        "evento": "La advertencia y las preguntas sin responder"
+      },
+      "path": "./content/guias/lo-que-duerme/"
+    },
     {
       "id": "el-inicio-de-un-nuevo-mundo",
       "title": "El Inicio de un Nuevo Mundo",
@@ -12,7 +238,7 @@
       "order": 1,
       "created": "2026-06-16T00:00:00Z",
       "updated": "2026-06-16T00:00:00Z",
-      "published": true,
+      "published": false,
       "tags": [
         "lore",
         "viaje",
@@ -40,7 +266,7 @@
       "order": 2,
       "created": "2026-06-16T00:00:00Z",
       "updated": "2026-06-16T00:00:00Z",
-      "published": true,
+      "published": false,
       "tags": [
         "lore",
         "conquista",
@@ -68,7 +294,7 @@
       "order": 3,
       "created": "2026-06-16T00:00:00Z",
       "updated": "2026-06-16T00:00:00Z",
-      "published": true,
+      "published": false,
       "tags": [
         "lore",
         "declive",
@@ -96,7 +322,7 @@
       "order": 4,
       "created": "2026-06-16T00:00:00Z",
       "updated": "2026-06-16T00:00:00Z",
-      "published": true,
+      "published": false,
       "tags": [
         "lore",
         "amenaza",
@@ -124,7 +350,7 @@
       "order": 5,
       "created": "2026-06-16T00:00:00Z",
       "updated": "2026-06-16T00:00:00Z",
-      "published": true,
+      "published": false,
       "tags": [
         "lore",
         "tension",

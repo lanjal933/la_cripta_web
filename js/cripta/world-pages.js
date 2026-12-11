@@ -48,6 +48,17 @@
     return node.innerHTML.replace(/\s{2,}/g, ' ').trim();
   }
 
+  // Relato: capítulo en prosa continua (párrafos, citas, cortes de escena y cursivas).
+  async function relatoOf(path) {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error('No se pudo cargar');
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const root = doc.querySelector('.relato');
+    if (!root) return '';
+    root.querySelectorAll('*').forEach((el) => [...el.attributes].forEach((a) => el.removeAttribute(a.name)));
+    return root.innerHTML.replace(/\s{2,}/g, ' ').trim();
+  }
+
   const sectionsHtml = (sections) => sections.map((s) => `
       <section class="lore-part">
         <h4 class="lore-part__title">${esc(s.title)}</h4>
@@ -63,7 +74,7 @@
 
   // ─────────────── Lore ───────────────
   // Orden de la historia (el índice está en orden de carga, no cronológico)
-  const CHRONO = ['el-inicio-de-un-nuevo-mundo', 'la-conquista', 'el-declive', 'la-amenaza-sombría', 'tension-en-expencior'];
+  const CHRONO = ['lo-que-quedo-atras', 'la-travesia', 'la-costa-que-los-recibio', 'la-voz-de-los-guardianes', 'los-anos-largos', 'costa-inicio', 'lo-que-dejaron-los-antiguos', 'lo-que-duerme'];
   const chronoKey = (it) => (CHRONO.includes(it.id) ? CHRONO.indexOf(it.id) : 100 + (it.order ?? 0));
 
   async function loadLore() {
@@ -80,12 +91,12 @@
             ${it.metadata?.evento ? `<p class="era-folio__event">${esc(clean(it.metadata.evento))}</p>` : ''}
           </div>
         </header>
-        <p class="era-folio__lede">${esc(clean(it.description))}</p>
-        <div class="era-folio__body" data-path="../content/guias/${esc(it.id)}/${esc(it.content?.file || 'index.html')}"><p class="world-loading">Abriendo la crónica…</p></div>
+        ${it.metadata?.formato === 'relato' ? '' : `<p class="era-folio__lede">${esc(clean(it.description))}</p>`}
+        <div class="era-folio__body${it.metadata?.formato === 'relato' ? ' era-folio__body--relato' : ''}" data-relato="${it.metadata?.formato === 'relato' ? '1' : ''}" data-path="../content/guias/${esc(it.id)}/${esc(it.content?.file || 'index.html')}"><p class="world-loading">Abriendo la crónica…</p></div>
       </article>`).join('');
     document.querySelectorAll('.era-folio__body').forEach((body) => {
-      sectionsOf(body.dataset.path)
-        .then((s) => { body.innerHTML = s.length ? sectionsHtml(s) : ''; })
+      const relato = body.dataset.relato === '1';
+      (relato ? relatoOf(body.dataset.path).then((h) => { body.innerHTML = `<div class="lore-prose lore-relato">${h}</div>`; return null; }) : sectionsOf(body.dataset.path).then((s) => { body.innerHTML = s.length ? sectionsHtml(s) : ''; }))
         .catch(() => { body.innerHTML = '<p class="world-loading">No se pudo abrir esta parte de la crónica.</p>'; });
     });
     watchIndex();

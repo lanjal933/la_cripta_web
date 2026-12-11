@@ -1,0 +1,27 @@
+{
+  "id": "lo-que-quedo-atras",
+  "title": "Lo Que Quedó Atrás",
+  "description": "Antes de Expencior hubo una tierra sin nombre, hecha de guerras pequeñas y rencores heredados. De ella partió un hombre llamado Vyrreal.",
+  "category": "guias",
+  "order": 1,
+  "created": "2026-12-11T00:00:00Z",
+  "updated": "2026-12-11T00:00:00Z",
+  "published": true,
+  "tags": [
+    "lore",
+    "vyrreal",
+    "microcontinente"
+  ],
+  "thumbnail": "",
+  "author": "Admin",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "lore",
+    "formato": "relato",
+    "periodo": "Hace 12,250+ años",
+    "evento": "La tierra perdida y la decisión de Vyrreal"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "la-costa-que-los-recibio",
+  "title": "La Costa Que Los Recibió",
+  "description": "En una playa de arena oscura, unos seres altos de ojos enormes ofrecieron agua a los recién llegados. Los demás pueblos miraban.",
+  "category": "guias",
+  "order": 3,
+  "created": "2026-12-11T00:00:00Z",
+  "updated": "2026-12-11T00:00:00Z",
+  "published": true,
+  "tags": [
+    "lore",
+    "antiguos",
+    "costa-inicio"
+  ],
+  "thumbnail": "",
+  "author": "Admin",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "lore",
+    "formato": "relato",
+    "periodo": "Hace 12,250 años",
+    "evento": "El desembarco en Costa Inicio y los Antiguos"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "la-travesia",
+  "title": "La Travesía",
+  "description": "Tres meses de mareas que no obedecían, sombras bajo el agua y una canción que nadie olvida, hasta que la niebla se abrió.",
+  "category": "guias",
+  "order": 2,
+  "created": "2026-12-11T00:00:00Z",
+  "updated": "2026-12-11T00:00:00Z",
+  "published": true,
+  "tags": [
+    "lore",
+    "vyrreal",
+    "viaje"
+  ],
+  "thumbnail": "",
+  "author": "Admin",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "lore",
+    "formato": "relato",
+    "periodo": "Hace 12,250 años",
+    "evento": "El viaje de la expedición hacia lo desconocido"
+  }
+}

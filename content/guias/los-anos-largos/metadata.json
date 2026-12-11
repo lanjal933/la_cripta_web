@@ -1,0 +1,27 @@
+{
+  "id": "los-anos-largos",
+  "title": "Los Años Largos",
+  "description": "Seis años, o siete, de guerra vistos desde un niño sin nombre que creció corriendo mensajes y vio caer a quien lo acogió.",
+  "category": "guias",
+  "order": 5,
+  "created": "2026-12-11T00:00:00Z",
+  "updated": "2026-12-11T00:00:00Z",
+  "published": true,
+  "tags": [
+    "lore",
+    "guerra",
+    "antiguos"
+  ],
+  "thumbnail": "",
+  "author": "Admin",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "lore",
+    "formato": "relato",
+    "periodo": "Los años de guerra",
+    "evento": "La guerra entre los guardianes y la expedición"
+  }
+}

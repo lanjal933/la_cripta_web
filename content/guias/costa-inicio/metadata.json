@@ -1,0 +1,27 @@
+{
+  "id": "costa-inicio",
+  "title": "Costa Inicio",
+  "description": "Dos relatos de la misma batalla, uno humano y uno orco, que no coinciden en nada salvo en un sonido bajo la arena.",
+  "category": "guias",
+  "order": 6,
+  "created": "2026-12-11T00:00:00Z",
+  "updated": "2026-12-11T00:00:00Z",
+  "published": true,
+  "tags": [
+    "lore",
+    "batalla",
+    "costa-inicio"
+  ],
+  "thumbnail": "",
+  "author": "Admin",
+  "content": {
+    "type": "html",
+    "file": "index.html"
+  },
+  "metadata": {
+    "type": "lore",
+    "formato": "relato",
+    "periodo": "El último día de la guerra",
+    "evento": "La batalla de Costa Inicio"
+  }
+}
