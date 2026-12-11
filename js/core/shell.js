@@ -163,7 +163,7 @@
       '<div class="site-foot__brand"><img src="' + base + 'images/logo-cripta.png" alt="" width="40" height="40">' +
       '<div><p><strong>La Cripta</strong>Comunidad de Dungeons &amp; Dragons 5e en español, jugada como West Marches.</p>' + socialRow() + '</div></div>' +
       '<div><h2>En el sitio</h2>' + list([['index.html', 'Inicio'], ['pages/personajes.html', 'Personajes'], ['pages/cripta.html', 'La Cripta']]) + '</div>' +
-      '<div><h2>Comunidad</h2>' + list([['https://discord.gg/gsdHM8fDeB', 'Discord'], ['https://www.instagram.com/la_cripta_comunidad_dnd', 'Instagram'], ['pages/licencias.html', 'Licencias y créditos'], ['pages/privacidad.html', 'Privacidad']]) + '</div>' +
+      '<div><h2>Comunidad</h2>' + list([['https://discord.gg/gsdHM8fDeB', 'Discord'], ['https://www.instagram.com/la_cripta_comunidad_dnd', 'Instagram'], ['pages/mas-informacion.html', 'Planes del Panteón'], ['pages/legal.html', 'Legal'], ['pages/licencias.html', 'Licencias y créditos'], ['pages/privacidad.html', 'Privacidad']]) + '</div>' +
       '</div><p class="site-foot__legal"><span>© La Cripta · Creado por Roko</span><span>Incluye material del SRD 5.1 y 5.2.1 (CC-BY-4.0).</span></p>';
   }
 

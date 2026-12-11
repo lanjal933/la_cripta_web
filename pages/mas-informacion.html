@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <script src="../js/core/shell.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planes del Panteón - La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&family=Ubuntu:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/world-pages.css">
+    <link rel="stylesheet" href="../css/campaigns.css">
+    <link rel="stylesheet" href="../css/pantheon.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"Ubuntu"', 'Georgia', 'serif'],
+                        'body': ['"Ubuntu"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+    <div class="absolute inset-0 -z-10" style="background-image: url('../images/mundo_pc.png'); background-size: cover; background-position: center center; background-repeat: no-repeat; background-attachment: fixed; filter: contrast(1.05) saturate(1.05) brightness(0.92) hue-rotate(5deg);"></div>
+    <div id="flashOverlay" class="flash-overlay"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider">La Cripta</a>
+                    <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
+                    <a href="mercado.html" class="nav-link text-sm uppercase tracking-wider">Mercado</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="world-page camp-page">
+        <header class="world-hero">
+            <h1 class="world-hero__title">Planes del Panteón</h1>
+            <p class="world-hero__lede">Rasgos personalizados del Panteón: el reconocimiento que da a sus miembros. Cada rango otorga habilidades mágicas que cambian partes de la aventura y del combate.</p>
+        </header>
+        <div class="camp-root">
+<section class="camp-section">
+<h2>Cómo conseguir tu título</h2>
+<ul class="list-disc pl-5 space-y-1">
+<li>Suscribite a uno de los planes en el Patreon de La Cripta. El precio y la forma de pago son los que figuran ahí.</li>
+<li>Avisá en el <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener">Discord de La Cripta</a> y decí en qué personaje lo querés.</li>
+<li>El equipo le asigna el título a ese personaje.</li>
+<li>Aparece destacado en tu ficha de la web y en <code>/ver_pj</code> en Discord.</li>
+</ul><p>Antes de suscribirte, leé las <a href="legal.html">condiciones legales</a>.</p>
+</section>
+<section class="camp-section">
+<h2>Comparación de planes</h2>
+<div class="overflow-x-auto"><table class="pantheon-table"><thead><tr><th scope="col">Beneficio</th><th scope="col"><a href="#mision">Líder de Misión</a></th><th scope="col"><a href="#ejercito">Líder de Ejército</a></th><th scope="col"><a href="#region">Líder de Región</a></th></tr></thead><tbody><tr><th scope="row">Puntos del Panteón</th><td>3</td><td>5</td><td>7</td></tr><tr><th scope="row">Velocidad</th><td>+5 pies</td><td>+5 pies</td><td>+10 pies</td></tr><tr><th scope="row">Iniciativa (Vigilante, 2 PP)</th><td>+3</td><td>+4</td><td>+5</td></tr><tr><th scope="row">Orden de Misión</th><td>2 PP</td><td>2 PP</td><td>1 PP</td></tr><tr><th scope="row">Conjuros de nivel 1 adicionales</th><td>1</td><td>2</td><td>3</td></tr><tr><th scope="row">Tronador de Ataques</th><td>No</td><td>Sí</td><td>Sí</td></tr><tr><th scope="row">Grito de Auxilio</th><td>No</td><td>VD 1/2 (4 PP)</td><td>VD 2 (5 PP)</td></tr><tr><th scope="row">Montura espectral</th><td>No</td><td>Sí</td><td>Superior</td></tr><tr><th scope="row">Baluarte del Panteón</th><td>No</td><td>No</td><td>Sí</td></tr></tbody></table></div>
+</section>
+<section class="camp-section" id="mision">
+<h2>Líder de Misión</h2>
+<div class="pantheon-banner" data-title="mision"><svg class="pantheon-seal" data-title="mision" viewBox="0 0 48 48" aria-hidden="true"><path class="pantheon-seal__metal" d="M24 2 43 13v22L24 46 5 35V13z"/><path class="pantheon-seal__core" d="M24 7 38.5 15.5v17L24 41 9.5 32.5v-17z"/><path class="pantheon-seal__key" fill-rule="evenodd" d="M24 13a6 6 0 0 1 2 11.7V27h4v3h-4v2h3v3h-5l-2-2v-8.3A6 6 0 0 1 24 13zm0 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg><div class="pantheon-banner__body"><strong>Líder de Misión</strong><span>Insignia plateada con detalles morados y una llave en el centro</span></div></div><p><em>Tu iniciación en el Panteón de Héroes despertó una conexión con la magia arcana de sus dominios. Ahora sos uno de sus elegidos y podés usar una pequeña porción de su poder.</em></p><h3>Insignia del Panteón</h3><ul class="list-disc pl-5 space-y-1">
+<li>No requiere sintonización y queda vinculada mágicamente a vos.</li>
+<li>Decidís si está visible o invisible y en qué parte del cuerpo la llevás.</li>
+<li>Si te alejás más de 50 pies, vuelve sola a tu posición.</li>
+</ul><h3>Puntos del Panteón</h3><p>Tenés <strong>3 Puntos del Panteón (PP)</strong> para tus habilidades especiales. Recuperás todos al terminar un descanso largo.</p><h3>Zancada Adicional</h3><p>Tu velocidad de movimiento aumenta de forma permanente en <strong>5 pies</strong>.</p><h3>Orden de Misión</h3><p>Como acción, gastás <strong>2 PP</strong> para lanzar <em>Orden Imperiosa</em> a nivel 2, sin gastar espacios de conjuro ni componentes materiales.</p><ul class="list-disc pl-5 space-y-1">
+<li>Usa tu CD de salvación de conjuros habitual.</li>
+<li>La criatura hace una salvación de Sabiduría, como indica el conjuro original.</li>
+<li>No podés usarla si estás incapacitado.</li>
+</ul><h3>Vigilante</h3><p>Cuando se tira iniciativa, podés usar tu reacción y gastar <strong>2 PP</strong> para sumar <strong>+3 a tu iniciativa</strong> en ese combate.</p><h3>Comandos del Panteón</h3><p>Gastás <strong>1 PP</strong> para usar una de estas habilidades:</p><ul class="list-disc pl-5 space-y-1">
+<li><strong>Salto de Fe:</strong> la activás antes de recibir daño por una caída y eliminás todo el daño de esa caída.</li>
+<li><strong>Diana Mortífera:</strong> antes de hacer una tirada de ataque, te das ventaja en esa tirada.</li>
+<li><strong>Abjuración de Poder:</strong> lanzás un conjuro de nivel 1 de una lista oficial disponible en el servidor sin gastar un espacio de conjuro. Tenés que cumplir sus requisitos de lanzamiento.</li>
+</ul><h3>Espacio de Conjuro Adicional</h3><p>Elegís un conjuro de nivel 1 de cualquier lista oficial permitida en el servidor y lo lanzás una vez por descanso largo sin gastar espacios. Elegís Inteligencia, Sabiduría o Carisma como característica para lanzarlo.</p>
+</section>
+<section class="camp-section" id="ejercito">
+<h2>Líder de Ejército</h2>
+<div class="pantheon-banner" data-title="ejercito"><svg class="pantheon-seal" data-title="ejercito" viewBox="0 0 48 48" aria-hidden="true"><path class="pantheon-seal__metal" d="M24 2 43 13v22L24 46 5 35V13z"/><path class="pantheon-seal__core" d="M24 7 38.5 15.5v17L24 41 9.5 32.5v-17z"/><path class="pantheon-seal__key" fill-rule="evenodd" d="M24 13a6 6 0 0 1 2 11.7V27h4v3h-4v2h3v3h-5l-2-2v-8.3A6 6 0 0 1 24 13zm0 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg><div class="pantheon-banner__body"><strong>Líder de Ejército</strong><span>Insignia dorada con detalles morados y una llave central</span></div></div><p><em>Demostraste ser un miembro valioso del Panteón. Tus hazañas te ganaron autoridad sobre fuerzas mayores y la magia que te rodea se manifiesta con más intensidad.</em></p><h3>Puntos del Panteón</h3><p>Tenés <strong>5 Puntos del Panteón (PP)</strong> para tus habilidades especiales. Recuperás todos al terminar un descanso largo.</p><p>Conservás las habilidades del rango anterior, con estas mejoras.</p><h3>Zancada Adicional</h3><p>Tu velocidad de movimiento aumenta de forma permanente en <strong>5 pies</strong>.</p><h3>Orden de Misión</h3><p>Funciona igual que en el rango anterior (2 PP).</p><h3>Vigilante</h3><p>Cuando se tira iniciativa, podés usar tu reacción y gastar <strong>2 PP</strong> para sumar <strong>+4 a tu iniciativa</strong> en ese combate.</p><h3>Comandos del Panteón</h3><p>Gastás <strong>1 PP</strong> para usar una de estas habilidades:</p><ul class="list-disc pl-5 space-y-1">
+<li><strong>Salto de Fe:</strong> la activás antes de recibir daño por una caída y eliminás todo el daño de esa caída.</li>
+<li><strong>Diana Mortífera:</strong> antes de hacer una tirada de ataque, te das ventaja en esa tirada.</li>
+<li><strong>Abjuración de Poder:</strong> lanzás un conjuro de nivel 1 de una lista oficial disponible en el servidor sin gastar un espacio. Tenés que cumplir sus requisitos de lanzamiento.</li>
+<li><strong>Tronador de Ataques:</strong> cuando vos o un aliado a 5 pies o menos hacen una tirada de salvación, usás tu reacción y 1 PP para permitirle repetirla. Se usa el nuevo resultado.</li>
+</ul><h3>Espacios de Conjuro Adicionales</h3><p>Elegís <strong>2 conjuros de nivel 1</strong> de cualquier lista oficial permitida. Lanzás cada uno una vez por descanso largo sin gastar espacios, con una misma característica para ambos: Inteligencia, Sabiduría o Carisma.</p><h3>Grito de Auxilio</h3><p>Cuando tus puntos de golpe actuales sean la mitad de tu máximo o menos, podés usar una acción y gastar <strong>4 PP</strong> para invocar un aliado.</p><ul class="list-disc pl-5 space-y-1">
+<li>Se abre un portal en un espacio desocupado a 10 pies o menos de vos.</li>
+<li>Usa la ficha de una criatura humanoide oficial de D&amp;D 5e 2014 con <strong>Valor de Desafío 1/2 o inferior</strong>, elegida entre las disponibles en el servidor.</li>
+<li>Aparece con sus puntos de golpe máximos, tiene conexión mental con vos y reconoce tus órdenes.</li>
+<li>Actúa en su propio turno, justo después del tuyo.</li>
+<li>Dura como máximo 1 minuto o hasta llegar a 0 puntos de golpe; después se va por un portal.</li>
+<li>No podés volver a invocarlo hasta completar un descanso largo.</li>
+</ul><h3>Criatura Espectral</h3><p>Elegís una montura especial disponible en el Mercado y recibís su versión espectral.</p><ul class="list-disc pl-5 space-y-1">
+<li>Conserva las estadísticas y características de la original, con apariencia translúcida.</li>
+<li>La invocás con una acción adicional en un espacio desocupado a 10 pies o menos, y la podés hacer desaparecer cuando quieras.</li>
+<li>Si muere, vuelve al plano astral y no se puede invocar hasta completar un descanso largo.</li>
+<li>No sirve para obtener recompensas adicionales ni para duplicar las ventajas de una montura original.</li>
+</ul>
+</section>
+<section class="camp-section" id="region">
+<h2>Líder de Región</h2>
+<div class="pantheon-banner" data-title="region"><svg class="pantheon-seal" data-title="region" viewBox="0 0 48 48" aria-hidden="true"><path class="pantheon-seal__metal" d="M24 2 43 13v22L24 46 5 35V13z"/><path class="pantheon-seal__core" d="M24 7 38.5 15.5v17L24 41 9.5 32.5v-17z"/><path class="pantheon-seal__key" fill-rule="evenodd" d="M24 13a6 6 0 0 1 2 11.7V27h4v3h-4v2h3v3h-5l-2-2v-8.3A6 6 0 0 1 24 13zm0 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg><div class="pantheon-banner__body"><strong>Líder de Región</strong><span>Insignia esmeralda con detalles dorados y morados; la llave emite un resplandor arcano</span></div></div><p><em>El Panteón te encomendó una región entera. Ya sos una figura reconocida en el mundo, y su magia responde a tu voluntad y protege a quienes luchan bajo tu mando.</em></p><h3>Puntos del Panteón</h3><p>Tenés <strong>7 Puntos del Panteón (PP)</strong> para tus habilidades especiales. Recuperás todos al terminar un descanso largo.</p><p>Conservás las habilidades de los rangos anteriores, con estas mejoras.</p><h3>Zancada del Soberano</h3><p>Tu velocidad de movimiento aumenta de forma permanente en <strong>10 pies</strong>, en lugar de los 5 pies de los rangos anteriores.</p><h3>Orden de Misión</h3><p>Usás <em>Orden Imperiosa</em> a nivel 2 gastando <strong>1 PP</strong> en lugar de 2.</p><h3>Vigilante</h3><p>Cuando se tira iniciativa, podés usar tu reacción y gastar <strong>2 PP</strong> para sumar <strong>+5 a tu iniciativa</strong> en ese combate.</p><h3>Comandos del Panteón</h3><p>Gastás <strong>1 PP</strong> para usar una de estas habilidades:</p><ul class="list-disc pl-5 space-y-1">
+<li><strong>Salto de Fe:</strong> la activás antes de recibir daño por una caída y eliminás todo el daño de esa caída.</li>
+<li><strong>Diana Mortífera:</strong> antes de hacer una tirada de ataque, te das ventaja en esa tirada.</li>
+<li><strong>Abjuración de Poder:</strong> lanzás un conjuro de nivel 1 de una lista oficial disponible en el servidor sin gastar un espacio de conjuro.</li>
+<li><strong>Tronador de Ataques:</strong> usás tu reacción para que vos o un aliado a 5 pies o menos repitan una tirada de salvación. El nuevo resultado es obligatorio.</li>
+</ul><h3>Espacios de Conjuro Adicionales</h3><p>Elegís <strong>3 conjuros de nivel 1</strong> de cualquier lista oficial permitida. Lanzás cada uno una vez por descanso largo sin gastar espacios, con una misma característica para los tres.</p><h3>Grito de Auxilio Superior</h3><p>Cuando tus puntos de golpe actuales sean la mitad de tu máximo o menos, podés usar una acción y gastar <strong>5 PP</strong> para invocar a un campeón. Solo una vez por descanso largo.</p><ul class="list-disc pl-5 space-y-1">
+<li>Criatura humanoide oficial de D&amp;D 5e 2014 con <strong>Valor de Desafío 2 o inferior</strong>.</li>
+<li>Aparece a 10 pies o menos de vos, con sus puntos de golpe máximos, conexión mental y obedeciendo tus órdenes.</li>
+<li>Actúa en su propio turno, justo después del tuyo.</li>
+<li>Dura como máximo 1 minuto o hasta llegar a 0 puntos de golpe; después vuelve al Panteón.</li>
+</ul><h3>Criatura Espectral Superior</h3><ul class="list-disc pl-5 space-y-1">
+<li>Podés elegir una nueva montura especial del Mercado para convertirla en espectral; si ya tenías una, la podés reemplazar.</li>
+<li>Conserva las estadísticas y características de la montura elegida.</li>
+<li>La invocás con una acción adicional.</li>
+<li>Si muere, vuelve al plano astral y la recuperás después de un descanso largo.</li>
+</ul><h3>Baluarte del Panteón</h3><p>Cuando vos o un aliado a 10 pies o menos reciben daño, usás tu reacción y <strong>2 PP</strong> para reducirlo en <strong>1d8 + tu bonificador de competencia</strong>. Lo decidís después de conocer el daño y antes de aplicarlo.</p>
+</section>
+<section class="camp-section">
+<h2>Consideraciones generales</h2>
+<ul class="list-disc pl-5 space-y-1">
+<li>Los Puntos del Panteón no se acumulan entre descansos largos.</li>
+<li>Lanzar conjuros sin gastar espacios no permite ignorar sus otros requisitos.</li>
+<li>Los conjuros adicionales no se acumulan con otros espacios ni sirven para crear espacios nuevos.</li>
+<li>Los aliados invocados usan solo fichas oficiales aprobadas por el servidor, sin acciones legendarias ni de guarida.</li>
+<li>Las monturas espectrales no tienen habilidades que no tenga su versión original.</li>
+<li>Los efectos de ventaja no se acumulan entre sí.</li>
+<li>Si una habilidad no indica duración, su efecto es instantáneo o permanece según su descripción.</li>
+</ul><p><strong>El rango superior reemplaza las mejoras numéricas del anterior, pero conserva las habilidades que no cambian.</strong></p>
+</section>
+        </div>
+    </main>
+
+    <footer></footer>
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+</body>
+</html>

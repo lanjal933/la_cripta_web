@@ -3,6 +3,8 @@ const prisma = require('../lib/prisma');
 const crypto = require('crypto');
 const { audit } = require('../lib/audit');
 const { optionalAuth, requireBot } = require('../middleware/auth');
+const rules = require('../lib/characterRules');
+const pantheon = require('../lib/pantheon');
 
 /**
  * Rutas solo para el bot de Discord (X-Bot-Key).
@@ -13,6 +15,30 @@ const { optionalAuth, requireBot } = require('../middleware/auth');
  */
 const router = express.Router();
 router.use(optionalAuth, requireBot);
+
+// Título del Panteón. El bot ya comprobó que quien ejecuta /titulo_panteon tiene el rol que los entrega.
+router.post('/title', async (req, res, next) => {
+  try {
+    if (!req.user) return res.status(400).json({ error: 'X-Discord-User required' });
+    const title = req.body?.title ?? null;
+    if (title !== null && !pantheon.isTitle(title)) return res.status(400).json({ error: 'Título inválido' });
+    const ref = String(req.body?.character || '');
+    const where = rules.SHORT_ID_RE.test(ref.toUpperCase()) ? { shortId: ref.toUpperCase() } : { id: ref };
+    const c = ref && await prisma.character.findUnique({
+      where, select: { id: true, shortId: true, name: true, status: true, pantheonTitle: true, owner: { select: { discordId: true, username: true } } }
+    });
+    if (!c || c.status === 'ARCHIVADO') return res.status(404).json({ error: 'Personaje no encontrado' });
+
+    if (c.pantheonTitle !== title) {
+      await prisma.$transaction(async (tx) => {
+        await tx.character.update({ where: { id: c.id }, data: { pantheonTitle: title } });
+        await audit({ actorId: req.user.id, action: 'character.title', entityType: 'Character', entityId: c.id, source: 'BOT',
+          before: { pantheonTitle: c.pantheonTitle }, after: { pantheonTitle: title } }, tx);
+      });
+    }
+    res.json({ character: { id: c.id, shortId: c.shortId, name: c.name, pantheonTitle: title, owner: c.owner }, previous: c.pantheonTitle });
+  } catch (e) { next(e); }
+});
 
 router.get('/ranks', async (req, res, next) => {
   try {

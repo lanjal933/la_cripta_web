@@ -16,6 +16,7 @@
   const ICONS = window.CriptaItemIcons;
   const $ = (id) => document.getElementById(id);
   const sign = R.signed;
+  const Panteon = window.CriptaPantheon;
   const feet = (ft) => `${ft} pies`;
   const md = (text) => MD.render(text);
 
@@ -48,7 +49,11 @@
       return { id: en.id, name: it.name || it.slug, slug: it.slug, icon: it.icon, type: it.type, rarity: it.rarity, qty: en.quantity || 1, weight: it.weight, description: it.description, properties: it.properties, value: it.value };
     });
   }
-  function derive() { d = R.deriveSheet(character, { inventory: invForDerive(), effects }); }
+  function derive() {
+    d = R.deriveSheet(character, { inventory: invForDerive(), effects });
+    const title = Panteon.get(character.pantheonTitle);
+    if (title && typeof d.speed === 'number') d.speed += title.speed;
+  }
 
   /** Guarda parte de la ficha. Con el personaje aprobado el backend solo acepta narrativa y equipado. */
   async function saveSheet(patch, extra = {}) {
@@ -488,6 +493,36 @@
     } catch (e) { toast(e.message, 'error'); }
   }
 
+  // Título del Panteón. Los puntos gastados se anotan en este navegador, como los espacios de conjuro.
+  const ppKey = () => `ficha-pp:${character.shortId}`;
+  const ppSpent = () => Number(localStorage.getItem(ppKey())) || 0;
+  function pantheonHtml() {
+    const t = Panteon.get(character.pantheonTitle);
+    const info = '<a href="mas-informacion.html' + (t ? '#' + t.id : '') + '">' + (t ? 'Ver habilidades' : 'Conocé los planes') + '</a>';
+    if (!t) return `<p class="pantheon-none">${Panteon.NONE} · ${info}</p>`;
+    const left = Math.max(0, t.pp - ppSpent());
+    return `<section class="pantheon-banner" data-title="${t.id}" aria-label="Título del Panteón">
+      ${Panteon.insignia(t.id)}
+      <div class="pantheon-banner__body">
+        <strong>${esc(t.name)}</strong>
+        <span>Velocidad +${t.speed} pies (ya sumada) · ${info}</span>
+      </div>
+      <div class="pantheon-banner__pp">
+        <span>Puntos del Panteón <b class="tabular">${left}/${t.pp}</b></span>
+        ${shared ? '' : `<span><button type="button" data-pp="spend" ${left ? '' : 'disabled'}>Gastar 1</button>
+        <button type="button" data-pp="rest" ${left < t.pp ? '' : 'disabled'}>Descanso largo</button></span>`}
+      </div>
+    </section>`;
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-pp]');
+    if (!b || !character) return;
+    const t = Panteon.get(character.pantheonTitle);
+    if (!t) return;
+    localStorage.setItem(ppKey(), b.dataset.pp === 'rest' ? 0 : Math.min(t.pp, ppSpent() + 1));
+    renderHead();
+  });
+
   function renderHead() {
     const c = character;
     const seal = SEAL[c.status];
@@ -508,6 +543,7 @@
             ${c.mode === 'CRIPTA' ? `<span title="Se ganan con /loot_semanal en Discord, una vez por semana">Fichas semanales <strong class="tabular">${c.weeklyTokens ?? 0}</strong></span>` : ''}
             ${c.owner?.username ? `<span>Jugador <strong>${esc(c.owner.username)}</strong></span>` : ''}
           </div>
+          ${pantheonHtml()}
           ${progressHtml()}
           ${residenceHtml()}
           ${c.status === 'PENDIENTE' && canEditBuild() ? '<p class="ficha-review-note">En revisión: podés seguir editando para aplicar lo que te recomiende el DM. Siempre ve la última versión.</p>' : ''}

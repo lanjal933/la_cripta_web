@@ -25,7 +25,7 @@ const CHARACTER_SELECT = {
   name: true, race: true, class: true, background: true, level: true, xp: true,
   weeklyTokens: true, weeklyLootWeek: true, shareToken: true,
   residenceCity: true, enlistedCity: true, enlistedAt: true,
-  portrait: true, sheet: true, copiedFromId: true, approvedById: true, approvedAt: true,
+  portrait: true, pantheonTitle: true, sheet: true, copiedFromId: true, approvedById: true, approvedAt: true,
   createdAt: true, updatedAt: true,
   owner: { select: { id: true, username: true, discordId: true } },
   copiedFrom: { select: { id: true, shortId: true, name: true } },

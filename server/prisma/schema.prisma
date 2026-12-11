@@ -181,6 +181,8 @@ model Character {
   // Enlace público de solo lectura (null = no compartido).
   shareToken     String? @unique
   portrait   String?
+  // Título del Panteón (plan de Patreon): ids de server/lib/pantheon.js. Solo lo cambia el bot (/titulo_panteon).
+  pantheonTitle String?
   // Ciudad de residencia (id de server/lib/sheet/world.js) y alistamiento en su fuerza (nivel 5+)
   residenceCity String?
   enlistedCity  String?

@@ -85,7 +85,7 @@
     return `
       <button type="button" class="pj-row" data-open="${esc(c.shortId)}" aria-haspopup="dialog">
         ${c.portrait ? `<img src="${esc(c.portrait)}" alt="" class="pj-face">` : `<span class="pj-face" aria-hidden="true">${initial}</span>`}
-        <span class="pj-id"><strong>${esc(c.name)}</strong><span>Nivel ${c.level}${meta ? ` · ${meta}` : ''}</span></span>
+        <span class="pj-id"><strong>${esc(c.name)}</strong><span>Nivel ${c.level}${meta ? ` · ${meta}` : ''}</span>${window.CriptaPantheon.chip(c.pantheonTitle)}</span>
         <span class="pj-state">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status)}</span>
         <span class="pj-stats">
           ${d ? d.abilities.map((a) => stat(esc(a.key), `${a.score} <i>${signed(a.mod)}</i>`, 'pj-ability')).join('') : ''}
@@ -122,6 +122,7 @@
             <div class="flex flex-wrap items-center gap-2 mb-1">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status)} ${modeBadge(c.mode)}</div>
             <h2 id="n-${esc(c.shortId)}" class="font-title text-2xl text-white-warm">${esc(c.name)}</h2>
             <p class="text-silver-soft text-sm">Nivel ${c.level}${meta ? ` · ${meta}` : ''}</p>
+            ${window.CriptaPantheon.chip(c.pantheonTitle)}
           </div>
         </div>
 
