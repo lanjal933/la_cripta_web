@@ -13,8 +13,7 @@
 (function () {
   var root = document.documentElement;
   var CACHE = 'criptaWorld';
-  var GATED = ['mapa', 'facciones', 'ciudades', 'ciudades-new', 'ciudad', 'npcs', 'lore', 'aventuras', 'aventura-play',
-    'contrahechizo', 'market', 'mercado', 'eventos', 'ubicaciones'];
+  var GATED = ['npcs', 'market', 'mercado'];
   // Páginas de la sección La Cripta: llevan la barra secundaria
   var SECTION = ['cripta', 'lore', 'mapa', 'ciudades', 'ciudades-new', 'ciudad', 'npcs', 'facciones', 'ubicaciones', 'aventuras', 'aventura-play', 'contrahechizo', 'eventos'];
   var SUBNAV = [['cripta.html', 'Inicio', ['cripta']], ['lore.html', 'Lore', ['lore']], ['mapa.html', 'Mapa', ['mapa']],

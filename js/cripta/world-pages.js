@@ -283,6 +283,6 @@
     if ($('places')) loadLocations().catch(() => { $('places').innerHTML = '<p class="world-loading">No se pudieron cargar las ubicaciones.</p>'; });
     if ($('cityPage')) loadCityPage().catch(() => { $('cityGeneral').innerHTML = '<p class="world-loading">No se pudo abrir la ciudad.</p>'; });
   }
-  document.addEventListener('cripta:gate', (e) => { if (e.detail.unlocked) start(); });
-  document.addEventListener('DOMContentLoaded', () => { if (window.CriptaGate?.isUnlocked()) start(); });
+  // Las páginas del mundo están abiertas a todos: no esperan a la compuerta.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

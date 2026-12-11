@@ -1521,16 +1521,9 @@ tr:hover td {
 }
 
 /* ═══════════════ Acceso al mundo (js/core/world-gate.js) ═══════════════ */
-/* Sin personaje aprobado: se ocultan los enlaces al mundo… */
-html:not(.cripta-world) a[href*="mapa.html"],
-html:not(.cripta-world) a[href*="facciones.html"],
-html:not(.cripta-world) a[href*="ciudades.html"],
-html:not(.cripta-world) a[href*="ciudades-new.html"],
-html:not(.cripta-world) a[href*="lore.html"],
-html:not(.cripta-world) a[href*="aventuras.html"],
+/* Sin personaje aprobado: solo quedan cerrados el Mercado y los NPCs (el mundo está abierto a todos)… */
 html:not(.cripta-world) a[href*="mercado.html"],
 html:not(.cripta-world) a[href*="guide.html"],
-html:not(.cripta-world) a[href*="eventos.html"],
 html:not(.cripta-world) [data-world-only] { display: none !important; }
 html.cripta-world [data-locked-only] { display: none !important; }
 /* …y el contenido de las páginas del mundo (hasta confirmar el acceso, para que no parpadee) */
@@ -1538,7 +1531,6 @@ html[data-gate="world"]:not(.cripta-world) body > *:not(nav):not(.world-lock):no
 
 /* ═══════════════ Barra secundaria de La Cripta (js/core/world-gate.js) ═══════════════ */
 .cripta-subnav { border-top: 1px solid var(--rule-2, rgba(185, 163, 255, 0.14)); background: var(--folio, rgba(18, 14, 24, 0.55)); }
-html:not(.cripta-world) .cripta-subnav { display: none; }
 .cripta-subnav__row { max-width: 80rem; margin: 0 auto; padding: 0.55rem 1rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.6rem; }
 .cripta-subnav a { font-family: 'Ubuntu', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.06em; font-size: 1rem; color: var(--ink-2, #bdb2cc); text-decoration: none; padding: 0.15rem 0; border-bottom: 2px solid transparent; transition: color 0.15s ease, border-color 0.15s ease; }
 .cripta-subnav a:hover { color: var(--ink, #ece4d3); }
