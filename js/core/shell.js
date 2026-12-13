@@ -60,7 +60,7 @@
   var glyph = function (d) { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + d + '</svg>'; };
   var REDES = [
     ['mail', 'Correo', glyph('<path d="M3 5h18v14H3zm2 3.2V17h14V8.2l-7 5zM6.4 7 12 11l5.6-4z"/>')],
-    ['facebook', 'Facebook', glyph('<path d="M13.5 22v-8h2.8l.5-3.6h-3.3V8.2c0-1 .3-1.7 1.8-1.7H17V3.3c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.8H7.2V14h2.9v8z"/>')],
+    ['facebook', 'Facebook', glyph('<path d="M13.5 22v-8h2.8l.5-3.6h-3.3V8.2c0-1 .3-1.7 1.8-1.7H17V3.3c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.8H7.2V14h2.9v8z"/>'), 'https://www.facebook.com/profile.php?id=61597645133078'],
     ['x', 'X', glyph('<path d="M17.8 3H21l-7 8 8.2 10h-6.4l-5-6.2L5 21H1.8l7.5-8.6L1.5 3H8l4.5 5.7zm-1.1 16.2h1.8L7.1 4.7H5.2z"/>')],
     ['instagram', 'Instagram', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01" stroke-linecap="round" stroke-width="3"/></svg>', 'https://www.instagram.com/lacriptacomunidad'],
     ['youtube', 'YouTube', glyph('<path d="M22 8.2c-.2-1.1-1-1.9-2-2.1C18.3 5.7 12 5.7 12 5.7s-6.3 0-8 .4c-1 .2-1.800 1-2 2.100C1.700 9.900 1.700 12 1.700 12s0 2.100.3 3.800c.2 1.100 1 1.900 2 2.100 1.700.4 8 .4 8 .4s6.300 0 8-.4c1-.2 1.800-1 2-2.100.3-1.700.3-3.800.3-3.800s0-2.100-.3-3.800zM10 15V9l5.200 3z"/>'), 'https://www.youtube.com/@LaCripta20'],
