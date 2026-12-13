@@ -56,19 +56,25 @@
   };
   window.CriptaShell = ACCT;
 
-  // Botones de redes: por ahora no llevan a ningún lado
+  // Botones de redes: los que tienen enlace abren la red; los demás todavía no
   var glyph = function (d) { return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + d + '</svg>'; };
   var REDES = [
     ['mail', 'Correo', glyph('<path d="M3 5h18v14H3zm2 3.2V17h14V8.2l-7 5zM6.4 7 12 11l5.6-4z"/>')],
     ['facebook', 'Facebook', glyph('<path d="M13.5 22v-8h2.8l.5-3.6h-3.3V8.2c0-1 .3-1.7 1.8-1.7H17V3.3c-.3 0-1.4-.1-2.6-.1-2.6 0-4.3 1.6-4.3 4.4v2.8H7.2V14h2.9v8z"/>')],
     ['x', 'X', glyph('<path d="M17.8 3H21l-7 8 8.2 10h-6.4l-5-6.2L5 21H1.8l7.5-8.6L1.5 3H8l4.5 5.7zm-1.1 16.2h1.8L7.1 4.7H5.2z"/>')],
-    ['instagram', 'Instagram', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01" stroke-linecap="round" stroke-width="3"/></svg>'],
-    ['patreon', 'Patreon', glyph('<path d="M3 3h3.5v18H3z"/><circle cx="15" cy="9.5" r="6.5"/>')],
-    ['bluesky', 'Bluesky', glyph('<path d="M5.4 4.2c2.6 2 5.4 5.9 6.6 8 1.2-2.1 4-6 6.6-8 1.9-1.4 4.9-2.5 4.9 1 0 .7-.4 5.8-.6 6.6-.8 2.9-3.7 3.6-6.2 3.2 4.4.8 5.5 3.2 3.1 5.7-4.6 4.7-6.6-1.2-7.1-2.7l-.7-1.5-.7 1.5c-.5 1.5-2.5 7.4-7.1 2.7-2.4-2.5-1.3-4.9 3.1-5.7-2.5.4-5.4-.3-6.2-3.2C.9 11 .5 5.9.5 5.2c0-3.5 3-2.4 4.9-1z"/>')]
+    ['instagram', 'Instagram', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01" stroke-linecap="round" stroke-width="3"/></svg>', 'https://www.instagram.com/lacriptacomunidad'],
+    ['youtube', 'YouTube', glyph('<path d="M22 8.2c-.2-1.1-1-1.9-2-2.1C18.3 5.7 12 5.7 12 5.7s-6.3 0-8 .4c-1 .2-1.800 1-2 2.100C1.700 9.900 1.700 12 1.700 12s0 2.100.3 3.800c.2 1.100 1 1.900 2 2.100 1.700.4 8 .4 8 .4s6.300 0 8-.4c1-.2 1.800-1 2-2.100.3-1.700.3-3.800.3-3.800s0-2.100-.3-3.800zM10 15V9l5.200 3z"/>'), 'https://www.youtube.com/@LaCripta20'],
+    ['tiktok', 'TikTok', glyph('<path d="M16.600 2h-3.200v13.200a2.800 2.800 0 1 1-2.800-2.800c.3 0 .6 0 .8.100V9.200a6 6 0 1 0 5.200 5.900V8.500a7.700 7.700 0 0 0 4.400 1.400V6.700A4.600 4.600 0 0 1 16.600 2z"/>'), 'https://www.tiktok.com/@la_cripta_comunidad_rol'],
+    ['pinterest', 'Pinterest', glyph('<path d="M12 2a10 10 0 0 0-3.600 19.300c-.1-.8-.2-2 0-2.900l1.200-5s-.3-.6-.3-1.500c0-1.400.8-2.400 1.800-2.400.9 0 1.300.6 1.300 1.400 0 .9-.5 2.100-.8 3.300-.2 1 .5 1.800 1.500 1.800 1.800 0 3.200-1.900 3.200-4.700 0-2.400-1.800-4.200-4.300-4.200-2.900 0-4.600 2.200-4.600 4.400 0 .9.300 1.800.8 2.300.1.100.1.200.1.300l-.3 1.200c0 .2-.2.200-.4.100-1.300-.6-2.100-2.500-2.100-4 0-3.300 2.400-6.300 6.900-6.300 3.600 0 6.400 2.600 6.400 6 0 3.600-2.300 6.500-5.400 6.500-1.100 0-2.100-.6-2.400-1.200l-.7 2.500c-.2.900-.9 2-1.300 2.700A10 10 0 1 0 12 2z"/>'), 'https://www.pinterest.com/lacriptacomunidad/'],
+    ['patreon', 'Patreon', glyph('<path d="M3 3h3.500v18H3z"/><circle cx="15" cy="9.500" r="6.500"/>')],
+    ['bluesky', 'Bluesky', glyph('<path d="M5.4 4.2c2.6 2 5.4 5.9 6.6 8 1.2-2.1 4-6 6.6-8 1.900-1.400 4.900-2.500 4.900 1 0 .7-.4 5.800-.6 6.600-.8 2.900-3.700 3.600-6.200 3.200 4.400.8 5.500 3.200 3.100 5.700-4.600 4.700-6.600-1.200-7.100-2.700l-.7-1.500-.7 1.500c-.5 1.500-2.500 7.400-7.100 2.700-2.400-2.500-1.300-4.900 3.100-5.700-2.500.4-5.400-.3-6.200-3.200C.9 11 .5 5.900.5 5.200c0-3.500 3-2.400 4.900-1z"/>'), 'https://bsky.app/profile/criptacomunidadnd.bsky.social']
   ];
   function socialRow() {
     return '<div class="redes">' + REDES.map(function (r) {
-      return '<button type="button" class="red red--' + r[0] + '" aria-label="' + r[1] + '" title="' + r[1] + '">' + r[2] + '</button>';
+      var attrs = ' class="red red--' + r[0] + '" aria-label="' + r[1] + '" title="' + r[1] + '">' + r[2];
+      return r[3]
+        ? '<a href="' + r[3] + '" target="_blank" rel="noopener"' + attrs + '</a>'
+        : '<button type="button"' + attrs + '</button>';
     }).join('') + '</div>';
   }
 
@@ -163,7 +169,7 @@
       '<div class="site-foot__brand"><img src="' + base + 'images/logo-cripta.png" alt="" width="40" height="40">' +
       '<div><p><strong>La Cripta</strong>Comunidad de Dungeons &amp; Dragons 5e en español, jugada como West Marches.</p>' + socialRow() + '</div></div>' +
       '<div><h2>En el sitio</h2>' + list([['index.html', 'Inicio'], ['pages/personajes.html', 'Personajes'], ['pages/cripta.html', 'La Cripta']]) + '</div>' +
-      '<div><h2>Comunidad</h2>' + list([['https://discord.gg/gsdHM8fDeB', 'Discord'], ['https://www.instagram.com/la_cripta_comunidad_dnd', 'Instagram'], ['pages/mas-informacion.html', 'Planes del Panteón'], ['pages/legal.html', 'Legal'], ['pages/licencias.html', 'Licencias y créditos'], ['pages/privacidad.html', 'Privacidad']]) + '</div>' +
+      '<div><h2>Comunidad</h2>' + list([['https://discord.gg/gsdHM8fDeB', 'Discord'], ['https://www.instagram.com/lacriptacomunidad', 'Instagram'], ['pages/mas-informacion.html', 'Planes del Panteón'], ['pages/legal.html', 'Legal'], ['pages/licencias.html', 'Licencias y créditos'], ['pages/privacidad.html', 'Privacidad']]) + '</div>' +
       '</div><p class="site-foot__legal"><span>© La Cripta · Creado por Roko</span><span>Incluye material del SRD 5.1 y 5.2.1 (CC-BY-4.0).</span></p>';
   }
 

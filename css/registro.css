@@ -433,6 +433,10 @@ body > nav.site-nav .nav-link:hover { background: var(--folio-2); }
 .red--instagram { background: #3f6e93; }
 .red--patreon { background: #c05040; }
 .red--bluesky { background: #1478e0; }
+.red--youtube { background: #b3261e; }
+.red--tiktok { background: #101010; }
+.red--pinterest { background: #bd081c; }
+a.red { text-decoration: none; }
 .site-top .red { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25); }
 .site-foot .redes { margin-top: 0.75rem; }
 
