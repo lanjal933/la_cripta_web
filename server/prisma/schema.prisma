@@ -186,6 +186,8 @@ model Character {
   // El plan dura un mes. `pantheonPaid` = plan ya entregado en ese mes (evita premios dobles).
   pantheonUntil        DateTime?
   pantheonPaid         String?
+  // Fin del mes para el que ya se entregó la poción a elección
+  pantheonPotionUntil  DateTime?
   // Títulos coleccionables ganados, uno por mes
   pantheonCollectibles String[]  @default([])
   // Ciudad de residencia (id de server/lib/sheet/world.js) y alistamiento en su fuerza (nivel 5+)

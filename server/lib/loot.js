@@ -10,7 +10,8 @@ const CATEGORY = {
   baratijas_magicas: { type: 'baratija', rarity: 'poco comun', label: 'Baratija mágica' },
   armas_cuerpo_a_cuerpo: { type: 'arma', rarity: 'comun', label: 'Arma cuerpo a cuerpo' },
   armas: { type: 'arma', rarity: 'comun', label: 'Arma' },
-  armaduras: { type: 'armadura', rarity: 'comun', label: 'Armadura' }
+  armaduras: { type: 'armadura', rarity: 'comun', label: 'Armadura' },
+  pocion: { type: 'pocion', rarity: 'poco comun', label: 'Poción' }
 };
 
 // blines: [min, max]; pick: una entrada al azar de `options` [categoría, cantidad];

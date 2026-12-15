@@ -6,7 +6,7 @@ const { optionalAuth, requireBot } = require('../middleware/auth');
 const rules = require('../lib/characterRules');
 const pantheon = require('../lib/pantheon');
 const { HttpError } = require('../lib/httpError');
-const { changeBlines } = require('../lib/economy');
+const { changeBlines, addItem } = require('../lib/economy');
 const { grantKeys } = require('../lib/vault');
 
 /**
@@ -29,6 +29,12 @@ router.post('/title', async (req, res, next) => {
     if (title !== null && !pantheon.isTitle(title)) return res.status(400).json({ error: 'Título inválido' });
     const collectible = String(req.body?.collectible || '').trim();
     if (collectible.length > 40) return res.status(400).json({ error: 'El título coleccionable tiene como máximo 40 caracteres' });
+    const potion = req.body?.potion ?? null;
+    if (potion !== null) {
+      if (!title) return res.status(400).json({ error: 'La poción va con un plan' });
+      if (!pantheon.isPotion(potion)) return res.status(400).json({ error: 'Poción inválida' });
+      if (!pantheon.potionAllowed(title, potion)) return res.status(400).json({ error: `${pantheon.POTIONS[potion].name} es de un plan superior` });
+    }
     const ref = String(req.body?.character || '');
     const where = rules.SHORT_ID_RE.test(ref.toUpperCase()) ? { shortId: ref.toUpperCase() } : { id: ref };
 
@@ -41,11 +47,18 @@ router.post('/title', async (req, res, next) => {
       const collectibles = plan && collectible && !c.pantheonCollectibles.includes(collectible)
         ? [...c.pantheonCollectibles, collectible] : c.pantheonCollectibles;
       // Condicionado a lo que se leyó: dos comandos a la vez no entregan premios dobles.
+      // La poción se entrega una vez por mes pagado; si hoy no se eligió, queda pendiente.
+      const potionDue = !!plan && c.pantheonPotionUntil?.getTime() !== plan.until.getTime();
+      const potionGiven = potionDue && potion !== null;
       const changed = await tx.character.updateMany({
-        where: { id: c.id, pantheonUntil: c.pantheonUntil, pantheonPaid: c.pantheonPaid },
+        where: { id: c.id, pantheonUntil: c.pantheonUntil, pantheonPaid: c.pantheonPaid, pantheonPotionUntil: c.pantheonPotionUntil },
         data: {
           pantheonTitle: title,
-          ...(plan ? { pantheonUntil: plan.until, pantheonPaid: plan.paid, pantheonCollectibles: collectibles, xp: { increment: plan.grant.xp } } : {})
+          ...(plan ? {
+            pantheonUntil: plan.until, pantheonPaid: plan.paid, pantheonCollectibles: collectibles,
+            xp: { increment: plan.grant.xp }, weeklyTokens: { increment: plan.grant.tokens },
+            ...(potionGiven ? { pantheonPotionUntil: plan.until } : {})
+          } : {})
         }
       });
       if (!changed.count) throw new HttpError(409, 'El personaje cambió mientras tanto. Probá de nuevo.');
@@ -55,14 +68,19 @@ router.post('/title', async (req, res, next) => {
         await changeBlines(tx, { characterId: c.id, amount: plan.grant.blines, type: 'REWARD', reason, actorId: req.user.id, source: 'BOT' });
       }
       if (plan?.grant.vaultKeys) await grantKeys(tx, { characterId: c.id, count: plan.grant.vaultKeys, reason, actorId: req.user.id, source: 'BOT' });
+      if (potionGiven) {
+        await addItem(tx, { characterId: c.id, item: { slug: `pocion-${potion}`, name: pantheon.POTIONS[potion].name, category: 'pocion' },
+          origin: 'REWARD', actorId: req.user.id, source: 'BOT', reason });
+      }
       await audit({ actorId: req.user.id, action: 'character.title', entityType: 'Character', entityId: c.id, source: 'BOT', reason,
-        before: { pantheonTitle: c.pantheonTitle, pantheonUntil: c.pantheonUntil, xp: c.xp },
-        after: { pantheonTitle: title, pantheonUntil: plan?.until ?? c.pantheonUntil, grant: plan?.grant ?? null } }, tx);
+        before: { pantheonTitle: c.pantheonTitle, pantheonUntil: c.pantheonUntil, xp: c.xp, weeklyTokens: c.weeklyTokens },
+        after: { pantheonTitle: title, pantheonUntil: plan?.until ?? c.pantheonUntil, grant: plan?.grant ?? null, potion: potionGiven ? potion : null } }, tx);
 
       return {
         character: { id: c.id, shortId: c.shortId, name: c.name, owner: c.owner, pantheonTitle: title,
           pantheonUntil: plan?.until ?? c.pantheonUntil, pantheonCollectibles: collectibles },
-        previous: c.pantheonTitle, grant: plan?.grant ?? null, manual: plan?.manual ?? [], newMonth: plan?.newMonth ?? false
+        previous: c.pantheonTitle, grant: plan?.grant ?? null, manual: plan?.manual ?? [], newMonth: plan?.newMonth ?? false,
+        potion: potionGiven ? pantheon.POTIONS[potion].name : null, potionPending: potionDue && !potionGiven
       };
     }, TX_OPTS);
     res.json(out);
