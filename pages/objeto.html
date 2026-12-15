@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&family=Ubuntu:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
     <style>
         body { margin: 0; background: #120e18; color: #ece4d3; font-family: 'Ubuntu', system-ui, sans-serif; }
-        main { max-width: 640px; margin: 0 auto; padding: 48px 20px; }
+        main { max-width: 720px; margin: 0 auto; padding: 48px 20px; }
         .card { background: #1e1829; border: 1px solid #3a2f4d; border-radius: 0; padding: 28px; }
         h1 { font-family: 'Ubuntu', system-ui, sans-serif; font-weight: 400; margin: 0 0 4px; color: #c0abff; }
         .meta { color: #978ca8; margin: 0 0 18px; }
@@ -16,6 +16,23 @@
         dd { margin: 0; }
         p.desc { line-height: 1.6; white-space: pre-line; }
         a { color: #c0abff; }
+        .ficha { margin-top: 24px; border-top: 2px solid #c0abff; padding-top: 14px; }
+        .ficha h2 { font-size: 1.25rem; font-weight: 500; margin: 0 0 2px; color: #c0abff; text-transform: uppercase; letter-spacing: .06em; }
+        .ficha h3 { font-size: 1rem; font-weight: 700; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 1px solid #3a2f4d; color: #c0abff; }
+        .ficha-sub { margin: 0 0 6px; color: #978ca8; font-style: italic; }
+        .ficha-acc { display: inline-block; margin: 0 0 12px; padding: 3px 10px; background: #c0abff; color: #120e18; font-weight: 700; }
+        .ficha-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1px; background: #3a2f4d; border: 1px solid #3a2f4d; margin: 0 0 12px; }
+        .ficha-stats div { background: #1e1829; padding: 8px 10px; }
+        .ficha-stats dt { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+        .ficha-stats dd { margin-top: 2px; font-family: 'Ubuntu Mono', monospace; font-size: 1.05rem; }
+        .ficha-attrs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: #3a2f4d; border: 1px solid #3a2f4d; text-align: center; }
+        .ficha-attrs div { background: #1e1829; padding: 8px 2px; display: flex; flex-direction: column; gap: 2px; }
+        .ficha-attrs b { color: #c0abff; font-size: .8rem; letter-spacing: .05em; }
+        .ficha-attrs span { font-family: 'Ubuntu Mono', monospace; }
+        .ficha-entry { margin: 6px 0; line-height: 1.55; }
+        .ficha-entry b { font-style: italic; }
+        .ficha-nota { margin-top: 16px; color: #978ca8; font-size: .9rem; line-height: 1.5; }
+        @media (max-width: 480px) { .ficha-attrs { grid-template-columns: repeat(3, 1fr); } }
         *, *::before, *::after { border-radius:0 !important; }
 </style>
 </head>

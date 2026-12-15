@@ -32,13 +32,16 @@ const MAX_QTY = 20;
 router.get('/', handle(async (req, res) => {
   const items = await prisma.item.findMany({
     where: { forSale: true, active: true },
-    select: { slug: true, name: true, description: true, value: true, weight: true, kind: true, shopCategory: true, shopSubcategory: true },
+    select: { slug: true, name: true, description: true, value: true, weight: true, kind: true, shopCategory: true, shopSubcategory: true, properties: true },
     orderBy: [{ shopCategory: 'asc' }, { value: 'asc' }]
   });
   res.set('Cache-Control', 'public, max-age=60');
   res.json({
     categories: CATEGORIES,
-    items: items.map((i) => ({ ...i, price: i.value, weight: Number(i.weight), value: undefined }))
+    items: items.map(({ properties, ...i }) => ({
+      ...i, price: i.value, weight: Number(i.weight), value: undefined,
+      hasFicha: !!properties?.ficha, actions: properties?.ficha?.accionesPorTurno ?? null
+    }))
   });
 }));
 

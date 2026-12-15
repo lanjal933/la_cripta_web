@@ -58,3 +58,5 @@
   .purse-balance { margin-left: 0; }
   .purse-select { min-width: 0; width: 100%; }
 }
+
+.ware-ficha { font-size: 0.85rem; color: var(--brass); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }

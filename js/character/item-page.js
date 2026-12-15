@@ -25,6 +25,54 @@
     });
     if (dl.children.length) card.appendChild(dl);
     card.appendChild(text('p', item.description || 'Todavía no hay descripción de este objeto en el catálogo.', 'desc'));
+    if (item.ficha) card.appendChild(renderFicha(item.ficha));
+  }
+
+  // Ficha de juego: CA, PG, velocidad, atributos, rasgos y acciones (viene del catálogo del Mercado)
+  function renderFicha(f) {
+    var box = document.createElement('section');
+    box.className = 'ficha';
+    box.appendChild(text('h2', 'Ficha'));
+    if (f.subtitulo) box.appendChild(text('p', f.subtitulo, 'ficha-sub'));
+    if (f.accionesPorTurno != null) {
+      box.appendChild(text('p', f.accionesPorTurno + (f.accionesPorTurno === 1 ? ' acción por turno' : ' acciones por turno'), 'ficha-acc'));
+    }
+    if (f.stats && f.stats.length) {
+      var grid = document.createElement('dl');
+      grid.className = 'ficha-stats';
+      f.stats.forEach(function (s) {
+        var cell = document.createElement('div');
+        cell.appendChild(text('dt', s[0]));
+        cell.appendChild(text('dd', String(s[1])));
+        grid.appendChild(cell);
+      });
+      box.appendChild(grid);
+    }
+    if (f.atributos) {
+      var ab = document.createElement('div');
+      ab.className = 'ficha-attrs';
+      Object.keys(f.atributos).forEach(function (k) {
+        var v = f.atributos[k];
+        var mod = Math.floor((v - 10) / 2);
+        var cell = document.createElement('div');
+        cell.appendChild(text('b', k));
+        cell.appendChild(text('span', v + ' (' + (mod >= 0 ? '+' : '') + mod + ')'));
+        ab.appendChild(cell);
+      });
+      box.appendChild(ab);
+    }
+    (f.secciones || []).forEach(function (sec) {
+      box.appendChild(text('h3', sec.titulo));
+      (sec.entradas || []).forEach(function (e) {
+        var p = document.createElement('p');
+        p.className = 'ficha-entry';
+        if (e.nombre) p.appendChild(text('b', e.nombre + '. '));
+        p.appendChild(document.createTextNode(e.texto));
+        box.appendChild(p);
+      });
+    });
+    if (f.nota) box.appendChild(text('p', f.nota, 'ficha-nota'));
+    return box;
   }
 
   if (!/^[a-z0-9-]{1,80}$/.test(slug)) {

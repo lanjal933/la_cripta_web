@@ -32,7 +32,7 @@ async function seedMarket(prisma) {
     const data = {
       name: i.name, description: i.description || null, value: i.price, type: TYPE[i.category] || 'objeto',
       weight, forSale: true, kind, shopCategory: i.category, shopSubcategory: i.subcategory || null,
-      properties: { marketId: i.id, weightEstimated: true, priceVersion: seed.priceVersion }
+      properties: { marketId: i.id, weightEstimated: true, priceVersion: seed.priceVersion, ...(i.ficha ? { ficha: i.ficha } : {}) }
     };
     await prisma.item.upsert({ where: { slug }, update: data, create: { slug, ...data } });
     counts[i.category] = (counts[i.category] || 0) + 1;

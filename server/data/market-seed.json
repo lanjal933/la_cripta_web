@@ -1,5 +1,5 @@
 {
- "priceVersion": 2,
+ "priceVersion": 4,
  "categories": [
   {
    "id": "servicios",
@@ -1126,7 +1126,54 @@
    "price": 900,
    "category": "monturas",
    "subcategory": "Monturas Comunes",
-   "description": "Caballo para trabajo"
+   "description": "Caballo pesado de tiro, fuerte y tranquilo. Tamaño Grande, velocidad 40 pies, carga hasta 540 lb. Aguanta días de camino con peso y no se espanta fácil, pero no es rápido ni sirve para combate: ideal para arrastrar carretas y cargar el botín de la expedición.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 0,
+    "subtitulo": "Grande, bestia · Montura común: 0 acciones propias",
+    "stats": [
+     [
+      "CA",
+      10
+     ],
+     [
+      "PG",
+      "19 (3d10+3)"
+     ],
+     [
+      "Velocidad",
+      "40 pies"
+     ],
+     [
+      "Carga",
+      "540 lb"
+     ],
+     [
+      "Jinete",
+      "Mediano o menor"
+     ]
+    ],
+    "atributos": {
+     "FUE": 18,
+     "DES": 10,
+     "CON": 12,
+     "INT": 2,
+     "SAB": 11,
+     "CAR": 7
+    },
+    "secciones": [
+     {
+      "titulo": "Acciones (solo sin jinete)",
+      "entradas": [
+       {
+        "nombre": "Pezuñas",
+        "texto": "Ataque cuerpo a cuerpo: +6 al ataque, alcance 5 pies, un objetivo. Daño: 2d4+4 contundente."
+       }
+      ]
+     }
+    ],
+    "nota": "Montura controlada: mientras la montás, solo puede Correr, Destrabarse o Esquivar, y actúa en tu iniciativa. No ataca por su cuenta. Sus ataques son para cuando está libre. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_caballo_m",
@@ -1134,7 +1181,54 @@
    "price": 1500,
    "category": "monturas",
    "subcategory": "Monturas Comunes",
-   "description": "Caballo para montar"
+   "description": "El caballo clásico de viaje. Tamaño Grande, velocidad 60 pies, carga hasta 480 lb, 13 PG. Es la montura más veloz del catálogo común: la mejor opción para cubrir distancia por caminos y llanuras. Un jinete en combate necesita silla y, para pelear montado, un animal entrenado (ver Entrenamiento de Combate).",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 0,
+    "subtitulo": "Grande, bestia · Montura común: 0 acciones propias",
+    "stats": [
+     [
+      "CA",
+      10
+     ],
+     [
+      "PG",
+      "13 (2d10+2)"
+     ],
+     [
+      "Velocidad",
+      "60 pies"
+     ],
+     [
+      "Carga",
+      "480 lb"
+     ],
+     [
+      "Jinete",
+      "Mediano o menor"
+     ]
+    ],
+    "atributos": {
+     "FUE": 16,
+     "DES": 10,
+     "CON": 12,
+     "INT": 2,
+     "SAB": 11,
+     "CAR": 7
+    },
+    "secciones": [
+     {
+      "titulo": "Acciones (solo sin jinete)",
+      "entradas": [
+       {
+        "nombre": "Pezuñas",
+        "texto": "Ataque cuerpo a cuerpo: +5 al ataque, alcance 5 pies, un objetivo. Daño: 2d4+3 contundente."
+       }
+      ]
+     }
+    ],
+    "nota": "Montura controlada: mientras la montás, solo puede Correr, Destrabarse o Esquivar, y actúa en tu iniciativa. No ataca por su cuenta. Sus ataques son para cuando está libre. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_poni",
@@ -1142,7 +1236,54 @@
    "price": 750,
    "category": "monturas",
    "subcategory": "Monturas Comunes",
-   "description": "Poni resistente"
+   "description": "Poni de patas cortas y mucho aguante. Tamaño Mediano, velocidad 40 pies, carga hasta 225 lb. Lo montan cómodos los personajes Pequeños (halflings, gnomos) y sirve de bestia de carga liviana para cualquiera. Barato, resistente y poco exigente con la comida.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 0,
+    "subtitulo": "Mediano, bestia · Montura común: 0 acciones propias",
+    "stats": [
+     [
+      "CA",
+      10
+     ],
+     [
+      "PG",
+      "11 (2d8+2)"
+     ],
+     [
+      "Velocidad",
+      "40 pies"
+     ],
+     [
+      "Carga",
+      "225 lb"
+     ],
+     [
+      "Jinete",
+      "Pequeño"
+     ]
+    ],
+    "atributos": {
+     "FUE": 15,
+     "DES": 10,
+     "CON": 13,
+     "INT": 2,
+     "SAB": 11,
+     "CAR": 7
+    },
+    "secciones": [
+     {
+      "titulo": "Acciones (solo sin jinete)",
+      "entradas": [
+       {
+        "nombre": "Pezuñas",
+        "texto": "Ataque cuerpo a cuerpo: +4 al ataque, alcance 5 pies, un objetivo. Daño: 2d4+2 contundente."
+       }
+      ]
+     }
+    ],
+    "nota": "Montura controlada: mientras la montás, solo puede Correr, Destrabarse o Esquivar, y actúa en tu iniciativa. No ataca por su cuenta. Sus ataques son para cuando está libre. Al ser Mediano, solo lo montan personajes Pequeños. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_mula",
@@ -1150,7 +1291,67 @@
    "price": 550,
    "category": "monturas",
    "subcategory": "Monturas Comunes",
-   "description": "Mula para carga"
+   "description": "Bestia de carga incansable. Tamaño Mediano, velocidad 40 pies, carga hasta 420 lb. Paso seguro: ventaja en las salvaciones de Fuerza y Destreza contra ser derribada. Es la favorita para caminos de montaña y para cargar equipo, aunque terca como pocas.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 0,
+    "subtitulo": "Mediano, bestia · Montura común: 0 acciones propias",
+    "stats": [
+     [
+      "CA",
+      10
+     ],
+     [
+      "PG",
+      "11 (2d8+2)"
+     ],
+     [
+      "Velocidad",
+      "40 pies"
+     ],
+     [
+      "Carga",
+      "420 lb"
+     ],
+     [
+      "Jinete",
+      "Pequeño"
+     ]
+    ],
+    "atributos": {
+     "FUE": 14,
+     "DES": 10,
+     "CON": 13,
+     "INT": 2,
+     "SAB": 10,
+     "CAR": 5
+    },
+    "secciones": [
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Bestia de carga",
+        "texto": "Cuenta como si tuviera el doble de capacidad al cargar peso."
+       },
+       {
+        "nombre": "Paso seguro",
+        "texto": "Ventaja en las salvaciones de Fuerza y Destreza contra ser derribada."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (solo sin jinete)",
+      "entradas": [
+       {
+        "nombre": "Pezuñas",
+        "texto": "Ataque cuerpo a cuerpo: +2 al ataque, alcance 5 pies, un objetivo. Daño: 1d4+2 contundente."
+       }
+      ]
+     }
+    ],
+    "nota": "Montura controlada: mientras la montás, solo puede Correr, Destrabarse o Esquivar, y actúa en tu iniciativa. No ataca por su cuenta. Sus ataques son para cuando está libre. Al ser Mediana, solo la montan personajes Pequeños; es ideal para cargar equipo. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_burro",
@@ -1158,7 +1359,67 @@
    "price": 400,
    "category": "monturas",
    "subcategory": "Monturas Comunes",
-   "description": "Burro para viajes"
+   "description": "Compañero de viaje humilde y barato. Tamaño Mediano, velocidad 40 pies, carga hasta 420 lb, paso seguro. Come casi cualquier cosa y soporta bien el calor y los senderos malos. Pensado para llevar provisiones, no para cabalgar a toda prisa.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 0,
+    "subtitulo": "Mediano, bestia · Montura común: 0 acciones propias",
+    "stats": [
+     [
+      "CA",
+      10
+     ],
+     [
+      "PG",
+      "11 (2d8+2)"
+     ],
+     [
+      "Velocidad",
+      "40 pies"
+     ],
+     [
+      "Carga",
+      "420 lb"
+     ],
+     [
+      "Jinete",
+      "Pequeño"
+     ]
+    ],
+    "atributos": {
+     "FUE": 14,
+     "DES": 10,
+     "CON": 13,
+     "INT": 2,
+     "SAB": 10,
+     "CAR": 5
+    },
+    "secciones": [
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Bestia de carga",
+        "texto": "Cuenta como si tuviera el doble de capacidad al cargar peso."
+       },
+       {
+        "nombre": "Paso seguro",
+        "texto": "Ventaja en las salvaciones de Fuerza y Destreza contra ser derribada."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (solo sin jinete)",
+      "entradas": [
+       {
+        "nombre": "Mordisco",
+        "texto": "Ataque cuerpo a cuerpo: +2 al ataque, alcance 5 pies, un objetivo. Daño: 1d4+2 contundente."
+       }
+      ]
+     }
+    ],
+    "nota": "Montura controlada: mientras la montás, solo puede Correr, Destrabarse o Esquivar, y actúa en tu iniciativa. No ataca por su cuenta. Sus ataques son para cuando está libre. Al ser Mediano, solo lo montan personajes Pequeños. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_perro",
@@ -1166,7 +1427,72 @@
    "price": 650,
    "category": "monturas",
    "subcategory": "Monturas Comunes",
-   "description": "Perro para trineo"
+   "description": "Perro grande de tiro, criado para el frío. Tamaño Mediano, velocidad 40 pies, carga hasta 195 lb, 5 PG, olfato y oído agudos. Funciona mejor en equipo tirando de un trineo; solo sirve de montura para personajes Pequeños. Avisa del peligro antes que vos.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 0,
+    "subtitulo": "Mediano, bestia · Montura común: 0 acciones propias",
+    "stats": [
+     [
+      "CA",
+      12
+     ],
+     [
+      "PG",
+      "5 (1d8+1)"
+     ],
+     [
+      "Velocidad",
+      "40 pies"
+     ],
+     [
+      "Carga",
+      "195 lb"
+     ],
+     [
+      "Jinete",
+      "Pequeño"
+     ]
+    ],
+    "atributos": {
+     "FUE": 13,
+     "DES": 14,
+     "CON": 12,
+     "INT": 3,
+     "SAB": 12,
+     "CAR": 7
+    },
+    "secciones": [
+     {
+      "titulo": "Sentidos",
+      "entradas": [
+       {
+        "nombre": "",
+        "texto": "Percepción pasiva 13."
+       }
+      ]
+     },
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Olfato y oído agudos",
+        "texto": "Ventaja en pruebas de Percepción que dependan del oído o el olfato."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (solo sin jinete)",
+      "entradas": [
+       {
+        "nombre": "Mordisco",
+        "texto": "Ataque cuerpo a cuerpo: +3 al ataque, alcance 5 pies, un objetivo. Daño: 1d6+1 perforante. El objetivo debe salvar Fuerza CD 11 o cae derribado."
+       }
+      ]
+     }
+    ],
+    "nota": "Montura controlada: mientras la montás, solo puede Correr, Destrabarse o Esquivar, y actúa en tu iniciativa. No ataca por su cuenta. Sus ataques son para cuando está libre. Rinde mejor en equipo tirando de un trineo. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_ciervo",
@@ -1174,7 +1500,76 @@
    "price": 1800,
    "category": "monturas",
    "subcategory": "Monturas Especiales",
-   "description": "Ciervo domesticado"
+   "description": "Ciervo grande criado en los bosques, manso y silencioso. Tamaño Grande, velocidad 50 pies, 13 PG. Se mueve entre árboles sin hacer ruido y se calma rápido tras un susto. Muy bueno para patrullar y explorar terreno boscoso; flojo para cargar peso.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 1,
+    "subtitulo": "Grande, bestia · Montura especial: 1 acción por turno",
+    "stats": [
+     [
+      "CA",
+      10
+     ],
+     [
+      "PG",
+      "13 (2d10+2)"
+     ],
+     [
+      "Velocidad",
+      "50 pies"
+     ],
+     [
+      "Carga",
+      "300 lb"
+     ],
+     [
+      "Jinete",
+      "Mediano o menor"
+     ]
+    ],
+    "atributos": {
+     "FUE": 16,
+     "DES": 10,
+     "CON": 12,
+     "INT": 2,
+     "SAB": 10,
+     "CAR": 6
+    },
+    "secciones": [
+     {
+      "titulo": "Sentidos",
+      "entradas": [
+       {
+        "nombre": "",
+        "texto": "Percepción pasiva 10."
+       }
+      ]
+     },
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Paso del bosque",
+        "texto": "Ignora el terreno difícil de maleza, raíces y hojarasca."
+       },
+       {
+        "nombre": "Paso silencioso",
+        "texto": "Ventaja en pruebas de Sigilo mientras avanza por bosque."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (1 por turno)",
+      "entradas": [
+       {
+        "nombre": "Cornada",
+        "texto": "Ataque cuerpo a cuerpo: +5 al ataque, alcance 5 pies, un objetivo. Daño: 1d6+3 contundente."
+       }
+      ]
+     }
+    ],
+    "nota": "Con jinete, la montura usa 1 de sus acciones en tu iniciativa, además de moverse. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_jabali",
@@ -1182,7 +1577,76 @@
    "price": 2200,
    "category": "monturas",
    "subcategory": "Monturas Especiales",
-   "description": "Jabalí de combate"
+   "description": "Jabalí de guerra criado desde cachorro para el combate. Tamaño Mediano, velocidad 40 pies, 11 PG, CA 11. Carga: si se mueve 20 pies en línea recta antes de morder, el daño extra es de 1d6. Implacable: una vez por descanso, si un golpe lo dejaría en 0 PG, queda en 1 PG. Lo monta un personaje Pequeño.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 1,
+    "subtitulo": "Mediano, bestia · Montura especial: 1 acción por turno",
+    "stats": [
+     [
+      "CA",
+      11
+     ],
+     [
+      "PG",
+      "11 (2d8+2)"
+     ],
+     [
+      "Velocidad",
+      "40 pies"
+     ],
+     [
+      "Carga",
+      "195 lb"
+     ],
+     [
+      "Jinete",
+      "Pequeño"
+     ]
+    ],
+    "atributos": {
+     "FUE": 13,
+     "DES": 11,
+     "CON": 12,
+     "INT": 2,
+     "SAB": 9,
+     "CAR": 5
+    },
+    "secciones": [
+     {
+      "titulo": "Sentidos",
+      "entradas": [
+       {
+        "nombre": "",
+        "texto": "Percepción pasiva 9."
+       }
+      ]
+     },
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Carga",
+        "texto": "Si se mueve al menos 20 pies en línea recta hacia un objetivo y lo golpea con los colmillos en el mismo turno, hace 1d6 de daño cortante extra. Si es una criatura, debe salvar Fuerza CD 11 o cae derribada."
+       },
+       {
+        "nombre": "Implacable (recarga con descanso)",
+        "texto": "Si recibe daño de 7 o menos que lo dejaría en 0 PG, queda en 1 PG."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (1 por turno)",
+      "entradas": [
+       {
+        "nombre": "Colmillos",
+        "texto": "Ataque cuerpo a cuerpo: +3 al ataque, alcance 5 pies, un objetivo. Daño: 1d6+1 cortante."
+       }
+      ]
+     }
+    ],
+    "nota": "Con jinete, la montura usa 1 de sus acciones en tu iniciativa, además de moverse. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_lobo",
@@ -1190,7 +1654,76 @@
    "price": 2600,
    "category": "monturas",
    "subcategory": "Monturas Especiales",
-   "description": "Lobo montable"
+   "description": "Lobo criado desde cría para aceptar jinete. Tamaño Mediano, velocidad 40 pies, 11 PG, CA 13, olfato y oído agudos. Táctica de manada: ventaja al atacar si un aliado está a 5 pies del objetivo. Silencioso y rápido para rastrear; lo monta un personaje Pequeño.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 1,
+    "subtitulo": "Mediano, bestia · Montura especial: 1 acción por turno",
+    "stats": [
+     [
+      "CA",
+      13
+     ],
+     [
+      "PG",
+      "11 (2d8+2)"
+     ],
+     [
+      "Velocidad",
+      "40 pies"
+     ],
+     [
+      "Carga",
+      "195 lb"
+     ],
+     [
+      "Jinete",
+      "Pequeño"
+     ]
+    ],
+    "atributos": {
+     "FUE": 12,
+     "DES": 15,
+     "CON": 12,
+     "INT": 3,
+     "SAB": 12,
+     "CAR": 6
+    },
+    "secciones": [
+     {
+      "titulo": "Sentidos",
+      "entradas": [
+       {
+        "nombre": "",
+        "texto": "Percepción pasiva 13."
+       }
+      ]
+     },
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Olfato y oído agudos",
+        "texto": "Ventaja en pruebas de Percepción que dependan del oído o el olfato."
+       },
+       {
+        "nombre": "Táctica de manada",
+        "texto": "Ventaja en tiradas de ataque contra una criatura si un aliado del lobo (o su jinete) está a 5 pies de ella y no está incapacitado."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (1 por turno)",
+      "entradas": [
+       {
+        "nombre": "Mordisco",
+        "texto": "Ataque cuerpo a cuerpo: +4 al ataque, alcance 5 pies, un objetivo. Daño: 1d6+2 perforante. El objetivo debe salvar Fuerza CD 11 o cae derribado."
+       }
+      ]
+     }
+    ],
+    "nota": "Con jinete, la montura usa 1 de sus acciones en tu iniciativa, además de moverse. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_lagarto",
@@ -1198,7 +1731,80 @@
    "price": 3200,
    "category": "monturas",
    "subcategory": "Monturas Especiales",
-   "description": "Lagarto del desierto"
+   "description": "Reptil enorme que se adapta al desierto y a las cuevas. Tamaño Grande, velocidad 30 pies y trepa 30 pies (paredes y techos), 19 PG, CA 12, contiene la respiración 15 minutos. Es lento pero puede subir donde un caballo no llega y aguanta sin agua más que cualquier otro animal del catálogo.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 1,
+    "subtitulo": "Grande, bestia · Montura especial: 1 acción por turno",
+    "stats": [
+     [
+      "CA",
+      12
+     ],
+     [
+      "PG",
+      "19 (3d10+3)"
+     ],
+     [
+      "Velocidad",
+      "30 pies, trepar 30 pies"
+     ],
+     [
+      "Carga",
+      "300 lb"
+     ],
+     [
+      "Jinete",
+      "Mediano o menor"
+     ]
+    ],
+    "atributos": {
+     "FUE": 15,
+     "DES": 12,
+     "CON": 13,
+     "INT": 2,
+     "SAB": 10,
+     "CAR": 5
+    },
+    "secciones": [
+     {
+      "titulo": "Sentidos",
+      "entradas": [
+       {
+        "nombre": "",
+        "texto": "Visión en la oscuridad 30 pies. Percepción pasiva 10."
+       }
+      ]
+     },
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Trepar",
+        "texto": "Sube por paredes y techos sin necesitar pruebas, con su velocidad de trepar."
+       },
+       {
+        "nombre": "Aguantar la respiración",
+        "texto": "Aguanta la respiración 15 minutos."
+       },
+       {
+        "nombre": "Reptil del desierto",
+        "texto": "Soporta el calor extremo sin penalización y va 3 días sin agua."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (1 por turno)",
+      "entradas": [
+       {
+        "nombre": "Mordisco",
+        "texto": "Ataque cuerpo a cuerpo: +4 al ataque, alcance 5 pies, un objetivo. Daño: 1d8+2 perforante."
+       }
+      ]
+     }
+    ],
+    "nota": "Con jinete, la montura usa 1 de sus acciones en tu iniciativa, además de moverse. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_carnero",
@@ -1206,7 +1812,80 @@
    "price": 3200,
    "category": "monturas",
    "subcategory": "Monturas Especiales",
-   "description": "Carnero con armadura"
+   "description": "Carnero de combate con armadura de placas ya colocada. Tamaño Grande, velocidad 40 pies, 19 PG. Carga: si recorre 20 pies en línea recta antes de embestir, el golpe hace 2d4 de daño contundente extra y el objetivo debe salvar Fuerza CD 13 o cae derribado. Paso seguro en terreno escarpado.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 1,
+    "subtitulo": "Grande, bestia · Montura especial: 1 acción por turno",
+    "stats": [
+     [
+      "CA",
+      13
+     ],
+     [
+      "PG",
+      "19 (3d10+3)"
+     ],
+     [
+      "Velocidad",
+      "40 pies"
+     ],
+     [
+      "Carga",
+      "300 lb"
+     ],
+     [
+      "Jinete",
+      "Mediano o menor"
+     ]
+    ],
+    "atributos": {
+     "FUE": 17,
+     "DES": 11,
+     "CON": 12,
+     "INT": 3,
+     "SAB": 12,
+     "CAR": 6
+    },
+    "secciones": [
+     {
+      "titulo": "Sentidos",
+      "entradas": [
+       {
+        "nombre": "",
+        "texto": "Percepción pasiva 11."
+       }
+      ]
+     },
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Armadura de placas",
+        "texto": "Su armadura le da CA 13 (ya incluida en su CA)."
+       },
+       {
+        "nombre": "Carga",
+        "texto": "Si se mueve al menos 20 pies en línea recta hacia un objetivo y lo embiste en el mismo turno, hace 2d4 de daño contundente extra. Si es una criatura, debe salvar Fuerza CD 13 o cae derribada."
+       },
+       {
+        "nombre": "Paso seguro",
+        "texto": "Ventaja en las salvaciones de Fuerza y Destreza contra ser derribada."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (1 por turno)",
+      "entradas": [
+       {
+        "nombre": "Embestida",
+        "texto": "Ataque cuerpo a cuerpo: +5 al ataque, alcance 5 pies, un objetivo. Daño: 2d4+3 contundente."
+       }
+      ]
+     }
+    ],
+    "nota": "Con jinete, la montura usa 1 de sus acciones en tu iniciativa, además de moverse. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_avestruz",
@@ -1214,7 +1893,80 @@
    "price": 2900,
    "category": "monturas",
    "subcategory": "Monturas Exóticas",
-   "description": "Avestruz rápido"
+   "description": "Ave corredora enorme y veloz. Tamaño Grande, velocidad 60 pies. Corre más que un caballo en tramos cortos, pero es nerviosa y no sirve en combate ni en terreno quebrado. Ideal para mensajeros y exploradores de llanura o desierto.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 2,
+    "subtitulo": "Grande, bestia · Montura exótica: 2 acciones por turno",
+    "stats": [
+     [
+      "CA",
+      11
+     ],
+     [
+      "PG",
+      "13 (2d10+2)"
+     ],
+     [
+      "Velocidad",
+      "60 pies"
+     ],
+     [
+      "Carga",
+      "300 lb"
+     ],
+     [
+      "Jinete",
+      "Mediano o menor"
+     ]
+    ],
+    "atributos": {
+     "FUE": 14,
+     "DES": 14,
+     "CON": 11,
+     "INT": 2,
+     "SAB": 10,
+     "CAR": 5
+    },
+    "secciones": [
+     {
+      "titulo": "Sentidos",
+      "entradas": [
+       {
+        "nombre": "",
+        "texto": "Percepción pasiva 10."
+       }
+      ]
+     },
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Zancada (recarga con descanso corto)",
+        "texto": "Puede usar Correr como acción adicional en su turno."
+       },
+       {
+        "nombre": "Fuga veloz",
+        "texto": "No provoca ataques de oportunidad cuando se mueve en línea recta al menos 20 pies."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (2 por turno)",
+      "entradas": [
+       {
+        "nombre": "Patada",
+        "texto": "Ataque cuerpo a cuerpo: +4 al ataque, alcance 5 pies, un objetivo. Daño: 1d8+2 contundente."
+       },
+       {
+        "nombre": "Picotazo",
+        "texto": "Ataque cuerpo a cuerpo: +4 al ataque, alcance 5 pies, un objetivo. Daño: 1d4+2 perforante."
+       }
+      ]
+     }
+    ],
+    "nota": "Con jinete, la montura usa hasta 2 de sus acciones en tu iniciativa (pueden repetirse), además de moverse. Flojo en terreno quebrado: tratá el terreno difícil con 2 pies extra por cada pie. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_cabra",
@@ -1222,7 +1974,84 @@
    "price": 2900,
    "category": "monturas",
    "subcategory": "Monturas Exóticas",
-   "description": "Cabra gigante"
+   "description": "Cabra montesa de tamaño colosal, hecha para riscos y laderas. Tamaño Grande, velocidad 40 pies y trepa 30 pies, 25 PG, CA 12. Dos acciones por turno: cornada y coz. Paso seguro (ventaja en salvaciones de Fuerza y Destreza contra ser derribada) y Carga con cuernos: 2d4 de daño extra si avanza 20 pies en línea recta. La mejor opción para sierras, montañas y acantilados.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 2,
+    "subtitulo": "Grande, bestia · Montura exótica: 2 acciones por turno",
+    "stats": [
+     [
+      "CA",
+      12
+     ],
+     [
+      "PG",
+      "25 (3d10+9)"
+     ],
+     [
+      "Velocidad",
+      "40 pies, trepar 30 pies"
+     ],
+     [
+      "Carga",
+      "360 lb"
+     ],
+     [
+      "Jinete",
+      "Mediano o menor"
+     ]
+    ],
+    "atributos": {
+     "FUE": 17,
+     "DES": 11,
+     "CON": 16,
+     "INT": 3,
+     "SAB": 12,
+     "CAR": 6
+    },
+    "secciones": [
+     {
+      "titulo": "Sentidos",
+      "entradas": [
+       {
+        "nombre": "",
+        "texto": "Percepción pasiva 11."
+       }
+      ]
+     },
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Carga",
+        "texto": "Si se mueve al menos 20 pies en línea recta hacia un objetivo y lo embiste en el mismo turno, hace 2d4 de daño contundente extra. Si es una criatura, debe salvar Fuerza CD 13 o cae derribada."
+       },
+       {
+        "nombre": "Paso seguro",
+        "texto": "Ventaja en las salvaciones de Fuerza y Destreza contra ser derribada."
+       },
+       {
+        "nombre": "Escaladora",
+        "texto": "Trepa por riscos y roca sin necesitar pruebas, con su velocidad de trepar."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (2 por turno)",
+      "entradas": [
+       {
+        "nombre": "Cornada",
+        "texto": "Ataque cuerpo a cuerpo: +5 al ataque, alcance 5 pies, un objetivo. Daño: 2d4+3 contundente."
+       },
+       {
+        "nombre": "Coz",
+        "texto": "Ataque cuerpo a cuerpo: +5 al ataque, alcance 5 pies, un objetivo. Daño: 1d6+3 contundente."
+       }
+      ]
+     }
+    ],
+    "nota": "Con jinete, la montura usa hasta 2 de sus acciones en tu iniciativa (pueden repetirse), además de moverse. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "mnt_alce",
@@ -1230,7 +2059,80 @@
    "price": 3200,
    "category": "monturas",
    "subcategory": "Monturas Exóticas",
-   "description": "Alce de patrulla"
+   "description": "Alce de patrulla, entrenado por los guardias de frontera. Tamaño Grande, velocidad 50 pies, 22 PG, CA 11. Dos acciones por turno: cornada y pisotón. Carga con astas: si avanza 20 pies en línea recta, hace 2d4 de daño extra y el objetivo cae derribado con una salvación de Fuerza CD 14 fallida. Aguanta el frío, la nieve y las marchas largas.",
+   "ficha": {
+    "categoria": "montura",
+    "accionesPorTurno": 2,
+    "subtitulo": "Grande, bestia · Montura exótica: 2 acciones por turno",
+    "stats": [
+     [
+      "CA",
+      11
+     ],
+     [
+      "PG",
+      "22 (3d10+6)"
+     ],
+     [
+      "Velocidad",
+      "50 pies"
+     ],
+     [
+      "Carga",
+      "420 lb"
+     ],
+     [
+      "Jinete",
+      "Mediano o menor"
+     ]
+    ],
+    "atributos": {
+     "FUE": 18,
+     "DES": 10,
+     "CON": 14,
+     "INT": 2,
+     "SAB": 12,
+     "CAR": 6
+    },
+    "secciones": [
+     {
+      "titulo": "Sentidos",
+      "entradas": [
+       {
+        "nombre": "",
+        "texto": "Percepción pasiva 11."
+       }
+      ]
+     },
+     {
+      "titulo": "Rasgos",
+      "entradas": [
+       {
+        "nombre": "Carga",
+        "texto": "Si se mueve al menos 20 pies en línea recta hacia un objetivo y lo embiste con las astas en el mismo turno, hace 2d4 de daño contundente extra. Si es una criatura, debe salvar Fuerza CD 14 o cae derribada."
+       },
+       {
+        "nombre": "Aguante del norte",
+        "texto": "Ventaja en salvaciones de Constitución contra el frío extremo y las marchas forzadas."
+       }
+      ]
+     },
+     {
+      "titulo": "Acciones (2 por turno)",
+      "entradas": [
+       {
+        "nombre": "Cornada",
+        "texto": "Ataque cuerpo a cuerpo: +6 al ataque, alcance 5 pies, un objetivo. Daño: 1d8+4 perforante."
+       },
+       {
+        "nombre": "Pisotón",
+        "texto": "Ataque cuerpo a cuerpo: +6 al ataque, alcance 5 pies, un objetivo. Daño: 2d4+4 contundente. Solo contra una criatura derribada."
+       }
+      ]
+     }
+    ],
+    "nota": "Con jinete, la montura usa hasta 2 de sus acciones en tu iniciativa (pueden repetirse), además de moverse. Ficha basada en el SRD 5.1 y ajustada por La Cripta."
+   }
   },
   {
    "id": "veh_carreta",
@@ -1238,7 +2140,53 @@
    "price": 1200,
    "category": "monturas",
    "subcategory": "Vehículos y Transporte",
-   "description": "Carreta básica"
+   "description": "Carreta de dos ruedas abierta, tirada por un animal. Transporta mercancía y botín hasta donde aguante el animal de tiro (un caballo de trabajo es el tiro más común). Sin cubierta: la carga se moja con la lluvia. Hace falta una persona que la conduzca.",
+   "ficha": {
+    "categoria": "vehiculo",
+    "subtitulo": "Vehículo terrestre · Tiro: 1 animal",
+    "stats": [
+     [
+      "CA",
+      10
+     ],
+     [
+      "PG",
+      30
+     ],
+     [
+      "Carga",
+      "600 lb"
+     ],
+     [
+      "Pasajeros",
+      "2 (conductor + 1)"
+     ],
+     [
+      "Velocidad",
+      "La del animal de tiro, −10 pies"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Reglas",
+      "entradas": [
+       {
+        "nombre": "Sin cubierta",
+        "texto": "La carga se moja con lluvia y nieve; los pasajeros no tienen cobertura."
+       },
+       {
+        "nombre": "Terreno",
+        "texto": "En barro o terreno difícil, la velocidad se reduce a la mitad."
+       },
+       {
+        "nombre": "Conductor",
+        "texto": "Necesita a alguien que la maneje; no puede huir si el animal de tiro muere."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta. Con 0 PG el vehículo queda destruido."
+   }
   },
   {
    "id": "veh_carro",
@@ -1246,7 +2194,53 @@
    "price": 3000,
    "category": "monturas",
    "subcategory": "Vehículos y Transporte",
-   "description": "Carro reforzado"
+   "description": "Carro de cuatro ruedas con ejes y laterales reforzados. Pide dos animales de tiro. Aguanta caminos malos y cargas grandes sin romperse, y las tablas reforzadas protegen lo transportado. Más lento en barro y subidas; imprescindible para mudar un campamento o un botín grande.",
+   "ficha": {
+    "categoria": "vehiculo",
+    "subtitulo": "Vehículo terrestre · Tiro: 2 animales",
+    "stats": [
+     [
+      "CA",
+      13
+     ],
+     [
+      "PG",
+      60
+     ],
+     [
+      "Carga",
+      "1.500 lb"
+     ],
+     [
+      "Pasajeros",
+      "3 (conductor + 2)"
+     ],
+     [
+      "Velocidad",
+      "La del animal de tiro más lento, −10 pies"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Reglas",
+      "entradas": [
+       {
+        "nombre": "Reforzado",
+        "texto": "Resiste mejor los caminos malos: ignora el primer punto de daño de cada ataque que lo golpee."
+       },
+       {
+        "nombre": "Carga grande",
+        "texto": "Permite transportar botines pesados o mudar un campamento."
+       },
+       {
+        "nombre": "Terreno",
+        "texto": "En barro o subidas empinadas, la velocidad se reduce a la mitad."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta. Con 0 PG el vehículo queda destruido."
+   }
   },
   {
    "id": "veh_carreta_c",
@@ -1254,7 +2248,49 @@
    "price": 3100,
    "category": "monturas",
    "subcategory": "Vehículos y Transporte",
-   "description": "Carreta con cubierta"
+   "description": "Carreta con toldo de lona. Pide dos animales de tiro. Protege la carga y a los pasajeros de lluvia, polvo y sol, y permite dormir dentro (hasta 2 personas). Es la opción cómoda para viajes largos o cuando hay que pasar la noche en el camino.",
+   "ficha": {
+    "categoria": "vehiculo",
+    "subtitulo": "Vehículo terrestre · Tiro: 2 animales",
+    "stats": [
+     [
+      "CA",
+      11
+     ],
+     [
+      "PG",
+      45
+     ],
+     [
+      "Carga",
+      "1.000 lb"
+     ],
+     [
+      "Pasajeros",
+      "4 (conductor + 3)"
+     ],
+     [
+      "Velocidad",
+      "La del animal de tiro más lento, −10 pies"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Reglas",
+      "entradas": [
+       {
+        "nombre": "Toldo de lona",
+        "texto": "La carga y los pasajeros quedan a cubierto de la lluvia, el polvo y el sol. Los de adentro tienen cobertura media contra ataques a distancia que vengan de los costados."
+       },
+       {
+        "nombre": "Descanso",
+        "texto": "Hasta 2 personas pueden dormir dentro durante un descanso largo, protegidas del clima."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta. Con 0 PG el vehículo queda destruido."
+   }
   },
   {
    "id": "veh_trineo",
@@ -1262,7 +2298,49 @@
    "price": 1100,
    "category": "monturas",
    "subcategory": "Vehículos y Transporte",
-   "description": "Trineo para viajes"
+   "description": "Trineo con patines para nieve y hielo, tirado por perros o un animal. En terreno helado se desliza más rápido y con menos esfuerzo que una carreta; en tierra firme o barro casi no sirve. Pensado para expediciones en el norte.",
+   "ficha": {
+    "categoria": "vehiculo",
+    "subtitulo": "Vehículo de nieve · Tiro: 1 animal o hasta 4 perros",
+    "stats": [
+     [
+      "CA",
+      10
+     ],
+     [
+      "PG",
+      25
+     ],
+     [
+      "Carga",
+      "500 lb"
+     ],
+     [
+      "Pasajeros",
+      "2 (conductor + 1)"
+     ],
+     [
+      "Velocidad",
+      "La del tiro +10 pies sobre nieve o hielo"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Reglas",
+      "entradas": [
+       {
+        "nombre": "Hielo y nieve",
+        "texto": "Sobre nieve o hielo ignora el terreno difícil y suma +10 pies a la velocidad del tiro."
+       },
+       {
+        "nombre": "Tierra firme",
+        "texto": "Sobre tierra o barro, la velocidad se reduce a la mitad y puede romperse con 1 PG de daño extra por cada 100 pies."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta. Pensado para expediciones al norte."
+   }
   },
   {
    "id": "veh_carrito",
@@ -1270,7 +2348,49 @@
    "price": 950,
    "category": "monturas",
    "subcategory": "Vehículos y Transporte",
-   "description": "Carrito manual"
+   "description": "Carrito de mano con dos ruedas, empujado por una persona. No necesita animal. Sirve para mover carga corta en ciudades, minas y campamentos; en caminos de campo o pendientes empinadas se atasca fácil.",
+   "ficha": {
+    "categoria": "vehiculo",
+    "subtitulo": "Vehículo manual · Empujado por 1 persona",
+    "stats": [
+     [
+      "CA",
+      10
+     ],
+     [
+      "PG",
+      15
+     ],
+     [
+      "Carga",
+      "150 lb"
+     ],
+     [
+      "Pasajeros",
+      "Ninguno"
+     ],
+     [
+      "Velocidad",
+      "La del que lo empuja, a la mitad"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Reglas",
+      "entradas": [
+       {
+        "nombre": "Sin animal",
+        "texto": "No necesita animal de tiro; lo empuja el personaje y no puede usar esa mano para otra cosa."
+       },
+       {
+        "nombre": "Terreno",
+        "texto": "En caminos de campo o pendientes empinadas se atasca: hace falta una prueba de Fuerza (Atletismo) CD 12 para moverlo."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "eq_silla",
@@ -1278,7 +2398,37 @@
    "price": 250,
    "category": "monturas",
    "subcategory": "Equipamiento para Monturas",
-   "description": "Silla de montar básica"
+   "description": "Silla común de viaje. Obligatoria para montar con comodidad un caballo, poni u otra montura de silla. Subir o bajar de la montura cuesta la mitad de tu velocidad. Liviana, sirve para cualquier montura terrestre.",
+   "ficha": {
+    "categoria": "equipo",
+    "subtitulo": "Equipamiento de montura · Silla",
+    "stats": [
+     [
+      "Compatible",
+      "Monturas de silla"
+     ],
+     [
+      "Peso",
+      "25 lb"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Montar y desmontar",
+        "texto": "Subir o bajar de la montura cuesta la mitad de tu velocidad."
+       },
+       {
+        "nombre": "Comodidad",
+        "texto": "Sin silla, montar una montura de silla impone desventaja en las pruebas para mantenerte montado."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "eq_silla_m",
@@ -1286,7 +2436,37 @@
    "price": 700,
    "category": "monturas",
    "subcategory": "Equipamiento para Monturas",
-   "description": "Silla militar"
+   "description": "Silla de guerra con respaldo y estribos reforzados. Dan ventaja en las pruebas para mantenerte sobre la montura (por ejemplo cuando te empujan o derriban). Es la elección de caballería y de quienes pelean montados con frecuencia.",
+   "ficha": {
+    "categoria": "equipo",
+    "subtitulo": "Equipamiento de montura · Silla de guerra",
+    "stats": [
+     [
+      "Compatible",
+      "Monturas de silla"
+     ],
+     [
+      "Peso",
+      "30 lb"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Firme en el combate",
+        "texto": "Ventaja en las pruebas y salvaciones para mantenerte sobre la montura (por ejemplo, si te empujan o derriban)."
+       },
+       {
+        "nombre": "Montar y desmontar",
+        "texto": "Cuesta la mitad de tu velocidad."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "eq_alforjas",
@@ -1294,7 +2474,37 @@
    "price": 200,
    "category": "monturas",
    "subcategory": "Equipamiento para Monturas",
-   "description": "Bolsas para montura"
+   "description": "Par de bolsas de cuero que cuelgan a ambos lados de la silla. Permiten llevar víveres, mantas y herramientas sin cargarlos encima. La carga cuenta contra el límite de peso de la montura.",
+   "ficha": {
+    "categoria": "equipo",
+    "subtitulo": "Equipamiento de montura · Alforjas",
+    "stats": [
+     [
+      "Capacidad",
+      "40 lb"
+     ],
+     [
+      "Peso",
+      "8 lb"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Almacenaje",
+        "texto": "Guardan hasta 40 lb de víveres, mantas y herramientas sin que los lleves encima."
+       },
+       {
+        "nombre": "Peso de la montura",
+        "texto": "Lo que llevan cuenta contra el límite de carga de la montura."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "eq_herraduras",
@@ -1302,7 +2512,37 @@
    "price": 450,
    "category": "monturas",
    "subcategory": "Equipamiento para Monturas",
-   "description": "Herraduras mejoradas"
+   "description": "Juego de herraduras gruesas con clavos reforzados. Protegen los cascos en terreno pedregoso, nieve o barro, y evitan cojeras en jornadas largas. Duran más que las herraduras comunes.",
+   "ficha": {
+    "categoria": "equipo",
+    "subtitulo": "Equipamiento de montura · Herraduras",
+    "stats": [
+     [
+      "Compatible",
+      "Caballos, ponis, mulas, burros"
+     ],
+     [
+      "Duración",
+      "3 meses"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Terreno duro",
+        "texto": "La montura tiene ventaja en las salvaciones y pruebas para no resbalar, caer o lastimarse en roca, hielo o barro."
+       },
+       {
+        "nombre": "Marchas largas",
+        "texto": "Evitan cojeras tras jornadas largas de viaje."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "eq_manta",
@@ -1310,7 +2550,37 @@
    "price": 350,
    "category": "monturas",
    "subcategory": "Equipamiento para Monturas",
-   "description": "Manta de protección"
+   "description": "Manta gruesa que cubre el lomo y los flancos del animal. Lo protege del frío, la lluvia y el roce de la carga. Un animal abrigado aguanta mejor la noche a la intemperie en climas fríos o húmedos.",
+   "ficha": {
+    "categoria": "equipo",
+    "subtitulo": "Equipamiento de montura · Manta",
+    "stats": [
+     [
+      "Compatible",
+      "Cualquier montura terrestre"
+     ],
+     [
+      "Peso",
+      "10 lb"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Abrigo",
+        "texto": "La montura tiene ventaja en las salvaciones de Constitución contra el frío extremo y la intemperie."
+       },
+       {
+        "nombre": "Protección de la carga",
+        "texto": "La carga que lleva la montura se protege de la lluvia."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "eq_alimentacion",
@@ -1318,7 +2588,37 @@
    "price": 250,
    "category": "monturas",
    "subcategory": "Equipamiento para Monturas",
-   "description": "Kit para alimentar animales"
+   "description": "Forraje, grano y sal suficientes para alimentar a una montura durante varios días de viaje. Sin comida suficiente el animal se debilita: pierde velocidad y puede sufrir agotamiento. Llevalo siempre en expediciones largas.",
+   "ficha": {
+    "categoria": "equipo",
+    "subtitulo": "Equipamiento de montura · Provisiones",
+    "stats": [
+     [
+      "Alimenta",
+      "1 montura Grande × 7 días"
+     ],
+     [
+      "Peso",
+      "30 lb"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Sin comida",
+        "texto": "Una montura que pasa un día sin comer pierde 10 pies de velocidad; si pasa varios días, sufre un nivel de agotamiento por día."
+       },
+       {
+        "nombre": "Uso",
+        "texto": "Sirve para una montura Grande 7 días, o para 2 monturas Medianas."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "srv_establo",
@@ -1326,7 +2626,37 @@
    "price": 50,
    "category": "monturas",
    "subcategory": "Servicios",
-   "description": "Alojamiento por día"
+   "description": "Cuidado de tu montura por un día: refugio, agua, comida y cepillado. Se paga por cada día. Dejala en un establo seguro antes de entrar a una mazmorra o ciudad que no admita animales.",
+   "ficha": {
+    "categoria": "servicio",
+    "subtitulo": "Servicio · Por cada día",
+    "stats": [
+     [
+      "Duración",
+      "1 día"
+     ],
+     [
+      "Cubre",
+      "Refugio, agua, comida y cepillado"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Descanso",
+        "texto": "La montura hace un descanso largo y recupera todos sus PG."
+       },
+       {
+        "nombre": "Seguridad",
+        "texto": "Podés dejar la montura en la ciudad mientras explorás una mazmorra."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "srv_entrenamiento_b",
@@ -1334,7 +2664,37 @@
    "price": 400,
    "category": "monturas",
    "subcategory": "Servicios",
-   "description": "Entrenamiento básico"
+   "description": "Entrenamiento básico: la montura aprende a obedecer órdenes de jinete, a quedarse quieta y a no espantarse con ruidos fuertes. Necesario para cabalgar sin riesgo de que el animal huya cuando algo lo asusta.",
+   "ficha": {
+    "categoria": "servicio",
+    "subtitulo": "Servicio · Entrenamiento",
+    "stats": [
+     [
+      "Duración",
+      "1 semana"
+     ],
+     [
+      "Requiere",
+      "Montura común"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Obediencia",
+        "texto": "La montura obedece tus órdenes, se queda quieta y no se espanta con ruidos fuertes."
+       },
+       {
+        "nombre": "Montura controlada",
+        "texto": "Es lo mínimo para usarla de montura sin que huya cuando algo la asusta."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "srv_entrenamiento_c",
@@ -1342,7 +2702,37 @@
    "price": 1200,
    "category": "monturas",
    "subcategory": "Servicios",
-   "description": "Entrenamiento de combate"
+   "description": "Entrenamiento de combate: la montura aprende a no huir ante el peligro y a luchar con su jinete. Sin esto, un animal común se asusta en combate y deja de obedecer.",
+   "ficha": {
+    "categoria": "servicio",
+    "subtitulo": "Servicio · Entrenamiento",
+    "stats": [
+     [
+      "Duración",
+      "2 semanas"
+     ],
+     [
+      "Requiere",
+      "Entrenamiento básico"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Valentía",
+        "texto": "La montura no huye ni se asusta en combate: no tira por miedo y sigue obedeciendo mientras tenga PG."
+       },
+       {
+        "nombre": "Ataque de montura",
+        "texto": "Podés ordenarle usar sus acciones propias en tu iniciativa, según su categoría."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "srv_veterinaria",
@@ -1350,7 +2740,37 @@
    "price": 350,
    "category": "monturas",
    "subcategory": "Servicios",
-   "description": "Servicio veterinario"
+   "description": "Un curandero de animales atiende a tu montura: cura heridas, trata infecciones y le devuelve salud tras una pelea o una caída. Consultá al DM cuántos puntos de golpe recupera según la gravedad de la herida.",
+   "ficha": {
+    "categoria": "servicio",
+    "subtitulo": "Servicio · Sanación animal",
+    "stats": [
+     [
+      "Duración",
+      "1 hora"
+     ],
+     [
+      "Cura",
+      "2d8+2 PG"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Curación",
+        "texto": "La montura recupera 2d8+2 PG y se cura de enfermedades o venenos comunes."
+       },
+       {
+        "nombre": "Límite",
+        "texto": "No revive una montura muerta ni cura heridas mágicas."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "srv_herraduras_r",
@@ -1358,7 +2778,33 @@
    "price": 200,
    "category": "monturas",
    "subcategory": "Servicios",
-   "description": "Cambio de herraduras"
+   "description": "Un herrero cambia las herraduras gastadas o dañadas de tu montura. Conviene revisarlas cada pocas semanas de viaje para evitar cojeras.",
+   "ficha": {
+    "categoria": "servicio",
+    "subtitulo": "Servicio · Herrería",
+    "stats": [
+     [
+      "Duración",
+      "1 hora"
+     ]
+    ],
+    "secciones": [
+     {
+      "titulo": "Efecto",
+      "entradas": [
+       {
+        "nombre": "Reemplazo",
+        "texto": "Se cambian las herraduras gastadas o dañadas; restaura el efecto de las Herraduras Reforzadas."
+       },
+       {
+        "nombre": "Revisión",
+        "texto": "Conviene hacerlo cada pocas semanas de viaje."
+       }
+      ]
+     }
+    ],
+    "nota": "Ficha de La Cripta."
+   }
   },
   {
    "id": "wep_grabado",

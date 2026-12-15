@@ -50,7 +50,7 @@
     return `
       <li class="ware">
         <div class="ware-main">
-          <p class="ware-name">${esc(i.name)}</p>
+          <p class="ware-name">${esc(i.name)}${i.hasFicha ? ` · <a class="ware-ficha" href="objeto.html?slug=${encodeURIComponent(i.slug)}">Ver ficha${i.actions != null ? ` (${i.actions} ${i.actions === 1 ? 'acción' : 'acciones'})` : ''}</a>` : ''}</p>
           ${i.description ? `<p class="ware-desc">${esc(i.description)}</p>` : ''}
         </div>
         <span class="ware-weight">${weight}</span>
