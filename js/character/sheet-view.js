@@ -217,6 +217,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Subir nivel</span></button>` : ''}
       ${c.status !== 'ARCHIVADO' ? '<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-share>Compartir</button>' : ''}
+      ${isOwner() && c.level === 1 && c.sheet?.build && (c.mode === 'CRIPTA' ? ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status) : c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status)) ? `<a class="btn-primary !py-1.5 !px-3 text-sm" href="creacion-personaje.html?editar=${encodeURIComponent(c.shortId)}">Editar ficha y características</a>` : ''}
     </div>`;
   }
 

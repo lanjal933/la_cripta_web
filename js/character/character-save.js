@@ -18,6 +18,12 @@
     const illegal = mode === 'CRIPTA' && criptaErrors().length > 0;
     $('saveSubmitBtn').textContent = mode === 'CRIPTA' ? 'Guardar y enviar a revisión' : 'Guardar personaje';
     $('saveDraftBtn').classList.toggle('hidden', mode !== 'CRIPTA');
+    if (editing) {
+      const canSubmit = mode === 'CRIPTA' && editing.status !== 'PENDIENTE';
+      $('saveSubmitBtn').textContent = canSubmit ? 'Guardar y enviar a revisión' : 'Guardar cambios';
+      $('saveDraftBtn').textContent = 'Guardar cambios';
+      $('saveDraftBtn').classList.toggle('hidden', !canSubmit);
+    }
     [$('saveSubmitBtn'), $('saveDraftBtn')].forEach((b) => {
       b.disabled = illegal;
       b.title = illegal ? 'Corregí la ficha antes de guardarla' : '';
@@ -59,17 +65,19 @@
     if (event.submitter) event.submitter.textContent = 'Guardando…';
 
     try {
-      const created = await apiClient.createCharacter({
-        mode,
+      const data = {
         name,
         race: characterState.race,
         class: characterState.class,
         background: characterState.background,
         sheet: buildCharacterSheet()
-      });
+      };
+      const created = editing
+        ? await apiClient.updateCharacter(editing.shortId, data)
+        : await apiClient.createCharacter({ mode, ...data });
 
       let sent = false;
-      if (mode === 'CRIPTA' && intent === 'submit') {
+      if (mode === 'CRIPTA' && intent === 'submit' && editing?.status !== 'PENDIENTE') {
         try {
           await apiClient.characterAction(created.shortId, 'submit');
           sent = true;
@@ -79,6 +87,10 @@
         }
       }
 
+      if (editing) {
+        window.location.href = `ficha.html?pj=${encodeURIComponent(editing.shortId)}`;
+        return;
+      }
       localStorage.removeItem(STORAGE_KEY);
       const params = new URLSearchParams({ nuevo: created.shortId, ...(sent ? { enviado: '1' } : {}) });
       window.location.href = `mis-personajes.html?${params}`;

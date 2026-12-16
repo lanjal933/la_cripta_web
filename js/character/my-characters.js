@@ -27,6 +27,11 @@
       </div>`;
   }
 
+  // Reabrir el asistente: solo sin verificar (Cripta) y en nivel 1
+  const canRebuild = (c) => c.level === 1 && !!c.sheet?.build && (c.mode === 'CRIPTA'
+    ? ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status)
+    : c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status));
+
   // Qué puede hacer el dueño según modo y estado (espejo de las reglas del backend)
   function actionsFor(c) {
     const a = [];
@@ -148,7 +153,7 @@
         ${c.copiedFrom ? `<p class="text-xs text-silver-muted mt-3">Copia de ${esc(c.copiedFrom.name)} (${esc(c.copiedFrom.shortId)})</p>` : ''}
         ${STATUS_HINT[c.status] && c.mode === 'CRIPTA' ? `<p class="text-sm text-silver-soft mt-4">${STATUS_HINT[c.status]}</p>` : ''}
 
-        <div class="flex flex-wrap items-center gap-2 mt-5"><a href="ficha.html?pj=${encodeURIComponent(c.shortId)}" class="btn-secondary !py-2 !px-4 text-sm">Ver ficha</a>${actions}</div>
+        <div class="flex flex-wrap items-center gap-2 mt-5"><a href="ficha.html?pj=${encodeURIComponent(c.shortId)}" class="btn-secondary !py-2 !px-4 text-sm">Ver ficha</a>${canRebuild(c) ? `<a href="creacion-personaje.html?editar=${encodeURIComponent(c.shortId)}" class="btn-secondary !py-2 !px-4 text-sm">Editar</a>` : ''}${actions}</div>
         ${sheetDetails(c)}
       </article>`;
   }

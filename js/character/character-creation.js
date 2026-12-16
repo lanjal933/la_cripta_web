@@ -43,6 +43,42 @@ function allAbilities(v) { return Object.fromEntries(CAT.ABILITIES.map((a) => [a
 
 let characterState = freshState();
 
+// Modo edición (creacion-personaje.html?editar=CR-XXXXXX): se reabre el asistente con un PJ sin verificar.
+const EDIT_REF = new URLSearchParams(location.search).get('editar');
+let editing = null; // el personaje que se está editando
+// Sin cambios de clase ni trasfondo y sin elegir equipo de nuevo, se conserva el equipo que ya tiene.
+const keepsEquipment = () => !!editing && characterState.class === editing.class && characterState.background === editing.background
+    && !Object.keys(characterState.equipmentChoices).length && !Object.keys(characterState.weaponPicks).length;
+
+async function loadForEdit() {
+    const fail = (msg) => { CriptaUI.toast(msg, 'error'); setTimeout(() => { location.href = 'mis-personajes.html'; }, 2500); };
+    let c;
+    try { c = await apiClient.getCharacter(EDIT_REF); } catch (e) { return fail(e.message); }
+    const unverified = c.mode === 'CRIPTA' ? ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status) : c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status);
+    const build = c.sheet?.build;
+    if (!c.isMine || !unverified) return fail('Este personaje ya no se puede editar.');
+    if (!build || c.level > 1 || build.multiclass?.length) return fail('El asistente solo edita personajes de nivel 1 creados con él.');
+    editing = c;
+
+    const base = freshState();
+    const ab = { ...base.abilities, ...build.abilities };
+    ab.racial = { ...(ab.racial || {}) };
+    ab.racialPicks = Object.keys(ab.racial).sort((x, y) => ab.racial[y] - ab.racial[x]);
+    characterState = {
+        ...base, mode: c.mode, race: c.race, class: c.class, background: c.background, abilities: ab,
+        skills: { ...base.skills, ...build.skills }, spells: { ...base.spells, ...build.spells },
+        subclass: build.subclass || null, subclassName: build.subclassName || '', fightingStyle: build.fightingStyle || null
+    };
+    const fixed = parseLanguages().languages;
+    characterState.additionalLanguages = (c.sheet.languages || []).filter((l) => !fixed.includes(l));
+
+    $('charName').value = c.name;
+    $('restartButton').classList.add('hidden');
+    document.querySelectorAll('input[name="wizardMode"]').forEach((r) => { r.disabled = true; });
+    startWizard();
+    CriptaUI.toast(`Editando a ${c.name}. Los cambios se guardan en el último paso.`);
+}
+
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sign = (n) => (n >= 0 ? `+${n}` : `${n}`);
@@ -923,6 +959,7 @@ function renderEquipment() {
 }
 
 function equipmentErrors() {
+    if (keepsEquipment()) return [];
     const { pending, slots, picks } = resolvedEquipment();
     const errors = [];
     if (pending.length) errors.push(`Elegí una opción en cada grupo de equipo (faltan ${pending.length}).`);
@@ -957,7 +994,7 @@ function buildFinalEquipment() {
 
 function buildCharacterSheet() {
     const cls = classObj();
-    return {
+    const sheet = {
         wizardVersion: RULES.WIZARD_VERSION,
         race: raceObj(),
         class: cls ? { name: characterState.class, label: cls.name, hitDie: `d${cls.hitDie}` } : null,
@@ -967,6 +1004,15 @@ function buildCharacterSheet() {
         companions: [],
         build: currentBuild()
     };
+    if (!editing) return sheet;
+    // Al editar se conserva lo que el asistente no toca (narrativa, compañeros, equipado, dotes).
+    const old = editing.sheet || {};
+    const out = { ...old, ...sheet, companions: old.companions || [] };
+    const { feats } = old.build || {};
+    if (feats && characterState.race === editing.race && characterState.class === editing.class) out.build.feats = feats;
+    if (keepsEquipment()) out.equipment = old.equipment || [];
+    else { delete out.equipped; delete out.hands; }
+    return out;
 }
 
 // Errores que impiden guardar una ficha Cripta (mismas reglas que el backend).
@@ -1024,11 +1070,13 @@ function renderFinalSummary() {
 // ─────────────── Progreso ───────────────
 
 function saveProgress() {
+    if (EDIT_REF) return; // editar no pisa el borrador del asistente
     localStorage.setItem(STORAGE_KEY, JSON.stringify(characterState));
 }
 
 function loadProgress() {
     localStorage.removeItem('characterCreationState'); // formato del asistente anterior
+    if (EDIT_REF) { loadForEdit(); return; }
     const saved = localStorage.getItem(STORAGE_KEY);
     if (!saved) return;
     try {
