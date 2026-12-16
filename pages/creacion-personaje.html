@@ -71,11 +71,24 @@
                     Asistente paso a paso: raza, clase, trasfondo, características, competencias, conjuros, idiomas y equipo. Al final tenés la ficha completa en La Cripta.
                 </p>
                 <button id="startButton" class="btn-primary font-bold inline-block">Comenzar</button>
+                <div class="mt-10 max-w-2xl mx-auto text-left border border-violet-primary/30 bg-bg-panel p-5">
+                    <h2 class="font-title text-2xl text-violet-soft mb-2">¿Ya lo tenés en Nivel20?</h2>
+                    <ol class="list-decimal list-inside text-sm text-silver-soft space-y-1 mb-4">
+                        <li>En Nivel20 abrí tu personaje.</li>
+                        <li>Tocá el ícono de la impresora, en la parte de arriba de la ficha.</li>
+                        <li>Guardalo como PDF en modo <strong>normal</strong>, sin cambiar la tipografía.</li>
+                        <li>Subilo acá: se completa solo y vos revisás antes de guardar.</li>
+                    </ol>
+                    <label class="btn-secondary font-bold inline-block cursor-pointer" for="importPdf">Subir PDF de Nivel20</label>
+                    <input type="file" id="importPdf" accept="application/pdf,.pdf" class="sr-only">
+                    <p id="importStatus" class="text-sm text-silver-soft mt-3" role="status" aria-live="polite"></p>
+                </div>
                 <div class="decorator-line mt-8"></div>
             </section>
 
             <!-- Wizard Container -->
             <div id="wizardContainer" class="hidden">
+                <div id="importReport" class="hidden mb-6"></div>
                 <div class="mb-8 space-y-4">
                     <fieldset class="rounded-lg border border-violet-primary/30 bg-bg-panel p-4">
                         <legend class="px-1 font-title text-violet-soft">Tipo de personaje</legend>
@@ -328,5 +341,7 @@
     <script src="../js/character/sheet/rules.js"></script>
     <script src="../js/character/character-creation.js"></script>
     <script src="../js/character/character-save.js"></script>
+    <script src="../js/character/nivel20-pdf.js"></script>
+    <script src="../js/character/nivel20-import.js"></script>
 </body>
 </html>

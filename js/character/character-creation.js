@@ -1004,6 +1004,7 @@ function buildCharacterSheet() {
         companions: [],
         build: currentBuild()
     };
+    if (characterState.narrative && Object.keys(characterState.narrative).length) sheet.narrative = characterState.narrative;
     if (!editing) return sheet;
     // Al editar se conserva lo que el asistente no toca (narrativa, compañeros, equipado, dotes).
     const old = editing.sheet || {};
