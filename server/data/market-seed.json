@@ -1,5 +1,5 @@
 {
- "priceVersion": 4,
+ "priceVersion": 5,
  "categories": [
   {
    "id": "servicios",
@@ -44,49 +44,49 @@
    "name": "Portales",
    "price": 400,
    "category": "servicios",
-   "description": "Viaja entre ciudades de forma segura"
+   "description": "Un portal te lleva de una ciudad a otra sin pasar por el camino: ni emboscadas, ni días de marcha, ni raciones gastadas. Se paga por el servicio, no ocupa inventario."
   },
   {
    "id": "srv_viaje",
    "name": "Servicios de viaje",
    "price": 350,
    "category": "servicios",
-   "description": "Transporte a cualquier lugar del continente"
+   "description": "Transporte contratado hacia cualquier punto del continente, con gente que conoce las rutas. Para cuando el destino no tiene portal o querés llevar todo el equipo encima."
   },
   {
    "id": "srv_entrenamiento",
    "name": "Entrenamiento de Combate",
    "price": 550,
    "category": "servicios",
-   "description": "12 horas de entrenamiento intensivo"
+   "description": "Doce horas de práctica intensiva con un instructor: guardias, golpes y repetición hasta que salen solos. Ideal entre una expedición y la siguiente."
   },
   {
    "id": "srv_hospital",
    "name": "Hospital",
    "price": 400,
    "category": "servicios",
-   "description": "Curación profesional y tratamiento"
+   "description": "Atención de sanadores profesionales para volver de una expedición en una sola pieza: heridas, fracturas y dolencias que un vendaje no resuelve."
   },
   {
    "id": "srv_coliseo",
    "name": "Coliseos",
    "price": 300,
    "category": "servicios",
-   "description": "Participa en combates por premios"
+   "description": "Inscripción para pelear en la arena ante público, por premios y por nombre. Entrás por tu cuenta y salís con lo que te ganes."
   },
   {
    "id": "srv_publicacion",
    "name": "Publicación de Venta",
    "price": 300,
    "category": "servicios",
-   "description": "Publica productos para venta"
+   "description": "Publicá algo tuyo a la venta para que el resto de la mesa lo vea. Sirve para convertir botín que no usás en blines."
   },
   {
    "id": "srv_diario",
    "name": "Publicación del diario",
    "price": 400,
    "category": "servicios",
-   "description": "Espacio en el diario semanal"
+   "description": "Un espacio en el diario semanal de La Cripta: un aviso, un pedido de grupo, un desafío o la noticia que querés que todos lean."
   },
   {
    "id": "wep_garrote",
@@ -94,7 +94,7 @@
    "price": 50,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Arma simple contundente"
+   "description": "Un trozo de madera dura que cabe en una mano. Daño 1d4 contundente, ligera. Barato, silencioso y nunca se desafila."
   },
   {
    "id": "wep_daga",
@@ -102,7 +102,7 @@
    "price": 100,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Corta y fácil de ocultar"
+   "description": "Hoja corta que se esconde en una bota o una manga. Daño 1d4 perforante; sutil, ligera y arrojadiza (20/60 pies). El arma de respaldo de medio continente."
   },
   {
    "id": "wep_gran_garrote",
@@ -110,7 +110,7 @@
    "price": 150,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Versión más grande del garrote"
+   "description": "Un tronco recortado que se maneja a dos manos. Daño 1d8 contundente. Poca técnica y mucho peso detrás de cada golpe."
   },
   {
    "id": "wep_hacha_mano",
@@ -118,7 +118,7 @@
    "price": 200,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Hacha ligera para combate cercano"
+   "description": "Hacha compacta que corta leña y también enemigos. Daño 1d6 cortante; ligera y arrojadiza (20/60 pies)."
   },
   {
    "id": "wep_jabalina",
@@ -126,7 +126,7 @@
    "price": 150,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Arma arrojadiza"
+   "description": "Asta liviana equilibrada para volar. Daño 1d6 perforante; arrojadiza (30/120 pies). Llevá varias: después de tirarla hay que ir a buscarla."
   },
   {
    "id": "wep_martillo_ligero",
@@ -134,7 +134,7 @@
    "price": 200,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Martillo de guerra ligero"
+   "description": "Martillo de mango corto que se lanza tan bien como se golpea. Daño 1d4 contundente; ligera y arrojadiza (20/60 pies)."
   },
   {
    "id": "wep_lanza",
@@ -142,7 +142,7 @@
    "price": 200,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Arma básica de asta"
+   "description": "El arma más vieja y confiable: palo largo, punta de metal. Daño 1d6 perforante (1d8 a dos manos); arrojadiza (20/60 pies)."
   },
   {
    "id": "wep_maza",
@@ -150,7 +150,7 @@
    "price": 300,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Arma contundente"
+   "description": "Cabeza de metal sobre un mango firme. Daño 1d6 contundente. Contra huesos y corazas funciona mejor que muchas espadas."
   },
   {
    "id": "wep_baston",
@@ -158,7 +158,7 @@
    "price": 50,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Bastón simple"
+   "description": "Vara recta que sirve de apoyo en el camino y de arma cuando hace falta. Daño 1d6 contundente (1d8 a dos manos)."
   },
   {
    "id": "wep_hoz",
@@ -166,7 +166,7 @@
    "price": 200,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Hoz de combate"
+   "description": "Herramienta de cosecha con filo curvo, reconvertida en arma. Daño 1d4 cortante; ligera."
   },
   {
    "id": "wep_ballesta_ligera",
@@ -174,7 +174,7 @@
    "price": 500,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Ballesta de mano ligera"
+   "description": "Ballesta que cualquiera aprende a usar en una tarde. Daño 1d8 perforante, alcance 80/320 pies; necesita virotes, recarga y dos manos."
   },
   {
    "id": "wep_dardo",
@@ -182,7 +182,7 @@
    "price": 50,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Proyectil pequeño"
+   "description": "Proyectil corto y con plumas para lanzar a mano. Daño 1d4 perforante; sutil y arrojadiza (20/60 pies)."
   },
   {
    "id": "wep_arco_corto",
@@ -190,7 +190,7 @@
    "price": 550,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Arco de corto alcance"
+   "description": "Arco manejable para disparar en movimiento o entre árboles. Daño 1d6 perforante, alcance 80/320 pies; necesita flechas y dos manos."
   },
   {
    "id": "wep_honda",
@@ -198,7 +198,7 @@
    "price": 150,
    "category": "armas",
    "subcategory": "Armas Simples",
-   "description": "Arma de proyectiles simple"
+   "description": "Una tira de cuero y una piedra: casi no pesa y la munición está en el suelo. Daño 1d4 contundente, alcance 30/120 pies."
   },
   {
    "id": "wep_hacha_batalla",
@@ -206,7 +206,7 @@
    "price": 600,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Hacha de guerra estándar"
+   "description": "Hacha de guerra de hoja ancha, hecha para abrir defensas. Daño 1d8 cortante (1d10 a dos manos)."
   },
   {
    "id": "wep_mangual",
@@ -214,7 +214,7 @@
    "price": 650,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Arma de cadena"
+   "description": "Una bola de metal unida al mango por una cadena: el golpe llega rodeando la guardia del rival. Daño 1d8 contundente."
   },
   {
    "id": "wep_guja",
@@ -222,7 +222,7 @@
    "price": 400,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Arma de asta con gancho"
+   "description": "Hoja grande montada sobre un asta. Daño 1d10 cortante; pesada, a dos manos y con alcance de 10 pies."
   },
   {
    "id": "wep_gran_hacha",
@@ -230,7 +230,7 @@
    "price": 700,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Hacha de dos manos"
+   "description": "Hacha enorme de dos manos, para un solo golpe que decida la pelea. Daño 1d12 cortante; pesada."
   },
   {
    "id": "wep_espadon",
@@ -238,7 +238,7 @@
    "price": 800,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Espada grande de dos manos"
+   "description": "Espada tan alta como media persona. Daño 2d6 cortante; pesada y a dos manos. Daño parejo y contundente presencia."
   },
   {
    "id": "wep_alabarda",
@@ -246,7 +246,7 @@
    "price": 850,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Arma de asta versátil"
+   "description": "Asta que combina filo de hacha, punta y gancho. Daño 1d10 cortante; pesada, a dos manos y con alcance de 10 pies."
   },
   {
    "id": "wep_lanza_caballeria",
@@ -254,7 +254,7 @@
    "price": 900,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Lanza para combate montado"
+   "description": "Lanza larga pensada para cargar desde la montura. Daño 1d12 perforante con alcance de 10 pies; a pie es torpe de manejar."
   },
   {
    "id": "wep_espada_larga",
@@ -262,7 +262,7 @@
    "price": 600,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Espada versátil"
+   "description": "La espada de caballeros y aventureros: equilibrada a una mano, más dura a dos. Daño 1d8 cortante (1d10 a dos manos)."
   },
   {
    "id": "wep_martillo_guerra",
@@ -270,7 +270,7 @@
    "price": 900,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Martillo de guerra pesado"
+   "description": "Cabeza pesada que abolla armaduras. Daño 1d8 contundente (1d10 a dos manos)."
   },
   {
    "id": "wep_lucero",
@@ -278,7 +278,7 @@
    "price": 600,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Maza con púas"
+   "description": "Maza coronada de púas. Daño 1d8 perforante. Se ve amenazante incluso colgada del cinturón."
   },
   {
    "id": "wep_pica",
@@ -286,7 +286,7 @@
    "price": 600,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Arma de asta muy larga"
+   "description": "Asta larguísima para frenar al enemigo antes de que llegue. Daño 1d10 perforante; pesada, a dos manos y con alcance de 10 pies."
   },
   {
    "id": "wep_estoque",
@@ -294,7 +294,7 @@
    "price": 650,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Espada para estocadas"
+   "description": "Hoja fina y rápida para quien gana por precisión. Daño 1d8 perforante; sutil."
   },
   {
    "id": "wep_cimitarra",
@@ -302,7 +302,7 @@
    "price": 500,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Espada curva"
+   "description": "Espada curva y liviana, cómoda para combatir con una en cada mano. Daño 1d6 cortante; sutil y ligera."
   },
   {
    "id": "wep_espada_corta",
@@ -310,7 +310,7 @@
    "price": 450,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Espada corta"
+   "description": "Hoja corta para espacios estrechos y ataques veloces. Daño 1d6 perforante; sutil y ligera."
   },
   {
    "id": "wep_tridente",
@@ -318,7 +318,7 @@
    "price": 500,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Arma de tres puntas"
+   "description": "Tres puntas sobre un asta, herencia de pescadores y gladiadores. Daño 1d6 perforante (1d8 a dos manos); arrojadiza (20/60 pies)."
   },
   {
    "id": "wep_pico_guerra",
@@ -326,7 +326,7 @@
    "price": 600,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Pico para perforar armaduras"
+   "description": "Punta curva hecha para concentrar toda la fuerza en un punto y atravesar placas. Daño 1d8 perforante."
   },
   {
    "id": "wep_latigo",
@@ -334,7 +334,7 @@
    "price": 400,
    "category": "armas",
    "subcategory": "Armas Marciales",
-   "description": "Arma flexible"
+   "description": "Cuero trenzado que golpea a distancia. Daño 1d4 cortante; sutil y con alcance de 10 pies."
   },
   {
    "id": "wep_cerbatana",
@@ -342,7 +342,7 @@
    "price": 300,
    "category": "armas",
    "subcategory": "Armas a Distancia",
-   "description": "Arma de proyectiles silenciosa"
+   "description": "Un tubo hueco que dispara agujas sin hacer ruido. Daño 1 perforante: su valor está en lo que lleve la aguja. Alcance 25/100 pies."
   },
   {
    "id": "wep_ballesta_mano",
@@ -350,7 +350,7 @@
    "price": 1100,
    "category": "armas",
    "subcategory": "Armas a Distancia",
-   "description": "Ballesta compacta"
+   "description": "Ballesta que se dispara con una mano y se oculta bajo la capa. Daño 1d6 perforante, alcance 30/120 pies; necesita virotes y recarga."
   },
   {
    "id": "wep_ballesta_pesada",
@@ -358,7 +358,7 @@
    "price": 1500,
    "category": "armas",
    "subcategory": "Armas a Distancia",
-   "description": "Ballesta de gran potencia"
+   "description": "Mucho arco, mucha potencia. Daño 1d10 perforante, alcance 100/400 pies; pesada, con recarga y a dos manos."
   },
   {
    "id": "wep_arco_largo",
@@ -366,7 +366,7 @@
    "price": 1400,
    "category": "armas",
    "subcategory": "Armas a Distancia",
-   "description": "Arco de gran alcance"
+   "description": "El arco para pelear desde lejos. Daño 1d8 perforante, alcance 150/600 pies; pesada y a dos manos."
   },
   {
    "id": "wep_red",
@@ -374,7 +374,7 @@
    "price": 400,
    "category": "armas",
    "subcategory": "Armas a Distancia",
-   "description": "Red para inmovilizar"
+   "description": "Red lastrada que no hace daño: atrapa. Se arroja a corta distancia (5/15 pies) para dejar apresada a una criatura que no sea enorme."
   },
   {
    "id": "wep_espada_runica",
@@ -382,7 +382,7 @@
    "price": 3300,
    "category": "armas",
    "subcategory": "Armas Especiales",
-   "description": "Espada con runas vacías"
+   "description": "Una espada con los surcos de las runas todavía en blanco. Por ahora es acero bien forjado esperando que alguien la complete."
   },
   {
    "id": "wep_hoja_ziidov",
@@ -390,7 +390,7 @@
    "price": 2650,
    "category": "armas",
    "subcategory": "Armas Especiales",
-   "description": "Hoja especial para Ziidov"
+   "description": "Hoja forjada con el sello de Ziidov. Pieza especial de la forja de La Cripta, para quien busca un arma que no tenga cualquiera."
   },
   {
    "id": "wep_baston_arcano",
@@ -398,7 +398,7 @@
    "price": 2400,
    "category": "armas",
    "subcategory": "Armas Especiales",
-   "description": "Bastón mágico mejorado"
+   "description": "Bastón pulido y reforzado, preparado para manos que canalizan magia. Sirve de vara y de firma de quien lo lleva."
   },
   {
    "id": "wep_cuchilla_resonante",
@@ -406,7 +406,7 @@
    "price": 1650,
    "category": "armas",
    "subcategory": "Armas Especiales",
-   "description": "Cuchilla con propiedades resonantes"
+   "description": "Cuchilla que vibra con un zumbido grave al cortar el aire. Arma especial, difícil de confundir con otra."
   },
   {
    "id": "wep_lanza_cristal",
@@ -414,7 +414,7 @@
    "price": 3300,
    "category": "armas",
    "subcategory": "Armas Especiales",
-   "description": "Lanza de cristal estelar"
+   "description": "Lanza de cristal que atrapa la luz como un cielo nocturno. Más resistente de lo que parece y muy difícil de disimular."
   },
   {
    "id": "wep_martillo_igneo",
@@ -422,7 +422,7 @@
    "price": 2850,
    "category": "armas",
    "subcategory": "Armas Especiales",
-   "description": "Martillo con núcleo de fuego"
+   "description": "Martillo con un núcleo que sigue tibio, como una brasa encerrada en metal. Pieza especial de herrería."
   },
   {
    "id": "wep_arco_vigia",
@@ -430,7 +430,7 @@
    "price": 2850,
    "category": "armas",
    "subcategory": "Armas Especiales",
-   "description": "Arco bendecido por la luna"
+   "description": "Arco claro que parece brillar bajo la luna. El arma de quien hace la guardia mientras los demás duermen."
   },
   {
    "id": "arm_acolchada",
@@ -438,7 +438,7 @@
    "price": 250,
    "category": "armaduras",
    "subcategory": "Armaduras Ligeras",
-   "description": "Armadura acolchada básica"
+   "description": "Capas de tela y relleno cosidas. CA 11 + Destreza. La protección más barata, aunque hace ruido y da desventaja en Sigilo."
   },
   {
    "id": "arm_cuero",
@@ -446,7 +446,7 @@
    "price": 400,
    "category": "armaduras",
    "subcategory": "Armaduras Ligeras",
-   "description": "Armadura de cuero"
+   "description": "Peto y hombreras de cuero endurecido. CA 11 + Destreza. Liviana y silenciosa."
   },
   {
    "id": "arm_cuero_reforzado",
@@ -454,7 +454,7 @@
    "price": 750,
    "category": "armaduras",
    "subcategory": "Armaduras Ligeras",
-   "description": "Cuero con refuerzos"
+   "description": "Cuero con costuras dobles y refuerzos en las zonas expuestas, para quien quiere un poco más de resguardo sin cargar metal."
   },
   {
    "id": "arm_explorador",
@@ -462,7 +462,7 @@
    "price": 900,
    "category": "armaduras",
    "subcategory": "Armaduras Ligeras",
-   "description": "Abrigo para exploradores"
+   "description": "Abrigo largo con bolsillos de sobra y piezas de cuero cosidas por dentro. Hecho para semanas de camino, lluvia y monte."
   },
   {
    "id": "arm_sombría",
@@ -470,7 +470,7 @@
    "price": 1200,
    "category": "armaduras",
    "subcategory": "Armaduras Ligeras",
-   "description": "Ropa para sigilo"
+   "description": "Prendas oscuras y ajustadas, sin hebillas que brillen ni piezas que suenen. Para moverse donde no deberían verte."
   },
   {
    "id": "arm_pieles",
@@ -478,7 +478,7 @@
    "price": 450,
    "category": "armaduras",
    "subcategory": "Armaduras Medias",
-   "description": "Armadura de pieles"
+   "description": "Pieles gruesas curtidas y superpuestas. Abrigan tanto como protegen; las usan quienes viven lejos de las ciudades."
   },
   {
    "id": "arm_camison",
@@ -486,7 +486,7 @@
    "price": 1100,
    "category": "armaduras",
    "subcategory": "Armaduras Medias",
-   "description": "Malla ligera"
+   "description": "Camisa de anillas finas que se lleva bajo la ropa. Protege el torso sin anunciar que vas armado."
   },
   {
    "id": "arm_escamas",
@@ -494,7 +494,7 @@
    "price": 1400,
    "category": "armaduras",
    "subcategory": "Armaduras Medias",
-   "description": "Armadura de escamas"
+   "description": "Placas pequeñas superpuestas sobre cuero, como la piel de un reptil. Buena defensa, pero se hace notar al moverse."
   },
   {
    "id": "arm_coraza_ligera",
@@ -502,7 +502,7 @@
    "price": 1800,
    "category": "armaduras",
    "subcategory": "Armaduras Medias",
-   "description": "Coraza de protección media"
+   "description": "Peto de metal ajustado al torso. CA 14 + Destreza (máximo 2). Deja libres brazos y piernas."
   },
   {
    "id": "arm_media_placas",
@@ -510,7 +510,7 @@
    "price": 2600,
    "category": "armaduras",
    "subcategory": "Armaduras Medias",
-   "description": "Armadura de placas parciales"
+   "description": "Placas de metal en torso, hombros y muslos, con correas entre ellas. Mucha protección para quien todavía quiere moverse."
   },
   {
    "id": "arm_cota_anillas",
@@ -518,7 +518,7 @@
    "price": 900,
    "category": "armaduras",
    "subcategory": "Armaduras Pesadas",
-   "description": "Malla de anillas"
+   "description": "Anillas grandes cosidas sobre cuero. CA 14, sin sumar Destreza. La armadura pesada de entrada; hace ruido (desventaja en Sigilo)."
   },
   {
    "id": "arm_cota_malla",
@@ -526,7 +526,7 @@
    "price": 1700,
    "category": "armaduras",
    "subcategory": "Armaduras Pesadas",
-   "description": "Malla pesada"
+   "description": "Malla de anillas entrelazadas que cubre casi todo el cuerpo. CA 16. Pide Fuerza 13 y da desventaja en Sigilo."
   },
   {
    "id": "arm_laminada",
@@ -534,7 +534,7 @@
    "price": 2200,
    "category": "armaduras",
    "subcategory": "Armaduras Pesadas",
-   "description": "Armadura de láminas"
+   "description": "Láminas de metal remachadas sobre malla. Armadura pesada de campaña, robusta y ruidosa."
   },
   {
    "id": "arm_guardia",
@@ -542,7 +542,7 @@
    "price": 3000,
    "category": "armaduras",
    "subcategory": "Armaduras Pesadas",
-   "description": "Armadura completa"
+   "description": "La armadura completa de los guardias: placas de pies a cabeza. CA 18. Pide Fuerza 15 y da desventaja en Sigilo."
   },
   {
    "id": "shd_madera",
@@ -550,7 +550,7 @@
    "price": 200,
    "category": "armaduras",
    "subcategory": "Escudos",
-   "description": "Escudo básico de madera"
+   "description": "Tablas unidas con un refuerzo central. +2 a la CA mientras lo lleves en la mano."
   },
   {
    "id": "shd_reforzado",
@@ -558,7 +558,7 @@
    "price": 550,
    "category": "armaduras",
    "subcategory": "Escudos",
-   "description": "Escudo reforzado"
+   "description": "Madera con borde y refuerzos de metal, para aguantar más castigo. +2 a la CA."
   },
   {
    "id": "shd_acero",
@@ -566,7 +566,7 @@
    "price": 850,
    "category": "armaduras",
    "subcategory": "Escudos",
-   "description": "Escudo de acero"
+   "description": "Escudo de acero, firme y duradero. +2 a la CA. Pesa, pero no se astilla."
   },
   {
    "id": "shd_torre",
@@ -574,7 +574,7 @@
    "price": 1400,
    "category": "armaduras",
    "subcategory": "Escudos",
-   "description": "Gran escudo torre"
+   "description": "Escudo alto que tapa casi todo el cuerpo y sirve de muro en un pasillo. +2 a la CA."
   },
   {
    "id": "shd_runico",
@@ -582,7 +582,7 @@
    "price": 2800,
    "category": "armaduras",
    "subcategory": "Escudos",
-   "description": "Escudo con runas vacías"
+   "description": "Escudo con runas talladas todavía sin poder. +2 a la CA y espacio para lo que un artesano quiera grabar."
   },
   {
    "id": "obj_mochila",
@@ -590,7 +590,7 @@
    "price": 150,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Mochila para viajes"
+   "description": "Mochila resistente con correas anchas y varios compartimientos. La base de cualquier expedición."
   },
   {
    "id": "obj_bolsa",
@@ -598,7 +598,7 @@
    "price": 250,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Bolsa para componentes mágicos"
+   "description": "Bolsa de bolsillos pequeños para tener a mano los componentes materiales de los conjuros."
   },
   {
    "id": "obj_cuerda_c",
@@ -606,7 +606,7 @@
    "price": 100,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Cuerda resistente"
+   "description": "Quince metros de cuerda gruesa y confiable para trepar, atar o cruzar. Cortarla lleva un momento; romperla, mucha fuerza."
   },
   {
    "id": "obj_cuerda_s",
@@ -614,7 +614,7 @@
    "price": 350,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Cuerda de seda fina"
+   "description": "Quince metros de seda: igual de útil que el cáñamo, pero pesa menos y abulta poco."
   },
   {
    "id": "obj_antorcha",
@@ -622,7 +622,7 @@
    "price": 20,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Fuente de luz"
+   "description": "Ilumina unos 20 pies con luz clara y otros 20 en penumbra durante una hora. También prende cosas."
   },
   {
    "id": "obj_farol",
@@ -630,7 +630,7 @@
    "price": 180,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Farol portátil"
+   "description": "Luz estable de unos 30 pies, y otros 30 en penumbra. Un frasco de aceite la mantiene encendida unas 6 horas."
   },
   {
    "id": "obj_aceite",
@@ -638,7 +638,7 @@
    "price": 50,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Aceite para faroles"
+   "description": "Aceite para el farol. Derramado y encendido, también sirve para cerrar un paso."
   },
   {
    "id": "obj_pedernal",
@@ -646,7 +646,7 @@
    "price": 40,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Herramienta para hacer fuego"
+   "description": "Para encender fuego sin magia: chispa, yesca y paciencia. Imprescindible cuando cae la noche."
   },
   {
    "id": "obj_manta",
@@ -654,7 +654,7 @@
    "price": 80,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Manta para dormir"
+   "description": "Manta gruesa para dormir a la intemperie sin despertar entumecido."
   },
   {
    "id": "obj_racion",
@@ -662,7 +662,7 @@
    "price": 30,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Comida para un día"
+   "description": "Carne seca, galleta, frutos secos y queso duro: comida de un día que aguanta semanas sin estropearse."
   },
   {
    "id": "obj_cantimplora",
@@ -670,7 +670,7 @@
    "price": 60,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Recipiente para agua"
+   "description": "Recipiente tapado para llevar agua. Llenala en cada arroyo."
   },
   {
    "id": "obj_tienda",
@@ -678,7 +678,7 @@
    "price": 400,
    "category": "objetos",
    "subcategory": "Aventurería Básica",
-   "description": "Tienda de campaña"
+   "description": "Tienda de lona para dos personas apretadas. Deja la lluvia y el viento del lado de afuera."
   },
   {
    "id": "obj_ganzuas",
@@ -686,7 +686,7 @@
    "price": 350,
    "category": "objetos",
    "subcategory": "Utilidades y Herramientas",
-   "description": "Set de ganzúas para abrir cerraduras"
+   "description": "Ganzúas, tensores y una lima en un estuche de cuero. Para cerraduras cuya llave no tenés."
   },
   {
    "id": "obj_martillo_l",
@@ -694,7 +694,7 @@
    "price": 100,
    "category": "objetos",
    "subcategory": "Utilidades y Herramientas",
-   "description": "Martillo pequeño para trabajos"
+   "description": "Martillo de taller para clavar estacas, trabar puertas y reparar lo que se soltó."
   },
   {
    "id": "obj_caja_herramientas",
@@ -702,7 +702,7 @@
    "price": 450,
    "category": "objetos",
    "subcategory": "Utilidades y Herramientas",
-   "description": "Caja con herramientas básicas"
+   "description": "Caja con lo básico para arreglar correas, ruedas, bisagras y casi cualquier avería del camino."
   },
   {
    "id": "obj_pala",
@@ -710,7 +710,7 @@
    "price": 200,
    "category": "objetos",
    "subcategory": "Utilidades y Herramientas",
-   "description": "Pala resistente para cavar"
+   "description": "Pala con hoja de acero para despejar derrumbes, cavar fosos o desenterrar lo que alguien escondió."
   },
   {
    "id": "obj_pico",
@@ -718,7 +718,7 @@
    "price": 300,
    "category": "objetos",
    "subcategory": "Utilidades y Herramientas",
-   "description": "Pico para minería"
+   "description": "Pico de minero para romper roca y abrir paso donde no hay puerta."
   },
   {
    "id": "obj_sierra",
@@ -726,7 +726,7 @@
    "price": 180,
    "category": "objetos",
    "subcategory": "Utilidades y Herramientas",
-   "description": "Sierra para cortar madera"
+   "description": "Sierra de mano para cortar tablas, ramas y vigas sin hacer el estruendo de un hacha."
   },
   {
    "id": "obj_cadena",
@@ -734,7 +734,7 @@
    "price": 250,
    "category": "objetos",
    "subcategory": "Utilidades y Herramientas",
-   "description": "Cadena resistente"
+   "description": "Tres metros de cadena de hierro. Para sujetar lo que una cuerda no aguanta."
   },
   {
    "id": "obj_candado",
@@ -742,7 +742,7 @@
    "price": 280,
    "category": "objetos",
    "subcategory": "Utilidades y Herramientas",
-   "description": "Candado de seguridad"
+   "description": "Candado macizo con su llave. Para el cofre, la jaula o la puerta que no querés que abran."
   },
   {
    "id": "obj_garfio",
@@ -750,7 +750,7 @@
    "price": 150,
    "category": "objetos",
    "subcategory": "Utilidades y Herramientas",
-   "description": "Garfio para escalar"
+   "description": "Gancho de tres puntas para atar a una cuerda y lanzarlo a una cornisa o un muro."
   },
   {
    "id": "obj_libro",
@@ -758,7 +758,7 @@
    "price": 200,
    "category": "objetos",
    "subcategory": "Escritura y Navegación",
-   "description": "Libro en blanco para escribir"
+   "description": "Libro encuadernado con las páginas en blanco: diario de viaje, registro de mapas o cuaderno de investigación."
   },
   {
    "id": "obj_pergamino",
@@ -766,7 +766,7 @@
    "price": 30,
    "category": "objetos",
    "subcategory": "Escritura y Navegación",
-   "description": "Pergamino para documentos"
+   "description": "Hoja lisa lista para una carta, un contrato o un mapa hecho a las apuradas."
   },
   {
    "id": "obj_tinta",
@@ -774,7 +774,7 @@
    "price": 50,
    "category": "objetos",
    "subcategory": "Escritura y Navegación",
-   "description": "Tinta para escribir"
+   "description": "Frasco de tinta negra, suficiente para muchas páginas."
   },
   {
    "id": "obj_pluma",
@@ -782,7 +782,7 @@
    "price": 20,
    "category": "objetos",
    "subcategory": "Escritura y Navegación",
-   "description": "Pluma para escribir"
+   "description": "Pluma afilada para escribir con la tinta común."
   },
   {
    "id": "obj_mapa",
@@ -790,7 +790,7 @@
    "price": 250,
    "category": "objetos",
    "subcategory": "Escritura y Navegación",
-   "description": "Mapa de la región"
+   "description": "Mapa de la región con caminos, ríos y poblados conocidos. Lo que falta, lo dibujás vos."
   },
   {
    "id": "obj_brujula",
@@ -798,7 +798,7 @@
    "price": 400,
    "category": "objetos",
    "subcategory": "Escritura y Navegación",
-   "description": "Brújula para orientarse"
+   "description": "Aguja que señala el norte aunque no veas el cielo. Para no dar vueltas en el bosque o bajo tierra."
   },
   {
    "id": "obj_reloj",
@@ -806,7 +806,7 @@
    "price": 550,
    "category": "objetos",
    "subcategory": "Escritura y Navegación",
-   "description": "Reloj de bolsillo básico"
+   "description": "Reloj de cuerda con tapa. Útil para coordinar guardias y saber cuánto queda de antorcha."
   },
   {
    "id": "obj_jabon",
@@ -814,7 +814,7 @@
    "price": 20,
    "category": "objetos",
    "subcategory": "Consumibles Mundanos",
-   "description": "Jabón para higiene"
+   "description": "Jabón hecho a mano. Tus compañeros de tienda lo agradecen."
   },
   {
    "id": "obj_perfume",
@@ -822,7 +822,7 @@
    "price": 150,
    "category": "objetos",
    "subcategory": "Consumibles Mundanos",
-   "description": "Perfume básico"
+   "description": "Frasco de perfume corriente, para presentarse ante alguien importante después de una semana de camino."
   },
   {
    "id": "obj_sales",
@@ -830,7 +830,7 @@
    "price": 200,
    "category": "objetos",
    "subcategory": "Consumibles Mundanos",
-   "description": "Sales para curación"
+   "description": "Sales medicinales para baños y lavado de heridas. Un remedio casero, no una poción mágica."
   },
   {
    "id": "obj_vendajes",
@@ -838,7 +838,7 @@
    "price": 60,
    "category": "objetos",
    "subcategory": "Consumibles Mundanos",
-   "description": "Vendajes para heridas"
+   "description": "Tiras de tela limpia para tapar heridas y sostener una torcedura hasta llegar a un sanador."
   },
   {
    "id": "obj_higiene",
@@ -846,7 +846,7 @@
    "price": 120,
    "category": "objetos",
    "subcategory": "Consumibles Mundanos",
-   "description": "Kit de higiene personal"
+   "description": "Peine, jabón, paños y lo necesario para mantenerse presentable en el camino."
   },
   {
    "id": "obj_alcohol",
@@ -854,7 +854,7 @@
    "price": 100,
    "category": "objetos",
    "subcategory": "Consumibles Mundanos",
-   "description": "Alcohol de alta graduación"
+   "description": "Botella de bebida fuerte: para celebrar, para desinfectar o para soltar una lengua."
   },
   {
    "id": "mag_piedra_l",
@@ -862,7 +862,7 @@
    "price": 150,
    "category": "baratijas",
    "subcategory": "Baratijas Arcanas",
-   "description": "Emite luz constante"
+   "description": "Una piedra del tamaño de un puño de niño que brilla sola, sin llama ni humo, y no se apaga."
   },
   {
    "id": "mag_moneda",
@@ -870,7 +870,7 @@
    "price": 250,
    "category": "baratijas",
    "subcategory": "Baratijas Arcanas",
-   "description": "Cambia de valor aleatoriamente"
+   "description": "Cada vez que la mirás vale otra cosa. Sirve para apostar, discutir y desconfiar."
   },
   {
    "id": "mag_brujula",
@@ -878,7 +878,7 @@
    "price": 400,
    "category": "baratijas",
    "subcategory": "Baratijas Arcanas",
-   "description": "Apunta a lo que deseas"
+   "description": "No señala el norte: señala lo que deseás. El problema es cuando no sabés bien qué querés."
   },
   {
    "id": "mag_cristal",
@@ -886,7 +886,7 @@
    "price": 550,
    "category": "baratijas",
    "subcategory": "Baratijas Arcanas",
-   "description": "Susurra secretos"
+   "description": "Acercalo al oído y murmura secretos. Nadie prometió que sean útiles ni verdaderos."
   },
   {
    "id": "mag_pluma",
@@ -894,7 +894,7 @@
    "price": 350,
    "category": "baratijas",
    "subcategory": "Baratijas Arcanas",
-   "description": "Nunca se acaba la tinta"
+   "description": "Escribe sin tintero y sin secarse nunca. El sueño de cualquier cronista."
   },
   {
    "id": "mag_cubo",
@@ -902,7 +902,7 @@
    "price": 200,
    "category": "baratijas",
    "subcategory": "Baratijas Arcanas",
-   "description": "Enfría objetos"
+   "description": "Cubo frío al tacto que enfría lo que tenga cerca: bebidas, comida o un viajero acalorado."
   },
   {
    "id": "mag_encendedor",
@@ -910,7 +910,7 @@
    "price": 300,
    "category": "baratijas",
    "subcategory": "Baratijas Arcanas",
-   "description": "Crea fuego mágico"
+   "description": "Una pequeña llama mágica a voluntad, sin yesca ni pedernal, incluso con las manos mojadas."
   },
   {
    "id": "mag_campana",
@@ -918,7 +918,7 @@
    "price": 450,
    "category": "baratijas",
    "subcategory": "Baratijas Arcanas",
-   "description": "Suena en el plano etéreo"
+   "description": "La tocás y el sonido responde desde el plano etéreo. Conviene pensar quién puede estar escuchando."
   },
   {
    "id": "mag_ojo_vidrio",
@@ -926,7 +926,7 @@
    "price": 700,
    "category": "baratijas",
    "subcategory": "Objetos Curiosos",
-   "description": "Ojo que se mueve por sí solo"
+   "description": "Un ojo de vidrio que se mueve solo y parece seguir lo que le interesa. Incómodo sobre una mesa."
   },
   {
    "id": "mag_mascara",
@@ -934,7 +934,7 @@
    "price": 850,
    "category": "baratijas",
    "subcategory": "Objetos Curiosos",
-   "description": "Máscara que siempre sonríe"
+   "description": "Máscara con una sonrisa que no cambia, pase lo que pase. Excelente para fiestas, inquietante en un velorio."
   },
   {
    "id": "mag_reloj_st",
@@ -942,7 +942,7 @@
    "price": 950,
    "category": "baratijas",
    "subcategory": "Objetos Curiosos",
-   "description": "Reloj que no marca el tiempo"
+   "description": "Tiene agujas y engranajes, pero no marca ninguna hora. Algunos juran que alguna vez se movió."
   },
   {
    "id": "mag_llave",
@@ -950,7 +950,7 @@
    "price": 250,
    "category": "baratijas",
    "subcategory": "Objetos Curiosos",
-   "description": "Llave que no abre nada"
+   "description": "No abre ninguna cerradura conocida. Todavía."
   },
   {
    "id": "mag_frasco_niebla",
@@ -958,7 +958,7 @@
    "price": 900,
    "category": "baratijas",
    "subcategory": "Objetos Curiosos",
-   "description": "Niebla que se mueve"
+   "description": "Un frasco con niebla que se revuelve como si buscara la salida. Mejor no comprobar qué hace afuera."
   },
   {
    "id": "mag_caja_ecos",
@@ -966,7 +966,7 @@
    "price": 1100,
    "category": "baratijas",
    "subcategory": "Objetos Curiosos",
-   "description": "Repite sonidos grabados"
+   "description": "Guarda un sonido y lo repite cuando la abrís: una canción, una advertencia o una voz que extrañás."
   },
   {
    "id": "mag_ficha",
@@ -974,7 +974,7 @@
    "price": 500,
    "category": "baratijas",
    "subcategory": "Objetos Curiosos",
-   "description": "Ficha de juego mágica"
+   "description": "Ficha de juego encantada que siempre cae con estilo. Los crupieres la miran con sospecha."
   },
   {
    "id": "mag_anillo",
@@ -982,7 +982,7 @@
    "price": 450,
    "category": "baratijas",
    "subcategory": "Baratijas Sociales",
-   "description": "Emite chispas al moverse"
+   "description": "Suelta chispitas inofensivas cuando movés la mano. Gesticular nunca fue tan llamativo."
   },
   {
    "id": "mag_broche",
@@ -990,7 +990,7 @@
    "price": 350,
    "category": "baratijas",
    "subcategory": "Baratijas Sociales",
-   "description": "Emite aroma agradable"
+   "description": "Broche que desprende un aroma agradable. Disimula bien unos días sin baño."
   },
   {
    "id": "mag_sombrero",
@@ -998,7 +998,7 @@
    "price": 750,
    "category": "baratijas",
    "subcategory": "Baratijas Sociales",
-   "description": "Mantiene la ropa limpia"
+   "description": "Mantiene limpia la ropa de quien lo usa, aun después de cruzar un pantano."
   },
   {
    "id": "mag_capa",
@@ -1006,7 +1006,7 @@
    "price": 1200,
    "category": "baratijas",
    "subcategory": "Baratijas Sociales",
-   "description": "Se mueve con el viento"
+   "description": "Flamea como en plena tormenta aunque no corra una brisa. Para entradas memorables."
   },
   {
    "id": "mag_medallon",
@@ -1014,7 +1014,7 @@
    "price": 800,
    "category": "baratijas",
    "subcategory": "Baratijas Sociales",
-   "description": "Toca melodías"
+   "description": "Medallón que toca melodías. Acompaña las guardias largas y las escenas emotivas."
   },
   {
    "id": "mag_monoculo",
@@ -1022,7 +1022,7 @@
    "price": 1400,
    "category": "baratijas",
    "subcategory": "Baratijas Sociales",
-   "description": "Muestra ilusiones"
+   "description": "A través del cristal aparecen ilusiones: cosas que no están, muy bien dibujadas."
   },
   {
    "id": "mag_botella",
@@ -1030,7 +1030,7 @@
    "price": 950,
    "category": "baratijas",
    "subcategory": "Utilidades Menores",
-   "description": "Se llena sola de agua"
+   "description": "Botella que vuelve a llenarse de agua sola. En el desierto vale más que el oro."
   },
   {
    "id": "mag_cuchara",
@@ -1038,7 +1038,7 @@
    "price": 350,
    "category": "baratijas",
    "subcategory": "Utilidades Menores",
-   "description": "Cambia el sabor de los alimentos"
+   "description": "Cambia el sabor de lo que pruebes con ella. Hace soportables las raciones de viaje."
   },
   {
    "id": "mag_tiza",
@@ -1046,7 +1046,7 @@
    "price": 200,
    "category": "baratijas",
    "subcategory": "Utilidades Menores",
-   "description": "Tiza que no se gasta"
+   "description": "Tiza que no se gasta: marcá el camino en una mazmorra todas las veces que quieras."
   },
   {
    "id": "mag_cofre",
@@ -1054,7 +1054,7 @@
    "price": 1300,
    "category": "baratijas",
    "subcategory": "Utilidades Menores",
-   "description": "Cofre pequeño mágico"
+   "description": "Cofrecito sellado por magia para guardar lo pequeño y valioso lejos de dedos curiosos."
   },
   {
    "id": "mag_bolsita",
@@ -1062,7 +1062,7 @@
    "price": 1100,
    "category": "baratijas",
    "subcategory": "Utilidades Menores",
-   "description": "Mantiene alimentos frescos"
+   "description": "La comida guardada adentro se mantiene fresca mucho más de lo normal."
   },
   {
    "id": "mag_piedra_t",
@@ -1070,7 +1070,7 @@
    "price": 400,
    "category": "baratijas",
    "subcategory": "Utilidades Menores",
-   "description": "Mantiene temperatura constante"
+   "description": "Conserva siempre la misma temperatura: calienta las manos en invierno y los pies en la tienda."
   },
   {
    "id": "mag_muneco",
@@ -1078,7 +1078,7 @@
    "price": 1600,
    "category": "baratijas",
    "subcategory": "Rarezas y Objetos Extraños",
-   "description": "Muñeco que sigue con la mirada"
+   "description": "Un muñeco que te sigue con la mirada. No habla, no se mueve cuando lo mirás. Casi nunca."
   },
   {
    "id": "mag_dados",
@@ -1086,7 +1086,7 @@
    "price": 1800,
    "category": "baratijas",
    "subcategory": "Rarezas y Objetos Extraños",
-   "description": "Dados que influyen en el destino"
+   "description": "Dados que parecen tener opinión sobre el resultado. La suerte, levemente empujada."
   },
   {
    "id": "mag_sueno",
@@ -1094,7 +1094,7 @@
    "price": 2100,
    "category": "baratijas",
    "subcategory": "Rarezas y Objetos Extraños",
-   "description": "Fragmento de un sueño"
+   "description": "Un pedazo de sueño que alguien no terminó de soñar, sólido y tibio en la mano."
   },
   {
    "id": "mag_esfera",
@@ -1102,7 +1102,7 @@
    "price": 2400,
    "category": "baratijas",
    "subcategory": "Rarezas y Objetos Extraños",
-   "description": "Esfera con sombras"
+   "description": "Una esfera donde se arremolinan sombras suaves. Mirarla demasiado da sueño, o ideas raras."
   },
   {
    "id": "mag_colmillo",
@@ -1110,7 +1110,7 @@
    "price": 2600,
    "category": "baratijas",
    "subcategory": "Rarezas y Objetos Extraños",
-   "description": "Colmillo que vibra"
+   "description": "Colmillo de una bestia desconocida que vibra de a ratos, como si respondiera a algo lejano."
   },
   {
    "id": "mag_espejo",
@@ -1118,7 +1118,7 @@
    "price": 3000,
    "category": "baratijas",
    "subcategory": "Rarezas y Objetos Extraños",
-   "description": "Espejo que refleja otro plano"
+   "description": "El reflejo muestra la habitación desde otro lado: otro plano, donde no todo está en su lugar."
   },
   {
    "id": "mnt_caballo_t",
@@ -2812,7 +2812,7 @@
    "price": 200,
    "category": "armas",
    "subcategory": "Personalización de Armas",
-   "description": "Grabado básico en arma"
+   "description": "Un nombre, un símbolo o un lema grabado en tu arma. Solo estética: la hace reconocible."
   },
   {
    "id": "wep_cosmetico",
@@ -2820,7 +2820,7 @@
    "price": 800,
    "category": "armas",
    "subcategory": "Personalización de Armas",
-   "description": "Cambio de apariencia"
+   "description": "Cambia el aspecto de un arma que ya tenés (acabado, color, adornos) sin tocar cómo funciona."
   },
   {
    "id": "wep_empuñadura",
@@ -2828,7 +2828,7 @@
    "price": 1800,
    "category": "armas",
    "subcategory": "Personalización de Armas",
-   "description": "Nueva empuñadura reforzada"
+   "description": "Un artesano rehace la empuñadura a tu mano, con refuerzos nuevos. Trabajo sobre un arma que ya tenés."
   },
   {
    "id": "wep_engaste",
@@ -2836,7 +2836,7 @@
    "price": 3000,
    "category": "armas",
    "subcategory": "Personalización de Armas",
-   "description": "Engaste especial para Ziidov"
+   "description": "Prepara tu arma con un engaste para montar un Ziidov."
   },
   {
    "id": "wep_restauracion",
@@ -2844,7 +2844,7 @@
    "price": 5000,
    "category": "armas",
    "subcategory": "Personalización de Armas",
-   "description": "Restauración total del arma"
+   "description": "El trabajo más completo de la forja: un arma gastada o dañada vuelve a quedar como recién hecha."
   },
   {
    "id": "arm_pulido",
@@ -2852,7 +2852,7 @@
    "price": 150,
    "category": "armaduras",
    "subcategory": "Mejoras y Reparaciones",
-   "description": "Pulido de armadura"
+   "description": "Limpieza y lustre de tu armadura: fuera óxido, barro y sangre seca."
   },
   {
    "id": "arm_correas",
@@ -2860,7 +2860,7 @@
    "price": 300,
    "category": "armaduras",
    "subcategory": "Mejoras y Reparaciones",
-   "description": "Refuerzo de correas"
+   "description": "Correas y hebillas nuevas para que nada se suelte en plena pelea."
   },
   {
    "id": "arm_tamano",
@@ -2868,7 +2868,7 @@
    "price": 450,
    "category": "armaduras",
    "subcategory": "Mejoras y Reparaciones",
-   "description": "Ajuste a medida"
+   "description": "Ajusta a tu medida una armadura que encontraste o heredaste."
   },
   {
    "id": "arm_reparacion",
@@ -2876,7 +2876,7 @@
    "price": 900,
    "category": "armaduras",
    "subcategory": "Mejoras y Reparaciones",
-   "description": "Reparación total"
+   "description": "Reparación a fondo de abolladuras, roturas y piezas faltantes."
   },
   {
    "id": "arm_grabado",
@@ -2884,7 +2884,7 @@
    "price": 1200,
    "category": "armaduras",
    "subcategory": "Mejoras y Reparaciones",
-   "description": "Grabado personalizado"
+   "description": "Grabado a pedido en tu armadura: heráldica, lemas o el recuerdo de una victoria."
   },
   {
    "id": "arm_engaste",
@@ -2892,7 +2892,7 @@
    "price": 2500,
    "category": "armaduras",
    "subcategory": "Mejoras y Reparaciones",
-   "description": "Engaste especial para Ziidov"
+   "description": "Prepara tu armadura con un engaste para montar un Ziidov."
   }
  ]
 }
