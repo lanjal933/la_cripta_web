@@ -11,15 +11,15 @@ datasource db {
 
 enum Role {
   PLAYER
-  DM           // DM CRIPTA
-  DM_AVANZADO  // DM CRIPTA AVANZADO: además crea objetos, rasgos y criaturas
+  DM // DM CRIPTA
+  DM_AVANZADO // DM CRIPTA AVANZADO: además crea objetos, rasgos y criaturas
   ADMIN
 }
 
 enum CharacterMode {
-  CRIPTA   // West Marches: economía y progresión controladas
-  LIBRE    // autogestionado, nunca entra al West Marches sin conversión auditada
-  CAMPANA  // pertenece a una campaña concreta
+  CRIPTA // West Marches: economía y progresión controladas
+  LIBRE // autogestionado, nunca entra al West Marches sin conversión auditada
+  CAMPANA // pertenece a una campaña concreta
 }
 
 enum CharacterStatus {
@@ -49,23 +49,23 @@ enum ItemOrigin {
 }
 
 enum ExpeditionStatus {
-  BORRADOR   // solo la ve el DM
-  ABIERTA    // publicada, inscripción abierta
-  CERRADA    // publicada, inscripción cerrada (llena o por decisión del DM)
+  BORRADOR // solo la ve el DM
+  ABIERTA // publicada, inscripción abierta
+  CERRADA // publicada, inscripción cerrada (llena o por decisión del DM)
   EN_CURSO
   FINALIZADA
   CANCELADA
 }
 
 enum SelectionMode {
-  AUTO    // por orden de llegada; al llenarse, lista de espera
-  MANUAL  // el DM acepta o rechaza cada inscripción
+  AUTO // por orden de llegada; al llenarse, lista de espera
+  MANUAL // el DM acepta o rechaza cada inscripción
 }
 
 enum SignupStatus {
-  PENDIENTE  // modo manual: esperando al DM
+  PENDIENTE // modo manual: esperando al DM
   CONFIRMADO
-  ESPERA     // lista de espera
+  ESPERA // lista de espera
   RETIRADO
   RECHAZADO
   ASISTIO
@@ -73,9 +73,9 @@ enum SignupStatus {
 }
 
 enum LootStatus {
-  PREVIEW    // tirada generada, esperando confirmación del DM
-  APPLIED    // entregada
-  DISCARDED  // descartada o reemplazada por otra tirada
+  PREVIEW // tirada generada, esperando confirmación del DM
+  APPLIED // entregada
+  DISCARDED // descartada o reemplazada por otra tirada
 }
 
 enum TransactionType {
@@ -86,60 +86,61 @@ enum TransactionType {
   TRANSFER
   ADMIN_ADJUST
   MIGRATION
-  VAULT_OPEN  // retiro de la bóveda a la cartera
+  VAULT_OPEN // retiro de la bóveda a la cartera
 }
 
 // ─────────────────────────── Usuarios ───────────────────────────
 
 model User {
-  books        Book[]       @relation("BookOwner")
-  id           String   @id @default(cuid())
-  discordId    String?  @unique
-  email        String?  @unique
-  password     String?
+  guildThreads    GuildThread[]
+  books           Book[]        @relation("BookOwner")
+  id              String        @id @default(cuid())
+  discordId       String?       @unique
+  email           String?       @unique
+  password        String?
   // Cuentas por correo: null hasta que la persona confirma el enlace
   emailVerifiedAt DateTime?
-  username     String
-  avatar       String?
-  role         Role     @default(PLAYER)
+  username        String
+  avatar          String?
+  role            Role          @default(PLAYER)
   // Se incrementa al cerrar sesión: invalida todos los JWT emitidos antes.
-  tokenVersion Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  tokenVersion    Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
-  settings      UserSettings?
-  searches      MatchmakingSearch[]
-  notifications Notification[]
-  characters    Character[]         @relation("CharacterOwner")
-  approvals     Character[]         @relation("CharacterApprover")
-  auditLogs     AuditLog[]
-  transactions  Transaction[]
-  expeditionsDm Expedition[]
-  signups       ExpeditionSignup[]
-  emailTokens   EmailToken[]
-  npcs          Npc[]
-  campaignsDm   Campaign[]          @relation("CampaignDm")
+  settings            UserSettings?
+  searches            MatchmakingSearch[]
+  notifications       Notification[]
+  characters          Character[]         @relation("CharacterOwner")
+  approvals           Character[]         @relation("CharacterApprover")
+  auditLogs           AuditLog[]
+  transactions        Transaction[]
+  expeditionsDm       Expedition[]
+  signups             ExpeditionSignup[]
+  emailTokens         EmailToken[]
+  npcs                Npc[]
+  campaignsDm         Campaign[]          @relation("CampaignDm")
   campaignMemberships CampaignMember[]
   campaignCharacters  CampaignCharacter[]
-  diceRolls     DiceRoll[]
-  itemsAuthored  Item[]     @relation("ItemAuthor")
-  traitsAuthored Trait[]    @relation("TraitAuthor")
-  turnActions    TurnAction[]
+  diceRolls           DiceRoll[]
+  itemsAuthored       Item[]              @relation("ItemAuthor")
+  traitsAuthored      Trait[]             @relation("TraitAuthor")
+  turnActions         TurnAction[]
   // Quién y cuándo asignó el rol global actual (además del AuditLog)
-  roleGrantedById String?
-  roleGrantedBy   User?     @relation("RoleGrants", fields: [roleGrantedById], references: [id])
-  roleGrants      User[]    @relation("RoleGrants")
-  roleGrantedAt   DateTime?
-  diaryEntries DiaryEntry[]
-  creatures    Creature[]
-  contentSources   ContentSource[]   @relation("SourceCreatedBy")
-  creatureVersions CreatureVersion[] @relation("CreatureVersionBy")
-  dmNotes      DmNote[]
-  gameSessions GameSession[]
-  dmProfile    DmProfile?
-  dmPerks      DmPerk[]
-  workJobs     WorkJob[]
-  review       Review?
+  roleGrantedById     String?
+  roleGrantedBy       User?               @relation("RoleGrants", fields: [roleGrantedById], references: [id])
+  roleGrants          User[]              @relation("RoleGrants")
+  roleGrantedAt       DateTime?
+  diaryEntries        DiaryEntry[]
+  creatures           Creature[]
+  contentSources      ContentSource[]     @relation("SourceCreatedBy")
+  creatureVersions    CreatureVersion[]   @relation("CreatureVersionBy")
+  dmNotes             DmNote[]
+  gameSessions        GameSession[]
+  dmProfile           DmProfile?
+  dmPerks             DmPerk[]
+  workJobs            WorkJob[]
+  review              Review?
 }
 
 model UserSettings {
@@ -158,31 +159,39 @@ model UserSettings {
 // ─────────────────────────── Personajes ───────────────────────────
 
 model Character {
-  id         String          @id @default(cuid())
+  // ── Temporada 1 ──
+  factionMemberships FactionMembership[]
+  reputationEvents   ReputationEvent[]
+  guildMember        GuildMember?
+  guildPayments      GuildPayment[]
+  properties         Property[]
+  craftJobs          CraftJob[]
+  guildWarsLed       GuildWar[]
+  id                 String              @id @default(cuid())
   // "DNI Cripta": identificador corto legible, ej. CR-7K3P9Q
-  shortId    String          @unique
-  ownerId    String
-  owner      User            @relation("CharacterOwner", fields: [ownerId], references: [id])
-  mode       CharacterMode
-  status     CharacterStatus @default(BORRADOR)
+  shortId            String              @unique
+  ownerId            String
+  owner              User                @relation("CharacterOwner", fields: [ownerId], references: [id])
+  mode               CharacterMode
+  status             CharacterStatus     @default(BORRADOR)
   // Se vincula a Campaign en la Fase 4.
-  campaignId String?
+  campaignId         String?
 
-  name       String
-  race       String?
-  class      String?
-  background String?
-  level      Int             @default(1)
-  xp         Int             @default(0)
+  name                 String
+  race                 String?
+  class                String?
+  background           String?
+  level                Int       @default(1)
+  xp                   Int       @default(0)
   // Fichas semanales: se ganan con /loot_semanal (una vez por semana) y se gastan al subir de nivel.
-  weeklyTokens   Int     @default(0)
+  weeklyTokens         Int       @default(0)
   // Semana del último /loot_semanal, ej. "2026-W49" (hora de Argentina).
-  weeklyLootWeek String?
+  weeklyLootWeek       String?
   // Enlace público de solo lectura (null = no compartido).
-  shareToken     String? @unique
-  portrait   String?
+  shareToken           String?   @unique
+  portrait             String?
   // Título del Panteón (plan de Patreon): ids de server/lib/pantheon.js. Solo lo cambia el bot (/titulo_panteon).
-  pantheonTitle String?
+  pantheonTitle        String?
   // El plan dura un mes. `pantheonPaid` = plan ya entregado en ese mes (evita premios dobles).
   pantheonUntil        DateTime?
   pantheonPaid         String?
@@ -191,11 +200,11 @@ model Character {
   // Títulos coleccionables ganados, uno por mes
   pantheonCollectibles String[]  @default([])
   // Ciudad de residencia (id de server/lib/sheet/world.js) y alistamiento en su fuerza (nivel 5+)
-  residenceCity String?
-  enlistedCity  String?
-  enlistedAt    DateTime?
+  residenceCity        String?
+  enlistedCity         String?
+  enlistedAt           DateTime?
   // Ficha completa (atributos, competencias, rasgos, conjuros, narrativa).
-  sheet      Json            @default("{}")
+  sheet                Json      @default("{}")
 
   // Procedencia de copias
   copiedFromId String?
@@ -209,12 +218,12 @@ model Character {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  versions  CharacterVersion[]
-  inventory InventoryEntry[]
-  wallet    Wallet?
-  signups   ExpeditionSignup[]
-  workJobs  WorkJob[]
-  dmPerks   DmPerk[]
+  versions      CharacterVersion[]
+  inventory     InventoryEntry[]
+  wallet        Wallet?
+  signups       ExpeditionSignup[]
+  workJobs      WorkJob[]
+  dmPerks       DmPerk[]
   campaignLinks CampaignCharacter[]
 
   @@index([ownerId])
@@ -239,37 +248,44 @@ model CharacterVersion {
 // ─────────────────────────── Objetos e inventario ───────────────────────────
 
 model Item {
-  id           String   @id @default(cuid())
-  slug         String   @unique
-  name         String
-  type         String
-  rarity       String   @default("comun")
-  description  String?
-  weight       Decimal  @default(0) @db.Decimal(8, 2)
-  slots        Int      @default(0)
-  value        Int      @default(0) // en blines
+  // ── Temporada 1 ──
+  factionRewards    FactionLevel[]
+  hideoutStorage    HideoutStorage[]
+  marketPrices      MarketPrice[]
+  material          Material?
+  recipesResult     Recipe[]           @relation("RecipeResult")
+  recipeIngredients RecipeIngredient[]
+  id                String             @id @default(cuid())
+  slug              String             @unique
+  name              String
+  type              String
+  rarity            String             @default("comun")
+  description       String?
+  weight            Decimal            @default(0) @db.Decimal(8, 2)
+  slots             Int                @default(0)
+  value             Int                @default(0) // en blines
   // Capacidad si el objeto es un contenedor (mochila, bolsa…)
-  capacitySlots  Int?
-  capacityWeight Decimal? @db.Decimal(8, 2)
-  properties   Json     @default("{}")
-  requirements Json     @default("{}")
-  active       Boolean  @default(true)
+  capacitySlots     Int?
+  capacityWeight    Decimal?           @db.Decimal(8, 2)
+  properties        Json               @default("{}")
+  requirements      Json               @default("{}")
+  active            Boolean            @default(true)
   // Tienda: lo que se puede comprar con blines en el Market
-  forSale         Boolean @default(false)
-  kind            String  @default("item") // item | service (los servicios no ocupan inventario)
-  shopCategory    String?
-  shopSubcategory String?
+  forSale           Boolean            @default(false)
+  kind              String             @default("item") // item | service (los servicios no ocupan inventario)
+  shopCategory      String?
+  shopSubcategory   String?
   // Objetos personalizados de una campaña (mesa virtual): campaña y DM que lo creó.
   // properties.campaign = true marca el formato del DM (daño, cargas, acciones asociadas…).
-  campaignId   String?
-  campaign     Campaign? @relation(fields: [campaignId], references: [id])
-  authorId     String?
-  author       User?     @relation("ItemAuthor", fields: [authorId], references: [id])
+  campaignId        String?
+  campaign          Campaign?          @relation(fields: [campaignId], references: [id])
+  authorId          String?
+  author            User?              @relation("ItemAuthor", fields: [authorId], references: [id])
   // Procedencia y licencia: cripta | srd-5.1 | dm | externa
-  source       String   @default("cripta")
-  license      String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  source            String             @default("cripta")
+  license           String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   entries InventoryEntry[]
 
@@ -277,13 +293,13 @@ model Item {
 }
 
 model InventoryEntry {
-  id          String     @id @default(cuid())
+  id          String           @id @default(cuid())
   characterId String
-  character   Character  @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  character   Character        @relation(fields: [characterId], references: [id], onDelete: Cascade)
   itemId      String
-  item        Item       @relation(fields: [itemId], references: [id])
-  quantity    Int        @default(1)
-  equipped    Boolean    @default(false)
+  item        Item             @relation(fields: [itemId], references: [id])
+  quantity    Int              @default(1)
+  equipped    Boolean          @default(false)
   equipSlot   String?
   // Contenedores anidados
   containerId String?
@@ -292,8 +308,8 @@ model InventoryEntry {
   origin      ItemOrigin
   // Sesión/expedición que originó la entrega (Fase 2)
   sessionRef  String?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
   @@index([characterId])
 }
@@ -301,14 +317,14 @@ model InventoryEntry {
 // ─────────────────────────── Economía (blines) ───────────────────────────
 
 model Wallet {
-  id          String        @id @default(cuid())
-  characterId String        @unique
-  character   Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
-  balance     Int           @default(0)
+  id           String        @id @default(cuid())
+  characterId  String        @unique
+  character    Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  balance      Int           @default(0)
   // Bóveda: ingresos pasivos/extra bloqueados hasta usar una llave
-  vault       Int           @default(0)
-  vaultKeys   Int           @default(0)
-  updatedAt   DateTime      @updatedAt
+  vault        Int           @default(0)
+  vaultKeys    Int           @default(0)
+  updatedAt    DateTime      @updatedAt
   transactions Transaction[]
 }
 
@@ -316,7 +332,7 @@ model Transaction {
   id             String          @id @default(cuid())
   walletId       String
   wallet         Wallet          @relation(fields: [walletId], references: [id])
-  amount         Int             // con signo: + ingreso, - gasto
+  amount         Int // con signo: + ingreso, - gasto
   balanceAfter   Int
   type           TransactionType
   reason         String?
@@ -333,39 +349,48 @@ model Transaction {
 // ─────────────────────────── Expediciones (West Marches) ───────────────────────────
 
 model Expedition {
-  id            String           @id @default(cuid())
-  title         String
-  description   String
-  objective     String?
-  region        String?
-  style         String?          // combate, exploración, social…
-  requirements  String?
-  startsAt      DateTime         // UTC
-  durationMin   Int
-  slots         Int
-  minLevel      Int              @default(1)
-  maxLevel      Int              @default(20)
-  selectionMode SelectionMode    @default(AUTO)
-  status        ExpeditionStatus @default(BORRADOR)
-  dmId          String
-  dm            User             @relation(fields: [dmId], references: [id])
+  // ── Temporada 1 ──
+  seasonId         String?
+  season           Season?           @relation(fields: [seasonId], references: [id])
+  isSeasonal       Boolean           @default(false)
+  factionId        String?
+  faction          Faction?          @relation(fields: [factionId], references: [id])
+  guildId          String?
+  guild            Guild?            @relation(fields: [guildId], references: [id])
+  reputationEvents ReputationEvent[]
+  id               String            @id @default(cuid())
+  title            String
+  description      String
+  objective        String?
+  region           String?
+  style            String? // combate, exploración, social…
+  requirements     String?
+  startsAt         DateTime // UTC
+  durationMin      Int
+  slots            Int
+  minLevel         Int               @default(1)
+  maxLevel         Int               @default(20)
+  selectionMode    SelectionMode     @default(AUTO)
+  status           ExpeditionStatus  @default(BORRADOR)
+  dmId             String
+  dm               User              @relation(fields: [dmId], references: [id])
   // Publicación en Discord (mensaje con botones + evento nativo del server)
   discordChannelId String?
   discordMessageId String?
   discordEventId   String?
   // Cierre
-  summary       String?
-  worldChanges  String?
-  cancelReason  String?
-  finishedAt    DateTime?
+  summary          String?
+  worldChanges     String?
+  cancelReason     String?
+  finishedAt       DateTime?
   // Cronómetro de sesión (Discord) y cierre
   sessionStartedAt DateTime?
   sessionEndedAt   DateTime?
   discordThreadId  String?
   highlights       Json?
-  isGlobal         Boolean         @default(false)
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
+  isGlobal         Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
 
   signups ExpeditionSignup[]
 
@@ -374,23 +399,23 @@ model Expedition {
 }
 
 model ExpeditionSignup {
-  id           String       @id @default(cuid())
-  expeditionId String
-  expedition   Expedition   @relation(fields: [expeditionId], references: [id], onDelete: Cascade)
-  userId       String
-  user         User         @relation(fields: [userId], references: [id])
-  characterId  String
-  character    Character    @relation(fields: [characterId], references: [id])
-  status       SignupStatus
-  note         String?
+  id            String       @id @default(cuid())
+  expeditionId  String
+  expedition    Expedition   @relation(fields: [expeditionId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User         @relation(fields: [userId], references: [id])
+  characterId   String
+  character     Character    @relation(fields: [characterId], references: [id])
+  status        SignupStatus
+  note          String?
   // Recompensas otorgadas al cierre (registro; el movimiento real está en Transaction / AuditLog)
   xpAwarded     Int?
   blinesAwarded Int?
   // Prioridad semanal (🗝️) y puesto en la lista de espera
-  priority     Boolean      @default(false)
-  bumpedAt     DateTime?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  priority      Boolean      @default(false)
+  bumpedAt      DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   // Una inscripción por usuario y expedición (re-inscribirse reutiliza la fila)
   @@unique([expeditionId, userId])
@@ -420,9 +445,9 @@ model LootRoll {
 // ─────────────────────────── Tokens por correo ───────────────────────────
 
 enum EmailTokenPurpose {
-  VERIFY  // confirmar el correo al registrarse
-  RESET   // restablecer contraseña
-  DISCORD_LINK  // código para vincular la cuenta web con Discord (se usa con /asociar_cuenta_cripta20)
+  VERIFY // confirmar el correo al registrarse
+  RESET // restablecer contraseña
+  DISCORD_LINK // código para vincular la cuenta web con Discord (se usa con /asociar_cuenta_cripta20)
 }
 
 // Se guarda solo el hash SHA-256 del token: el token en sí viaja únicamente en el correo.
@@ -445,7 +470,7 @@ model EmailToken {
 // reintentan con la misma clave, la segunda vez choca con la PK y no se duplica.
 model IdempotencyKey {
   key       String   @id
-  scope     String   // ej. character.xp
+  scope     String // ej. character.xp
   createdAt DateTime @default(now())
 }
 
@@ -456,7 +481,7 @@ model AuditLog {
   id          String       @id @default(cuid())
   actorId     String?
   actor       User?        @relation(fields: [actorId], references: [id])
-  action      String       // ej. character.approve, wallet.adjust
+  action      String // ej. character.approve, wallet.adjust
   entityType  String
   entityId    String
   before      Json?
@@ -576,7 +601,7 @@ enum CampaignRole {
 }
 
 enum MemberStatus {
-  PENDIENTE  // pidió entrar con una invitación sin ingreso automático
+  PENDIENTE // pidió entrar con una invitación sin ingreso automático
   ACTIVO
   EXPULSADO
 }
@@ -589,28 +614,28 @@ enum LinkStatus {
 }
 
 enum RollVisibility {
-  PUBLICA  // todos los de la campaña
-  DM       // solo el DM (y co-DMs)
-  PRIVADA  // quien tira + el DM
+  PUBLICA // todos los de la campaña
+  DM // solo el DM (y co-DMs)
+  PRIVADA // quien tira + el DM
 }
 
 model Campaign {
-  books        CampaignBook[]
-  id          String    @id @default(cuid())
+  books       CampaignBook[]
+  id          String         @id @default(cuid())
   // Código corto legible para la URL, ej. CA-7K3P9Q
-  shortId     String    @unique
+  shortId     String         @unique
   name        String
   description String?
   cover       String?
   dmId        String
-  dm          User      @relation("CampaignDm", fields: [dmId], references: [id])
+  dm          User           @relation("CampaignDm", fields: [dmId], references: [id])
   // Versión de reglas fijada: no se mezclan mecánicas de ediciones distintas.
-  rules       String    @default("5e-2014")
+  rules       String         @default("5e-2014")
   // Auto-gestión por campo, visibilidad de tiradas por defecto, varios PJ por jugador… (server/lib/sheet/table.js)
-  settings    Json      @default("{}")
-  status      String    @default("ACTIVA")
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  settings    Json           @default("{}")
+  status      String         @default("ACTIVA")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
   deletedAt   DateTime?
 
   members    CampaignMember[]
@@ -678,7 +703,7 @@ model CampaignCharacter {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
-  combatants  Combatant[]
+  combatants Combatant[]
 
   @@unique([campaignId, characterId])
   @@index([userId])
@@ -850,9 +875,9 @@ model TurnAction {
 
 // ─────────────── Mesa virtual · Etapa 4: diario de campaña ───────────────
 enum DiaryKind {
-  PERSONAL   // solo el autor (el DM no lo ve salvo configuración explícita de la campaña)
+  PERSONAL // solo el autor (el DM no lo ve salvo configuración explícita de la campaña)
   COMPARTIDO // todos los participantes activos
-  OFICIAL    // registro oficial: lo publica el DM, los jugadores no lo editan
+  OFICIAL // registro oficial: lo publica el DM, los jugadores no lo editan
 }
 
 model DiaryEntry {
@@ -864,10 +889,10 @@ model DiaryEntry {
   kind         DiaryKind @default(PERSONAL)
   title        String
   body         String
-  date         DateTime  // fecha del acontecimiento (editable), sin hora
-  time         String?   // "HH:MM" opcional
+  date         DateTime // fecha del acontecimiento (editable), sin hora
+  time         String? // "HH:MM" opcional
   tags         String[]
-  characterIds String[]  // ids de CampaignCharacter relacionados
+  characterIds String[] // ids de CampaignCharacter relacionados
   place        String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
@@ -887,18 +912,18 @@ enum BookStatus {
 }
 
 model Book {
-  id          String     @id @default(cuid())
+  id          String         @id @default(cuid())
   ownerId     String
-  owner       User       @relation("BookOwner", fields: [ownerId], references: [id])
+  owner       User           @relation("BookOwner", fields: [ownerId], references: [id])
   title       String
   description String?
   coverUrl    String?
-  refUrl      String?    // solo consulta: no se lee ni se importa
-  shareCode   String?    @unique
-  status      BookStatus @default(ACTIVE)
+  refUrl      String? // solo consulta: no se lee ni se importa
+  shareCode   String?        @unique
+  status      BookStatus     @default(ACTIVE)
   statusNote  String?
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
   deletedAt   DateTime?
   sections    BookSection[]
   creatures   BookCreature[]
@@ -923,7 +948,7 @@ model BookEntry {
   id        String   @id @default(cuid())
   bookId    String
   book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  kind      String   // rasgo | objeto | raza | subraza | clase | subclase
+  kind      String // rasgo | objeto | raza | subraza | clase | subclase
   name      String
   data      Json     @default("{}")
   order     Int      @default(0)
@@ -955,35 +980,35 @@ model CampaignBook {
 }
 
 model Creature {
-  id          String    @id @default(cuid())
-  campaignId  String?
-  campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  authorId    String
-  author      User      @relation(fields: [authorId], references: [id])
-  name        String
-  type        String
-  size        String
-  cr          String
-  crValue     Float
-  environment String[]
-  data        Json      // ficha completa normalizada (lib/creatures/format.js)
-  shared      Boolean   @default(false)
-  source      String    @default("Propia")
-  license     String?
-  basedOn     String?   // ref de la plantilla original ("srd:lobo" o "db:<id>")
+  id           String            @id @default(cuid())
+  campaignId   String?
+  campaign     Campaign?         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User              @relation(fields: [authorId], references: [id])
+  name         String
+  type         String
+  size         String
+  cr           String
+  crValue      Float
+  environment  String[]
+  data         Json // ficha completa normalizada (lib/creatures/format.js)
+  shared       Boolean           @default(false)
+  source       String            @default("Propia")
+  license      String?
+  basedOn      String? // ref de la plantilla original ("srd:lobo" o "db:<id>")
   // Etapa 7 · procedencia, revisión y versiones
   sourceId     String?
-  sourceRef    ContentSource? @relation(fields: [sourceId], references: [id])
-  review       ReviewStatus   @default(APPROVED)
+  sourceRef    ContentSource?    @relation(fields: [sourceId], references: [id])
+  review       ReviewStatus      @default(APPROVED)
   reviewNote   String?
   reviewedById String?
   reviewedAt   DateTime?
-  version      Int            @default(1)
+  version      Int               @default(1)
   versions     CreatureVersion[]
   bookEntries  BookCreature[]
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  deletedAt   DateTime?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  deletedAt    DateTime?
 
   @@index([campaignId])
   @@index([authorId, shared])
@@ -1078,10 +1103,10 @@ model DmNote {
 // ─────────────────────────── Trabajo, bóveda y DMs ───────────────────────────
 
 enum WorkStatus {
-  ACTIVE   // trabajando
-  DONE     // terminó las horas y cobró
-  CLAIMED  // cobró antes de terminar
-  ROBBED   // le robaron lo acumulado
+  ACTIVE // trabajando
+  DONE // terminó las horas y cobró
+  CLAIMED // cobró antes de terminar
+  ROBBED // le robaron lo acumulado
 }
 
 // /trabajar: produce blines por hora; lo no reclamado puede ser robado.
@@ -1093,7 +1118,7 @@ model WorkJob {
   user          User       @relation(fields: [userId], references: [id])
   hours         Int
   hoursDone     Int        @default(0)
-  accrued       Int        @default(0)   // sin reclamar
+  accrued       Int        @default(0) // sin reclamar
   status        WorkStatus @default(ACTIVE)
   startedAt     DateTime   @default(now())
   // Ventana de robo abierta tras una hora completada
@@ -1120,9 +1145,9 @@ model DmProfile {
 }
 
 enum DmPerkKind {
-  SEAL      // Sello de Protagonista: cupo VIP en la próxima Misión Global
-  BLESSING  // Bendición del Arquitecto: ventaja/consumible en una Misión Global
-  FORGE     // Forja de objeto a medida: pendiente de aprobación admin
+  SEAL // Sello de Protagonista: cupo VIP en la próxima Misión Global
+  BLESSING // Bendición del Arquitecto: ventaja/consumible en una Misión Global
+  FORGE // Forja de objeto a medida: pendiente de aprobación admin
 }
 
 model DmPerk {
@@ -1138,4 +1163,343 @@ model DmPerk {
 
   @@index([userId, kind])
   @@index([characterId, kind])
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TEMPORADA 1 "La Plaga Mortífera" (lanzamiento 03/01/2027 00:00 hora Argentina)
+// Espejo de docs/temporada-1/migracion-borrador.sql, ya aplicado en Supabase.
+// Los índices parciales (FactionMembership_active, Property_plot) y los CHECK
+// viven solo en el SQL: Prisma no los expresa. No usar `db push` contra esa base;
+// usar migraciones SQL. Todo endpoint que use estos modelos pasa por lib/season.js.
+// ════════════════════════════════════════════════════════════════════════════
+
+model Season {
+  id        String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  slug      String    @unique
+  name      String
+  startsAt  DateTime  @db.Timestamptz(6)
+  endsAt    DateTime? @db.Timestamptz(6)
+  lore      Json      @default("{}")
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  memberships FactionMembership[]
+  reputation  ReputationEvent[]
+  expeditions Expedition[]
+}
+
+model Faction {
+  id     String  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  slug   String  @unique
+  name   String
+  kind   String // CITY | INDEPENDENT
+  city   String?
+  active Boolean @default(true)
+
+  levels      FactionLevel[]
+  memberships FactionMembership[]
+  reputation  ReputationEvent[]
+  expeditions Expedition[]
+}
+
+model FactionLevel {
+  factionId      String
+  faction        Faction @relation(fields: [factionId], references: [id], onDelete: Cascade)
+  level          Int
+  pointsRequired Int
+  rewardItemId   String?
+  rewardItem     Item?   @relation(fields: [rewardItemId], references: [id])
+  rewardText     String?
+
+  @@id([factionId, level])
+}
+
+model FactionMembership {
+  id          String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  seasonId    String
+  season      Season    @relation(fields: [seasonId], references: [id])
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  factionId   String
+  faction     Faction   @relation(fields: [factionId], references: [id])
+  points      Int       @default(0)
+  joinedAt    DateTime  @default(now()) @db.Timestamptz(6)
+  leftAt      DateTime? @db.Timestamptz(6)
+  rejoinAfter DateTime? @db.Timestamptz(6)
+
+  @@index([characterId])
+}
+
+model ReputationEvent {
+  id             String      @id @default(dbgenerated("(gen_random_uuid())::text"))
+  seasonId       String
+  season         Season      @relation(fields: [seasonId], references: [id])
+  characterId    String
+  character      Character   @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  factionId      String
+  faction        Faction     @relation(fields: [factionId], references: [id])
+  points         Int
+  source         String // expedicion_global | mision_faccion | admin
+  expeditionId   String?
+  expedition     Expedition? @relation(fields: [expeditionId], references: [id])
+  idempotencyKey String?     @unique
+  createdAt      DateTime    @default(now()) @db.Timestamptz(6)
+
+  @@index([characterId, seasonId])
+}
+
+model Guild {
+  id            String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name          String    @unique
+  banner        Json      @default("{}")
+  ideals        String?
+  maxMembers    Int       @default(20) // CHECK = 20 en SQL
+  vault         Int       @default(0)
+  discordRoleId String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  disbandedAt   DateTime? @db.Timestamptz(6)
+
+  members      GuildMember[]
+  payments     GuildPayment[]
+  threads      GuildThread[]
+  hideout      Hideout?
+  expeditions  Expedition[]
+  warsLaunched GuildWar[]
+}
+
+model GuildMember {
+  id          String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  guildId     String
+  guild       Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  characterId String    @unique
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  rank        String    @default("MEMBER") // LEADER | GENERAL | MEMBER
+  paidUntil   DateTime  @db.Timestamptz(6)
+  joinedAt    DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([guildId])
+}
+
+model GuildPayment {
+  id             String     @id @default(dbgenerated("(gen_random_uuid())::text"))
+  guildId        String
+  guild          Guild      @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  characterId    String?
+  character      Character? @relation(fields: [characterId], references: [id])
+  kind           String // FOUNDING | ENTRY | DUES | TRIBUTE
+  amount         Int
+  idempotencyKey String?    @unique
+  createdAt      DateTime   @default(now()) @db.Timestamptz(6)
+
+  @@index([guildId, createdAt])
+}
+
+model GuildThread {
+  id        String        @id @default(dbgenerated("(gen_random_uuid())::text"))
+  guildId   String
+  guild     Guild         @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User          @relation(fields: [authorId], references: [id])
+  title     String
+  body      String
+  parentId  String?
+  parent    GuildThread?  @relation("ThreadReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   GuildThread[] @relation("ThreadReplies")
+  createdAt DateTime      @default(now()) @db.Timestamptz(6)
+}
+
+model Property {
+  id          String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  kind        String // HOME | WORKSHOP
+  subtype     String? // taller: LABORATORIO | FORJA | PARQUE | ASERRADERO | SAGRARIO | ENCANTADOR
+  city        String
+  plot        Int?
+  level       Int       @default(1)
+  rooms       Json      @default("[]")
+  paidUntil   DateTime  @db.Timestamptz(6)
+  status      String    @default("ACTIVE") // ACTIVE | LAPSED | SOLD
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  buffs     PropertyBuff[]
+  craftJobs CraftJob[]
+
+  @@index([characterId])
+}
+
+model PropertyTier {
+  kind              String
+  subtype           String @default("")
+  level             Int
+  price             Int
+  monthly           Int
+  assaultProtection Int    @default(0)
+
+  @@id([kind, subtype, level])
+}
+
+model PropertyBuff {
+  id         String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  propertyId String
+  property   Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  kind       String
+  payload    Json      @default("{}")
+  grantedAt  DateTime  @default(now()) @db.Timestamptz(6)
+  consumedAt DateTime? @db.Timestamptz(6)
+  weekKey    String?
+
+  @@unique([propertyId, kind, weekKey])
+}
+
+model Hideout {
+  id          String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  guildId     String    @unique
+  guild       Guild     @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  mapCell     String    @unique
+  level       Int       @default(1)
+  vaultBlines Int       @default(0)
+  shieldUntil DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  storage      HideoutStorage[]
+  productions  HideoutProduction[]
+  units        HideoutUnit[]
+  warsDefended GuildWar[]
+}
+
+model HideoutTier {
+  level                Int     @id
+  rooms                Int
+  maxTroops            Int
+  maxTraps             Int
+  storageSlots         Int
+  price                Int
+  unlocksWars          Boolean @default(false)
+  isMiniFaction        Boolean @default(false)
+  requiredPatrons      Int     @default(0)
+  memberMonthlyBlines  Int     @default(0)
+  perExtraPatronBlines Int     @default(0)
+}
+
+model HideoutStorage {
+  hideoutId String
+  hideout   Hideout @relation(fields: [hideoutId], references: [id], onDelete: Cascade)
+  itemId    String
+  item      Item    @relation(fields: [itemId], references: [id])
+  quantity  Int
+
+  @@id([hideoutId, itemId])
+}
+
+model HideoutProduction {
+  id        String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  hideoutId String
+  hideout   Hideout   @relation(fields: [hideoutId], references: [id], onDelete: Cascade)
+  weekKey   String
+  choice    String // EXTRACCION | PEAJE | ENFERMERIA | RECLUTAMIENTO
+  result    Json      @default("{}")
+  settledAt DateTime? @db.Timestamptz(6)
+
+  @@unique([hideoutId, weekKey])
+}
+
+model HideoutUnit {
+  id        String  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  hideoutId String
+  hideout   Hideout @relation(fields: [hideoutId], references: [id], onDelete: Cascade)
+  kind      String // MELE | RANGO | CONJURADOR | TRAMPA | TORRETA
+  damage    Int
+  range     Int
+  hp        Int
+  room      Int?
+}
+
+model GuildWar {
+  id                String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  attackerGuildId   String
+  attackerGuild     Guild     @relation(fields: [attackerGuildId], references: [id])
+  defenderHideoutId String
+  defenderHideout   Hideout   @relation(fields: [defenderHideoutId], references: [id])
+  generalId         String
+  general           Character @relation(fields: [generalId], references: [id])
+  participants      String[]
+  formation         Json
+  weekKey           String
+  status            String    @default("PENDING") // PENDING | RESOLVED | CANCELLED
+  outcome           String? // ATTACKER_WIN | DEFENDER_WIN
+  log               Json?
+  seed              String
+  createdAt         DateTime  @default(now()) @db.Timestamptz(6)
+  resolvedAt        DateTime? @db.Timestamptz(6)
+
+  @@index([attackerGuildId, weekKey])
+  @@index([defenderHideoutId])
+}
+
+model CityTrade {
+  city      String @id
+  specialty String
+  tariffPct Int    @default(10)
+
+  prices MarketPrice[]
+}
+
+model MarketPrice {
+  itemId       String
+  item         Item      @relation(fields: [itemId], references: [id])
+  city         String
+  trade        CityTrade @relation(fields: [city], references: [city])
+  weekKey      String
+  minPct       Int       @default(70)
+  maxPct       Int       @default(95)
+  currentPct   Int
+  volumeSold   Int       @default(0)
+  volumeBought Int       @default(0)
+
+  @@id([itemId, city, weekKey])
+}
+
+model Material {
+  itemId   String @id
+  item     Item   @relation(fields: [itemId], references: [id])
+  category String // MINERAL | HIERBA | ANIMAL | MAGIA_TANGIBLE | ESPECIAL
+}
+
+model Recipe {
+  id           String  @id @default(dbgenerated("(gen_random_uuid())::text"))
+  resultItemId String
+  resultItem   Item    @relation("RecipeResult", fields: [resultItemId], references: [id])
+  workshop     String
+  blinesCost   Int     @default(0)
+  craftMinutes Int     @default(0)
+  active       Boolean @default(true)
+
+  ingredients RecipeIngredient[]
+  jobs        CraftJob[]
+}
+
+model RecipeIngredient {
+  recipeId String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  itemId   String
+  item     Item   @relation(fields: [itemId], references: [id])
+  quantity Int
+
+  @@id([recipeId, itemId])
+}
+
+model CraftJob {
+  id             String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  characterId    String
+  character      Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  recipeId       String
+  recipe         Recipe    @relation(fields: [recipeId], references: [id])
+  propertyId     String?
+  property       Property? @relation(fields: [propertyId], references: [id])
+  status         String    @default("RUNNING") // RUNNING | DONE | CLAIMED
+  finishesAt     DateTime  @db.Timestamptz(6)
+  idempotencyKey String?   @unique
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([characterId, status])
 }
