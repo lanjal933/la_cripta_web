@@ -35,6 +35,14 @@ router.post('/title', async (req, res, next) => {
       if (!pantheon.isPotion(potion)) return res.status(400).json({ error: 'Poción inválida' });
       if (!pantheon.potionAllowed(title, potion)) return res.status(400).json({ error: `${pantheon.POTIONS[potion].name} es de un plan superior` });
     }
+    // Objeto, montura o plano de la tienda a elección (solo Líder de Región; uno por mes pagado).
+    const gift = req.body?.gift ?? null;
+    if (gift !== null) {
+      if (title !== 'region') return res.status(400).json({ error: 'El objeto a elección es del plan Esmeralda (Líder de Región)' });
+      if (typeof gift !== 'string' || gift.length > 120) return res.status(400).json({ error: 'Objeto inválido' });
+    }
+    const giftItem = gift && await prisma.item.findUnique({ where: { slug: gift } });
+    if (gift && (!giftItem || !giftItem.forSale || !giftItem.active)) return res.status(404).json({ error: 'Ese objeto no está en la tienda' });
     const ref = String(req.body?.character || '');
     const where = rules.SHORT_ID_RE.test(ref.toUpperCase()) ? { shortId: ref.toUpperCase() } : { id: ref };
 
@@ -50,14 +58,17 @@ router.post('/title', async (req, res, next) => {
       // La poción se entrega una vez por mes pagado; si hoy no se eligió, queda pendiente.
       const potionDue = !!plan && c.pantheonPotionUntil?.getTime() !== plan.until.getTime();
       const potionGiven = potionDue && potion !== null;
+      const giftDue = !!plan && c.pantheonGiftUntil?.getTime() !== plan.until.getTime();
+      const giftGiven = giftDue && !!giftItem;
       const changed = await tx.character.updateMany({
-        where: { id: c.id, pantheonUntil: c.pantheonUntil, pantheonPaid: c.pantheonPaid, pantheonPotionUntil: c.pantheonPotionUntil },
+        where: { id: c.id, pantheonUntil: c.pantheonUntil, pantheonPaid: c.pantheonPaid, pantheonPotionUntil: c.pantheonPotionUntil, pantheonGiftUntil: c.pantheonGiftUntil },
         data: {
           pantheonTitle: title,
           ...(plan ? {
             pantheonUntil: plan.until, pantheonPaid: plan.paid, pantheonCollectibles: collectibles,
             xp: { increment: plan.grant.xp }, weeklyTokens: { increment: plan.grant.tokens },
-            ...(potionGiven ? { pantheonPotionUntil: plan.until } : {})
+            ...(potionGiven ? { pantheonPotionUntil: plan.until } : {}),
+            ...(giftGiven ? { pantheonGiftUntil: plan.until } : {})
           } : {})
         }
       });
@@ -72,15 +83,20 @@ router.post('/title', async (req, res, next) => {
         await addItem(tx, { characterId: c.id, item: { slug: `pocion-${potion}`, name: pantheon.POTIONS[potion].name, category: 'pocion' },
           origin: 'REWARD', actorId: req.user.id, source: 'BOT', reason });
       }
+      if (giftGiven && giftItem.kind !== 'service') {
+        await addItem(tx, { characterId: c.id, item: { slug: giftItem.slug, name: giftItem.name, category: giftItem.kind }, origin: 'REWARD',
+          actorId: req.user.id, source: 'BOT', reason });
+      }
       await audit({ actorId: req.user.id, action: 'character.title', entityType: 'Character', entityId: c.id, source: 'BOT', reason,
         before: { pantheonTitle: c.pantheonTitle, pantheonUntil: c.pantheonUntil, xp: c.xp, weeklyTokens: c.weeklyTokens },
-        after: { pantheonTitle: title, pantheonUntil: plan?.until ?? c.pantheonUntil, grant: plan?.grant ?? null, potion: potionGiven ? potion : null } }, tx);
+        after: { pantheonTitle: title, pantheonUntil: plan?.until ?? c.pantheonUntil, grant: plan?.grant ?? null, potion: potionGiven ? potion : null, gift: giftGiven ? giftItem.slug : null } }, tx);
 
       return {
         character: { id: c.id, shortId: c.shortId, name: c.name, owner: c.owner, pantheonTitle: title,
           pantheonUntil: plan?.until ?? c.pantheonUntil, pantheonCollectibles: collectibles },
         previous: c.pantheonTitle, grant: plan?.grant ?? null, manual: plan?.manual ?? [], newMonth: plan?.newMonth ?? false,
-        potion: potionGiven ? pantheon.POTIONS[potion].name : null, potionPending: potionDue && !potionGiven
+        potion: potionGiven ? pantheon.POTIONS[potion].name : null, potionPending: potionDue && !potionGiven,
+        gift: giftGiven ? giftItem.name : null, giftPending: giftDue && !giftGiven, giftService: giftGiven && giftItem.kind === 'service'
       };
     }, TX_OPTS);
     res.json(out);
