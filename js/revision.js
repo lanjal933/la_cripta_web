@@ -54,12 +54,27 @@
     if (w.note) out += '<div class="rv-note"><span class="rv-label">' + ico('note') + ' Ojo</span><p>' + md(w.note) + '</p></div>';
     return out;
   }
-  function panel(app, title, w, accent) {
-    return '<div class="rv-panel ' + accent + '"><h4>' + title + '</h4>' + (steps(w) || '<p class="rv-muted">Abrí la ficha y buscá esta parte.</p>') + '</div>';
+  // Capturas de la pantalla de Nivel20, según el tipo de punto
+  var SHOTS = {
+    conjuros: ['pestana-conjuros.png', 'La pestaña Conjuros: Favoritos, Mi lista, Disponibles y Todos'],
+    equipo: ['pestana-equipo.png', 'La pestaña Equipo, con Añadir y Editar'],
+    trasfondo: ['pestana-trasfondo.png', 'Las pestañas de la ficha; acá está Trasfondo'],
+    nivel: ['encabezado.png', 'El encabezado: el botón Editar y, junto a Nivel, la flecha y el lápiz']
+  };
+  var SHOT_OF = { conjuros: 'conjuros', preparados: 'conjuros', equipo: 'equipo', foco: 'equipo', ca: 'equipo', herramientas: 'equipo',
+    trasfondo: 'trasfondo', habilidades: 'trasfondo', nivel: 'nivel', atributos: 'nivel', idiomas: 'nivel', notas: 'nivel' };
+  var IMG_BASE = location.pathname.replace(/[^/]*$/, '') + '../images/nivel20/';
+  function shot(place) {
+    var s = SHOTS[SHOT_OF[place]];
+    if (!s) return '';
+    return '<figure class="rv-shot"><a href="' + IMG_BASE + s[0] + '" target="_blank" rel="noopener"><img loading="lazy" src="' + IMG_BASE + s[0] + '" alt="' + esc(s[1]) + '"></a><figcaption>' + esc(s[1]) + '</figcaption></figure>';
+  }
+  function panel(app, title, w, accent, extra) {
+    return '<div class="rv-panel ' + accent + '"><h4>' + title + '</h4>' + (steps(w) || '<p class="rv-muted">Abrí la ficha y buscá esta parte.</p>') + (extra || '') + '</div>';
   }
   function fix(it) {
     if (it.status === 'info' || !it.where) return '';
-    var n20 = panel('Nivel20', 'En Nivel20', it.n20, 'n20');
+    var n20 = panel('Nivel20', 'En Nivel20', it.n20, 'n20', shot(it.place));
     var c20 = panel('Cripta20', 'En Cripta20', it.c20, 'c20');
     if (it.where === 'n20') return '<div class="rv-fix one">' + n20 + '</div>';
     if (it.where === 'c20') return '<div class="rv-fix one">' + c20 + '</div>';
