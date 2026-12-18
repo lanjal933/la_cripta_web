@@ -158,6 +158,10 @@
         <span class="acct__name">${esc(me.username)}</span>
         <button type="button" id="logoutBtn" class="acct__out" aria-label="Cerrar sesión" title="Cerrar sesión">${shell.exit || 'Salir'}</button>
       </span>`;
+    // Sin Discord vinculado, un botón lleva a vincularlo
+    if (!me.discordId && !document.getElementById('linkDiscordBtn')) {
+      account.insertAdjacentHTML('beforebegin', `<a id="linkDiscordBtn" class="acct-link" href="${p('vincular-discord.html')}">Vincular Discord</a>`);
+    }
     account.querySelector('#logoutBtn').addEventListener('click', async () => {
       try { await apiClient.logout(); } catch { apiClient.setToken(null); }
       location.reload();
