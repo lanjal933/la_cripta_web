@@ -46,6 +46,7 @@ enum ItemOrigin {
   MIGRATION
   FREE // solo personajes LIBRE
   CAMPAIGN // entregado por el DM de una campaña (mesa virtual)
+  CRAFT // Temporada 1: objeto fabricado en el Taller General
 }
 
 enum ExpeditionStatus {
@@ -87,6 +88,7 @@ enum TransactionType {
   ADMIN_ADJUST
   MIGRATION
   VAULT_OPEN // retiro de la bóveda a la cartera
+  CRAFT // Temporada 1: costo del Taller General
 }
 
 // ─────────────────────────── Usuarios ───────────────────────────

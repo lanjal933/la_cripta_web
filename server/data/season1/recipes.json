@@ -1,0 +1,1787 @@
+{
+ "source": "Crafteo_Mercado_La_Cripta_v3.xlsx",
+ "note": "Baratijas mágicas sin receta todavía (la hoja 5 del Excel está pendiente).",
+ "recipes": [
+  {
+   "marketId": "wep_garrote",
+   "name": "Garrote",
+   "category": "armas",
+   "price": 50,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 1,
+     "note": "empuñadura"
+    }
+   ],
+   "tool": "Herramientas de carpintero",
+   "otherInputs": [
+    "Madera local"
+   ]
+  },
+  {
+   "marketId": "wep_daga",
+   "name": "Daga",
+   "category": "armas",
+   "price": 100,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_gran_garrote",
+   "name": "Gran Garrote",
+   "category": "armas",
+   "price": 150,
+   "ingredients": [
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1,
+     "note": "refuerzo"
+    }
+   ],
+   "tool": "Herramientas de carpintero"
+  },
+  {
+   "marketId": "wep_hacha_mano",
+   "name": "Hacha de Mano",
+   "category": "armas",
+   "price": 200,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_jabalina",
+   "name": "Jabalina",
+   "category": "armas",
+   "price": 150,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-pluma",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero / tallista"
+  },
+  {
+   "marketId": "wep_martillo_ligero",
+   "name": "Martillo Ligero",
+   "category": "armas",
+   "price": 200,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_lanza",
+   "name": "Lanza",
+   "category": "armas",
+   "price": 200,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_maza",
+   "name": "Maza",
+   "category": "armas",
+   "price": 300,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_baston",
+   "name": "Bastón",
+   "category": "armas",
+   "price": 50,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista",
+   "otherInputs": [
+    "Madera local"
+   ]
+  },
+  {
+   "marketId": "wep_hoz",
+   "name": "Hoz",
+   "category": "armas",
+   "price": 200,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_ballesta_ligera",
+   "name": "Ballesta Ligera",
+   "category": "armas",
+   "price": 500,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 1,
+     "note": "cuerda"
+    }
+   ],
+   "tool": "Herramientas de tallista / herrero"
+  },
+  {
+   "marketId": "wep_dardo",
+   "name": "Dardo",
+   "category": "armas",
+   "price": 50,
+   "ingredients": [
+    {
+     "material": "mat-cobre",
+     "quantity": 1
+    },
+    {
+     "material": "mat-pluma",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista"
+  },
+  {
+   "marketId": "wep_arco_corto",
+   "name": "Arco Corto",
+   "category": "armas",
+   "price": 550,
+   "ingredients": [
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 2,
+     "note": "cuerda"
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista"
+  },
+  {
+   "marketId": "wep_honda",
+   "name": "Honda",
+   "category": "armas",
+   "price": 150,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de peletero"
+  },
+  {
+   "marketId": "wep_hacha_batalla",
+   "name": "Hacha de Batalla",
+   "category": "armas",
+   "price": 600,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_mangual",
+   "name": "Mangual",
+   "category": "armas",
+   "price": 650,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_guja",
+   "name": "Guja",
+   "category": "armas",
+   "price": 400,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_gran_hacha",
+   "name": "Gran Hacha",
+   "category": "armas",
+   "price": 700,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 4
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_espadon",
+   "name": "Espadón",
+   "category": "armas",
+   "price": 800,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 4
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_alabarda",
+   "name": "Alabarda",
+   "category": "armas",
+   "price": 850,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_lanza_caballeria",
+   "name": "Lanza de Caballería",
+   "category": "armas",
+   "price": 900,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_espada_larga",
+   "name": "Espada Larga",
+   "category": "armas",
+   "price": 600,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_martillo_guerra",
+   "name": "Martillo de Guerra",
+   "category": "armas",
+   "price": 900,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_lucero",
+   "name": "Lucero del Alba",
+   "category": "armas",
+   "price": 600,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_pica",
+   "name": "Pica",
+   "category": "armas",
+   "price": 600,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_estoque",
+   "name": "Estoque",
+   "category": "armas",
+   "price": 650,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cobre",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_cimitarra",
+   "name": "Cimitarra",
+   "category": "armas",
+   "price": 500,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_espada_corta",
+   "name": "Espada Corta",
+   "category": "armas",
+   "price": 450,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_tridente",
+   "name": "Tridente",
+   "category": "armas",
+   "price": 500,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cobre",
+     "quantity": 1
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_pico_guerra",
+   "name": "Pico de Guerra",
+   "category": "armas",
+   "price": 600,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_latigo",
+   "name": "Látigo",
+   "category": "armas",
+   "price": 400,
+   "ingredients": [
+    {
+     "material": "mat-cuero",
+     "quantity": 2
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de peletero"
+  },
+  {
+   "marketId": "wep_cerbatana",
+   "name": "Cerbatana",
+   "category": "armas",
+   "price": 300,
+   "ingredients": [
+    {
+     "material": "mat-cobre",
+     "quantity": 1
+    },
+    {
+     "material": "mat-musgo-lloron",
+     "quantity": 1
+    },
+    {
+     "material": "mat-pluma",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista"
+  },
+  {
+   "marketId": "wep_ballesta_mano",
+   "name": "Ballesta de Mano",
+   "category": "armas",
+   "price": 1100,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista / herrero"
+  },
+  {
+   "marketId": "wep_ballesta_pesada",
+   "name": "Ballesta Pesada",
+   "category": "armas",
+   "price": 1500,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 2
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista / herrero"
+  },
+  {
+   "marketId": "wep_arco_largo",
+   "name": "Arco Largo",
+   "category": "armas",
+   "price": 1400,
+   "ingredients": [
+    {
+     "material": "mat-cuero",
+     "quantity": 2
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuerno",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista"
+  },
+  {
+   "marketId": "wep_red",
+   "name": "Red",
+   "category": "armas",
+   "price": 400,
+   "ingredients": [
+    {
+     "material": "mat-lana",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cobre",
+     "quantity": 2,
+     "note": "lastres"
+    }
+   ],
+   "tool": "Herramientas de tejedor"
+  },
+  {
+   "marketId": "wep_espada_runica",
+   "name": "Espada Rúnica Vacía",
+   "category": "armas",
+   "price": 3300,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-roca-runica",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero + Runas"
+  },
+  {
+   "marketId": "wep_hoja_ziidov",
+   "name": "Hoja de Ziidov",
+   "category": "armas",
+   "price": 2650,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-craneo-arcano",
+     "quantity": 1
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Forja Especial de La Cripta",
+   "excludedFromShop": true
+  },
+  {
+   "marketId": "wep_baston_arcano",
+   "name": "Bastón Arcano Refinado",
+   "category": "armas",
+   "price": 2400,
+   "ingredients": [
+    {
+     "material": "mat-varita-feerica",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cristal-potenciado",
+     "quantity": 1
+    },
+    {
+     "material": "mat-tinta-arcana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista / Arcana"
+  },
+  {
+   "marketId": "wep_cuchilla_resonante",
+   "name": "Cuchilla Resonante",
+   "category": "armas",
+   "price": 1650,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cristal-potenciado",
+     "quantity": 1
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_lanza_cristal",
+   "name": "Lanza de Cristal Astral",
+   "category": "armas",
+   "price": 3300,
+   "ingredients": [
+    {
+     "material": "mat-cristal-potenciado",
+     "quantity": 2
+    },
+    {
+     "material": "mat-polvo-de-estrellas",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista / joyero"
+  },
+  {
+   "marketId": "wep_martillo_igneo",
+   "name": "Martillo de Núcleo Ígneo",
+   "category": "armas",
+   "price": 2850,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-pedernal",
+     "quantity": 2
+    },
+    {
+     "material": "mat-savia-resplandeciente",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "wep_arco_vigia",
+   "name": "Arco del Vigía Lunar",
+   "category": "armas",
+   "price": 2850,
+   "ingredients": [
+    {
+     "material": "mat-varita-feerica",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1
+    },
+    {
+     "material": "mat-pluma",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuerno",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tallista"
+  },
+  {
+   "marketId": "arm_acolchada",
+   "name": "Acolchada",
+   "category": "armaduras",
+   "price": 250,
+   "ingredients": [
+    {
+     "material": "mat-lana",
+     "quantity": 3
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tejedor"
+  },
+  {
+   "marketId": "arm_cuero",
+   "name": "Cuero",
+   "category": "armaduras",
+   "price": 400,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de peletero"
+  },
+  {
+   "marketId": "arm_cuero_reforzado",
+   "name": "Cuero Reforzado",
+   "category": "armaduras",
+   "price": 750,
+   "ingredients": [
+    {
+     "material": "mat-cuero",
+     "quantity": 2
+    },
+    {
+     "material": "mat-hierro",
+     "quantity": 1,
+     "note": "remaches"
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de peletero"
+  },
+  {
+   "marketId": "arm_explorador",
+   "name": "Abrigo del Explorador",
+   "category": "armaduras",
+   "price": 900,
+   "ingredients": [
+    {
+     "material": "mat-cuero",
+     "quantity": 2
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 2
+    },
+    {
+     "material": "mat-musgo-lloron",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de peletero / tejedor"
+  },
+  {
+   "marketId": "arm_sombría",
+   "name": "Vestimenta Sombría",
+   "category": "armaduras",
+   "price": 1200,
+   "ingredients": [
+    {
+     "material": "mat-cuero",
+     "quantity": 2
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 2
+    },
+    {
+     "material": "mat-tinta-arcana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tejedor / peletero"
+  },
+  {
+   "marketId": "arm_pieles",
+   "name": "Pieles",
+   "category": "armaduras",
+   "price": 450,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 3
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de peletero"
+  },
+  {
+   "marketId": "arm_camison",
+   "name": "Camisón de Malla",
+   "category": "armaduras",
+   "price": 1100,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "arm_escamas",
+   "name": "Escamas",
+   "category": "armaduras",
+   "price": 1400,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "arm_coraza_ligera",
+   "name": "Coraza Ligera",
+   "category": "armaduras",
+   "price": 1800,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 4
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "arm_media_placas",
+   "name": "Media Placas",
+   "category": "armaduras",
+   "price": 2600,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 5
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 2
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "arm_cota_anillas",
+   "name": "Cota de Anillas",
+   "category": "armaduras",
+   "price": 900,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "arm_cota_malla",
+   "name": "Cota de Malla",
+   "category": "armaduras",
+   "price": 1700,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 4
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "arm_laminada",
+   "name": "Armadura Laminada",
+   "category": "armaduras",
+   "price": 2200,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 5
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 2
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "arm_guardia",
+   "name": "Armadura Completa de Guardia",
+   "category": "armaduras",
+   "price": 3000,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 6
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 2
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "shd_madera",
+   "name": "Escudo de Madera",
+   "category": "armaduras",
+   "price": 200,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cobre",
+     "quantity": 1,
+     "note": "refuerzo"
+    }
+   ],
+   "tool": "Herramientas de carpintero"
+  },
+  {
+   "marketId": "shd_reforzado",
+   "name": "Escudo Reforzado",
+   "category": "armaduras",
+   "price": 550,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero / carpintero"
+  },
+  {
+   "marketId": "shd_acero",
+   "name": "Escudo de Acero",
+   "category": "armaduras",
+   "price": 850,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "shd_torre",
+   "name": "Escudo Torre",
+   "category": "armaduras",
+   "price": 1400,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 4
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuerno",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "shd_runico",
+   "name": "Escudo Rúnico Vacío",
+   "category": "armaduras",
+   "price": 2800,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-roca-runica",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero + Runas"
+  },
+  {
+   "marketId": "obj_mochila",
+   "name": "Mochila de Viaje",
+   "category": "objetos",
+   "price": 150,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 2
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de peletero"
+  },
+  {
+   "marketId": "obj_bolsa",
+   "name": "Bolsa de Componentes",
+   "category": "objetos",
+   "price": 250,
+   "ingredients": [
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-petalos-de-rosa",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de peletero"
+  },
+  {
+   "marketId": "obj_cuerda_c",
+   "name": "Cuerda de Cáñamo (15m)",
+   "category": "objetos",
+   "price": 100,
+   "ingredients": [
+    {
+     "material": "mat-musgo-lloron",
+     "quantity": 2,
+     "note": "fibras"
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tejedor"
+  },
+  {
+   "marketId": "obj_cuerda_s",
+   "name": "Cuerda de Seda (15m)",
+   "category": "objetos",
+   "price": 350,
+   "ingredients": [
+    {
+     "material": "mat-lana",
+     "quantity": 3
+    },
+    {
+     "material": "mat-lirio-esmeralda",
+     "quantity": 1,
+     "note": "tratamiento"
+    }
+   ],
+   "tool": "Herramientas de tejedor"
+  },
+  {
+   "marketId": "obj_antorcha",
+   "name": "Antorcha",
+   "category": "objetos",
+   "price": 20,
+   "ingredients": [
+    {
+     "material": "mat-lana",
+     "quantity": 1
+    },
+    {
+     "material": "mat-musgo-lloron",
+     "quantity": 1
+    }
+   ],
+   "tool": "Sin herramienta"
+  },
+  {
+   "marketId": "obj_farol",
+   "name": "Farol de Aceite",
+   "category": "objetos",
+   "price": 180,
+   "ingredients": [
+    {
+     "material": "mat-cobre",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1,
+     "note": "cristal"
+    }
+   ],
+   "tool": "Herramientas de manitas"
+  },
+  {
+   "marketId": "obj_aceite",
+   "name": "Frasco de Aceite",
+   "category": "objetos",
+   "price": 50,
+   "ingredients": [
+    {
+     "material": "mat-margaritas-esmeralda",
+     "quantity": 1
+    },
+    {
+     "material": "mat-musgo-lloron",
+     "quantity": 1
+    }
+   ],
+   "tool": "Suministros de alquimista"
+  },
+  {
+   "marketId": "obj_pedernal",
+   "name": "Pedernal y Acero",
+   "category": "objetos",
+   "price": 40,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "obj_manta",
+   "name": "Manta de Campamento",
+   "category": "objetos",
+   "price": 80,
+   "ingredients": [
+    {
+     "material": "mat-lana",
+     "quantity": 2
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de tejedor"
+  },
+  {
+   "marketId": "obj_racion",
+   "name": "Ración de Viaje (1 día)",
+   "category": "objetos",
+   "price": 30,
+   "ingredients": [
+    {
+     "material": "mat-margaritas-esmeralda",
+     "quantity": 1
+    }
+   ],
+   "tool": "Utensilios de cocinero",
+   "otherInputs": [
+    "Carne/granos"
+   ]
+  },
+  {
+   "marketId": "obj_cantimplora",
+   "name": "Cantimplora",
+   "category": "objetos",
+   "price": 60,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cobre",
+     "quantity": 1,
+     "note": "tapa"
+    }
+   ],
+   "tool": "Herramientas de peletero"
+  },
+  {
+   "marketId": "obj_tienda",
+   "name": "Tienda Pequeña",
+   "category": "objetos",
+   "price": 400,
+   "ingredients": [
+    {
+     "material": "mat-lana",
+     "quantity": 3
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 2
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1,
+     "note": "estacas"
+    }
+   ],
+   "tool": "Herramientas de tejedor / carpintero"
+  },
+  {
+   "marketId": "obj_ganzuas",
+   "name": "Ganzúas Básicas",
+   "category": "objetos",
+   "price": 350,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    },
+    {
+     "material": "mat-huesos",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero / ladrón"
+  },
+  {
+   "marketId": "obj_martillo_l",
+   "name": "Martillo Ligero",
+   "category": "objetos",
+   "price": 100,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "obj_caja_herramientas",
+   "name": "Caja de Herramientas Simple",
+   "category": "objetos",
+   "price": 450,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 3
+    },
+    {
+     "material": "mat-cobre",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "obj_pala",
+   "name": "Pala de Acero",
+   "category": "objetos",
+   "price": 200,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "obj_pico",
+   "name": "Pico Minero",
+   "category": "objetos",
+   "price": 300,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuero",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "obj_sierra",
+   "name": "Sierra Manual",
+   "category": "objetos",
+   "price": 180,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "obj_cadena",
+   "name": "Cadena de Hierro (3m)",
+   "category": "objetos",
+   "price": 250,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "obj_candado",
+   "name": "Candado Reforzado",
+   "category": "objetos",
+   "price": 280,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cobre",
+     "quantity": 1,
+     "note": "mecanismo"
+    }
+   ],
+   "tool": "Herramientas de herrero / manitas"
+  },
+  {
+   "marketId": "obj_garfio",
+   "name": "Garfio de Escalada",
+   "category": "objetos",
+   "price": 150,
+   "ingredients": [
+    {
+     "material": "mat-hierro",
+     "quantity": 1
+    },
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de herrero"
+  },
+  {
+   "marketId": "obj_libro",
+   "name": "Libro Vacío",
+   "category": "objetos",
+   "price": 200,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 2
+    },
+    {
+     "material": "mat-lana",
+     "quantity": 2,
+     "note": "papel"
+    }
+   ],
+   "tool": "Herramientas de calígrafo / peletero"
+  },
+  {
+   "marketId": "obj_pergamino",
+   "name": "Pergamino en Blanco",
+   "category": "objetos",
+   "price": 30,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de calígrafo"
+  },
+  {
+   "marketId": "obj_tinta",
+   "name": "Tinta Común",
+   "category": "objetos",
+   "price": 50,
+   "ingredients": [
+    {
+     "material": "mat-musgo-lloron",
+     "quantity": 1
+    },
+    {
+     "material": "mat-tinta-arcana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de calígrafo / alquimista"
+  },
+  {
+   "marketId": "obj_pluma",
+   "name": "Pluma de Escritura",
+   "category": "objetos",
+   "price": 20,
+   "ingredients": [
+    {
+     "material": "mat-pluma",
+     "quantity": 1
+    }
+   ],
+   "tool": "Sin herramienta"
+  },
+  {
+   "marketId": "obj_mapa",
+   "name": "Mapa Regional",
+   "category": "objetos",
+   "price": 250,
+   "ingredients": [
+    {
+     "material": "mat-piel",
+     "quantity": 1
+    },
+    {
+     "material": "mat-tinta-arcana",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de cartógrafo"
+  },
+  {
+   "marketId": "obj_brujula",
+   "name": "Brújula",
+   "category": "objetos",
+   "price": 400,
+   "ingredients": [
+    {
+     "material": "mat-cobre",
+     "quantity": 1
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de manitas / navegante"
+  },
+  {
+   "marketId": "obj_reloj",
+   "name": "Reloj de Bolsillo Simple",
+   "category": "objetos",
+   "price": 550,
+   "ingredients": [
+    {
+     "material": "mat-cobre",
+     "quantity": 2
+    },
+    {
+     "material": "mat-cuarzo",
+     "quantity": 1
+    },
+    {
+     "material": "mat-magnetita",
+     "quantity": 1
+    }
+   ],
+   "tool": "Herramientas de manitas / joyero"
+  },
+  {
+   "marketId": "obj_jabon",
+   "name": "Jabón Artesanal",
+   "category": "objetos",
+   "price": 20,
+   "ingredients": [
+    {
+     "material": "mat-petalos-de-rosa",
+     "quantity": 1
+    },
+    {
+     "material": "mat-margaritas-esmeralda",
+     "quantity": 1
+    }
+   ],
+   "tool": "Suministros de alquimista"
+  },
+  {
+   "marketId": "obj_perfume",
+   "name": "Perfume Común",
+   "category": "objetos",
+   "price": 150,
+   "ingredients": [
+    {
+     "material": "mat-petalos-de-rosa",
+     "quantity": 2
+    },
+    {
+     "material": "mat-lirio-esmeralda",
+     "quantity": 1
+    }
+   ],
+   "tool": "Suministros de alquimista"
+  },
+  {
+   "marketId": "obj_sales",
+   "name": "Sales Curativas Básicas",
+   "category": "objetos",
+   "price": 120,
+   "ingredients": [
+    {
+     "material": "mat-margaritas-esmeralda",
+     "quantity": 2
+    },
+    {
+     "material": "mat-musgo-lloron",
+     "quantity": 1
+    }
+   ],
+   "tool": "Kit de herboristería"
+  }
+ ]
+}

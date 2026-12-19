@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <script src="../js/core/shell.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crafteos · La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&family=Ubuntu:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/market.css">
+    <link rel="stylesheet" href="../css/crafteo.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"Ubuntu"', 'Georgia', 'serif'],
+                        'body': ['"Ubuntu"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider">La Cripta</a>
+                    <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
+                    <a href="mercado.html" class="nav-link text-sm uppercase tracking-wider active">Mercado</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+            <main class="market craft">
+        <header class="market-head">
+            <h1 class="market-title">Crafteos</h1>
+            <p class="market-lede">El Taller General fabrica cualquier objeto con materias primas de tu saquito. Cobra <strong id="feePct">20</strong>% del valor del objeto; si hay descuento, se marca en rojo.</p>
+            <p class="craft-back"><a href="mercado.html">← Volver al Mercado</a></p>
+        </header>
+
+        <section class="purse" aria-label="Personaje que fabrica">
+            <div id="purseOut" class="purse-msg" hidden>
+                <p>Entrá con tu cuenta para fabricar.</p>
+                <button type="button" class="btn-secondary" id="purseLogin">Entrar</button>
+            </div>
+            <div id="purseNone" class="purse-msg" hidden>
+                <p>Necesitás un personaje <strong>Cripta aprobado</strong>.</p>
+                <a href="personajes.html" class="btn-secondary">Ir a Personajes</a>
+            </div>
+            <div id="purseOn" class="purse-on" hidden>
+                <label for="buyer" class="purse-label">Fabrica</label>
+                <select id="buyer" class="purse-select"></select>
+                <p class="purse-balance"><span class="col-label">saldo</span> <strong class="figure" id="balance">—</strong> <span class="purse-unit">blines</span></p>
+            </div>
+        </section>
+
+        <div id="craftGate" class="craft-gate" hidden></div>
+
+        <div class="craft-layout" id="craftLayout" hidden>
+            <section class="craft-panel" aria-labelledby="bagTitle">
+                <h2 class="craft-h" id="bagTitle">Saquito de materiales</h2>
+                <div class="shop-tabs" role="tablist" id="bagTabs" aria-label="Tipo de materia prima"></div>
+                <ul class="bag" id="bag"></ul>
+            </section>
+
+            <section class="craft-panel" aria-labelledby="tableTitle">
+                <h2 class="craft-h" id="tableTitle">Mesa de trabajo</h2>
+                <p class="craft-hint">Tocá un material del saquito para ponerlo en la mesa (cada toque suma una unidad). Tocá uno de la mesa para sacar una.</p>
+                <div class="craft-grid" id="grid" role="group" aria-label="Mesa de trabajo"></div>
+                <div class="craft-result" id="result" aria-live="polite"></div>
+                <div class="craft-actions">
+                    <button type="button" class="btn-secondary" id="clear">Vaciar mesa</button>
+                    <button type="button" class="btn-secondary" id="openBook">Lista de recetas</button>
+                    <button type="button" class="btn-primary" id="accept" disabled>Aceptar</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Libro de recetas: modal tipo pergamino -->
+    <div class="scroll-modal" id="book" hidden role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+        <div class="scroll-sheet">
+            <header class="scroll-head">
+                <h2 id="bookTitle">Lista de recetas</h2>
+                <button type="button" class="scroll-close" id="closeBook" aria-label="Cerrar">×</button>
+            </header>
+            <label class="shop-search"><span class="sr-only">Buscar receta</span><input type="search" id="bookSearch" placeholder="Buscar receta…" autocomplete="off"></label>
+            <ul class="recipes" id="recipes"></ul>
+        </div>
+    </div>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/market/crafteo.js"></script>
+</body>
+</html>

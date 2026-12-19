@@ -89,6 +89,8 @@
             </label>
         </div>
 
+        <p class="craft-link" id="craftLink" hidden><a class="btn-secondary" href="crafteo.html">Crafteos · Taller General</a></p>
+
         <div id="shop" class="shop" aria-live="polite"><p class="loading">Abriendo el mercado…</p></div>
     </main>
 
@@ -96,5 +98,6 @@
     <script src="../js/api-client.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
     <script src="../js/market/market-shop.js"></script>
+    <script>apiClient.get('/t1/status').then(() => { document.getElementById('craftLink').hidden = false; }).catch(() => {});</script>
 </body>
 </html>

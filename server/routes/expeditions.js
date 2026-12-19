@@ -9,6 +9,8 @@ const work = require('../lib/workRules');
 const { depositVault } = require('../lib/vault');
 const { changeBlines } = require('../lib/economy');
 const pantheon = require('../lib/pantheon');
+const { hasSeasonStarted } = require('../lib/season');
+const { awardGamePoints } = require('../lib/season1Service');
 
 const router = express.Router();
 
@@ -483,6 +485,8 @@ router.post('/:id/finish', auth, requireRole('DM'), handle(async (req, res) => {
         await notify(tx, s.userId, 'expedition.finish', 'Expedición finalizada',
           `"${exp.title}" terminó.${parts.length ? ` ${c.name} recibió ${parts.join(' y ')}.` : ''}`);
         rewarded.push({ character: c.name, xp: a.xp, blines: a.blines });
+        // Temporada 1: puntos de facción por partida jugada (solo después del lanzamiento)
+        if (hasSeasonStarted()) await awardGamePoints(tx, { characterId: c.id, expeditionId: exp.id, actorId: req.user.id, source: req.source || 'WEB' });
       }
     }
 

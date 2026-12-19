@@ -1,9 +1,10 @@
 // Puerta de fecha de la Temporada 1 "La Plaga Mortífera".
-// Lanzamiento: 03/01/2027 00:00 hora de Argentina (UTC-3) = 2027-01-03T03:00:00Z.
+// Lanzamiento: 20/12/2026 00:00 hora de Argentina (UTC-3) = 2026-12-20T03:00:00Z
+// (fecha del documento "Primera Tanda de Contenido"; antes era 03/01/2027).
 // Todo endpoint de la temporada (facciones, gremios, propiedades, H.O., mercado vivo, fabricación)
 // debe pasar por `requireSeasonStarted`. La fecha la decide SIEMPRE el servidor, nunca el front ni el bot.
 // Para probar antes de tiempo: SEASON_OVERRIDE_START=<fecha ISO> (nunca en producción).
-const SEASON_1_START = new Date('2027-01-03T00:00:00-03:00');
+const SEASON_1_START = new Date('2026-12-20T00:00:00-03:00');
 
 function seasonStart(env = process.env) {
   const o = env.SEASON_OVERRIDE_START;
