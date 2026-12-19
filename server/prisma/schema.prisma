@@ -197,6 +197,8 @@ model Character {
   pantheonPaid         String?
   // Fin del mes para el que ya se entregó la poción a elección
   pantheonPotionUntil  DateTime?
+  // Mes pagado en el que ya se entregó el objeto a elección del plan Esmeralda.
+  pantheonGiftUntil    DateTime?
   // Títulos coleccionables ganados, uno por mes
   pantheonCollectibles String[]  @default([])
   // Ciudad de residencia (id de server/lib/sheet/world.js) y alistamiento en su fuerza (nivel 5+)

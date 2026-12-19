@@ -1,0 +1,175 @@
+/* Página de la revisión automática: muestra los puntos que el bot de Discord encontró en la ficha. */
+(function () {
+  'use strict';
+  var host = location.hostname;
+  var API = window.API_BASE_URL || (host === 'localhost' || host === '127.0.0.1' ? 'http://localhost:3000/api' : 'https://api-nvwk.onrender.com/api');
+  var token = new URLSearchParams(location.search).get('r') || '';
+  var root = document.getElementById('rv-root');
+  // Iconos de línea, como los del resto de la web. Los únicos emojis son ❌ ✅ ⚠️
+  var PATHS = {
+    caracteristicas: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+    equipo: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    trasfondo: '<path d="M5 4h13a1 1 0 0 1 1 1v15H6a1 1 0 0 1-1-1zM5 19a1 1 0 0 1 1-1h13"/>',
+    conjuros: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+    nivel: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+    recomendaciones: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+    pin: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    tap: '<path d="M5 3l14 7-6 2-2 6z"/>',
+    note: '<path d="M4 5h16v11H9l-5 4z"/>',
+    out: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'
+  };
+  function ico(name) {
+    return '<svg class="rv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (PATHS[name] || '') + '</svg>';
+  }
+  var STATUS = {
+    bad: ['\u274C Obligatorio', 'bad'], warn: ['\u26A0\uFE0F A revisar', 'warn'],
+    rec: [ico('recomendaciones') + ' Recomendación', 'rec'], info: [ico('info') + ' Información', 'info']
+  };
+  var KEEP = { '\u274C': 1, '\u2705': 1, '\u26A0': 1 };
+  // Los textos del bot traen emojis de Discord: se quitan, menos ❌ ✅ ⚠️
+  function clean(s) {
+    return String(s == null ? '' : s).replace(/(\p{Extended_Pictographic})(\uFE0F?)/gu, function (m, c, v) { return KEEP[c] ? c + v : ''; })
+      .replace(/\u20E3/g, '').replace(/ {2,}/g, ' ').replace(/\( /g, '(').replace(/ ([).,;:])/g, '$1');
+  }
+  var lastStamp = null;
+
+  function esc(s) {
+    return clean(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; });
+  }
+  // Solo **negrita** y *cursiva*, sobre texto ya escapado
+  function md(s) {
+    return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+  }
+  function safeUrl(u) { return /^https:\/\//.test(u || '') ? esc(u) : ''; }
+
+  function steps(w) {
+    if (!w) return '';
+    var out = '';
+    if (w.place) out += '<div class="rv-place"><span class="rv-label">' + ico('pin') + ' Dónde</span><p>' + md(w.place) + '</p></div>';
+    if (w.steps && w.steps.length) {
+      out += '<div class="rv-taps"><span class="rv-label">' + ico('tap') + ' Qué tocar</span><ol>' + w.steps.map(function (s) { return '<li>' + md(s) + '</li>'; }).join('') + '</ol></div>';
+    }
+    if (w.note) out += '<div class="rv-note"><span class="rv-label">' + ico('note') + ' Ojo</span><p>' + md(w.note) + '</p></div>';
+    return out;
+  }
+  // Capturas de la pantalla de Nivel20, según el tipo de punto
+  var SHOTS = {
+    conjuros: ['pestana-conjuros.png', 'La pestaña Conjuros: Favoritos, Mi lista, Disponibles y Todos'],
+    equipo: ['pestana-equipo.png', 'La pestaña Equipo, con Añadir y Editar'],
+    trasfondo: ['pestana-trasfondo.png', 'Las pestañas de la ficha; acá está Trasfondo'],
+    nivel: ['encabezado.png', 'El encabezado: el botón Editar y, junto a Nivel, la flecha y el lápiz']
+  };
+  var SHOT_OF = { conjuros: 'conjuros', preparados: 'conjuros', equipo: 'equipo', foco: 'equipo', ca: 'equipo', herramientas: 'equipo',
+    trasfondo: 'trasfondo', habilidades: 'trasfondo', nivel: 'nivel', atributos: 'nivel', idiomas: 'nivel', notas: 'nivel' };
+  var IMG_BASE = location.pathname.replace(/[^/]*$/, '') + '../images/nivel20/';
+  function shot(place) {
+    var s = SHOTS[SHOT_OF[place]];
+    if (!s) return '';
+    return '<figure class="rv-shot"><a href="' + IMG_BASE + s[0] + '" target="_blank" rel="noopener"><img loading="lazy" src="' + IMG_BASE + s[0] + '" alt="' + esc(s[1]) + '"></a><figcaption>' + esc(s[1]) + '</figcaption></figure>';
+  }
+  function panel(app, title, w, accent, extra) {
+    return '<div class="rv-panel ' + accent + '"><h4>' + title + '</h4>' + (steps(w) || '<p class="rv-muted">Abrí la ficha y buscá esta parte.</p>') + (extra || '') + '</div>';
+  }
+  function fix(it) {
+    if (it.status === 'info' || !it.where) return '';
+    var n20 = panel('Nivel20', 'En Nivel20', it.n20, 'n20', shot(it.place));
+    var c20 = panel('Cripta20', 'En Cripta20', it.c20, 'c20');
+    if (it.where === 'n20') return '<div class="rv-fix one">' + n20 + '</div>';
+    if (it.where === 'c20') return '<div class="rv-fix one">' + c20 + '</div>';
+    if (it.where === 'c20n20') {
+      return '<div class="rv-fix"><div class="rv-order">1.º en Cripta20</div>' + c20 + '<p class="rv-order">2.º igualalo en Nivel20</p>' + n20 + '</div>';
+    }
+    return '<div class="rv-fix"><div class="rv-order">Según dónde esté el error</div>' +
+      '<div class="rv-two"><div><span class="rv-lead">Si el mal es el PDF…</span>' + n20 + '</div><div><span class="rv-lead">…y si es tu personaje</span>' + c20 + '</div></div>' +
+      '<p class="rv-muted">Después igualá Nivel20 con Cripta20.</p></div>';
+  }
+
+  function doneSet() { try { return JSON.parse(localStorage.getItem('rv-done-' + token) || '{}'); } catch (e) { return {}; } }
+  function saveDone(set) { try { localStorage.setItem('rv-done-' + token, JSON.stringify(set)); } catch (e) { /* sin almacenamiento */ } }
+
+  function item(it, key, done) {
+    var st = STATUS[it.status] || STATUS.info;
+    var actionable = it.status === 'bad' || it.status === 'warn';
+    return '<article class="rv-item ' + st[1] + (done[key] ? ' is-done' : '') + '" id="' + key + '">' +
+      '<div class="rv-item-top"><span class="rv-tag ' + st[1] + '">' + st[0] + '</span>' +
+      (actionable ? '<label class="rv-check"><input type="checkbox" data-k="' + key + '"' + (done[key] ? ' checked' : '') + '> Ya lo corregí</label>' : '') + '</div>' +
+      '<p class="rv-text">' + md(it.text) + '</p>' +
+      (it.why ? '<p class="rv-why"><b>Por qué:</b> ' + md(it.why) + '</p>' : '') + fix(it) + '</article>';
+  }
+
+  function render(d) {
+    var done = doneSet();
+    document.title = 'Revisión de ' + clean(d.name) + ' · La Cripta';
+    var delta = d.delta ? '<ul class="rv-facts"><li>Corregidos: <b>' + d.delta.fixed + '</b></li><li>Pendientes: <b>' + d.delta.pending + '</b></li><li>Nuevos: <b>' + d.delta.new + '</b></li></ul>' : '';
+    var links = '';
+    if (safeUrl(d.links && d.links.nivel20)) links += '<a class="btn-primary" target="_blank" rel="noopener" href="' + safeUrl(d.links.nivel20) + '">Abrir mi ficha en Nivel20 ' + ico('out') + '</a>';
+    if (safeUrl(d.links && d.links.cripta20)) links += '<a class="btn-secondary" target="_blank" rel="noopener" href="' + safeUrl(d.links.cripta20) + '">Abrir mi personaje en Cripta20 ' + ico('out') + '</a>';
+
+    var segs = '';
+    for (var k = 0; k < d.progress.total; k++) segs += '<i class="' + (k < d.progress.ok ? 'on' : '') + '"></i>';
+
+    var nav = d.sections.map(function (s) {
+      var c = [];
+      if (s.counts.bad) c.push(s.counts.bad + ' \u274C');
+      if (s.counts.warn) c.push(s.counts.warn + ' \u26A0\uFE0F');
+      return '<a href="#sec-' + s.key + '">' + ico(s.key) + esc(s.title) + (c.length ? '<small>' + c.join(' ') + '</small>' : '') + '</a>';
+    }).join('');
+
+    var sections = d.sections.map(function (s) {
+      var body = s.items.map(function (it, i) { return item(it, s.key + '-' + i, done); }).join('');
+      var c = [];
+      if (s.counts.bad) c.push(s.counts.bad + ' obligatorio(s) \u274C');
+      if (s.counts.warn) c.push(s.counts.warn + ' a revisar \u26A0\uFE0F');
+      return '<section class="rv-section" id="sec-' + s.key + '"><header><h2>' + ico(s.key) + esc(s.title) + '</h2><span>' + c.join(' · ') + '</span></header>' + body + '</section>';
+    }).join('');
+
+    root.innerHTML =
+      '<header class="rv-hero ruled' + (d.bad ? ' no-seal' : '') + '">' + (d.bad ? '' : '<span class="seal stamp" data-state="approved" role="img" aria-label="Sin errores"></span>') + '<div>' +
+      '<p class="rv-kicker">Revisión n.º ' + d.number + ' · reglas D&amp;D ' + esc(d.edition) + '</p>' +
+      '<h1>' + esc(d.name) + '</h1><p class="rv-verdict">' + md(d.verdict) + '</p>' + delta +
+      '<div class="rv-links">' + links + '</div>' +
+      '<div class="rv-progress"><p>' + d.progress.ok + ' de ' + d.progress.total + ' secciones bien \u2705</p><div aria-hidden="true">' + segs + '</div></div></div></header>' +
+      '<div class="rv-counts"><div class="bad"><strong>' + d.bad + '</strong>obligatorios \u274C</div><div class="warn"><strong>' + d.warn + '</strong>a revisar \u26A0\uFE0F</div>' +
+      '<div class="ok"><strong>' + d.progress.okSections.length + '</strong>secciones bien \u2705</div></div>' +
+      (d.sections.length ? '<nav class="rv-nav" aria-label="Secciones">' + nav + '</nav>' : '<p class="rv-empty">\u2705 No encontré nada para corregir.</p>') +
+      sections +
+      '<aside class="rv-how"><h3>' + ico('upload') + 'Cuando termines</h3><ol><li>Corregí lo de arriba. Podés tildar <b>Ya lo corregí</b> para no perderte.</li>' +
+      '<li>En Nivel20 tocá <b>Imprimir en PDF</b> (el ícono de la impresora), dejá la hoja <b>Clásica</b> y descargalo.</li>' +
+      '<li>Volvé a tu hilo de Discord y tocá <b>Subir PJ arreglado</b>. Esta página se actualiza sola.</li></ol></aside>' +
+      '<p class="rv-foot">Cripta20 es la ficha oficial: Nivel20 tiene que quedar igual a ella. La revisión del bot no reemplaza al revisor oficial.</p>';
+
+    root.querySelectorAll('input[data-k]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var set = doneSet();
+        if (cb.checked) set[cb.dataset.k] = 1; else delete set[cb.dataset.k];
+        saveDone(set);
+        cb.closest('.rv-item').classList.toggle('is-done', cb.checked);
+      });
+    });
+  }
+
+  function fail(msg) { root.innerHTML = '<div class="rv-error"><h1>No encontré esa revisión</h1><p>' + esc(msg) + '</p><p>Abrí el link desde el botón <b>Ver mis errores en la web</b> de tu hilo de Discord.</p></div>'; }
+
+  function load(first) {
+    if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) return first && fail('El link está incompleto.');
+    fetch(API + '/public/reviews/' + encodeURIComponent(token), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) {
+        if (d.updatedAt === lastStamp) return;
+        var updated = lastStamp !== null;
+        lastStamp = d.updatedAt;
+        render(d);
+        if (updated) toast('Se actualizó con tu última revisión');
+      })
+      .catch(function (e) { if (first) fail(e === 404 ? 'Puede que el link esté mal copiado.' : 'No pude conectar con Cripta20. Probá de nuevo en un rato.'); });
+  }
+  function toast(t) {
+    var el = document.createElement('div'); el.className = 'rv-toast'; el.textContent = t; document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 4000);
+  }
+
+  load(true);
+  setInterval(function () { if (!document.hidden) load(false); }, 15000);
+})();
