@@ -334,6 +334,7 @@
 <header>
   <h1>Isla de Comienzo · Mapa interactivo</h1>
   <a href="cripta.html">← El mundo</a>
+  <button type="button" class="mini" id="mineBtn"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg> Mis propiedades</button>
   <div class="chips" id="chips"></div>
 </header>
 <main>
@@ -1401,6 +1402,8 @@ const CM=(()=>{
   const lf=lastFocus;lastFocus=null;if(lf&&document.contains(lf)&&lf.focus)lf.focus({preventScroll:true})}
  function onEsc(){if(!pcard.hidden)closeCard(true);else close()}
  $('cm-close').onclick=close;
+ // Acceso directo desde el mapa general: el panel vive en la vista de ciudad y muestra las propiedades de todas.
+ $('mineBtn').onclick=()=>{open(Object.keys(CITY)[0]);const h=info.querySelector('#cm-mine').previousElementSibling;requestAnimationFrame(()=>h.scrollIntoView({block:'start'}))};
  root.addEventListener('pointerdown',e=>{if(e.target===root)close()});
  // trampa de foco: Tab no sale del diálogo
  root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();onEsc();return}
