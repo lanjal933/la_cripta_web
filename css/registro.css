@@ -1,7 +1,7 @@
 /* ════════════════════════════════════════════════════════════════
    LA CRIPTA · sistema visual
    Carbón y papel cálidos, bordes de 1px, violeta solo como acento.
-   Tipografía Ubuntu en todo el sitio y Ubuntu Mono para
+   Tipografía Atkinson Hyperlegible en todo el sitio y su versión Mono para
    códigos y tiradas. Se carga después de styles.css y lo reemplaza.
    ════════════════════════════════════════════════════════════════ */
 
@@ -39,13 +39,13 @@
   --c-veil: 232 224 208;
   --shadow-k: 0.5;
 
-  --font-display: 'Ubuntu', system-ui, sans-serif;
-  --font-display-sc: 'Ubuntu', system-ui, sans-serif;
-  --font-read: 'Ubuntu', system-ui, sans-serif;
-  --font-text: 'Ubuntu', 'Segoe UI', system-ui, sans-serif;
-  --font-ui: 'Ubuntu', 'Segoe UI', system-ui, sans-serif;
-  --font-ui-sc: 'Ubuntu', 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'Ubuntu Mono', Consolas, monospace;
+  --font-display: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-display-sc: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-read: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-text: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
+  --font-ui: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
+  --font-ui-sc: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Atkinson Hyperlegible Mono', Consolas, monospace;
   --radius: 0;
 
   /* Un solo pautado: todo cae sobre renglones de 1.75rem */
@@ -106,6 +106,7 @@
 
 /* ─────────────── Base ─────────────── */
 
+html { font-size: 106.25%; }
 html { background: var(--leather); color-scheme: dark; scrollbar-color: var(--rule-2) var(--leather); }
 html[data-theme="light"] { color-scheme: light; }
 body {
