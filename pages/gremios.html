@@ -72,14 +72,31 @@
         <div id="gRoot" hidden>
             <section class="g-panel" id="invites" hidden aria-labelledby="invTitle"><h2 class="craft-h" id="invTitle">Invitaciones</h2><ul class="g-list" id="inviteList"></ul></section>
 
+            <section class="g-panel" id="adminBox" hidden aria-labelledby="admTitle">
+                <h2 class="craft-h" id="admTitle">Administración de gremios</h2>
+                <h3 class="g-sub">Solicitudes de entrada</h3>
+                <ul class="g-list" id="adminReqs"></ul>
+                <h3 class="g-sub">Sumar a un personaje directamente</h3>
+                <div class="g-inline"><select id="aGuild"></select><input id="aChar" placeholder="DNI (CR-XXXXXX) o id del personaje" autocomplete="off"><button type="button" class="btn-secondary" id="aBtn">Sumar al gremio</button></div>
+            </section>
+
+            <section class="g-panel" id="browse" hidden aria-labelledby="brTitle">
+                <h2 class="craft-h" id="brTitle">Gremios de la isla</h2>
+                <p class="craft-hint">Pedí entrada con uno de tus personajes sin gremio. La acepta el líder, el colíder o un admin.</p>
+                <div class="g-inline"><select id="bChar"></select></div>
+                <ul class="g-list" id="guildList"></ul>
+                <ul class="g-list small" id="sentReqs"></ul>
+            </section>
+
             <section class="g-panel" id="create" hidden aria-labelledby="createTitle">
                 <h2 class="craft-h" id="createTitle">Fundar un gremio</h2>
-                <p class="craft-hint">Cuesta <strong id="cost">1.000</strong> PO (blines), que paga el personaje que elijas. Si el líder o el colíder es de otra cuenta, le llega una invitación.</p>
+                <p class="craft-hint">Cuesta <strong id="cost">1.000</strong> PO (blines), que paga el personaje que elijas. El colíder es opcional. Si el líder o el colíder es de otra cuenta, le llega una invitación (el colíder puede ser un personaje de otro jugador: escribí su DNI Cripta).</p>
                 <div class="g-form">
                     <label>Nombre<input id="fName" maxlength="32" autocomplete="off"></label>
                     <label>Paga<select id="fPayer"></select></label>
                     <label>Líder<select id="fLeader"></select></label>
-                    <label>Colíder<select id="fCo"></select></label>
+                    <label>Colíder (opcional)<select id="fCo"></select></label>
+                    <label>o DNI de un personaje de otro jugador<input id="fCoDni" placeholder="CR-XXXXXX" maxlength="20" autocomplete="off"></label>
                     <label class="wide">Ideales (opcional)<input id="fIdeals" maxlength="500" autocomplete="off"></label>
                 </div>
                 <h3 class="g-sub">Bandera</h3>
@@ -96,6 +113,8 @@
                     <h3 class="g-sub">Sumar un miembro</h3>
                     <div class="g-inline"><input id="invChar" placeholder="DNI del personaje (CR-XXXXXX) o su id" autocomplete="off"><button type="button" class="btn-secondary" id="invBtn">Invitar</button></div>
                     <ul class="g-list small" id="pending"></ul>
+                    <h3 class="g-sub">Solicitudes de entrada</h3>
+                    <ul class="g-list" id="reqs"></ul>
                 </div>
                 <h3 class="g-sub">Aportar a la bóveda</h3>
                 <div class="g-inline"><select id="vChar"></select><input id="vAmount" type="number" min="1" placeholder="Monto" inputmode="numeric"><button type="button" class="btn-secondary" id="vBtn">Aportar</button></div>

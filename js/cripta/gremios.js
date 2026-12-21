@@ -10,6 +10,7 @@
   let me = null;       // /t1/guilds/me
   let map = null;      // /t1/guilds/map
   let cfg = null;
+  let guildList = [];
   let pickedCell = null;
   const editors = {};  // id del editor -> estado de la bandera
 
@@ -75,9 +76,29 @@
     if ($('create').hidden) return;
     $('cost').textContent = fmt(cfg.createCost);
     const mine = free.map(opt).join('');
-    $('fPayer').innerHTML = mine; $('fLeader').innerHTML = mine; $('fCo').innerHTML = mine;
-    if (free.length > 1) $('fCo').selectedIndex = 1;
+    $('fPayer').innerHTML = mine; $('fLeader').innerHTML = mine; $('fCo').innerHTML = `<option value="">Sin colíder</option>${mine}`;
     bannerEditor('createBanner');
+  }
+
+  const reqRow = (r, withGuild) => `<li><span><strong>${esc(r.character.name)}</strong>${r.character.level ? ` <small>nv ${r.character.level}</small>` : ''}${withGuild ? ` quiere entrar a <em>${esc(r.guild.name)}</em>` : ' pide entrar'}</span>
+      <span class="g-btns"><button class="btn-primary mini" data-req-ok="${esc(r.id)}">Aceptar</button><button class="btn-secondary mini" data-req-no="${esc(r.id)}">Rechazar</button></span></li>`;
+
+  function renderBrowse() {
+    const free = me.characters.filter((c) => !c.guildMember);
+    $('browse').hidden = !free.length || !!me.guild || !guildList.length;
+    if ($('browse').hidden) return;
+    $('bChar').innerHTML = free.map(opt).join('');
+    const sent = new Set(me.sentRequests.map((r) => r.guild.id));
+    $('guildList').innerHTML = guildList.map((g) => `<li><span class="g-flag">${flagSVG(g.banner, 28)}</span><span><strong>${esc(g.name)}</strong> <small>${g.members}/${g.maxMembers}</small>${g.ideals ? `<br><small>${esc(g.ideals)}</small>` : ''}</span>
+      <span class="g-btns">${sent.has(g.id) ? '<small>Solicitud enviada</small>' : (g.members >= g.maxMembers ? '<small>Completo</small>' : `<button class="btn-secondary mini" data-ask="${esc(g.id)}">Pedir entrada</button>`)}</span></li>`).join('');
+    $('sentReqs').innerHTML = me.sentRequests.map((r) => `<li>Pediste entrada a ${esc(r.guild.name)} con ${esc(r.character.name)} <button class="btn-secondary mini" data-decline="${esc(r.id)}">Cancelar</button></li>`).join('');
+  }
+
+  function renderAdmin() {
+    $('adminBox').hidden = !me.isAdmin;
+    if (!me.isAdmin) return;
+    $('adminReqs').innerHTML = me.adminRequests.length ? me.adminRequests.map((r) => reqRow(r, true)).join('') : '<li><small>No hay solicitudes pendientes.</small></li>';
+    $('aGuild').innerHTML = guildList.map((g) => `<option value="${esc(g.id)}">${esc(g.name)} (${g.members}/${g.maxMembers})</option>`).join('');
   }
 
   function renderMine() {
@@ -93,6 +114,7 @@
       ${g.canManage && m.rank !== 'LEADER' ? `<span class="g-btns"><button class="btn-secondary mini" data-kick="${esc(m.characterId)}">Sacar</button>${g.myRanks.some((r) => r.rank === 'LEADER') ? `<button class="btn-secondary mini" data-role="COLEADER" data-char="${esc(m.characterId)}">Colíder</button><button class="btn-secondary mini" data-role="LEADER" data-char="${esc(m.characterId)}">Líder</button>` : ''}</span>` : ''}</li>`).join('');
     $('manage').hidden = !g.canManage;
     $('pending').innerHTML = g.pendingInvites.map((p) => `<li>Invitado: ${esc(p.character.name)} (${RANK[p.rank]})</li>`).join('');
+    $('reqs').innerHTML = g.requests.length ? g.requests.map((r) => reqRow(r, false)).join('') : '<li><small>Sin solicitudes por ahora.</small></li>';
     const mineIds = new Set(g.myRanks.map((r) => r.characterId));
     $('vChar').innerHTML = me.characters.filter((c) => mineIds.has(c.id)).map(opt).join('');
     $('flagBox').hidden = !g.canManage;
@@ -152,10 +174,10 @@
 
   // ───── Acciones ─────
   const reload = async () => {
-    [me, map] = await Promise.all([apiClient.get('/t1/guilds/me'), apiClient.get('/t1/guilds/map')]);
+    [me, map, guildList] = await Promise.all([apiClient.get('/t1/guilds/me'), apiClient.get('/t1/guilds/map'), apiClient.get('/t1/guilds/list')]);
     cfg = me.config;
     $('reveal').textContent = cfg.hideout.revealLevel;
-    renderInvites(); renderCreate(); renderMine();
+    renderInvites(); renderAdmin(); renderBrowse(); renderCreate(); renderMine();
   };
   const act = async (fn, okMsg) => { try { const r = await fn(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg); await reload(); return r; } catch (e) { toast(e.message, 'error'); } };
 
@@ -164,6 +186,9 @@
     const gid = me.guild?.id;
     if (t.dataset.accept) return act(() => apiClient.post(`/t1/guilds/invites/${t.dataset.accept}/accept`, {}), 'Ya sos parte del gremio.');
     if (t.dataset.decline) return act(() => apiClient.post(`/t1/guilds/invites/${t.dataset.decline}/decline`, {}), 'Invitación rechazada.');
+    if (t.dataset.reqOk) return act(() => apiClient.post(`/t1/guilds/requests/${t.dataset.reqOk}/accept`, {}), (r) => `${r.character.name} entró al gremio.`);
+    if (t.dataset.reqNo) return act(() => apiClient.post(`/t1/guilds/requests/${t.dataset.reqNo}/reject`, {}), 'Solicitud rechazada.');
+    if (t.dataset.ask) return act(() => apiClient.post(`/t1/guilds/${t.dataset.ask}/request`, { characterId: $('bChar').value }), 'Solicitud enviada.');
     if (t.dataset.kick) {
       const ok = await CriptaUI.confirm({ title: 'Sacar del gremio', body: 'El personaje deja el gremio.', confirmLabel: 'Sacar', danger: true });
       if (ok.ok) return act(() => apiClient.post(`/t1/guilds/${gid}/members/${t.dataset.kick}/remove`, {}), 'Listo.');
@@ -190,9 +215,10 @@
     $('gRoot').hidden = false;
     $('gRoot').addEventListener('click', onClick);
     $('fCreate').addEventListener('click', () => act(async () => {
-      const r = await apiClient.post('/t1/guilds', { name: $('fName').value, ideals: $('fIdeals').value, payerId: $('fPayer').value, leaderId: $('fLeader').value, coLeaderId: $('fCo').value, banner: bannerOf('createBanner') });
+      const r = await apiClient.post('/t1/guilds', { name: $('fName').value, ideals: $('fIdeals').value, payerId: $('fPayer').value, leaderId: $('fLeader').value, coLeaderId: $('fCoDni').value.trim() || $('fCo').value, banner: bannerOf('createBanner') });
       return r;
     }, (r) => `Gremio ${r.guild.name} fundado.${r.invited.length ? ' Quedó la invitación para ' + r.invited.map((i) => i.name).join(', ') + '.' : ''}`));
+    $('aBtn').addEventListener('click', () => act(() => apiClient.post(`/t1/guilds/${$('aGuild').value}/members`, { characterId: $('aChar').value.trim() }), (r) => `${r.character.name} ahora es de ${r.guild.name}.`));
     $('invBtn').addEventListener('click', () => act(() => apiClient.post(`/t1/guilds/${me.guild.id}/invite`, { characterId: $('invChar').value.trim() }), 'Invitación enviada.'));
     $('vBtn').addEventListener('click', () => act(() => apiClient.post(`/t1/guilds/${me.guild.id}/vault`, { characterId: $('vChar').value, amount: Number($('vAmount').value) }), 'Aporte hecho.'));
     $('flagSave').addEventListener('click', () => act(() => apiClient.put(`/t1/guilds/${me.guild.id}/banner`, { banner: bannerOf('editBanner') }), (r) => (r.cost ? `Bandera cambiada (−${fmt(r.cost)} de la bóveda).` : 'Bandera cambiada.')));
