@@ -46,17 +46,20 @@ alquiler de cuarto se eliminaron; las antiguas chozas de Puerto Inicio son ahora
 | T4 | Mansión / torre | 25.000 | 750 | 75 | 50 | del tipo (mejorada) |
 | T5 | Finca / palacete | 60.000 | 1.500 | 90 | 100 | del tipo (mejorada) |
 
-### Talleres
+### Talleres (documento de la Temporada 1)
 
-| Tier | Nombre | Precio | Impuesto/mes | Seguridad | Almacén | Descuento de oficio |
-|---|---|---|---|---|---|---|
-| T1 | Puesto / banco de trabajo | 600 | 20 | 10 | 4 | ninguno |
-| T2 | Taller básico | 1.800 | 65 | 30 | 10 | −5 % |
-| T3 | Taller equipado | 6.000 | 180 | 50 | 20 | −10 % |
-| T4 | Gran taller / forja / laboratorio | 20.000 | 600 | 70 | 40 | −15 % |
+Sin niveles: precio y cuota salen del tipo, iguales en todas las ciudades.
 
-El T1 es la opción pobre y **abismalmente peor**: cerrojo de madera (seguridad 10), almacén de 4 objetos, sin
-bonificación y la CD de pérdida más alta (8 base, contra 3 del T2).
+| Tipo | Precio | Al mes | Para |
+|---|---|---|---|
+| Laboratorio | 6.000 | 450 | pociones |
+| Forja | 5.000 | 400 | armas y armaduras |
+| Parque | 5.000 | 400 | animales |
+| Aserradero | 3.500 | 200 | mundanos y monturas |
+| Sagrario | 5.000 | 400 | baratijas mágicas |
+| Encantador | 8.000 | 500 | encantamientos |
+
+Beneficios: fabricar gratis lo del taller, +1 al fabricarlo, sin competencia con el kit, sin aranceles al vender. Pendiente: tienda propia en el foro.
 
 ### Precio final por ciudad (hogar; los talleres siguen la misma proporción)
 
@@ -86,9 +89,6 @@ Solo tiers 2 a 5. Columna «T2-T3» y «T4-T5». Se aplican si la casa está **i
 | Observatorio | Una vez por sesión: +1 a Percepción o Supervivencia de noche | Ventaja en una de esas pruebas |
 | Taberna privada | Al empezar la sesión: 1 rumor del DM sobre la ciudad | 1 rumor y +1 a Perspicacia ese día |
 | Cámara del tesoro | Sin bonificación para el PJ: **seguridad +10 y almacén ×1,5** (efecto del sistema) | igual |
-
-Talleres (oficio): Herrería, Botica / alquimia, Carpintería, Joyería, Estudio arcano, Cocina, Peletería, Cuerdas y
-velas. Descuento al fabricar los objetos de ese oficio: −5 % (T2), −10 % (T3), −15 % (T4).
 
 Reforma (cambiar tipo u oficio): 10 % del precio base. Si el nuevo tipo tiene menos almacén, hay que sacar objetos antes.
 

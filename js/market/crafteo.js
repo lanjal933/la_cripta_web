@@ -56,7 +56,7 @@
     const bal = char()?.wallet?.balance ?? 0;
     const enough = bal >= r.fee.fee;
     out.innerHTML = `<strong>${esc(r.name)}</strong>
-      <div class="craft-fee">Taller General: ${r.fee.discounted ? `<span class="was">${fmt(r.fee.base)}</span><span class="disc">${fmt(r.fee.fee)} blines (con descuento)</span>` : `${fmt(r.fee.fee)} blines`}</div>
+      <div class="craft-fee">${r.fee.gratis ? 'Tu taller: gratis' : `Taller General: ${r.fee.discounted ? `<span class="was">${fmt(r.fee.base)}</span><span class="disc">${fmt(r.fee.fee)} blines (con descuento)</span>` : `${fmt(r.fee.fee)} blines`}`}</div>
       ${r.otherInputs.length ? `<div class="craft-fee">Además se necesita: ${esc(r.otherInputs.join(', '))} (lo resuelve el taller).</div>` : ''}
       ${enough ? '' : '<div class="craft-missing">No alcanzan los blines.</div>'}`;
     $('accept').disabled = !enough;
@@ -104,8 +104,8 @@
     const c = char();
     const ok = await CriptaUI.confirm({
       title: `Fabricar ${r.name}`,
-      body: `${c.name} gasta los materiales de la mesa y paga ${fmt(r.fee.fee)} blines al Taller General.`,
-      confirmLabel: `Pagar ${fmt(r.fee.fee)} blines`
+      body: r.fee.gratis ? `${c.name} gasta los materiales de la mesa y fabrica en su taller, gratis.` : `${c.name} gasta los materiales de la mesa y paga ${fmt(r.fee.fee)} blines al Taller General.`,
+      confirmLabel: r.fee.gratis ? 'Fabricar' : `Pagar ${fmt(r.fee.fee)} blines`
     });
     if (!ok.ok) return;
     $('accept').disabled = true;

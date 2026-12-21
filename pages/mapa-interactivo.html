@@ -998,7 +998,7 @@ const precioCompra=p=>Math.max(HC?HC.precioMinimo:600,p.mercado==='en-venta'&&p.
 const tiposDe=r=>!HC?{}:r==='hogar'?HC.usos:r==='taller'?HC.oficios:{};
 /** Bonificación de un tipo en un tier (mismo criterio que housingRules.buff). */
 function buffDe(ranura,tier,tipo){if(!HC)return null;if(ranura==='hogar'){const u=HC.usos[tipo];return u&&tier>=2?u.buff[tier>=4?1:0]:null}
- const o=HC.oficios[tipo],pct=HC.descuentoOficio[tier];return o&&pct?`−${pct} % al fabricar ${o.objeto}`:null}
+ const o=HC.oficios[tipo];return !o?null:o.sinRecetas?`+1 al fabricar ${o.objeto} y sin aranceles al vender`:`Fabricás ${o.objeto} gratis y con +1; vendés sin aranceles`}
 /** CD de un tier en una ciudad (misma fórmula que housingRules.cdMensual, con los números del servidor). */
 function cdDe(tier,city){const rr=HC.riesgo,k=(HC.ciudades[city]||{}).riesgo||1,b=rr.cdBase[tier];if(b==null)return null;return Math.max(rr.cdMin,Math.min(rr.cdMax,Math.round(b*k)))}
 
@@ -1180,13 +1180,17 @@ const RANURA={hogar:{label:'Hogar',icon:'home'},taller:{label:'Taller',icon:'ham
 const stars=(r,t)=>{const max=r==='hogar'?5:4;return '★'.repeat(t)+'☆'.repeat(Math.max(0,max-t))};
 const tagsHTML=(l,cls)=>(l||[]).map(b=>`<li class="${cls}">${esc(b)}</li>`).join('');
 function tipoLabel(p){if(!p.ranura)return 'No se vende';const ti=tierInfo(p.ranura,p.tier);if(!ti)return p.tipo||'';
- return p.ranura==='taller'?`${(HC.oficios[p.oficio]||{}).nombre||p.oficio} · ${ti.nombre}`:`${ti.nombre}${p.tipo&&!ti.nombre.toLowerCase().includes(p.tipo)?` (${p.tipo})`:''}`}
+ return p.ranura==='taller'?(HC.oficios[p.oficio]||{}).nombre||p.oficio:`${ti.nombre}${p.tipo&&!ti.nombre.toLowerCase().includes(p.tipo)?` (${p.tipo})`:''}`}
 /** Comparación de los tiers de una ranura en esta ciudad: precio, seguridad, almacén y CD de pérdida. */
 function compareHTML(p){const r=p.ranura,ts=HC.tiers[r],mult=(HC.ciudades[p.city]||{}).mult||1;
  const rows=Object.entries(ts).map(([t,ti])=>{const cur=+t===p.tier;const precio=Math.max(HC.precioMinimo,Math.round(ti.precio*mult/10)*10);
   return `<div class="cmp-row${cur?' cur':''}" role="row"><b role="cell">T${t}</b><span role="cell">${fmtN(precio)}</span><span role="cell"><i class="bar" style="--v:${ti.seguridad}%"></i>${ti.seguridad}</span><span role="cell">${ti.almacen}</span><em role="cell">CD ${cdDe(+t,p.city)}</em></div>`}).join('');
  return `<div class="cmp" role="table" aria-label="Comparación de niveles de ${r}"><div class="cmp-row hd" role="row"><b role="columnheader">Tier</b><span role="columnheader">Precio</span><span role="columnheader">Seguridad</span><span role="columnheader">Almacén</span><span role="columnheader">CD</span></div>${rows}</div>
  <p class="cmp-foot">El tier 1 es la opción pobre: cerrojo de madera (seguridad ${ts[1].seguridad}/100), almacén de ${ts[1].almacen} objetos, sin bonificación y la CD de pérdida más alta. Cifras de ${esc(R[p.city].name)}.</p>`}
+/** Los talleres no tienen niveles: se comparan por tipo. */
+function tiposTallerHTML(sel){const rows=Object.entries(HC.oficios).map(([k,o])=>`<div class="cmp-row${k===sel?' cur':''}" role="row" style="grid-template-columns:1.2fr .8fr .8fr 2fr"><b role="cell">${esc(o.nombre)}</b><span role="cell">${fmtN(o.precio)}</span><span role="cell">${fmtN(o.impuesto)}</span><span role="cell">${esc(o.objeto)}</span></div>`).join('');
+ return `<div class="cmp" role="table" aria-label="Tipos de taller"><div class="cmp-row hd" role="row" style="grid-template-columns:1.2fr .8fr .8fr 2fr"><b role="columnheader">Tipo</b><span role="columnheader">Precio</span><span role="columnheader">Al mes</span><span role="columnheader">Para</span></div>${rows}</div>
+ <p class="cmp-foot">Parque, Sagrario y Encantador todavía no tienen recetas en el recetario: su +1 lo aplica el DM.</p>`}
 const CM=(()=>{
  const $=id=>document.getElementById(id);
  const root=$('cm'),box=root.querySelector('.cm-box'),view=$('cv'),canvas=$('cv-canvas'),img=$('cv-img'),hsL=$('hs-layer'),mkL=$('mk-layer'),tip=$('cv-tip'),pcard=$('pcard'),info=$('cm-info'),msg=$('cv-msg'),propsBtn=$('cv-props');
@@ -1271,12 +1275,15 @@ const CM=(()=>{
  hsL.addEventListener('click',e=>{const h=e.target.closest('.hs');if(h){hideTip();openCard(h.dataset.prop)}});
  function markSel(){hsL.querySelectorAll('.hs').forEach(h=>h.classList.toggle('sel',h.dataset.prop===activeProp));info.querySelectorAll('[data-plist]').forEach(b=>b.classList.toggle('sel',b.dataset.plist===activeProp))}
  // ---------- ficha de propiedad ----------
+ const buyTipo={};
  const tipoOpts=(ranura,tier,sel)=>Object.entries(tiposDe(ranura)).map(([k,x])=>`<option value="${k}"${k===sel?' selected':''}>${esc(x.nombre)}</option>`).join('');
  const buffLine=(ranura,tier,tipo)=>{const b=buffDe(ranura,tier,tipo);return b?`${ic('star')} ${esc(b)} <span class="prop">propuesta de reglas</span>`:`${ic('star')} <span class="muted">Sin bonificación${tier<=1?' (el tier 1 no da)':''}</span>`};
- function openCard(id,note){const p=MP.find(id);if(!p)return;activeProp=id;markSel();cardNote=note||null;
+ function openCard(id,note){let p=MP.find(id);if(!p)return;activeProp=id;markSel();cardNote=note||null;
+  // En un taller el precio y la cuota salen del tipo elegido.
+  if(p.ranura==='taller'&&MP.isForSale(p)){const k=buyTipo[id]||p.oficio,o=HC.oficios[k];if(o)p={...p,oficio:k,precio:o.precio,impuestoMensual:o.impuesto,precioPedido:null}}
   const sale=MP.isForSale(p),mine=MP.mine(p),ti=p.ranura?tierInfo(p.ranura,p.tier):null,price=precioCompra(p),me=MP.getMe();
   const vs=me?me.characters.filter(c=>c.verificado):[];if(!buyChar||!vs.some(c=>c.id===buyChar))buyChar=vs[0]?.id||null;
-  const c=MP.canBuy(p,buyChar);const tipos=tiposDe(p.ranura);const defTipo=p.ranura==='taller'?(tipos[p.oficio]?p.oficio:'herreria'):'santuario';
+  const c=MP.canBuy(p,buyChar);const tipos=tiposDe(p.ranura);const defTipo=p.ranura==='taller'?(tipos[p.oficio]?p.oficio:'forja'):'santuario';
   const rk=p.riesgo;const label=mine?'Es tuya: gestiónala en «Mis propiedades»':!sale?'No está a la venta':!MP.loggedIn()?'Inicia sesión para comprar':c.ok?`Comprar por ${fmtB(price)}`:'Compra bloqueada';
   const defNote=mine?'':!sale?(p.noVenta||p.mercado==='reservada'?'Reservada: no se vende.':'Tiene dueño y no está a la venta.'):c.motivo;
   pcard.innerHTML=`<button type="button" class="pc-x" aria-label="Cerrar la ficha">${ic('x')}</button>
@@ -1284,7 +1291,7 @@ const CM=(()=>{
   <h4 id="pc-title">${esc(p.nombre)}</h4>
   ${p.lore?`<p class="pc-lore">${esc(p.lore)}</p>`:''}
   <dl>
-   <div><dt>${p.ranura==='taller'?'Oficio':'Clase'}</dt><dd>${esc(tipoLabel(p))}</dd></div>
+   <div><dt>${p.ranura==='taller'?'Tipo':'Clase'}</dt><dd>${esc(tipoLabel(p))}</dd></div>
    ${ti?`<div><dt>Precio</dt><dd><b>${esc(fmtB(price))}</b>${p.mercado==='en-venta'&&p.precioPedido&&p.precioPedido!==p.precio?` <small>(base ${esc(fmtN(p.precio))}; lo vende ${esc(p.dueno)})</small>`:''}</dd></div>
    <div><dt>Impuesto</dt><dd>${esc(fmtB(p.impuestoMensual))}/mes <small>(se cobra solo de tu cartera)</small></dd></div>
    <div><dt>Seguridad</dt><dd>${ic('lock')} <b>${ti.seguridad}</b>/100 <i class="ebar" style="--v:${ti.seguridad}%"></i></dd></div>
@@ -1299,10 +1306,10 @@ const CM=(()=>{
    <ul class="risks">${(rk.eventos||[]).map(x=>`<li><span>${esc((HC.eventos[x.evento]||{}).nombre||x.evento)}</span><span class="rv">2.º d100: <b>${x.desde}–${x.hasta}</b></span></li>`).join('')}</ul>
    <p class="rk-tot">${ic('sword')} Además, cada semana hay un asalto a la ciudad: 1d100 contra la CD de asalto (más alta en tiers bajos y con poca seguridad). Los ladrones se llevan objetos reales del almacén; la Póliza del Gremio solo devuelve Blines.</p>`:''}
   ${ti?`<ul class="tags">${tagsHTML(ti.beneficios,'ben')}${tagsHTML(ti.penalizaciones,'pen')}</ul>
-   <details class="cmpd"${innerWidth>860?' open':''}><summary>Comparar con los otros niveles de ${esc(p.ranura)}</summary>${compareHTML(p)}</details>`:''}
+   <details class="cmpd"${innerWidth>860?' open':''}><summary>${p.ranura==='taller'?'Comparar los tipos de taller':`Comparar con los otros niveles de ${esc(p.ranura)}`}</summary>${p.ranura==='taller'?tiposTallerHTML(p.oficio):compareHTML(p)}</details>`:''}
   ${sale&&!mine?(MP.loggedIn()?(me?`<div class="buyform">
     <label>Personaje <select data-buy="pj">${vs.length?vs.map(x=>`<option value="${esc(x.id)}"${x.id===buyChar?' selected':''}>${esc(x.name)} · ${esc(fmtB(x.balance))}</option>`).join(''):'<option value="">Ningún PJ verificado</option>'}</select></label>
-    <label>${p.ranura==='taller'?'Oficio':'Tipo de casa'} <select data-buy="tipo">${tipoOpts(p.ranura,p.tier,defTipo)}</select></label>
+    <label>${p.ranura==='taller'?'Tipo de taller':'Tipo de casa'} <select data-buy="tipo">${tipoOpts(p.ranura,p.tier,defTipo)}</select></label>
     <p class="buffprev" data-buy="buff">${buffLine(p.ranura,p.tier,defTipo)}</p></div>`:'<p class="muted">Cargando tus personajes…</p>'):`<p class="pc-note">Todo se guarda en tu cuenta de la web. ${loginBtn}</p>`):''}
   <button type="button" class="btn buy" ${c.ok?'':'disabled'} aria-describedby="pc-note">${esc(label)}</button>
   <p class="pc-note${note?' '+note.cls:(!c.ok&&sale&&MP.loggedIn()?' err':'')}" id="pc-note" role="status">${esc(note?note.text:defNote)}</p>`;
@@ -1310,7 +1317,7 @@ const CM=(()=>{
   pcard.querySelector('.pc-x').onclick=()=>closeCard(true);
   const pj=pcard.querySelector('[data-buy="pj"]'),tp=pcard.querySelector('[data-buy="tipo"]');
   if(pj)pj.onchange=()=>{buyChar=pj.value;openCard(id)};
-  if(tp)tp.onchange=()=>{pcard.querySelector('[data-buy="buff"]').innerHTML=buffLine(p.ranura,p.tier,tp.value)};
+  if(tp)tp.onchange=()=>{if(p.ranura==='taller'){buyTipo[id]=tp.value;openCard(id);return}pcard.querySelector('[data-buy="buff"]').innerHTML=buffLine(p.ranura,p.tier,tp.value)};
   const lb=pcard.querySelector('[data-mv="login"]');if(lb)lb.onclick=login;
   const buy=pcard.querySelector('.buy');buy.onclick=()=>doBuy(p.id,buy,tp?tp.value:defTipo);
   (c.ok?buy:pcard.querySelector('.pc-x')).focus({preventScroll:true})}
@@ -1330,8 +1337,8 @@ const CM=(()=>{
    <div class="mv-st"><span class="cons ${t.conservacion==='dañada'?'bad':'ok'}">${t.conservacion==='dañada'?'Dañada':'Intacta'}</span>
     ${t.enGarantia?`<span class="gar on">${ic('shield')} Garantía: ${gd} días</span>`:'<span class="gar off">Sin garantía</span>'}${t.mora?` <span class="cons bad">${ic('alert')} Mora ${t.mora}/${t.moraEmbargo}</span>`:''}</div>
    <dl class="mv-dl">
-    <div><dt>${t.ranura==='taller'?'Oficio':'Tipo'}</dt><dd><b>${esc(t.tipoNombre)}</b> <select data-mv-sel="reform" aria-label="Cambiar el tipo">${tipoOpts(t.ranura,t.tier,t.tipo)}</select> <button type="button" class="mini" data-mv="reform" data-t="${esc(t.id)}">Reformar · ${fmtN(t.costeReforma)}</button></dd></div>
-    <div><dt>Bonificación</dt><dd>${b.texto?`${ic('star')} ${esc(b.texto)} <span class="prop">propuesta</span>${b.activo?' <span class="cons ok">activa</span>':` <span class="cons bad">inactiva</span> <small>${esc(b.motivo||'')}</small>`}`:`<span class="muted">${esc(b.motivo||'Sin bonificación')}</span>`}</dd></div>
+    <div><dt>Tipo</dt><dd><b>${esc(t.tipoNombre)}</b> <select data-mv-sel="reform" aria-label="Cambiar el tipo">${t.tipos.map(x=>`<option value="${esc(x.id)}"${x.id===t.tipo?' selected':''}>${esc(x.nombre)}${x.id===t.tipo?'':` · ${fmtN(x.coste??t.costeReforma)}`}</option>`).join('')}</select> <button type="button" class="mini" data-mv="reform" data-t="${esc(t.id)}">Reformar</button></dd></div>
+    <div><dt>Bonificación</dt><dd>${b.texto?`${ic('star')} ${esc(b.texto)} ${b.propuesta?'<span class="prop">propuesta</span>':''}${b.activo?' <span class="cons ok">activa</span>':` <span class="cons bad">inactiva</span> <small>${esc(b.motivo||'')}</small>`}`:`<span class="muted">${esc(b.motivo||'Sin bonificación')}</span>`}</dd></div>
     <div><dt>Seguridad</dt><dd>${ic('lock')} <b>${t.seguridad}</b>/100 ${m?`<button type="button" class="mini" data-mv="security" data-t="${esc(t.id)}">${esc(m.nombre)} · ${fmtN(m.precio)}</button>`:'<small>(al máximo)</small>'}</dd></div>
     <div><dt>Impuesto</dt><dd>${esc(fmtB(t.impuesto))}/mes${t.deuda?` · <b class="bad">debe ${esc(fmtB(t.deuda))}</b>`:''} <label class="sw"><input type="checkbox" data-mv="autopay" data-t="${esc(t.id)}"${t.pagoAutomatico?' checked':''}> pago automático</label></dd></div>
     <div><dt>Póliza</dt><dd>${t.poliza?`${ic('scroll')} Activa · ${esc(fmtB(t.poliza.cuota))}/mes · cubre ${esc(fmtB(t.poliza.cobertura))} <button type="button" class="mini" data-mv="uninsure" data-t="${esc(t.id)}">Cancelar</button>`:`<button type="button" class="mini" data-mv="insure" data-t="${esc(t.id)}">${ic('scroll')} Contratar · ${fmtN(t.cuotaPoliza)}/mes</button>`}</dd></div>
