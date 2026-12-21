@@ -25,6 +25,7 @@ function plan() {
     season: { slug: 'temporada-1', startsAt: seasonStart() },
     factions: d.factions.length, levels: levels.length, materials: d.materials.length,
     recipes: d.recipes.filter((r) => !r.excludedFromShop).length,
+    potions: d.potions.length,
     cities: Object.keys(CITY_GROUP).length,
     removedFromShop: d.shopByMarketId.size && [...d.shopByMarketId.values()].filter(isZiidov).map((i) => i.name),
     levelsList: levels
@@ -79,6 +80,18 @@ async function apply(prisma, p) {
     await prisma.cityTrade.upsert({ where: { city }, update: { specialty: group }, create: { city, specialty: group } });
   }
 
+  // Pociones nuevas del Mercado. Si el valor ya se movió por el mercado vivo, no se pisa: solo se actualiza lo demás.
+  for (const pt of d.potions) {
+    const slug = slugify(pt.name);
+    const existing = await prisma.item.findUnique({ where: { slug }, select: { value: true, properties: true } });
+    const data = {
+      name: pt.name, description: pt.description, type: 'pocion', rarity: pt.rarity, weight: 0.5, forSale: true, kind: 'item',
+      shopCategory: d.potionsFile.category, shopSubcategory: d.potionsFile.subcategory,
+      properties: { ...(existing?.properties || {}), marketId: pt.id, baseValue: existing?.properties?.baseValue ?? pt.price, potion: true }
+    };
+    await prisma.item.upsert({ where: { slug }, update: data, create: { slug, ...data, value: pt.price } });
+  }
+
   const hidden = await prisma.item.updateMany({ where: { forSale: true, name: { contains: 'Ziidov', mode: 'insensitive' } }, data: { forSale: false } });
   return { seasonId: season.id, hiddenFromShop: hidden.count };
 }
@@ -86,7 +99,7 @@ async function apply(prisma, p) {
 async function main() {
   const p = plan();
   console.log(`Temporada: ${p.season.slug}, empieza ${p.season.startsAt.toISOString()}`);
-  console.log(`Facciones: ${p.factions} (${p.levels} niveles de PF) · Materiales: ${p.materials} · Recetas: ${p.recipes} · Ciudades: ${p.cities}`);
+  console.log(`Facciones: ${p.factions} (${p.levels} niveles de PF) · Materiales: ${p.materials} · Recetas: ${p.recipes} · Pociones: ${p.potions} · Ciudades: ${p.cities}`);
   console.log(`Salen de la tienda: ${p.removedFromShop.join(', ') || 'nada'}`);
   if (!APPLY) { console.log('\nSimulacro: no se escribió nada. Para cargar de verdad: --apply'); return; }
   if (!process.env.DATABASE_URL) throw new Error('Falta DATABASE_URL');

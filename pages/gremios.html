@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <script src="../js/core/shell.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gremios · La Cripta</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&family=Ubuntu:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/market.css">
+    <link rel="stylesheet" href="../css/gremios.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"Ubuntu"', 'Georgia', 'serif'],
+                        'body': ['"Ubuntu"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider active">La Cripta</a>
+                    <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
+                    <a href="mercado.html" class="nav-link text-sm uppercase tracking-wider">Mercado</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="market guilds">
+        <header class="market-head">
+            <h1 class="market-title">Gremios</h1>
+            <p class="market-lede">Fundá un gremio, elegí a tu líder y colíder, diseñá su bandera y plantá el H.O. en un cuadro libre de la isla. Los H.O. se mantienen en secreto hasta llegar a nivel <strong id="reveal">5</strong>.</p>
+            <p class="craft-back"><a href="cripta.html">← Volver a La Cripta</a></p>
+        </header>
+
+        <div id="gOut" class="purse-msg" hidden><p>Entrá con tu cuenta para ver tus gremios.</p><button type="button" class="btn-secondary" id="gLogin">Entrar</button></div>
+        <div id="gGate" class="craft-gate" hidden></div>
+
+        <div id="gRoot" hidden>
+            <section class="g-panel" id="invites" hidden aria-labelledby="invTitle"><h2 class="craft-h" id="invTitle">Invitaciones</h2><ul class="g-list" id="inviteList"></ul></section>
+
+            <section class="g-panel" id="create" hidden aria-labelledby="createTitle">
+                <h2 class="craft-h" id="createTitle">Fundar un gremio</h2>
+                <p class="craft-hint">Cuesta <strong id="cost">1.000</strong> PO (blines), que paga el personaje que elijas. Si el líder o el colíder es de otra cuenta, le llega una invitación.</p>
+                <div class="g-form">
+                    <label>Nombre<input id="fName" maxlength="32" autocomplete="off"></label>
+                    <label>Paga<select id="fPayer"></select></label>
+                    <label>Líder<select id="fLeader"></select></label>
+                    <label>Colíder<select id="fCo"></select></label>
+                    <label class="wide">Ideales (opcional)<input id="fIdeals" maxlength="500" autocomplete="off"></label>
+                </div>
+                <h3 class="g-sub">Bandera</h3>
+                <div class="banner-editor" id="createBanner"></div>
+                <div class="craft-actions"><button type="button" class="btn-primary" id="fCreate">Fundar gremio</button></div>
+            </section>
+
+            <section class="g-panel" id="mine" hidden aria-labelledby="mineTitle">
+                <header class="g-head"><div id="mineFlag"></div><div><h2 class="craft-h" id="mineTitle"></h2><p class="craft-hint" id="mineIdeals"></p><p class="g-vault">Bóveda <strong class="figure" id="vault">0</strong> PO</p></div></header>
+
+                <h3 class="g-sub">Miembros <span id="mCount"></span></h3>
+                <ul class="g-list" id="members"></ul>
+                <div class="g-manage" id="manage" hidden>
+                    <h3 class="g-sub">Sumar un miembro</h3>
+                    <div class="g-inline"><input id="invChar" placeholder="DNI del personaje (CR-XXXXXX) o su id" autocomplete="off"><button type="button" class="btn-secondary" id="invBtn">Invitar</button></div>
+                    <ul class="g-list small" id="pending"></ul>
+                </div>
+                <h3 class="g-sub">Aportar a la bóveda</h3>
+                <div class="g-inline"><select id="vChar"></select><input id="vAmount" type="number" min="1" placeholder="Monto" inputmode="numeric"><button type="button" class="btn-secondary" id="vBtn">Aportar</button></div>
+
+                <div id="flagBox" hidden>
+                    <h3 class="g-sub">Bandera <small id="flagCost"></small></h3>
+                    <div class="banner-editor" id="editBanner"></div>
+                    <div class="craft-actions"><button type="button" class="btn-secondary" id="flagSave">Guardar bandera</button></div>
+                </div>
+
+                <h3 class="g-sub">H.O. (escondite)</h3>
+                <div id="ho"></div>
+                <div class="grid-wrap"><div class="ho-grid" id="grid" role="grid" aria-label="Mapa de cuadros"></div>
+                <p class="craft-hint" id="gridHint"></p></div>
+
+                <div id="warBox" hidden>
+                    <h3 class="g-sub">Guerra de gremios</h3>
+                    <p class="craft-hint">Solo se puede atacar a un H.O. que esté a la vista (nivel 5 o más). Una guerra por semana; el que pierde queda protegido unas horas y nadie pierde su H.O.</p>
+                    <div class="g-inline"><select id="wTarget"></select></div>
+                    <fieldset class="g-checks" id="wMembers"><legend>Quién va</legend></fieldset>
+                    <div class="craft-actions"><button type="button" class="btn-primary" id="wGo">Declarar guerra</button></div>
+                    <div id="wResult" class="g-result" aria-live="polite"></div>
+                </div>
+                <ul class="g-list small" id="wars"></ul>
+            </section>
+        </div>
+    </main>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/cripta/gremios.js"></script>
+</body>
+</html>

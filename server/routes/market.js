@@ -40,7 +40,9 @@ router.get('/', handle(async (req, res) => {
     categories: CATEGORIES,
     items: items.map(({ properties, ...i }) => ({
       ...i, price: i.value, weight: Number(i.weight), value: undefined,
-      hasFicha: !!properties?.ficha, actions: properties?.ficha?.accionesPorTurno ?? null
+      hasFicha: !!properties?.ficha, actions: properties?.ficha?.accionesPorTurno ?? null,
+      // Mercado vivo: cuánto cambió el valor la última vez (en %) y el valor base del catálogo; null si nunca se movió.
+      trend: properties?.lastChangePct ?? null, basePrice: properties?.baseValue ?? null
     }))
   });
 }));

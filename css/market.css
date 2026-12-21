@@ -41,6 +41,9 @@
 .ware-desc { margin: 0.1rem 0 0; color: var(--ink-3); font-size: 0.95rem; line-height: 1.4; }
 .ware-weight { text-align: right; color: var(--ink-3); font-size: 0.95rem; font-variant-numeric: lining-nums tabular-nums; }
 .ware-price { text-align: right; color: var(--brass); font-family: var(--font-display); font-size: 1.3rem; }
+.ware-trend { display: block; font-family: var(--font-body, inherit); font-size: .72rem; letter-spacing: .02em; }
+.ware-trend.up { color: #b3402f; }
+.ware-trend.down { color: #3f7d4e; }
 .ware-buy { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .ware-qty { width: 3.6rem; background: var(--leather-2); color: var(--ink); border: 1px solid var(--rule-2); border-radius: 0; padding: 0.4rem 0.4rem; text-align: center; font-variant-numeric: tabular-nums; }
 .ware-btn { padding: 0.45rem 0.9rem !important; font-size: 0.92rem !important; }

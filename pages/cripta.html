@@ -86,6 +86,18 @@
                 <span class="hub-card__title">Facciones</span>
                 <span class="hub-card__text">Quién mueve los hilos en Expencior.</span>
             </a>
+            <a class="hub-card" href="actualizacion.html">
+                <span class="hub-card__title">Novedades</span>
+                <span class="hub-card__text">Resumen de todo lo nuevo de la Temporada 1.</span>
+            </a>
+            <a class="hub-card" href="dioses.html">
+                <span class="hub-card__title">Dioses</span>
+                <span class="hub-card__text">Dioses canon de D&amp;D que podés usar: Bane, Tyr, Mystra y más.</span>
+            </a>
+            <a class="hub-card" href="gremios.html" id="gremiosCard" hidden>
+                <span class="hub-card__title">Gremios</span>
+                <span class="hub-card__text">Fundá un gremio, diseñá su bandera y plantá tu H.O. en la isla.</span>
+            </a>
             <a class="hub-card" href="resumen.html" id="resumenCard" hidden>
                 <span class="hub-card__title">Resumen</span>
                 <span class="hub-card__text">Cómo es el mundo de Expencior y el enclave de Aurethil.</span>
@@ -100,6 +112,6 @@
     <script src="../js/api-config.js"></script>
     <script src="../js/api-client.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
-    <script>apiClient.get('/t1/status').then(() => { document.getElementById('resumenCard').hidden = false; }).catch(() => {});</script>
+    <script>apiClient.get('/t1/status').then(() => { document.getElementById('resumenCard').hidden = false; document.getElementById('gremiosCard').hidden = false; }).catch(() => {});</script>
 </body>
 </html>

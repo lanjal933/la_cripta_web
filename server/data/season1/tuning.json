@@ -5,6 +5,8 @@
     "_feePct": "[PDF] El Taller General cobra el 20% del valor del objeto; puede bajar con descuentos (hogares, etc.).",
     "maxDiscountPct": 20,
     "_maxDiscountPct": "[PROPUESTA] Tope del descuento: nunca se craftea gratis.",
+    "factionDiscountPct": { "principal": 10, "secondary": 5 },
+    "_factionDiscountPct": "[PROPUESTA] Descuento (en % de la tarifa del Taller General) para miembros de una facción cuya especialidad coincide con el tipo de materia prima de la receta. El PDF pide 'descuentos' pero no da cifras.",
     "bagPerGroup": 8,
     "_bagPerGroup": "[PDF] 8 materiales por tipo."
   },
@@ -42,6 +44,9 @@
     "_maxWeeklyChangePct": "[PDF] Cada semana el valor puede moverse entre +20% y -20% del valor actual.",
     "randomShare": 0.4,
     "demandShare": 0.6,
-    "_shares": "[PROPUESTA] Cuánto pesa el azar y cuánto la compra, venta y aparición de cofres en el cambio semanal."
+    "_shares": "[PROPUESTA] Cuánto pesa el azar y cuánto la compra, venta y aparición de cofres en el cambio semanal.",
+    "minPctOfBase": 50,
+    "maxPctOfBase": 200,
+    "_baseLimits": "[PROPUESTA] El valor nunca baja de la mitad ni sube del doble del valor base del catálogo, aunque pasen muchas semanas en la misma dirección."
   }
 }

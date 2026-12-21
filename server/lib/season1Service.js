@@ -58,9 +58,17 @@ async function materialBag(tx, characterId) {
   return bag;
 }
 
-/** Descuento del Taller General. Hoy 0: acá se engancha el descuento de los Hogares cuando existan. */
-// eslint-disable-next-line no-unused-vars
-const craftDiscountPct = (_character) => 0;
+/**
+ * Descuento del Taller General para este personaje y esta receta: el de su facción (si la especialidad coincide)
+ * más, cuando existan, los de Hogares y Talleres (hoy 0). craftFee aplica el tope.
+ */
+async function craftDiscountPct(tx, character, recipe) {
+  const season = await findSeason(tx);
+  const m = season && await activeMembership(tx, character.id, season.id);
+  const faction = m ? crafting.factionCraftDiscount(m.faction.slug, recipe) : 0;
+  const hogar = 0;
+  return faction + hogar;
+}
 
 /** Fabrica 1 unidad de una receta. Cobra el 20% (menos descuento), gasta los materiales y entrega el objeto. */
 async function craft(tx, { character, marketId, actorId, source, idempotencyKey = null }) {
@@ -73,7 +81,7 @@ async function craft(tx, { character, marketId, actorId, source, idempotencyKey 
   const check = crafting.checkCraft(recipe, bag);
   if (!check.ok) throw new HttpError(409, 'Te faltan materiales', { missing: check.missing });
 
-  const fee = crafting.craftFee(result.value, craftDiscountPct(character));
+  const fee = crafting.craftFee(result.value, await craftDiscountPct(tx, character, recipe));
   const { balance } = await changeBlines(tx, {
     characterId: character.id, amount: -fee.fee, type: 'CRAFT', reason: `Taller General: ${result.name}`, actorId, source,
     idempotencyKey: idempotencyKey ? `craft:${actorId}:${idempotencyKey}` : null
@@ -240,6 +248,6 @@ async function giftBlines(tx, { from, toCharacter, amount, actorId, source, note
 }
 
 module.exports = {
-  SEASON_SLUG, findSeason, ownCharacter, itemByMarketId, giveItem, takeItem, materialBag, craft, grantMaterials, grantReward,
+  SEASON_SLUG, findSeason, craftDiscountPct, ownCharacter, itemByMarketId, giveItem, takeItem, materialBag, craft, grantMaterials, grantReward,
   activeMembership, joinFaction, leaveFaction, awardGamePoints, claimFactionReward, claimedPoints, sellToFaction, giftItem, giftBlines
 };

@@ -1,0 +1,84 @@
+{
+  "_nota": "Pociones nuevas del Mercado (PDF: 'añadir pociones'). Precios y efectos [PROPUESTA] basados en el SRD 5.1 (1 PO = 1 Blin); ajustalos acá sin tocar código. Los mismos nombres están en data/loot-items.json (categoría 'pocion'): lo de los cofres es lo mismo que lo de la tienda.",
+  "category": "objetos",
+  "subcategory": "Pociones",
+  "items": [
+    {
+      "id": "pot_curacion",
+      "name": "Poción de Curación",
+      "price": 50,
+      "rarity": "comun",
+      "description": "Líquido rojo que burbujea apenas se destapa. Al beberla recuperás 2d4+2 puntos de golpe. Beberla o dársela a otro cuesta una acción."
+    },
+    {
+      "id": "pot_curacion_mayor",
+      "name": "Poción de Curación Mayor",
+      "price": 150,
+      "rarity": "poco comun",
+      "description": "Un rojo más oscuro y espeso que la común. Recuperás 4d4+4 puntos de golpe."
+    },
+    {
+      "id": "pot_curacion_superior",
+      "name": "Poción de Curación Superior",
+      "price": 500,
+      "rarity": "raro",
+      "description": "Brilla con luz propia en la botella. Recuperás 8d4+8 puntos de golpe."
+    },
+    {
+      "id": "pot_curacion_suprema",
+      "name": "Poción de Curación Suprema",
+      "price": 1500,
+      "rarity": "muy raro",
+      "description": "Se dice que una sola gota cierra una herida mortal. Recuperás 10d4+20 puntos de golpe."
+    },
+    {
+      "id": "pot_heroismo",
+      "name": "Poción de Heroísmo",
+      "price": 180,
+      "rarity": "raro",
+      "description": "Durante 1 hora recuperás 10 puntos de golpe temporales al comienzo de cada turno, sos inmune al miedo y tenés la bendición de un héroe."
+    },
+    {
+      "id": "pot_resistencia",
+      "name": "Poción de Resistencia",
+      "price": 300,
+      "rarity": "poco comun",
+      "description": "Elegí un tipo de daño al comprarla: durante 1 hora tenés resistencia a ese daño."
+    },
+    {
+      "id": "pot_trepar",
+      "name": "Poción de Trepar",
+      "price": 75,
+      "rarity": "comun",
+      "description": "Durante 1 hora ganás velocidad de trepar igual a tu velocidad a pie y ventaja en las pruebas de Atletismo para trepar."
+    },
+    {
+      "id": "pot_respirar_agua",
+      "name": "Poción de Respirar Bajo el Agua",
+      "price": 180,
+      "rarity": "poco comun",
+      "description": "Durante 1 hora respirás bajo el agua con total normalidad."
+    },
+    {
+      "id": "pot_aliento_igneo",
+      "name": "Poción de Aliento Ígneo",
+      "price": 150,
+      "rarity": "comun",
+      "description": "Durante 1 hora, como acción adicional, exhalás fuego en un cono de 4,5 m (4d6 de daño de fuego, salvación de Destreza CD 13 a la mitad)."
+    },
+    {
+      "id": "pot_fuerza_gigante",
+      "name": "Poción de Fuerza de Gigante de las Colinas",
+      "price": 400,
+      "rarity": "poco comun",
+      "description": "Tu Fuerza pasa a ser 21 durante 1 hora, si la tuya era menor."
+    },
+    {
+      "id": "pot_antitoxina",
+      "name": "Antitoxina",
+      "price": 50,
+      "rarity": "comun",
+      "description": "Un frasquito amargo. Ventaja en las salvaciones contra veneno durante 1 hora."
+    }
+  ]
+}

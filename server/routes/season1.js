@@ -33,16 +33,20 @@ router.get('/lore', (req, res) => res.json(lore));
 
 // Lista de recetas con lo que cuesta hacerlas en el Taller General (el descuento sale marcado).
 router.get('/crafting/recipes', auth, handle(async (req, res) => {
+  // Con ?characterId= el descuento de su facción sale ya aplicado (y marcado).
+  const character = req.query.characterId ? await svc.ownCharacter(prisma, req.user.id, String(req.query.characterId)) : null;
   const items = await prisma.item.findMany({ where: { active: true, properties: { path: ['marketId'], not: null } }, select: { slug: true, name: true, value: true, properties: true } });
   const byMarket = new Map(items.map((i) => [i.properties.marketId, i]));
-  const out = d.recipes.filter((r) => !r.excludedFromShop && byMarket.has(r.marketId)).map((r) => {
+  const out = [];
+  for (const r of d.recipes.filter((x) => !x.excludedFromShop && byMarket.has(x.marketId))) {
     const it = byMarket.get(r.marketId);
-    return {
+    const disc = character ? await svc.craftDiscountPct(prisma, character, r) : 0;
+    out.push({
       marketId: r.marketId, slug: it.slug, name: it.name, category: r.category, tool: r.tool, otherInputs: r.otherInputs || [],
       ingredients: r.ingredients.map((i) => ({ ...i, name: d.materialBySlug.get(i.material).name })),
-      fee: crafting.craftFee(it.value, 0)
-    };
-  });
+      fee: crafting.craftFee(it.value, disc)
+    });
+  }
   res.json({ feePct: d.tuning.crafting.feePct, recipes: out });
 }));
 

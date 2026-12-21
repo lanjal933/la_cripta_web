@@ -1,5 +1,5 @@
 // Crafteo y obtención de materias primas (Temporada 1, primera tanda). Lógica pura: sin base de datos.
-const { GROUPS, tuning, materials, materialBySlug, recipes, recipeByMarketId } = require('./season1Data');
+const { GROUPS, tuning, materials, materialBySlug, recipes, recipeByMarketId, factionBySlug } = require('./season1Data');
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
@@ -55,6 +55,19 @@ function itemGroup({ slug, marketId }) {
   return r ? recipeGroup(r) : null;
 }
 
+/**
+ * Descuento del Taller General por pertenecer a una facción: solo si la especialidad de la facción coincide con el tipo
+ * de materia prima dominante de la receta (principal o secundaria). Sin facción o sin coincidencia: 0.
+ */
+function factionCraftDiscount(factionSlug, recipe) {
+  const f = factionSlug && factionBySlug.get(factionSlug);
+  const group = f && recipe && recipeGroup(recipe);
+  const level = group && f.specialties?.[group];
+  if (!level) return 0;
+  const pct = tuning.crafting.factionDiscountPct || {};
+  return (level === 'principal' ? pct.principal : pct.secondary) || 0;
+}
+
 /** Valida una búsqueda de componentes en misión (/buscar_componentes_mision). */
 function validateSearch({ hours, group }) {
   const { maxHours } = tuning.components;
@@ -94,4 +107,4 @@ function rollComponentSearch({ hours, group, rng = Math.random }) {
   return { rolls, found, overCap: Math.max(0, found.length - maxPerSession) };
 }
 
-module.exports = { craftFee, checkCraft, craftableRecipes, recipesUsing, recipeGroup, itemGroup, validateSearch, rollComponentSearch };
+module.exports = { factionCraftDiscount, craftFee, checkCraft, craftableRecipes, recipesUsing, recipeGroup, itemGroup, validateSearch, rollComponentSearch };

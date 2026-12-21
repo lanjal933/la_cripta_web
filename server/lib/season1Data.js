@@ -5,6 +5,7 @@ const recipesFile = require('../data/season1/recipes.json');
 const factionsFile = require('../data/season1/factions.json');
 const tuning = require('../data/season1/tuning.json');
 const market = require('../data/market-seed.json');
+const potionsFile = require('../data/season1/potions.json');
 
 // "grupo" = lo que el documento llama tipo de materia prima
 const GROUPS = ['herbolaria', 'minerales', 'animales', 'magicos'];
@@ -17,7 +18,8 @@ const recipeByMarketId = new Map(recipes.map((r) => [r.marketId, r]));
 const factions = factionsFile.factions;
 const factionBySlug = new Map(factions.map((f) => [f.slug, f]));
 const shopByMarketId = new Map(market.items.map((i) => [i.id, i]));
+const potions = potionsFile.items;
 
 module.exports = {
-  GROUPS, RARITIES, tuning, materials, materialBySlug, recipes, recipeByMarketId, factions, factionBySlug, shopByMarketId
+  GROUPS, RARITIES, tuning, materials, materialBySlug, recipes, recipeByMarketId, factions, factionBySlug, shopByMarketId, potions, potionsFile
 };

@@ -214,3 +214,21 @@ test('seed: el simulacro no toca la base y cuenta lo esperado', () => {
   assert.equal(p.recipes, 92);
   assert.equal(p.season.startsAt.toISOString(), '2026-12-20T03:00:00.000Z');
 });
+
+test('crafteo: descuento de facción solo si la especialidad coincide con el tipo de la receta', () => {
+  const r = d.recipes.find((x) => !x.excludedFromShop);
+  const group = crafting.recipeGroup(r);
+  const { principal, secondary } = d.tuning.crafting.factionDiscountPct;
+  const con = d.factions.find((f) => f.specialties[group] === 'principal');
+  const sec = d.factions.find((f) => f.specialties[group] === 'secondary');
+  const sin = d.factions.find((f) => !f.specialties[group]);
+  if (con) assert.equal(crafting.factionCraftDiscount(con.slug, r), principal);
+  if (sec) assert.equal(crafting.factionCraftDiscount(sec.slug, r), secondary);
+  assert.equal(crafting.factionCraftDiscount(sin.slug, r), 0);
+  assert.equal(crafting.factionCraftDiscount(null, r), 0);
+  assert.equal(crafting.factionCraftDiscount('no-existe', r), 0);
+  // El descuento baja la tarifa y queda marcado, pero nunca la deja gratis.
+  const base = crafting.craftFee(1000, 0);
+  const rebajada = crafting.craftFee(1000, secondary || principal);
+  assert.ok(rebajada.fee < base.fee && rebajada.discounted && rebajada.fee > 0);
+});

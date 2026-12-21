@@ -27,4 +27,28 @@ function nextWeekValue(current, stats = {}, rng = Math.random) {
   return { value: Math.max(1, Math.round(current * (1 + changePct / 100))), changePct };
 }
 
-module.exports = { demandPressure, nextWeekValue };
+/** Mantiene el valor dentro de [minPctOfBase, maxPctOfBase] del valor base del catálogo, para que no derive sin límite. */
+function clampToBase(value, base) {
+  const lo = Math.max(1, Math.round(base * L.minPctOfBase / 100));
+  const hi = Math.max(lo, Math.round(base * L.maxPctOfBase / 100));
+  return clamp(value, lo, hi);
+}
+
+/** De la razón de una Transaction saca qué objeto se compró o vendió: "Compra en el Mercado: Daga ×2" → { kind:'bought', name:'Daga' }. */
+function parseTradeReason(reason) {
+  const m = /^(Compra en el Mercado|Venta a [^:]+): (.+?)(?: ×\d+| \(|$)/.exec(reason || '');
+  return m ? { kind: m[1].startsWith('Compra') ? 'bought' : 'sold', name: m[2] } : null;
+}
+
+/** Cuántas veces apareció cada objeto (por slug) en los cofres: los de tier ('pool') y los viejos ('characters[].items'). */
+function chestAppearances(rolls) {
+  const out = new Map();
+  for (const roll of rolls) {
+    const r = roll.results || {};
+    const items = Array.isArray(r.pool) ? r.pool : (r.characters || []).flatMap((c) => c.items || []);
+    for (const it of items) if (it?.slug) out.set(it.slug, (out.get(it.slug) || 0) + 1);
+  }
+  return out;
+}
+
+module.exports = { demandPressure, nextWeekValue, clampToBase, parseTradeReason, chestAppearances };

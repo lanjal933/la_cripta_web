@@ -43,6 +43,14 @@
       <button role="tab" type="button" data-cat="${esc(c.id)}" aria-selected="${c.id === category}" tabindex="${c.id === category ? 0 : -1}">${esc(c.name)}</button>`).join('');
   }
 
+  // Mercado vivo: flecha con lo que cambió el valor la última semana (rojo sube, verde baja: para quien compra).
+  function trendTag(i) {
+    if (!i.trend) return '';
+    const up = i.trend > 0;
+    const pct = `${up ? '+' : ''}${String(i.trend).replace('.', ',')}%`;
+    return ` <small class="ware-trend ${up ? 'up' : 'down'}" title="Cambió ${pct} esta semana${i.basePrice ? ` (valor base ${fmt(i.basePrice)})` : ''}">${up ? '▲' : '▼'} ${pct}</small>`;
+  }
+
   function row(i) {
     const b = buyer();
     const can = b && balanceOf(b) >= i.price;
@@ -54,7 +62,7 @@
           ${i.description ? `<p class="ware-desc">${esc(i.description)}</p>` : ''}
         </div>
         <span class="ware-weight">${weight}</span>
-        <span class="ware-price figure">${fmt(i.price)}</span>
+        <span class="ware-price figure">${fmt(i.price)}${trendTag(i)}</span>
         <div class="ware-buy">
           ${b ? `
             <label class="sr-only" for="q-${esc(i.slug)}">Cantidad de ${esc(i.name)}</label>

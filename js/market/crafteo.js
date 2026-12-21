@@ -149,8 +149,7 @@
     $('buyer').innerHTML = chars.map((c) => `<option value="${esc(c.id)}">${esc(c.name)} · ${esc(c.shortId)}</option>`).join('');
     $('purseOn').hidden = false;
     try {
-      const r = await apiClient.get('/t1/crafting/recipes');
-      recipes = r.recipes;
+      const r = await loadRecipes();
       $('feePct').textContent = r.feePct;
       $('craftLayout').hidden = false;
       await loadBag();
@@ -158,9 +157,20 @@
     } catch (e) { toast(e.message, 'error'); }
   }
 
+  // Las tarifas dependen del personaje: su facción puede rebajar las recetas de su especialidad.
+  async function loadRecipes() {
+    const r = await apiClient.get(`/t1/crafting/recipes?characterId=${encodeURIComponent($('buyer').value)}`);
+    recipes = r.recipes;
+    return r;
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     $('purseLogin').addEventListener('click', () => apiClient.goToLogin());
-    $('buyer').addEventListener('change', async () => { table.clear(); await loadBag(); showBalance(); });
+    $('buyer').addEventListener('change', async () => {
+      table.clear();
+      try { await loadRecipes(); } catch (e) { toast(e.message, 'error'); }
+      await loadBag(); showBalance(); renderBook();
+    });
     $('bagTabs').addEventListener('click', (e) => { const t = e.target.closest('[data-group]'); if (t) { group = t.dataset.group; renderBag(); } });
     $('bag').addEventListener('click', (e) => { const b = e.target.closest('[data-add]'); if (b) add(b.dataset.add); });
     $('grid').addEventListener('click', (e) => { const b = e.target.closest('[data-remove]'); if (b) removeOne(b.dataset.remove); });

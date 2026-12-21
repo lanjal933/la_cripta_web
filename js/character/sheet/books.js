@@ -143,13 +143,22 @@
     return null;
   }
 
+  // Opciones retiradas del juego: no se pueden elegir en fichas nuevas ni cambiar a ellas, sin importar los libros.
+  // Los personajes que ya las tienen las conservan (disabledChoiceErrors no revisa lo que el PJ ya tenía).
+  const RETIRED = { race: [/^kitsune/i] };
+  function retired(kind, value) {
+    const name = value && typeof value === 'object' ? (value.name || value.id) : value;
+    return typeof name === 'string' && (RETIRED[kind] || []).some((re) => re.test(name));
+  }
+
   /** ¿Está permitida la opción con este conjunto de libros activos? (Set o array de ids) */
   function allowed(kind, value, enabled) {
+    if (retired(kind, value)) return false;
     const id = bookOf(kind, value);
     if (!id) return true;
     const set = enabled instanceof Set ? enabled : new Set(enabled || BOOK_IDS);
     return set.has(id);
   }
 
-  return { BOOKS, BOOK_IDS, byId, RACE_BOOK, BACKGROUND_BOOK, CLASS_BOOK, SPELL_BOOK, bookOf, allowed, setOverrides };
+  return { BOOKS, BOOK_IDS, byId, RACE_BOOK, BACKGROUND_BOOK, CLASS_BOOK, SPELL_BOOK, bookOf, allowed, retired, setOverrides };
 });

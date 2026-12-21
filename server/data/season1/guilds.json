@@ -1,0 +1,67 @@
+{
+  "_note": "Sistema de gremios de la Temporada 1. [DOC] = sale de los documentos del dueño; [PROPUESTA] = lo puse yo y hay que confirmarlo.",
+  "createCost": 1000,
+  "_createCost": "[PEDIDO] Crear un gremio cuesta 1000 PO. La moneda del servidor son los Blines: se toma 1 PO = 1 Blin [PROPUESTA].",
+  "maxMembers": 20,
+  "_maxMembers": "[DOC] 20 miembros por gremio.",
+  "nameLength": [3, 32],
+  "inviteDays": 7,
+  "_inviteDays": "[PROPUESTA] Una invitación vence a los 7 días.",
+  "ranks": { "LEADER": "Líder", "COLEADER": "Colíder", "MEMBER": "Miembro" },
+  "banner": {
+    "_note": "La bandera: un diseño, un emblema y de 2 a 4 colores. Los valores son una lista cerrada para que no entre nada raro.",
+    "patterns": ["liso", "mitad", "franjas", "cruz", "diagonal", "cuarteles", "borde"],
+    "emblems": ["espada", "escudo", "corona", "calavera", "dragon", "lobo", "cuervo", "arbol", "luna", "sol", "estrella", "llama", "martillo", "ancla", "llave", "ojo", "serpiente", "torre"],
+    "minColors": 2,
+    "maxColors": 4,
+    "freeChanges": 1,
+    "changeCost": 100,
+    "_changeCost": "[PROPUESTA] Cambiar la bandera una vez es gratis (la del momento de crearla es el diseño inicial); luego cuesta 100 de la bóveda."
+  },
+  "hideout": {
+    "revealLevel": 5,
+    "_revealLevel": "[PEDIDO] Un H.O. no se muestra en el mapa a nadie hasta que llega a nivel 5 o más.",
+    "maxLevel": 6,
+    "patronRank": 3,
+    "_patronRank": "[DOC] 'Esmeralda' = plan más alto del Panteón (Líder de Región, rango 3).",
+    "tiers": {
+      "1": { "price": 2000, "rooms": 2, "maxTroops": 10, "maxTraps": 5, "storageSlots": 20, "unlocksWars": false, "miniFaction": false },
+      "2": { "price": 500,  "rooms": 2, "maxTroops": 25, "maxTraps": 10, "storageSlots": 30, "unlocksWars": true,  "miniFaction": false },
+      "3": { "price": 1000, "rooms": 3, "maxTroops": 40, "maxTraps": 15, "storageSlots": 40, "unlocksWars": true,  "miniFaction": false },
+      "4": { "price": 1500, "rooms": 3, "maxTroops": 60, "maxTraps": 20, "storageSlots": 50, "unlocksWars": true,  "miniFaction": false },
+      "5": { "price": 2000, "rooms": 4, "maxTroops": 80, "maxTraps": 30, "storageSlots": 60, "unlocksWars": true,  "miniFaction": true },
+      "6": { "price": 0,    "rooms": 5, "maxTroops": 100, "maxTraps": 40, "storageSlots": 70, "unlocksWars": true, "miniFaction": true, "requiredPatrons": 2, "memberMonthlyBlines": 40, "perExtraPatronBlines": 20 }
+    },
+    "_tiers": "[DOC] Precios y salas del documento de diseño (17/12/2026). Almacén 60 y 70 del nivel 5 y 6: propuestos y confirmados. El nivel 6 no se compra: lo abren 2 patrons Esmeralda o superior del gremio; si dejan de estar, baja a 5."
+  },
+  "map": {
+    "_note": "Cuadrícula del mapa de la isla (la misma 'CUADRILLAS' dibujada en el mapa): columnas A-J y filas 1-15. Un H.O. ocupa un cuadro y nadie más puede ponerlo ahí.",
+    "cols": "ABCDEFGHIJ",
+    "rows": 15,
+    "reserved": {
+      "puerto": ["D13", "E13"],
+      "ariana": ["G13"],
+      "fuerte": ["E2", "E3"],
+      "avarus": ["H3", "I3"],
+      "mordicuis": ["F5", "G5", "F6"],
+      "esmeralda": ["G8", "H8", "I8", "G9", "H9", "I9", "G10", "H10"]
+    },
+    "water": ["A1", "B1", "C1", "D1", "H1", "I1", "J1", "B2", "C2", "A14", "A15", "B15", "H15", "I15", "J15", "J14", "J13", "J12"],
+    "_water": "[PROPUESTA] Cuadros de mar según el dibujo del mapa; ajustar a mano si hace falta. Las ciudades ocupan los cuadros de 'reserved'."
+  },
+  "war": {
+    "minGuildMembersToDeclare": 3,
+    "maxParticipants": 10,
+    "attackerCooldown": "una guerra declarada por gremio y por semana",
+    "shieldHours": 72,
+    "_shieldHours": "[PROPUESTA] Tras una guerra, el defensor queda protegido 72 horas.",
+    "powerPerLevel": 10,
+    "powerBase": 20,
+    "defenderPerHideoutLevel": 150,
+    "unitPower": { "MELE": 12, "RANGO": 12, "CONJURADOR": 16, "TRAMPA": 8, "TORRETA": 14 },
+    "variance": 0.2,
+    "lootPct": 10,
+    "lootCap": 500,
+    "_lootPct": "[PROPUESTA] Quien gana saca el 10 % de la bóveda del defensor, hasta 500. Nadie pierde el H.O. ni sus objetos."
+  }
+}

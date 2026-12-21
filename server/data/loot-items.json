@@ -137,7 +137,6 @@
     "Arco Largo",
     "Red",
     "Espada Rúnica Vacía",
-    "Hoja de Ziidov",
     "Bastón Arcano Refinado",
     "Cuchilla Resonante",
     "Lanza de Cristal Astral",
@@ -164,5 +163,18 @@
     "Escudo de Acero",
     "Escudo Torre",
     "Escudo Rúnico Vacío"
+  ],
+  "pocion": [
+    "Poción de Curación",
+    "Poción de Curación Mayor",
+    "Poción de Curación Superior",
+    "Poción de Curación Suprema",
+    "Poción de Heroísmo",
+    "Poción de Resistencia",
+    "Poción de Trepar",
+    "Poción de Respirar Bajo el Agua",
+    "Poción de Aliento Ígneo",
+    "Poción de Fuerza de Gigante de las Colinas",
+    "Antitoxina"
   ]
 }
