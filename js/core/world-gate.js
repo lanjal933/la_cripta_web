@@ -15,8 +15,8 @@
   var CACHE = 'criptaWorld';
   var GATED = ['npcs', 'market', 'mercado'];
   // Páginas de la sección La Cripta: llevan la barra secundaria
-  var SECTION = ['cripta', 'lore', 'mapa', 'ciudades', 'ciudades-new', 'ciudad', 'npcs', 'facciones', 'ubicaciones', 'aventuras', 'aventura-play', 'contrahechizo', 'eventos'];
-  var SUBNAV = [['cripta.html', 'Inicio', ['cripta']], ['lore.html', 'Lore', ['lore']], ['mapa.html', 'Mapa', ['mapa']],
+  var SECTION = ['cripta', 'lore', 'mapa', 'mapa-interactivo', 'ciudades', 'ciudades-new', 'ciudad', 'npcs', 'facciones', 'ubicaciones', 'aventuras', 'aventura-play', 'contrahechizo', 'eventos'];
+  var SUBNAV = [['cripta.html', 'Inicio', ['cripta']], ['lore.html', 'Lore', ['lore']], ['mapa-interactivo.html', 'Mapa', ['mapa', 'mapa-interactivo']],
     ['ciudades.html', 'Ciudades', ['ciudades', 'ciudades-new', 'ciudad']], ['ubicaciones.html', 'Ubicaciones', ['ubicaciones']], ['npcs.html', 'NPCs', ['npcs']], ['facciones.html', 'Facciones', ['facciones']],
     ['aventuras.html', 'Juegos', ['aventuras', 'aventura-play', 'contrahechizo', 'eventos']]];
 

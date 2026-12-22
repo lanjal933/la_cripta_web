@@ -1,0 +1,52 @@
+{
+  "_nota": "Valores del PDF 'Primera Tanda de Contenido' marcados [PDF]. Los marcados [PROPUESTA] los puse yo para que el sistema funcione y hay que confirmarlos o cambiarlos acá, sin tocar código.",
+  "crafting": {
+    "feePct": 20,
+    "_feePct": "[PDF] El Taller General cobra el 20% del valor del objeto; puede bajar con descuentos (hogares, etc.).",
+    "maxDiscountPct": 20,
+    "_maxDiscountPct": "[PROPUESTA] Tope del descuento: nunca se craftea gratis.",
+    "factionDiscountPct": { "principal": 10, "secondary": 5 },
+    "_factionDiscountPct": "[PROPUESTA] Descuento (en % de la tarifa del Taller General) para miembros de una facción cuya especialidad coincide con el tipo de materia prima de la receta. El PDF pide 'descuentos' pero no da cifras.",
+    "bagPerGroup": 8,
+    "_bagPerGroup": "[PDF] 8 materiales por tipo."
+  },
+  "components": {
+    "maxPerSession": 5,
+    "maxHours": 8,
+    "hitChance": 0.5,
+    "rarityWeights": { "comun": 55, "poco comun": 28, "raro": 12, "muy raro": 4, "legendario": 1 },
+    "_rarityWeights": "[PROPUESTA] El PDF solo dice 'se divide la rareza'. El Fragmento de Antiguo (artefacto) nunca sale por azar: lo da un DM."
+  },
+  "factions": {
+    "minLevel": 3,
+    "maxPoints": 10000,
+    "pointsPerGame": [250, 500],
+    "_pointsPerGame": "[PDF] 10.000 PF en 20 a 40 partidas, según suerte (500 por partida = 20, 250 por partida = 40).",
+    "minorEvery": 500,
+    "majorEvery": 1000,
+    "switchCooldownDays": 14,
+    "_switchCooldownDays": "[PROPUESTA] Espera para volver a entrar a una facción tras irse. Al irse no se pierden los PF ya ganados."
+  },
+  "factionSale": {
+    "payoutPctRange": [-5, 30],
+    "_payoutPctRange": "[PDF] Se vende entre el 30% y el -5% del valor: puede haber pérdida para que no se use de basurero.",
+    "tariffRange": [50, 200],
+    "_tariffRange": "[PDF] Si la facción no es la tuya pagás entre 50 y 200 blines de arancel.",
+    "specialtyBonusPct": { "principal": 15, "secondary": 8 },
+    "_specialtyBonusPct": "[PROPUESTA] Puntos porcentuales que suben el rango de pago si la facción es especialista en ese tipo de materia prima."
+  },
+  "slots": {
+    "baseBlines": 20,
+    "_baseBlines": "[PROPUESTA] Premio base de la tragaperras (se multiplica según los rodillos). Una tirada por personaje por día (hora Argentina). El PDF no define el premio."
+  },
+  "livingMarket": {
+    "maxWeeklyChangePct": 20,
+    "_maxWeeklyChangePct": "[PDF] Cada semana el valor puede moverse entre +20% y -20% del valor actual.",
+    "randomShare": 0.4,
+    "demandShare": 0.6,
+    "_shares": "[PROPUESTA] Cuánto pesa el azar y cuánto la compra, venta y aparición de cofres en el cambio semanal.",
+    "minPctOfBase": 50,
+    "maxPctOfBase": 200,
+    "_baseLimits": "[PROPUESTA] El valor nunca baja de la mitad ni sube del doble del valor base del catálogo, aunque pasen muchas semanas en la misma dirección."
+  }
+}

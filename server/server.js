@@ -67,6 +67,11 @@ app.use('/api/characters', require('./routes/characters'));
 app.use('/api/expeditions', require('./routes/expeditions'));
 app.use('/api/loot', require('./routes/loot'));
 app.use('/api/chests', require('./routes/chests'));
+const { requireSeasonStarted } = require('./lib/season');
+// Temporada 1: antes de la fecha de lanzamiento estas rutas responden 404
+app.use('/api/bot/t1', requireSeasonStarted, require('./routes/season1Bot'));
+app.use('/api/t1/guilds', requireSeasonStarted, require('./routes/guilds'));
+app.use('/api/t1', requireSeasonStarted, require('./routes/season1'));
 app.use('/api/bot', require('./routes/bot'));
 app.use('/api/economy', require('./routes/economy'));
 app.use('/api/stats', require('./routes/stats'));

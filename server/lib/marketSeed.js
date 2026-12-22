@@ -7,6 +7,9 @@
 const { slugify } = require('./loot');
 const seed = require('../data/market-seed.json');
 
+// Los Ziidov salen de la tienda (pedido del PDF): no se cargan y, si ya estaban, se dejan de vender.
+const isZiidov = (i) => /ziidov/i.test(i.name);
+
 // Servicios: se pagan pero no ocupan inventario
 const SERVICE = (i) => i.category === 'servicios' || ['Servicios', 'Personalización de Armas', 'Mejoras y Reparaciones'].includes(i.subcategory);
 // Peso aproximado (lb) por tipo, al estilo del SRD, hasta cargar el peso real de cada objeto
@@ -22,7 +25,7 @@ const TYPE = { armas: 'arma', armaduras: 'armadura', objetos: 'objeto', baratija
 async function seedMarket(prisma) {
   const counts = {};
   const used = new Set();
-  for (const i of seed.items) {
+  for (const i of seed.items.filter((x) => !isZiidov(x))) {
     let slug = slugify(i.name);
     if (used.has(slug)) slug = `${slug}-${i.category}`;
     used.add(slug);
@@ -32,11 +35,12 @@ async function seedMarket(prisma) {
     const data = {
       name: i.name, description: i.description || null, value: i.price, type: TYPE[i.category] || 'objeto',
       weight, forSale: true, kind, shopCategory: i.category, shopSubcategory: i.subcategory || null,
-      properties: { marketId: i.id, weightEstimated: true, priceVersion: seed.priceVersion, ...(i.ficha ? { ficha: i.ficha } : {}) }
+      properties: { marketId: i.id, baseValue: i.price, weightEstimated: true, priceVersion: seed.priceVersion, ...(i.ficha ? { ficha: i.ficha } : {}) }
     };
     await prisma.item.upsert({ where: { slug }, update: data, create: { slug, ...data } });
     counts[i.category] = (counts[i.category] || 0) + 1;
   }
+  await prisma.item.updateMany({ where: { forSale: true, name: { contains: 'Ziidov', mode: 'insensitive' } }, data: { forSale: false } });
   return counts;
 }
 
@@ -50,4 +54,4 @@ async function seedMarketIfEmpty(prisma) {
   return seedMarket(prisma);
 }
 
-module.exports = { seedMarket, seedMarketIfEmpty };
+module.exports = { seedMarket, seedMarketIfEmpty, isZiidov };

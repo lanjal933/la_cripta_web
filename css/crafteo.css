@@ -1,0 +1,53 @@
+/* Crafteos: saquito, mesa de trabajo y libro de recetas (usa las variables del Mercado) */
+.craft-back { margin: 0.75rem 0 0; }
+.craft-back a { color: var(--ink-3); }
+.craft-link { margin: 0 0 1.25rem; }
+.craft-gate { border: 1px solid var(--rule-2); background: var(--folio); padding: 1.25rem; color: var(--ink-2); }
+.craft-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.5rem; align-items: start; }
+@media (max-width: 52rem) { .craft-layout { grid-template-columns: 1fr; } }
+.craft-panel { background: var(--folio); border: 1px solid var(--rule-2); padding: 1.1rem 1.2rem 1.3rem; }
+.craft-h { font-size: 1.45rem; color: var(--ink); margin: 0 0 0.75rem; }
+.craft-hint { color: var(--ink-3); margin: 0 0 1rem; font-size: 0.95rem; }
+
+.bag { list-style: none; margin: 0; padding: 0; }
+.bag-item { display: grid; grid-template-columns: 1fr auto auto; gap: 0.75rem; align-items: center; width: 100%; padding: 0.6rem 0.4rem; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.bag-item:hover:not([disabled]) { background: rgb(var(--c-tint) / 0.05); }
+.bag-item[disabled] { opacity: 0.45; cursor: default; }
+.bag-item:focus-visible { outline: 2px solid var(--seal-hi); outline-offset: -2px; }
+.bag-rarity { font-size: 0.8rem; color: var(--ink-3); font-family: var(--font-ui-sc); letter-spacing: 0.04em; }
+.bag-qty { font-family: var(--font-display); font-size: 1.25rem; color: var(--brass); min-width: 2ch; text-align: right; }
+.rar-comun .bag-name { color: var(--ink); }
+.rar-poco-comun .bag-name { color: #7fc99a; }
+.rar-raro .bag-name { color: #7ea6ef; }
+.rar-muy-raro .bag-name { color: #b48cf2; }
+.rar-legendario .bag-name, .rar-artefacto .bag-name { color: #e0a85a; }
+
+.craft-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; max-width: 20rem; margin: 0 auto 1.1rem; }
+.slot { aspect-ratio: 1; border: 1px solid var(--rule-2); background: var(--leather-2); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0.25rem; color: var(--ink); font: inherit; position: relative; }
+.slot.filled { cursor: pointer; border-color: var(--seal-ink); }
+.slot.filled:hover { background: var(--leather); }
+.slot-name { font-size: 0.82rem; line-height: 1.15; }
+.slot-n { position: absolute; right: 0.35rem; bottom: 0.2rem; font-family: var(--font-display); font-size: 1.1rem; color: var(--brass); }
+
+.craft-result { min-height: 5.5rem; border: 1px dashed var(--rule-2); padding: 0.9rem 1rem; margin-bottom: 1rem; color: var(--ink-2); }
+.craft-result strong { color: var(--ink); font-size: 1.15rem; }
+.craft-fee { margin-top: 0.4rem; }
+.craft-fee .was { text-decoration: line-through; color: var(--ink-3); margin-right: 0.4rem; }
+.craft-fee .disc { color: #e5604d; font-weight: 700; }
+.craft-missing { color: #e5604d; margin-top: 0.4rem; font-size: 0.95rem; }
+.craft-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.craft-actions .btn-primary[disabled] { opacity: 0.4; cursor: not-allowed; }
+
+.scroll-modal { position: fixed; inset: 0; z-index: 80; background: rgb(0 0 0 / 0.65); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.scroll-modal[hidden] { display: none; }
+.scroll-sheet { background: #e8dcc0; color: #2c2112; width: min(40rem, 100%); max-height: 85vh; overflow: auto; padding: 1.25rem 1.5rem 1.5rem; border-top: 10px solid #a98b57; border-bottom: 10px solid #a98b57; box-shadow: 0 24px 60px rgb(0 0 0 / 0.6); }
+.scroll-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.scroll-head h2 { margin: 0; font-size: 1.6rem; color: #2c2112; }
+.scroll-close { font-size: 2rem; line-height: 1; background: none; color: #2c2112; cursor: pointer; }
+.scroll-sheet .shop-search input { width: 100%; background: #f3ead2; color: #2c2112; border-color: #a98b57; }
+.recipes { list-style: none; margin: 0.9rem 0 0; padding: 0; }
+.recipe { display: block; width: 100%; text-align: left; padding: 0.65rem 0.4rem; border-bottom: 1px solid #c9b78b; background: none; color: #2c2112; cursor: pointer; font: inherit; }
+.recipe:hover { background: #dccfae; }
+.recipe-name { font-weight: 700; }
+.recipe-ing { font-size: 0.92rem; color: #5a4a2c; }
+.recipe .can { color: #2d6a3e; font-weight: 700; margin-left: 0.4rem; }

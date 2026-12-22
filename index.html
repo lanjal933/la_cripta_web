@@ -10,7 +10,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Ubuntu+Mono:wght@400;700&family=Ubuntu:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/registro.css">
     <link rel="stylesheet" href="css/portada.css">
@@ -39,8 +39,8 @@
                         'white-warm': '#ece4d3',
                     },
                     fontFamily: {
-                        'title': ['"Ubuntu"', 'Georgia', 'serif'],
-                        'body': ['"Ubuntu"', 'Georgia', 'serif'],
+                        'title': ['"Atkinson Hyperlegible Next"', 'Georgia', 'serif'],
+                        'body': ['"Atkinson Hyperlegible Next"', 'Georgia', 'serif'],
                     }
                 }
             }
@@ -65,39 +65,69 @@
     </nav>
 
     <main class="home">
-        <div class="home-main">
-            <section class="panel">
-                <div class="hero">
-                    <img class="hero-art" src="images/portada.jpg" alt="" width="1376" height="768">
-                    <div class="hero-brand">
-                        <img src="images/logo-cripta.png" alt="" width="72" height="72">
-                        <h1>La Cripta</h1>
-                        <p>Tu comunidad de rol en español</p>
-                    </div>
+        <section class="hero">
+            <div class="hero-bg" aria-hidden="true"><i class="orb orb--a"></i><i class="orb orb--b"></i><i class="grid-floor"></i></div>
+            <div class="hero-copy">
+                <p class="eyebrow" data-reveal><span class="pulse-dot" aria-hidden="true"></span>La Cripta · Tu comunidad de rol en español</p>
+                <h1 data-split>Un solo mundo, <em>muchas mesas.</em></h1>
+                <p class="hero-lead" data-reveal>Las expediciones se arman en Discord, y lo que hace cada grupo cambia el mundo para todos.</p>
+                <div class="home-actions" data-reveal>
+                    <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener" class="btn-primary">Entrar al Discord <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+                    <a href="pages/creacion-personaje.html" class="btn-secondary">Crear mi personaje</a>
                 </div>
-                <div class="panel-body">
-                    <h2>Te damos la bienvenida</h2>
-                    <p><strong>Un solo mundo, muchas mesas.</strong> Somos una comunidad de Dungeons &amp; Dragons 5e jugada como <em>West Marches</em>: las expediciones se arman en Discord, y lo que hace cada grupo cambia el mundo para todos.</p>
-                    <p class="tally" id="tally" hidden></p>
-                    <div class="home-actions">
-                        <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener" class="btn-primary">Entrar al Discord</a>
-                        <a href="pages/creacion-personaje.html" class="btn-secondary">Crear mi personaje</a>
-                    </div>
+                <p class="tally" id="tally" hidden></p>
+            </div>
+            <div class="stage" data-reveal>
+                <div class="stage-window">
+                    <div class="stage-bar" aria-hidden="true"><i></i><i></i><i></i><span>cripta20.lat</span></div>
+                    <div class="stage-art"><img src="images/portada.jpg" alt="" width="1376" height="768"></div>
                 </div>
-            </section>
+                <div class="float float--a" aria-hidden="true"><span class="seal" data-state="approved"></span><p><strong>Un DM lo sella</strong><small>Tu personaje entra al mundo</small></p></div>
+                <div class="float float--b" aria-hidden="true"><span class="pulse-dot"></span><p><strong>Expediciones</strong><small>Se arman en Discord</small></p></div>
+            </div>
+            <span class="scroll-hint" aria-hidden="true"></span>
+        </section>
 
-            <div data-ad="banner"></div>
+        <div class="marquee" aria-hidden="true">
+            <div class="marquee-track"><div><span>El mundo</span><span>Expediciones</span><span>Personajes</span><span>Facciones</span><span>Ciudades</span><span>Lore</span><span>Mercado</span><span>West Marches</span></div><div><span>El mundo</span><span>Expediciones</span><span>Personajes</span><span>Facciones</span><span>Ciudades</span><span>Lore</span><span>Mercado</span><span>West Marches</span></div></div>
+        </div>
 
-            <section class="panel panel-body" aria-labelledby="stepsTitle">
-                <h2 id="stepsTitle">Cómo se empieza</h2>
-                <ol class="steps">
-                    <li><span class="seal" data-state="draft" aria-hidden="true"></span><div><h3>Unite al Discord</h3><p>Ahí se publican las expediciones; te anotás con un botón.</p></div></li>
-                    <li><span class="seal" data-state="pending" aria-hidden="true"></span><div><h3>Creá tu personaje</h3><p>Con el asistente paso a paso. Queda en revisión.</p></div></li>
-                    <li><span class="seal stamp" data-state="approved" aria-hidden="true"></span><div><h3>Un DM lo sella</h3><p>Se abren el mapa, las facciones, las ciudades y el lore.</p></div></li>
-                </ol>
-            </section>
+        <section class="wrap manifesto">
+            <p data-words>Somos una comunidad de Dungeons &amp; Dragons 5e jugada como <em>West Marches</em>: las expediciones se arman en Discord, y lo que hace cada grupo <em>cambia el mundo</em> para todos.</p>
+        </section>
 
-            <section class="panel panel-body" aria-labelledby="reviewTitle">
+        <section class="wrap start" aria-labelledby="stepsTitle">
+            <div class="start-head" data-reveal>
+                <p class="eyebrow">Tres pasos</p>
+                <h2 id="stepsTitle">Cómo se <em>empieza</em></h2>
+                <div class="start-progress" aria-hidden="true"><span data-steps-bar></span></div>
+            </div>
+            <ol class="steps" data-steps>
+                <li><span class="step-num" aria-hidden="true">01</span><div><h3>Unite al Discord</h3><p>Ahí se publican las expediciones; te anotás con un botón.</p></div><span class="seal" data-state="draft" aria-hidden="true"></span></li>
+                <li><span class="step-num" aria-hidden="true">02</span><div><h3>Creá tu personaje</h3><p>Con el asistente paso a paso. Queda en revisión.</p></div><span class="seal" data-state="pending" aria-hidden="true"></span></li>
+                <li><span class="step-num" aria-hidden="true">03</span><div><h3>Un DM lo sella</h3><p>Se abren el mapa, las facciones, las ciudades y el lore.</p></div><span class="seal" data-state="approved" aria-hidden="true"></span></li>
+            </ol>
+        </section>
+
+        <div class="wrap"><div data-ad="banner"></div></div>
+
+        <nav class="menu" aria-labelledby="menuTitle">
+            <div class="menu-pin">
+            <h2 id="menuTitle" data-reveal>Todo <em>La Cripta</em></h2>
+            <ul class="caps">
+                    <li data-reveal><a class="cap" href="pages/personajes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/></svg><span><strong>Mis personajes</strong><small>Fichas, blines y estado</small></span></a></li>
+                    <li data-reveal><a class="cap" href="pages/creacion-personaje.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span><strong>Crear personaje</strong><small>Asistente paso a paso</small></span></a></li>
+                    <li data-reveal><a class="cap" href="pages/cripta.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span><strong>El mundo</strong><small>Lore, mapa y facciones</small></span></a></li>
+                    <li data-reveal><a class="cap" href="pages/mercado.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span><strong>Mercado</strong><small>Gastá tus blines</small></span></a></li>
+                    <li data-reveal><a class="cap" href="pages/campanas.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.5 7 4 3 4.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14C17 4 14 4.5 12 6z"/><path d="M12 6v14"/></svg><span><strong>Campañas</strong><small>Tus mesas privadas</small></span></a></li>
+                    <li data-reveal><div class="cap cap--soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg><span><strong>VTT</strong><small>Próximamente</small></span></div></li>
+                </ul>
+            </div>
+        </nav>
+
+        <div class="wrap slots"><div data-ad="sidebar"></div><div data-ad="sidebar2"></div></div>
+
+        <section class="wrap review" data-reveal aria-labelledby="reviewTitle">
                 <h2 id="reviewTitle">Dejanos tu reseña</h2>
                 <p id="reviewGuest">Con una cuenta podés contarnos qué te parece La Cripta. <a class="review-link" href="pages/cuenta.html">Registrate o entrá</a>.</p>
                 <form id="reviewForm" class="review-form" hidden>
@@ -110,25 +140,17 @@
                 </form>
             </section>
 
-            <div data-ad="banner"></div>
-        </div>
+        <section class="wrap final" aria-labelledby="finalTitle">
+            <h2 id="finalTitle">Te damos la <em>bienvenida</em></h2>
+            <div class="home-actions">
+                <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener" class="btn-primary">Entrar al Discord <span class="btn-arrow" aria-hidden="true">&rarr;</span></a>
+                <a href="pages/creacion-personaje.html" class="btn-secondary">Crear mi personaje</a>
+            </div>
+        </section>
 
-        <aside class="home-side">
-            <nav class="panel" aria-labelledby="menuTitle">
-                <h2 id="menuTitle" class="side-title">Menú</h2>
-                <ul class="side-menu">
-                    <li><a href="pages/personajes.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5"/></svg><span><strong>Mis personajes</strong><small>Fichas, blines y estado</small></span></a></li>
-                    <li><a href="pages/creacion-personaje.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span><strong>Crear personaje</strong><small>Asistente paso a paso</small></span></a></li>
-                    <li><a href="pages/cripta.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span><strong>El mundo</strong><small>Lore, mapa y facciones</small></span></a></li>
-                    <li><a href="pages/mercado.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span><strong>Mercado</strong><small>Gastá tus blines</small></span></a></li>
-                    <li><a href="pages/campanas.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.5 7 4 3 4.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14C17 4 14 4.5 12 6z"/><path d="M12 6v14"/></svg><span><strong>Campañas</strong><small>Tus mesas privadas</small></span></a></li>
-                    <li><div class="side-soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg><span><strong>VTT</strong><small>Próximamente</small></span></div></li>
-                </ul>
-            </nav>
-            <div data-ad="sidebar"></div>
-            <section class="panel panel-body" aria-labelledby="followTitle">
-                <h2 id="followTitle" class="side-title">Seguinos</h2>
-                <div class="socials">
+        <section class="wrap follow" aria-labelledby="followTitle">
+            <h2 id="followTitle">Seguinos</h2>
+            <div class="socials">
                     <a href="https://discord.gg/gsdHM8fDeB" target="_blank" class="social">
                     <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
                         <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
@@ -142,9 +164,9 @@
                     Instagram
                 </a>
                 </div>
-            </section>
-            <div data-ad="sidebar2"></div>
-        </aside>
+        </section>
+
+        <div class="wrap"><div data-ad="banner"></div></div>
     </main>
 
     <footer class="home-foot">

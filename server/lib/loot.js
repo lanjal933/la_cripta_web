@@ -18,8 +18,8 @@ const CATEGORY = {
 // pooled: N objetos distintos de todo el catálogo.
 const CHESTS = {
   menor:   { label: 'Cofre menor',   blines: [20, 40], options: [['objetos_mundanos', 1]] },
-  mediano: { label: 'Cofre mediano', blines: [30, 50], options: [['objetos_mundanos', 1], ['baratijas_magicas', 1], ['armas_cuerpo_a_cuerpo', 1]] },
-  grande:  { label: 'Cofre grande',  blines: [50, 70], options: [['objetos_mundanos', 2], ['baratijas_magicas', 1], ['armas', 1], ['armaduras', 1]] },
+  mediano: { label: 'Cofre mediano', blines: [30, 50], options: [['objetos_mundanos', 1], ['baratijas_magicas', 1], ['armas_cuerpo_a_cuerpo', 1], ['pocion', 1]] },
+  grande:  { label: 'Cofre grande',  blines: [50, 70], options: [['objetos_mundanos', 2], ['baratijas_magicas', 1], ['armas', 1], ['armaduras', 1], ['pocion', 1]] },
   gigante: { label: 'Cofre gigante', blines: [70, 120], pooled: 2 }
 };
 

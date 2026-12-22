@@ -42,8 +42,8 @@
     --info: #4A7DE8;
 
     /* Typography */
-    --font-title: 'Ubuntu', system-ui, sans-serif;
-    --font-body: 'Ubuntu', system-ui, sans-serif;
+    --font-title: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+    --font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
 
     /* Spacing */
     --spacing-xs: 0.5rem;
@@ -122,7 +122,7 @@ body {
     flex: 0 0 200px;
     background: var(--bg-panel);
     border: 1px solid var(--violet-primary);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     padding: 16px;
     text-align: center;
     transition: all 0.3s ease;
@@ -170,7 +170,7 @@ body {
 .category-tab {
     background: var(--bg-panel);
     border: 1px solid var(--violet-primary);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     padding: 8px 16px;
     color: var(--silver-soft);
     cursor: pointer;
@@ -348,7 +348,7 @@ footer::after {
     align-items: center;
     gap: 0.625rem;
     padding: 0.875rem 1.5rem;
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     font-weight: 600;
     font-size: 0.9rem;
     transition: all var(--transition-smooth);
@@ -561,7 +561,7 @@ footer::after {
 
 ::-webkit-scrollbar-thumb {
     background: var(--bg-hover);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -574,7 +574,7 @@ footer::after {
     backdrop-filter: blur(var(--glass-blur));
     -webkit-backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--glass-border);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     padding: var(--spacing-lg);
     transition: all var(--transition-smooth);
     box-shadow:
@@ -630,7 +630,7 @@ footer::after {
 /* Card Variants */
 .card-compact {
     padding: var(--spacing-md);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
 }
 
 .card-elevated {
@@ -653,7 +653,7 @@ footer::after {
     background: var(--gradient-violet);
     color: var(--white-warm);
     border: none;
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     padding: 1rem 2rem;
     font-family: var(--font-body);
     font-weight: 600;
@@ -699,7 +699,7 @@ footer::after {
     background: rgba(123, 92, 232, 0.12);
     color: var(--violet-soft);
     border: 1px solid rgba(123, 92, 232, 0.3);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     padding: 1rem 2rem;
     font-family: var(--font-body);
     font-weight: 600;
@@ -723,7 +723,7 @@ footer::after {
     background: transparent;
     color: var(--violet-soft);
     border: 1px solid transparent;
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     padding: 0.875rem 1.75rem;
     font-family: var(--font-body);
     font-weight: 600;
@@ -761,7 +761,7 @@ footer::after {
     background: linear-gradient(90deg, var(--violet-primary), var(--violet-soft));
     transition: all var(--transition-smooth);
     transform: translateX(-50%);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     box-shadow: 0 0 12px rgba(123, 92, 232, 0.5);
 }
 
@@ -786,7 +786,7 @@ select {
     background: rgba(15, 13, 24, 0.85);
     backdrop-filter: blur(12px);
     border: 1px solid rgba(123, 92, 232, 0.25);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     padding: 1rem 1.5rem;
     color: var(--white-warm);
     font-family: var(--font-body);
@@ -819,7 +819,7 @@ table {
     background: var(--glass-bg);
     backdrop-filter: blur(var(--glass-blur));
     border: 1px solid var(--glass-border);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     overflow: hidden;
 }
 
@@ -1067,7 +1067,7 @@ tr:hover td {
     width: 4px;
     height: 4px;
     background: var(--violet-primary);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     box-shadow: 0 0 8px rgba(123, 92, 232, 0.5);
 }
 
@@ -1115,7 +1115,7 @@ tr:hover td {
 /* Status Bar - Enhanced */
 .status-bar {
     background: linear-gradient(90deg, var(--violet-primary) var(--fill), var(--bg-panel) var(--fill));
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     box-shadow: 0 0 16px rgba(123, 92, 232, 0.25);
     height: 8px;
     transition: all var(--transition-normal);
@@ -1282,7 +1282,7 @@ tr:hover td {
     background-color: var(--bg-panel);
     color: var(--violet-soft);
     padding: 0.25em 0.6em;
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     font-family: 'Courier New', monospace;
     font-size: 0.9em;
     border: 1px solid rgba(123, 92, 232, 0.15);
@@ -1291,7 +1291,7 @@ tr:hover td {
 .markdown-content pre {
     background-color: var(--bg-panel);
     border: 1px solid rgba(123, 92, 232, 0.2);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     padding: 1.25em;
     overflow-x: auto;
     margin: 1.5em 0;
@@ -1331,7 +1331,7 @@ tr:hover td {
     color: var(--silver-soft);
     font-style: italic;
     background: rgba(123, 92, 232, 0.08);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
 }
 
 .markdown-content a {
@@ -1352,7 +1352,7 @@ tr:hover td {
     width: 100%;
     margin: 1.5em 0;
     background: var(--bg-card);
-    border-radius: 0;
+    border-radius: var(--radius, 12px);
     overflow: hidden;
     border: 1px solid rgba(123, 92, 232, 0.15);
 }
@@ -1421,7 +1421,7 @@ tr:hover td {
 
     .card {
         padding: var(--spacing-md);
-        border-radius: 0;
+        border-radius: var(--radius, 12px);
     }
 
     .btn-primary,
@@ -1532,6 +1532,6 @@ html[data-gate="world"]:not(.cripta-world) body > *:not(nav):not(.world-lock):no
 /* ═══════════════ Barra secundaria de La Cripta (js/core/world-gate.js) ═══════════════ */
 .cripta-subnav { border-top: 1px solid var(--rule-2, rgba(185, 163, 255, 0.14)); background: var(--folio, rgba(18, 14, 24, 0.55)); }
 .cripta-subnav__row { max-width: 80rem; margin: 0 auto; padding: 0.55rem 1rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.6rem; }
-.cripta-subnav a { font-family: 'Ubuntu', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.06em; font-size: 1rem; color: var(--ink-2, #bdb2cc); text-decoration: none; padding: 0.15rem 0; border-bottom: 2px solid transparent; transition: color 0.15s ease, border-color 0.15s ease; }
+.cripta-subnav a { font-family: var(--font-ui, system-ui, sans-serif); font-weight: 700; letter-spacing: 0.06em; font-size: 1rem; color: var(--ink-2, #bdb2cc); text-decoration: none; padding: 0.15rem 0; border-bottom: 2px solid transparent; transition: color 0.15s ease, border-color 0.15s ease; }
 .cripta-subnav a:hover { color: var(--ink, #ece4d3); }
 .cripta-subnav a.is-active { color: var(--ink, #ece4d3); border-bottom-color: var(--seal, #7e5bef); }

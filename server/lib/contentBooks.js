@@ -80,7 +80,9 @@ async function disabledChoiceErrors(after, before = {}) {
     const values = new Set([after?.[kind], after?.sheet?.build?.[kind]].filter(Boolean));
     for (const v of values) {
       if (v === before?.[kind] || v === before?.sheet?.build?.[kind]) continue;
-      if (!Books.allowed(kind, v, enabled)) {
+      if (Books.retired(kind, v)) {
+        errors.push(`${LABEL[kind]} "${v}" ya no está disponible en La Cripta`);
+      } else if (!Books.allowed(kind, v, enabled)) {
         const book = Books.byId[Books.bookOf(kind, v)];
         errors.push(`${LABEL[kind]} "${v}" sale de "${book?.name || 'un libro'}", que está desactivado en La Cripta`);
       }

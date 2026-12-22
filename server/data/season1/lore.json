@@ -1,0 +1,26 @@
+{
+  "resumen": {
+    "title": "Resumen del mundo",
+    "paragraphs": [
+      "Expencior es un mundo variado: lo que ves depende de la región. En algunas tierras se siente como un cuento de caballeros y reinos antiguos, cercano a El Señor de los Anillos; en otras, como una ciudad industrial de ingenios y fábricas, cercana a Eberron; en otras, como un bosque donde la magia crece sola.",
+      "Las armas de fuego y la magia son normales. No son un secreto ni un milagro: según la región, producir en cadena puede ser lo común o algo muy raro de ver, y lo que en una ciudad es oficio cotidiano, en otra es una rareza que se cuenta en las posadas.",
+      "Cuatro ciudades marcan el rumbo del comercio: Mordicuis, Fuerte Norte, Avarus y Reino Esmeralda. Cada una tiene su gobierno, su especialidad y su propia manera de hacer negocios. Alrededor de ellas viven organizaciones privadas con sus propios intereses, que firman pactos, contratan aventureros y compiten entre sí."
+    ]
+  },
+  "aurethil": {
+    "name": "Aurethil",
+    "tagline": "El oro élfico",
+    "paragraphs": [
+      "Aurethil es un enclave industrial y comercial élfico dentro de una ciudad élfica mayor. No es una ciudad-estado independiente: es un distrito con administración económica propia, sede del Concilio de Comercio.",
+      "Su arquitectura conserva arcos, jardines geométricos, piedra clara y ornamentación vegetal, pero suma grúas, conductos, talleres, elevadores y dispositivos arcanotécnicos. Suena a campanas de comercio, mecanismos, subastas y al zumbido de la magia aplicada."
+    ],
+    "zones": [
+      { "name": "La Bolsa Dorada", "text": "Centro de contratos, inversiones y cotizaciones entre casas." },
+      { "name": "Galerías de Manufactura", "text": "Talleres y líneas de producción con magia aplicada." },
+      { "name": "Los Hornos Arcanos", "text": "Refinamiento y transformación de materiales." },
+      { "name": "Distrito de Almacenes", "text": "Depósitos, patios de carga y distribución." },
+      { "name": "Paseo de las Casas", "text": "Oficinas, sedes empresariales y residencias de comerciantes." },
+      { "name": "El Pacto de Aurethil", "text": "Edificio administrativo donde se registran compañías, contratos y acuerdos con la ciudad anfitriona." }
+    ]
+  }
+}
