@@ -153,9 +153,9 @@ function spellBody(s) {
   };
 }
 
-/** Los 319 conjuros del SRD como entradas de libro. */
+/** Los 319 conjuros del SRD como entradas de libro (los de otros libros, con `book`, no se publican). */
 function buildSpells() {
-  return SP.SPELLS.map((s) => ({ kind: 'conjuro', ...spellBody(s) }));
+  return SP.SPELLS.filter((s) => !s.book).map((s) => ({ kind: 'conjuro', ...spellBody(s) }));
 }
 
 module.exports = { ATTRIBUTION, CODES, buildRules, buildSpells, classTraits, usesOf };

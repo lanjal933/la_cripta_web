@@ -42,3 +42,14 @@ test('cada conjuro pertenece a un libro y se apaga con él', () => {
   assert.ok(!B.allowed('spell', ajeno, ['srd51', 'srd52']));
   assert.ok(B.allowed('spell', ajeno, ['xanathar']));
 });
+
+test('conjuros de otros libros: con clase, sin ids repetidos y apagables', () => {
+  const SP = require('../lib/sheet/spells');
+  const extra = SP.SPELLS.filter((s) => s.book);
+  assert.strictEqual(extra.length, 158);
+  assert.strictEqual(new Set(SP.SPELLS.map((s) => s.id)).size, SP.SPELLS.length);
+  for (const s of extra) {
+    assert.ok(['phb', 'xanathar', 'tasha'].includes(s.book) && s.classes.length && s.classes.every(Boolean) && s.text, s.id);
+    assert.ok(!B.allowed('spell', s, ['srd51']), s.id);
+  }
+});

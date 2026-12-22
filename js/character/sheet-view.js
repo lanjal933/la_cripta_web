@@ -920,7 +920,7 @@
   // Ícono del conjuro (images/spells/<id>.svg, game-icons.net CC BY 3.0) pintado con el color de su escuela
   const schoolIcon = (school, id) => {
     const [l, color] = SCHOOLS[school] || ['?', '#978ca8'];
-    const img = id && SP.BY_ID && SP.BY_ID[id] ? `../images/spells/${encodeURIComponent(id)}.svg` : '';
+    const img = id && SP.BY_ID && SP.BY_ID[id] && !SP.BY_ID[id].book ? `../images/spells/${encodeURIComponent(id)}.svg` : '';
     return img
       ? `<span class="spell-icon has-img" style="--c:${color};--img:url('${img}')" title="${esc(school)}" aria-hidden="true"><i></i></span>`
       : `<span class="spell-icon" style="--c:${color}" title="${esc(school)}" aria-hidden="true">${l}</span>`;
