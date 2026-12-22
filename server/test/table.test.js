@@ -72,6 +72,15 @@ test('salvaciones de muerte', () => {
   assert.equal(st.deathSaves.dead, true);
 });
 
+test('anular tiradas: por defecto solo el DM; el jugador solo las suyas si se habilita', () => {
+  const def = T.settingsOf({});
+  assert.equal(def.playerVoid, false);
+  assert.equal(T.canVoidRoll({ isDm: true, own: false, settings: def }), true);
+  assert.equal(T.canVoidRoll({ isDm: false, own: true, settings: def }), false);
+  const on = T.settingsOf({ playerVoid: true });
+  assert.equal(T.canVoidRoll({ isDm: false, own: true, settings: on }), true);
+  assert.equal(T.canVoidRoll({ isDm: false, own: false, settings: on }), false);
+});
 test('configuración de la mesa: valores por defecto y entradas raras', () => {
   const d = T.settingsOf({});
   assert.equal(d.partyLife, 'numeros');

@@ -466,7 +466,7 @@
   function rollResultHtml(r, again) {
     const used = r.context?.kind === 'uso';
     const off = !!r.context?.voided;
-    return `<li class="cxres ${off ? 'is-void' : ''}"><span class="cxres__label">${esc(r.label || '')}</span>${used ? '<span class="cxres__total">✓</span>' : `<span class="cxres__terms">${st.shared.termsHtml(r.terms)}</span><span class="cxres__total">${r.total}</span>`}${off ? '<span class="rt-tag">Anulada</span>' : again ? '' : `<button type="button" class="res__void" data-void="${esc(r.id)}">Anular tirada</button>`}</li>`;
+    return `<li class="cxres ${off ? 'is-void' : ''}"><span class="cxres__label">${esc(r.label || '')}</span>${used ? '<span class="cxres__total">✓</span>' : `<span class="cxres__terms">${st.shared.termsHtml(r.terms)}</span><span class="cxres__total">${r.total}</span>`}${off ? '<span class="rt-tag">Anulada</span>' : again || !st.shared.canVoid(r) ? '' : `<button type="button" class="res__void" data-void="${esc(r.id)}">Anular tirada</button>`}</li>`;
   }
 
   function openEntry(e) {

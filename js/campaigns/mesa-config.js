@@ -25,6 +25,7 @@
       ${section('Tiradas', [
     toggle('freeRolls', 'Dados libres', s.freeRolls, 'Si lo apagás, solo tiran pruebas y acciones de su ficha'),
     toggle('allowPrivateRolls', 'Tiradas privadas', s.allowPrivateRolls, 'Entre el jugador y vos'),
+    toggle('playerVoid', 'Los jugadores anulan sus tiradas', s.playerVoid, 'Apagado, solo vos podés anular una tirada'),
     select('defaultVisibility', 'Visibilidad al empezar', { PUBLICA: 'Pública', PRIVADA: 'Privada' }, s.defaultVisibility),
     toggle('dice3d', 'Dados animados', s.dice3d)
   ].join(''))}

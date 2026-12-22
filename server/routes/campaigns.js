@@ -644,7 +644,7 @@ router.post('/:ref/rolls/:id/void', handle(async (req, res) => {
   const ctx = await access(req);
   const first = await prisma.diceRoll.findFirst({ where: { id: String(req.params.id), campaignId: ctx.c.id } });
   if (!first) throw new HttpError(404, 'Esa tirada no existe.');
-  if (!ctx.isDm && first.userId !== req.user.id) throw new HttpError(403, 'Solo podés anular tus tiradas.');
+  if (!T.canVoidRoll({ isDm: ctx.isDm, own: first.userId === req.user.id, settings: ctx.settings })) throw new HttpError(403, ctx.settings.playerVoid ? 'Solo podés anular tus tiradas.' : 'Solo el DM puede anular tiradas en esta mesa.');
   const info = first.context || {};
   if (!['libre', 'prueba', 'accion', 'uso'].includes(info.kind) || info.rollKind === 'iniciativa') throw new HttpError(400, 'Esa tirada no se puede anular.');
   const link = info.undo && info.character?.linkId ? await loadLink(ctx.c, info.character.linkId) : null;

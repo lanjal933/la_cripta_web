@@ -286,7 +286,7 @@
       </li>`;
   }
 
-  const canVoid = (r) => !r.context?.voided && ['libre', 'prueba', 'accion', 'uso'].includes(r.context?.kind) && r.context?.rollKind !== 'iniciativa' && (isDm() || r.userId === state.me?.id);
+  const canVoid = (r) => !r.context?.voided && ['libre', 'prueba', 'accion', 'uso'].includes(r.context?.kind) && r.context?.rollKind !== 'iniciativa' && T.canVoidRoll({ isDm: isDm(), own: r.userId === state.me?.id, settings: settings() });
   const voidBtn = (r, text = 'Anular') => (canVoid(r) ? `<button type="button" class="res__void" data-void="${esc(r.id)}">${text}</button>` : '');
 
   async function voidRoll(btn) {
@@ -723,7 +723,7 @@
     });
     window.MesaConfig?.init({ ref, dialog, isDm, settings, reload: () => loadTable() });
     window.MesaConsole?.init({
-      ref, dialog, termsHtml, replaceCard, isDm, settings,
+      ref, dialog, termsHtml, replaceCard, isDm, settings, canVoid,
       visOptions: () => $('mesaVis').innerHTML,
       pushRolls: (rows) => { let changed = false; for (const r of rows) changed = addRoll(r) || changed; if (changed) renderHistory(); const live = rows.filter((r) => !r.context?.voided); if (live.length) showResult(...live); }
     });

@@ -156,6 +156,7 @@
     partyDetails: true,          // CA, XP, Blines, equipo y condiciones de los otros PJ
     partyRolls: true,            // ver las tiradas públicas de otros jugadores
     freeRolls: true,             // tirar dados libres (si no: solo pruebas y acciones de su ficha)
+    playerVoid: false,           // el jugador anula sus propias tiradas (si no: solo el DM)
     panels: { checks: true, items: true, spells: true, traits: true, resources: true, history: true },
     guide: true,                 // explicaciones para quien juega por primera vez
     dice3d: true,                // animación de los dados
@@ -173,7 +174,7 @@
 
   const PARTY_LIFE = { numeros: 'Puntos de golpe exactos', banda: 'Aproximada (Ileso, Herido…)', oculta: 'Oculta' };
   const PANELS = { checks: 'Pruebas', items: 'Objetos', spells: 'Conjuros', traits: 'Rasgos', resources: 'Recursos', history: 'Registro de la mesa' };
-  const BOOLS = ['allowPrivateRolls', 'multiCharacter', 'diaryPersonalToDm', 'partyDetails', 'partyRolls', 'freeRolls', 'guide', 'dice3d'];
+  const BOOLS = ['allowPrivateRolls', 'multiCharacter', 'diaryPersonalToDm', 'partyDetails', 'partyRolls', 'freeRolls', 'playerVoid', 'guide', 'dice3d'];
 
   function lifeBandOf(current, max) {
     if (current <= 0) return 'Caído';
@@ -224,6 +225,11 @@
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at) || isNaN(new Date(at))) return null;
     const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 200) : '';
     return { at, note };
+  }
+
+  // Anular una tirada: el DM siempre; el jugador, solo las suyas y si el DM lo habilitó
+  function canVoidRoll({ isDm, own, settings }) {
+    return !!(isDm || (own && settings?.playerVoid));
   }
 
   /** ¿Qué tiradas puede pedir este rol? El DM elige cualquiera; el jugador, pública o (si se permite) privada. */
@@ -363,7 +369,7 @@
 
   return {
     DICE, LIMITS, parseFormula, formatTerms, buildFormula, roll, rollMode, deathSave,
-    SELF_FIELDS, DEFAULT_SETTINGS, isPicture, PARTY_LIFE, PANELS, redactCard, settingsOf, allowedVisibility, canSeeRoll,
+    SELF_FIELDS, DEFAULT_SETTINGS, isPicture, PARTY_LIFE, PANELS, redactCard, settingsOf, allowedVisibility, canSeeRoll, canVoidRoll,
     CONDITIONS, normState, lifeStatus, applyHp, OP_FIELD,
     COMBAT_OPTIONS, CONDITION_EFFECTS, REMOVALS, conditionWarnings
   };
