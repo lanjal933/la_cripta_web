@@ -56,6 +56,17 @@
 .rv-text { margin: 0 0 0.35rem; font-size: 1.08rem; color: var(--ink); }
 .rv-why { margin: 0 0 0.9rem; color: var(--ink-2); font-size: 0.95rem; }
 
+/* Comparación: las dos fichas tienen que verse iguales */
+.rv-vs { margin: 0.6rem 0 0.8rem; border: 1px solid var(--rule-2); background: var(--folio-2); }
+.rv-vs > div { display: grid; grid-template-columns: 7rem 1fr; gap: 0.75rem; padding: 0.6rem 0.9rem; align-items: baseline; }
+.rv-vs > div + div { border-top: 1px solid var(--rule-2); }
+.rv-vs dt { color: var(--ink-3); font-size: 0.9rem; font-weight: 600; }
+.rv-vs dd { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rv-vs dd strong { color: var(--blood); border-bottom: 2px solid var(--blood); }
+.rv-chain, .rv-first { border-left: 3px solid var(--brass); padding: 0.5rem 0.9rem; background: var(--folio-2); color: var(--ink); }
+.rv-chain { margin: 0 0 0.8rem; font-size: 0.97rem; }
+.rv-first { margin: 1rem 0 0; }
+
 /* Cómo corregirlo */
 .rv-fix { display: grid; gap: 0.75rem; margin-top: 0.8rem; }
 .rv-order { margin: 0; color: var(--ink-2); font-weight: 700; font-size: 0.95rem; padding-top: 0.2rem; }
@@ -89,5 +100,6 @@
   .rv-hero { grid-template-columns: 1fr; padding: 1.25rem; }
   .rv-counts { grid-template-columns: 1fr; } .rv-counts > div + div { border-left: 0; border-top: 1px solid var(--rule-2); }
   .rv-two { grid-template-columns: 1fr; }
+  .rv-vs > div { grid-template-columns: 1fr; gap: 0.15rem; }
   .rv-nav { position: static; }
 }

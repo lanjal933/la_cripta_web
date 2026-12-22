@@ -61,7 +61,7 @@
     trasfondo: ['pestana-trasfondo.png', 'Las pestañas de la ficha; acá está Trasfondo'],
     nivel: ['encabezado.png', 'El encabezado: el botón Editar y, junto a Nivel, la flecha y el lápiz']
   };
-  var SHOT_OF = { conjuros: 'conjuros', preparados: 'conjuros', equipo: 'equipo', foco: 'equipo', ca: 'equipo', herramientas: 'equipo',
+  var SHOT_OF = { conjuros: 'conjuros', preparados: 'conjuros', equipo: 'equipo', posesiones: 'equipo', foco: 'equipo', ca: 'equipo', herramientas: 'equipo',
     trasfondo: 'trasfondo', habilidades: 'trasfondo', nivel: 'nivel', atributos: 'nivel', idiomas: 'nivel', notas: 'nivel' };
   var IMG_BASE = location.pathname.replace(/[^/]*$/, '') + '../images/nivel20/';
   function shot(place) {
@@ -86,6 +86,12 @@
       '<p class="rv-muted">Después igualá Nivel20 con Cripta20.</p></div>';
   }
 
+  // Las dos fichas una debajo de la otra: lo que difiere viene marcado en negrita
+  function versus(c) {
+    if (!c) return '';
+    return '<dl class="rv-vs"><div><dt>En Nivel20</dt><dd>' + md(c.n20) + '</dd></div><div><dt>En Cripta20</dt><dd>' + md(c.c20) + '</dd></div></dl>';
+  }
+
   function doneSet() { try { return JSON.parse(localStorage.getItem('rv-done-' + token) || '{}'); } catch (e) { return {}; } }
   function saveDone(set) { try { localStorage.setItem('rv-done-' + token, JSON.stringify(set)); } catch (e) { /* sin almacenamiento */ } }
 
@@ -95,7 +101,8 @@
     return '<article class="rv-item ' + st[1] + (done[key] ? ' is-done' : '') + '" id="' + key + '">' +
       '<div class="rv-item-top"><span class="rv-tag ' + st[1] + '">' + st[0] + '</span>' +
       (actionable ? '<label class="rv-check"><input type="checkbox" data-k="' + key + '"' + (done[key] ? ' checked' : '') + '> Ya lo corregí</label>' : '') + '</div>' +
-      '<p class="rv-text">' + md(it.text) + '</p>' +
+      '<p class="rv-text">' + md(it.text) + '</p>' + versus(it.compare) +
+      (it.note ? '<p class="rv-chain">' + md(it.note) + '</p>' : '') +
       (it.why ? '<p class="rv-why"><b>Por qué:</b> ' + md(it.why) + '</p>' : '') + fix(it) + '</article>';
   }
 
@@ -133,6 +140,7 @@
       '<div class="rv-progress"><p>' + d.progress.ok + ' de ' + d.progress.total + ' secciones bien \u2705</p><div aria-hidden="true">' + segs + '</div></div></div></header>' +
       '<div class="rv-counts"><div class="bad"><strong>' + d.bad + '</strong>obligatorios \u274C</div><div class="warn"><strong>' + d.warn + '</strong>a revisar \u26A0\uFE0F</div>' +
       '<div class="ok"><strong>' + d.progress.okSections.length + '</strong>secciones bien \u2705</div></div>' +
+      (d.first ? '<p class="rv-first">' + md(d.first) + '</p>' : '') +
       (d.sections.length ? '<nav class="rv-nav" aria-label="Secciones">' + nav + '</nav>' : '<p class="rv-empty">\u2705 No encontré nada para corregir.</p>') +
       sections +
       '<aside class="rv-how"><h3>' + ico('upload') + 'Cuando termines</h3><ol><li>Corregí lo de arriba. Podés tildar <b>Ya lo corregí</b> para no perderte.</li>' +
