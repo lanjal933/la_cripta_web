@@ -30,9 +30,9 @@ Not a single campaign site and not a generic VTT: a living, shared world whose s
 - Undecided: VTT scope and launch date.
 
 ## Brand Commitments
-- Name **La Cripta** and its logo. No star icons. Ubuntu typeface. Square corners everywhere: rounded borders and circles are not allowed.
+- Name **La Cripta** and its logo. No star icons. Typography: Sora (headings), Instrument Serif italic (accent words), Inter (interface), Atkinson Hyperlegible (long reading). Rounded corners, pill buttons.
 - **Violet** as the brand color (confirmed).
-- **Dark and light modes**, both on neutral backgrounds; dark is the default (owner request, Dec 2026).
+- **Dark and light modes**, both on neutral backgrounds (dark is a near-black); dark is the default (owner request, Dec 2026).
 - Existing illustrations in `images/` keep being used (confirmed): home backgrounds (`inicio_pc.png`, `inicio_responsivo.png`), section covers, battlemaps, portraits.
 - Voice: Rioplatense Spanish ("vos"), direct, a bit ominous.
 
@@ -50,4 +50,4 @@ Not a single campaign site and not a generic VTT: a living, shared world whose s
 ## Accessibility & Inclusion
 - Must work well on phones (arrivals from Discord links).
 - Long lore must stay comfortable to read: no decorative faces for body text, sufficient contrast.
-- Generic "AI/template" looks (neon glow, gradients, frosted glass, emoji icons) are explicitly unwanted by the owner.
+- Soft violet glows, gradients and a frosted navigation bar are part of the look (owner request, Dec 2026). Emoji icons stay unwanted.

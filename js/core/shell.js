@@ -136,16 +136,35 @@
       links.insertBefore(home, links.firstChild);
     }
 
-    // Franja de arriba: redes, logo al centro y cuenta
+    // Una sola barra: marca, secciones, tema y cuenta. Las redes quedan en el pie.
     var top = document.createElement('div');
     top.className = 'site-top';
-    top.innerHTML = '<div class="site-top__in">' + socialRow() + '<div class="site-top__brand"></div><div class="site-top__right"><div class="site-account"></div></div></div>';
-    if (brand) top.querySelector('.site-top__brand').appendChild(brand);
+    top.innerHTML = '<div class="site-top__in"><div class="site-top__right"><div class="site-account"></div></div></div>';
+    var row = top.firstChild;
+    var wrapper = links.closest('body > nav > div');
+    if (brand) row.insertBefore(brand, row.firstChild);
+    row.insertBefore(links, row.lastChild);
+    if (wrapper) wrapper.remove();
+    var burger = document.createElement('button');
+    burger.type = 'button';
+    burger.className = 'nav-burger';
+    burger.setAttribute('aria-expanded', 'false');
+    burger.setAttribute('aria-label', 'Abrir menú');
+    burger.innerHTML = '<span></span><span></span>';
+    var setMenu = function (open) {
+      nav.classList.toggle('is-open', open);
+      burger.setAttribute('aria-expanded', String(open));
+      burger.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+    };
+    burger.addEventListener('click', function () { setMenu(!nav.classList.contains('is-open')); });
+    links.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('is-open')) { setMenu(false); burger.focus(); } });
     var right = top.querySelector('.site-top__right');
     right.insertBefore(themeButton(), right.firstChild);
+    right.appendChild(burger);
     // Sin sesión se ve enseguida; con sesión la completa cripta-ui.js
     if (!localStorage.getItem('token')) {
-      right.lastChild.innerHTML = '<a class="acct" href="' + base + 'pages/cuenta.html#entrar">' + ACCT.avatar + '<span class="acct__name">Iniciar sesión</span>' + ACCT.enter + '</a>';
+      right.querySelector('.site-account').innerHTML = '<a class="acct" href="' + base + 'pages/cuenta.html#entrar">' + ACCT.avatar + '<span class="acct__name">Iniciar sesión</span>' + ACCT.enter + '</a>';
     }
     nav.insertBefore(top, nav.firstChild);
     addIcons(nav);
@@ -330,10 +349,175 @@
   // Al volver con "atrás" la página puede venir de la caché con la rueda puesta
   window.addEventListener('pageshow', stopSpin);
 
+  // ─── Movimiento: barra que se esconde, entradas al hacer scroll y efectos de la portada ───
+  var QUIET = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function navScroll() {
+    var nav = document.querySelector('body > nav.site-nav');
+    if (!nav) return;
+    var last = window.scrollY;
+    var update = function () {
+      var y = window.scrollY;
+      nav.classList.toggle('is-scrolled', y > 16);
+      var keep = nav.classList.contains('is-open') || nav.contains(document.activeElement) || SIN_PIE.test(location.pathname);
+      if (keep || y < 400 || y < last - 4) nav.classList.remove('is-hidden');
+      else if (y > last + 4) nav.classList.add('is-hidden');
+      last = y;
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    nav.addEventListener('focusin', function () { nav.classList.remove('is-hidden'); });
+    update();
+  }
+
+  // Palabras del título que suben desde una máscara
+  function splitTitle(title) {
+    var i = 0;
+    title.setAttribute('aria-label', title.textContent.replace(/\s+/g, ' ').trim());
+    var walk = function (node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+        if (child.nodeType !== 3) return walk(child);
+        var frag = document.createDocumentFragment();
+        child.textContent.split(/(\s+)/).forEach(function (part) {
+          if (!part.trim()) return frag.appendChild(document.createTextNode(part));
+          var line = el('span', 'split-line', '', frag);
+          line.setAttribute('aria-hidden', 'true');
+          el('span', 'split-word', part, line).style.setProperty('--rv-d', (i++ * 0.08) + 's');
+        });
+        node.replaceChild(frag, child);
+      });
+    };
+    walk(title);
+  }
+
+  function reveals() {
+    if (!window.IntersectionObserver || SIN_PIE.test(location.pathname)) return;
+    var nodes = document.querySelectorAll('[data-reveal], main:not(.home) > :not([data-ad]):not(script):not(dialog):not(.fixed), main:not(.home) .card, .site-foot__in > div');
+    var io = new IntersectionObserver(function (entries) {
+      var n = 0;
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var node = en.target;
+        io.unobserve(node);
+        node.style.setProperty('--rv-d', Math.min(n++, 6) * 0.08 + 's');
+        node.classList.add('rv-anim');
+        node.classList.remove('rv');
+        // Al terminar se quitan las clases, para no pisar los efectos propios del elemento
+        setTimeout(function () { node.classList.remove('rv-anim'); node.style.removeProperty('--rv-d'); }, 1500);
+      });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    Array.prototype.forEach.call(nodes, function (node) { node.classList.add('rv'); io.observe(node); });
+  }
+
+  // El manifiesto se enciende palabra por palabra y los pasos se marcan al pasar
+  function scrollStory() {
+    var text = document.querySelector('[data-words]');
+    var steps = document.querySelectorAll('[data-steps] > li');
+    var bar = document.querySelector('[data-steps-bar]');
+    var words = [];
+    if (text) {
+      var walk = function (node) {
+        Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+          if (child.nodeType !== 3) return walk(child);
+          var frag = document.createDocumentFragment();
+          child.textContent.split(/(\s+)/).forEach(function (part) {
+            if (!part.trim()) return frag.appendChild(document.createTextNode(part));
+            words.push(el('span', 'w', part, frag));
+          });
+          node.replaceChild(frag, child);
+        });
+      };
+      walk(text);
+      text.classList.add('is-armed');
+    }
+    if (!words.length && !steps.length) return;
+    var update = function () {
+      var h = window.innerHeight;
+      var bottom = window.scrollY + h >= document.documentElement.scrollHeight - 2;
+      if (words.length) {
+        var r = text.getBoundingClientRect();
+        var p = bottom ? 1 : (h * 0.85 - r.top) / (r.height + h * 0.35);
+        var lit = Math.round(Math.max(0, Math.min(1, p)) * words.length);
+        words.forEach(function (w, k) { w.classList.toggle('on', k < lit); });
+      }
+      var active = 0;
+      Array.prototype.forEach.call(steps, function (li, k) { if (li.getBoundingClientRect().top < h * 0.6) active = k; });
+      Array.prototype.forEach.call(steps, function (li, k) { li.classList.toggle('is-active', k === active); });
+      if (bar) bar.style.transform = 'scaleX(' + (active + 1) / steps.length + ')';
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  }
+
+  // Brillo bajo el cursor y botones que se le acercan
+  function pointerFx() {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    document.addEventListener('pointermove', function (e) {
+      var card = e.target.closest && e.target.closest('.card, .card-elevated, .card-compact, .cap, .steps li');
+      if (!card) return;
+      var r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+    Array.prototype.forEach.call(document.querySelectorAll('.home .btn-primary, .home .btn-secondary'), function (b) {
+      b.addEventListener('pointermove', function (e) {
+        var r = b.getBoundingClientRect();
+        b.style.translate = ((e.clientX - r.left - r.width / 2) * 0.18) + 'px ' + ((e.clientY - r.top - r.height / 2) * 0.28) + 'px';
+      });
+      b.addEventListener('pointerleave', function () { b.style.translate = ''; });
+    });
+  }
+
+  // Accesos de la portada: en pantallas anchas, bajar mueve las tarjetas de costado
+  function sideScroll() {
+    var box = document.querySelector('.menu');
+    var track = box && box.querySelector('.caps');
+    if (!track) return;
+    var wide = window.matchMedia('(min-width: 900px) and (min-height: 620px)');
+    var distance = 0;
+    var update = function () {
+      if (!distance) return;
+      var p = Math.max(0, Math.min(1, -box.getBoundingClientRect().top / distance));
+      track.style.transform = 'translateX(' + (-p * distance) + 'px)';
+    };
+    var measure = function () {
+      box.classList.toggle('is-side', wide.matches);
+      track.style.transform = '';
+      box.style.height = '';
+      distance = wide.matches ? Math.max(0, track.scrollWidth - track.parentElement.clientWidth) : 0;
+      if (distance) box.style.height = (window.innerHeight + distance) + 'px';
+      else box.classList.remove('is-side');
+      update();
+    };
+    // Con teclado, la tarjeta enfocada se trae a la vista
+    track.addEventListener('focusin', function (e) {
+      if (!distance) return;
+      var p = Math.max(0, Math.min(1, e.target.closest('li').offsetLeft / distance));
+      track.parentElement.scrollLeft = 0;
+      window.scrollTo(0, window.scrollY + box.getBoundingClientRect().top + p * distance);
+    });
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', measure);
+    window.addEventListener('load', measure);
+    document.addEventListener('cripta:gate', measure);
+    measure();
+  }
+
+  function motion() {
+    navScroll();
+    if (QUIET) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-split]'), splitTitle);
+    reveals();
+    scrollStory();
+    pointerFx();
+    sideScroll();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     themeTailwind();
     decorateNav();
     siteFooter();
     mountAds();
+    motion();
   });
 })();
