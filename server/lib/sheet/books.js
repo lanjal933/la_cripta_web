@@ -33,7 +33,7 @@
       note: 'Creación de Zafa en Nivel20.' },
     { id: 'cripta', name: 'Cripta20 Original', kind: 'propio', note: 'Contenido creado por La Cripta.' },
     { id: 'otros', name: 'Otros libros oficiales', kind: 'oficial',
-      note: 'Spelljammer, Ravnica, Plane Shift y Mordenkainen: tomo de enemigos.' },
+      note: 'Spelljammer, Ravnica, Strixhaven, Eberron, Theros, Dragonlance, Plane Shift y Mordenkainen: tomo de enemigos.' },
     { id: 'homebrew', name: 'Homebrew de la comunidad', kind: 'terceros',
       note: 'Razas y variantes creadas por la comunidad (incluye las de Zafa) y la clase Pugilista.' }
   ];
@@ -70,6 +70,8 @@
     'Decapitado': 'celulas', 'Cazador Cerúleo': 'celulas',
     // Otros oficiales: Spelljammer, Ravnica, Plane Shift, Tomo de enemigos
     'Autognomo': 'otros', 'Elfo Astral': 'otros', 'Giff': 'otros', 'Hadozee': 'otros', 'Plasmoide': 'otros', 'Vedalken': 'otros',
+    'Búhonido': 'otros', 'Forjado de guerra': 'otros', 'Híbrido símico': 'otros', 'Kalashtar': 'otros', 'Kender': 'otros',
+    'Leonino': 'otros', 'Loxodonte': 'otros', 'Thri-kreen': 'otros',
     'Aven (Cabeza de Búho)': 'otros', 'Aven (Cabeza de Halcón)': 'otros', 'Aven (Cabeza de Serpentario)': 'otros',
     'Tiefling Asmodeus': 'otros', 'Tiefling Baalzebul': 'otros', 'Tiefling Dispater': 'otros', 'Tiefling Fierna': 'otros',
     'Tiefling Glasya': 'otros', 'Tiefling Levintus': 'otros', 'Tiefling Mammon': 'otros', 'Tiefling Mefistofeles': 'otros',

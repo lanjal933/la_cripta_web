@@ -73,6 +73,7 @@
     { name: "Aven (Cabeza de Búho)", bonuses: "+2/", languages: "Común/+1", skills: "Sigilo", tools: "", spells: "", extras: "" },
     { name: "Aven (Cabeza de Halcón)", bonuses: "+2/", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
     { name: "Aven (Cabeza de Serpentario)", bonuses: "+2/", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Búhonido", bonuses: "+2/+1", languages: "Común/+1", skills: "Sigilo", tools: "", spells: "", extras: "" },
     { name: "Cambiante", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Acro/Atle/Inti/Super", tools: "", spells: "", extras: "" },
     { name: "Canido Juguete", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "Dientes afilados" },
     { name: "Canido Pastor", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "Dientes afilados" },
@@ -94,6 +95,7 @@
     { name: "Enano de las Montañas", bonuses: "+2Con/+2Fue", languages: "Común/Enano", skills: "", tools: "Escoger: H. Armero/H. Cervecero/H. Albañil", spells: "", extras: "" },
     { name: "Enanos grises (Duergar)", bonuses: "+2Con/+1Fue", languages: "Común/Enano/infra común", skills: "", tools: "Escoger: H. Armero/H. Cervecero/H. Albañil", spells: "", extras: "" },
     { name: "Firbolg", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Detectar Magia int/car/sab, Disfrazarse int/char/int", extras: "" },
+    { name: "Forjado de guerra", bonuses: "+2Con/+1", languages: "Común/+1", skills: "+1 a escoger", tools: "+1 Competencia con herramientas a eleccion", spells: "", extras: "" },
     { name: "Genasi de agua", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Salpicadura ácida int/car/sab, Crear o Destruir agua Niv-3 Int/car/sab, Caminar sobre el agua Niv-5 int/car/sab", extras: "" },
     { name: "Genasi de aire", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Agarre electrizante int/car/sab, Caída de Pluma agua Niv-3 Int/car/sab, Levitar Niv-5 int/car/sab", extras: "" },
     { name: "Genasi de fuego", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Crear llamas int/car/sab, Manos ardientes Niv-3 Int/car/sab, Hoja de fuego Niv-5 int/car/sab", extras: "" },
@@ -113,12 +115,17 @@
     { name: "Hombre lagarto", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "CA 13+Des sin armadura" },
     { name: "Humano", bonuses: "+1 en todo", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
     { name: "Humano (Alternativo)", bonuses: "+1 en dos caracteristicas", languages: "Común/+1", skills: "+1 Escojer: Entre todos", tools: "", spells: "", extras: "Dote adicional" },
+    { name: "Híbrido símico", bonuses: "+2Con/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Kalashtar", bonuses: "+2Sab/+1Car", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Kender", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Perspicacia/Investigacion/Juego de Manos/Sigilo/Supervivencia", tools: "", spells: "", extras: "" },
     { name: "Kenku", bonuses: "+2/+1", languages: "Común/+1", skills: "+2 Escojer: Entre todos", tools: "", spells: "", extras: "" },
     { name: "Kitsune Ártico o Blanco", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Eng/Inter/Inti/Perce/Perspi/Persu", tools: "", spells: "Congelar int/car/sab, Fuego Feérico Niv-3 Int/car/sab, Hielo inmovilizador Niv-5 int/car/sab", extras: "" },
     { name: "Kitsune Común o Rojo", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Eng/Inter/Inti/Perce/Pers/Persu", tools: "", spells: "Luces danzantes int/car/sab, Hechizar persona Niv-3 Int/car/sab, Sugestión Niv-5 int/car/sab", extras: "" },
     { name: "Kitsune Fennec o Amarillo", bonuses: "+2/+1", languages: "Común/+1", skills: "Escoger: Eng/Inter/Inti/Perce/Pers/Persu", tools: "", spells: "Prestidigitación int/car/sab, Retirada Expeditiva Niv-3 Int/car/sab, Pasar sin rastro Niv-5 int/car/sab", extras: "" },
     { name: "Kobold", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Dote adicional Niv-1" },
+    { name: "Leonino", bonuses: "+2Con/+1Fue", languages: "Común/+1", skills: "Escoger: Atletismo/Intimidacion/Percepcion/Supervivencia", tools: "", spells: "", extras: "Garras" },
     { name: "Liebren", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
+    { name: "Loxodonte", bonuses: "+2Con/+1Sab", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
     { name: "Mediano Fornido", bonuses: "+2Dez/+1Car", languages: "Común/Mediano", skills: "", tools: "", spells: "", extras: "" },
     { name: "Mediano Pies Ligeros", bonuses: "+2Dez/+1Con", languages: "Común/Mediano", skills: "", tools: "", spells: "", extras: "" },
     { name: "Medianos Fantasagaces", bonuses: "+2Dez/+1Sab", languages: "Común/Mediano", skills: "", tools: "", spells: "", extras: "" },
@@ -152,6 +159,7 @@
     { name: "Semiorco", bonuses: "+2Fue/+1Con", languages: "Común/Orco", skills: "intimidar", tools: "", spells: "", extras: "" },
     { name: "Shadar-Kai", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
     { name: "Tabaxi", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción/ Sigilo", tools: "", spells: "", extras: "Garras de gato" },
+    { name: "Thri-kreen", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Garras" },
     { name: "Thyn'kora", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Dote adicional Niv-1, Dote adicional Niv-2, Dote adicional Niv-3" },
     { name: "Tiefling", bonuses: "+2Car/+1Int", languages: "Común/Infernal", skills: "", tools: "", spells: "Taumaturgia int/car/sab, Represión Infernal Niv-3 Int/car/sab, Oscuridad Niv-5 int/car/sab", extras: "" },
     { name: "Tiefling Asmodeus", bonuses: "+2/+1", languages: "Común/Infernal", skills: "", tools: "", spells: "Taumaturgia int/car/sab, Represión Infernal Niv-3 Int/car/sab, Oscuridad Niv-5 int/car/sab", extras: "" },
@@ -522,11 +530,12 @@
   // Velocidad en pies (por defecto 30) y rasgos con efecto en la ficha.
   const RACE_SPEED = [
     [/^mediano/i, 25], [/^gnomo/i, 25], [/^enano/i, 25], [/duergar/i, 25],
-    [/^elfo de los bosques/i, 35], [/^centauro/i, 40]
+    [/^elfo de los bosques/i, 35], [/^leonino/i, 35], [/^centauro/i, 40]
   ];
   const RACE_SPECIAL = {
     'Enano de las colinas': { hpPerLevel: 1, trait: 'Dureza enana: +1 PG máximo por nivel.' },
     'Hombre lagarto': { naturalArmor: 13, trait: 'Armadura natural: sin armadura, CA 13 + Destreza.' },
+    'Thri-kreen': { naturalArmor: 13, trait: 'Caparazón camaleónico: sin armadura, CA 13 + Destreza.' },
     'Tortoga': { flatArmor: 17, trait: 'Caparazón: CA 17 fija; no puede usar armadura.' }
   };
   // Armas naturales que aparecen en "extras" de la raza.
@@ -570,6 +579,47 @@
   const DARKVISION = { name: 'Visión en la oscuridad', text: 'Ves en luz tenue a 60 pies como si fuera luz brillante, y en la oscuridad como si fuera luz tenue. En la oscuridad no distinguís colores, solo tonos de gris.' };
   const FEY_ANCESTRY = { name: 'Linaje feérico', text: 'Tenés **ventaja** en las salvaciones para no quedar *hechizado*, y la magia no puede dormirte.' };
   const RACE_TRAITS = [
+    [/^búhonido/i, null, [
+      { ...DARKVISION, srd: false, text: DARKVISION.text.replace('60', '120') },
+      { srd: false, name: 'Vuelo', text: 'Tenés velocidad de vuelo igual a la de caminar mientras no lleves armadura media ni pesada.' }
+    ]],
+    [/^forjado de guerra/i, null, [
+      { srd: false, name: 'Resistencia artificial', text: 'Ventaja contra envenenamiento y resistencia al daño de veneno. No necesitás comer, beber ni respirar, sos inmune a enfermedades y la magia no puede dormirte.' },
+      { srd: false, name: 'Descanso del centinela', text: 'En un descanso largo pasás 6 horas inmóvil pero consciente.' },
+      { srd: false, name: 'Protección integrada', text: 'Sumás **+1 a la CA** (anotalo en la ficha). Tu armadura se integra al cuerpo tras 1 hora y no te la pueden quitar sin tu permiso.' }
+    ]],
+    [/^híbrido símico/i, null, [
+      { ...DARKVISION, srd: false, text: DARKVISION.text.replace('60', '60') },
+      { srd: false, name: 'Mejora animal', text: 'A nivel 1 elegís una: planeo de mantarraya, trepador ágil (trepás a tu velocidad) o adaptación acuática. A nivel 5 sumás otra: apéndices para agarrar, caparazón (+1 CA sin armadura pesada) o escupir ácido.' }
+    ]],
+    [/^kalashtar/i, null, [
+      { srd: false, name: 'Mente dual', text: 'Ventaja en las salvaciones de Sabiduría.' },
+      { srd: false, name: 'Disciplina mental', text: 'Resistencia al daño psíquico.' },
+      { srd: false, name: 'Vínculo mental', text: 'Hablás por telepatía con una criatura que veas a 10 pies por nivel.' },
+      { srd: false, name: 'Separado de los sueños', text: 'No soñás y sos inmune a efectos que requieran que sueñes.' }
+    ]],
+    [/^kender/i, null, [
+      { srd: false, name: 'Intrépido', text: 'Ventaja contra quedar asustado; una vez por descanso largo podés convertir una salvación fallida contra miedo en éxito.' },
+      { srd: false, name: 'Provocación', text: 'Como acción adicional burlás a una criatura a 60 pies: si falla una salvación de Sabiduría, ataca con desventaja a otros que no seas vos hasta tu próximo turno. Usos: tu competencia por descanso largo.' }
+    ]],
+    [/^leonino/i, null, [
+      { ...DARKVISION, srd: false, text: DARKVISION.text.replace('60', '60') },
+      { srd: false, name: 'Rugido intimidante', text: 'Como acción adicional asustás a las criaturas que elijas a 10 pies (salvación de Sabiduría CD 8 + competencia + Constitución) hasta el final de tu próximo turno. Una vez por descanso corto o largo.' }
+    ]],
+    [/^loxodonte/i, null, [
+      { srd: false, name: 'Complexión poderosa', text: 'Contás como una talla más para cargar, empujar y arrastrar.' },
+      { srd: false, name: 'Serenidad', text: 'Ventaja en las salvaciones contra hechizo y miedo.' },
+      { srd: false, name: 'Armadura natural', text: 'Sin armadura, tu CA es 12 + Constitución (anotalo en la ficha).' },
+      { srd: false, name: 'Trompa', text: 'Agarrás y manipulás objetos simples con la trompa y la usás como tubo para respirar.' },
+      { srd: false, name: 'Olfato agudo', text: 'Ventaja en Percepción, Supervivencia e Investigación que dependan del olfato.' }
+    ]],
+    [/^thri-kreen/i, null, [
+      { ...DARKVISION, srd: false, text: DARKVISION.text.replace('60', '60') },
+      { srd: false, name: 'Camuflaje', text: 'Con una acción cambiás el color de tu caparazón y ganás ventaja en Sigilo para esconderte.' },
+      { srd: false, name: 'Brazos secundarios', text: 'Dos brazos menores para manipular objetos o usar armas ligeras.' },
+      { srd: false, name: 'Sin sueño', text: 'No necesitás dormir.' },
+      { srd: false, name: 'Telepatía', text: 'Transmitís pensamientos a criaturas que veas cerca, sin necesidad de hablar.' }
+    ]],
     [/^enano|duergar/i, null, [
       DARKVISION,
       { name: 'Resistencia enana', text: 'Tenés **ventaja** en las salvaciones contra veneno y **resistencia** al daño de veneno.' },

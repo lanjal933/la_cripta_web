@@ -53,3 +53,12 @@ test('conjuros de otros libros: con clase, sin ids repetidos y apagables', () =>
     assert.ok(!B.allowed('spell', s, ['srd51']), s.id);
   }
 });
+
+test('razas de otros libros: ficha completa y apagables', () => {
+  const S = require('../lib/sheet/rules');
+  for (const name of ['Búhonido', 'Forjado de guerra', 'Híbrido símico', 'Kalashtar', 'Kender', 'Leonino', 'Loxodonte', 'Thri-kreen']) {
+    assert.ok(S.findRace(name), name);
+    assert.strictEqual(B.bookOf('race', name), 'otros', name);
+    assert.deepStrictEqual(S.parseSkillGrant(S.findRace(name).skills).unknown, [], name);
+  }
+});

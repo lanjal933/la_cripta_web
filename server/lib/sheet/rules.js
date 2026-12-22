@@ -1030,7 +1030,7 @@
     const known = new Set(raceTraits.map((t) => norm(t.name)));
     for (const [re, not, list] of C.RACE_TRAITS) {
       if (!re.test(race.name) || (not && not.test(race.name))) continue;
-      for (const t of list) if (!known.has(norm(t.name))) { known.add(norm(t.name)); raceTraits.push({ ...t, srd: true }); }
+      for (const t of list) if (!known.has(norm(t.name))) { known.add(norm(t.name)); raceTraits.push({ srd: true, ...t }); }
     }
     if (special.trait && !raceTraits.some((t) => special.trait.startsWith(t.name))) raceTraits.push({ name: 'Particularidad', text: special.trait });
     if (race.extras) raceTraits.push({ name: 'Rasgos especiales', text: `Tu raza tiene además: ${race.extras}. Los detalles los confirma tu DM.` });
