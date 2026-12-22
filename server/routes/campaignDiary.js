@@ -88,7 +88,7 @@ module.exports = function mountDiary(router, h) {
       prisma.diaryEntry.count({ where: { campaignId: c.id, ...D.readableWhere(viewer) } }),
       prisma.diaryEntry.findMany({ where: { campaignId: c.id, ...D.readableWhere(viewer) }, include: ENTRY_INCLUDE, orderBy: [{ date: 'desc' }, { createdAt: 'desc' }], take: 5 }),
       prisma.auditLog.findMany({ where: activityWhere, include: { actor: { select: { username: true } } }, orderBy: { createdAt: 'desc' }, take: 15 }),
-      prisma.encounter.findFirst({ where: { campaignId: c.id, status: { in: ['PREPARANDO', 'ACTIVO'] } }, select: { name: true, status: true, round: true } }),
+      prisma.encounter.findFirst({ where: { campaignId: c.id, status: { in: ['PREPARANDO', 'ACTIVO'] }, round: { gte: 0 } }, select: { name: true, status: true, round: true } }),
       prisma.user.findUnique({ where: { id: c.dmId }, select: { username: true } }),
       sessionsInfo(c),
       isDm ? prisma.dmNote.findMany({ where: { campaignId: c.id, deletedAt: null }, orderBy: [{ pinned: 'desc' }, { updatedAt: 'desc' }], take: 3, select: { id: true, title: true, pinned: true, updatedAt: true } }) : null

@@ -864,3 +864,23 @@ html:has(body.mesa-body) { font-size: 110%; }
 .book-items select, .book-form input, .book-form select, .book-form textarea { background: var(--leather); border: 1px solid var(--rule-2); border-radius: 0; color: var(--ink); padding: 0.35rem 0.6rem; max-width: 100%; }
 .book-form { display: grid; gap: 0.6rem; margin: 0.6rem 0 1rem; }
 .book-form label { display: grid; gap: 0.25rem; }
+
+/* Mesa · pruebas, ventaja y salvaciones de muerte */
+.chk-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.4rem; }
+.chk { width: 100%; min-height: 2.75rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid rgba(154, 123, 190, 0.35); border-radius: 0.6rem; background: var(--cm-panel-2); text-align: left; }
+.chk:hover, .chk:focus-visible { border-color: #c0abff; }
+.chk.is-prof { border-color: #7e5bef; }
+.chk:disabled { opacity: 0.5; }
+.chk-last:not(:empty) { list-style: none; margin: 0.6rem 0; }
+.rt-drop { opacity: 0.55; margin-left: 0.25rem; }
+.mc-death { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; font-size: 0.8rem; }
+.mc-pip { display: inline-block; width: 0.6rem; height: 0.6rem; margin-left: 0.15rem; border-radius: 50%; border: 1px solid currentColor; }
+.mc-pip.is-ok { background: #7fbf8f; border-color: #7fbf8f; }
+.mc-pip.is-fail { background: #e5736b; border-color: #e5736b; }
+/* El ojo del DM no tapa el nombre; «Inconsciente» no estira la tarjeta */
+.ci__eye ~ *, .ci:has(.ci__eye) .ci__btn { padding-right: 2.25rem; }
+.mc-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+/* Celular: la marca no se pisa con los botones de la cuenta */
+@media (max-width: 440px) {
+  body.mesa-body > nav.site-nav .site-brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}

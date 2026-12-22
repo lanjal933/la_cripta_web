@@ -30,6 +30,7 @@
     try { data = await A.list(); } catch (e) { return fail(e); }
     const cards = data.campaigns.map((c) => `
       <a class="camp-card" href="campanas.html?c=${esc(c.shortId)}">
+        <span class="camp-card__crest" aria-hidden="true">${esc((c.name || '?').trim().charAt(0).toUpperCase())}</span>
         <span class="camp-card__name">${esc(c.name)}</span>
         <span class="camp-card__meta">DM ${esc(c.dm)} · ${c.players} ${c.players === 1 ? 'miembro' : 'miembros'} · ${c.characters} PJ</span>
         ${c.membership?.status === 'PENDIENTE' ? '<span class="camp-tag camp-tag--wait">Ingreso pendiente</span>' : c.isDm ? '<span class="camp-tag">Sos el DM</span>' : ''}
@@ -45,15 +46,15 @@
         </form>
       </section>
       ${data.canCreate ? `
-      <section class="camp-section">
-        <h2 class="camp-h2">Crear campaña</h2>
-        <p class="camp-note">Modo libre: cualquiera puede crear la suya e invitar a su grupo.</p>
+      <details class="camp-section camp-new" ${cards ? '' : 'open'}>
+        <summary class="camp-h2">＋ Crear una campaña</summary>
+        <p class="camp-note">Cualquiera puede crear la suya e invitar a su grupo.</p>
         <form id="campCreate" class="camp-form">
           <label>Nombre<input name="name" required minlength="3" maxlength="80" autocomplete="off"></label>
           <label>Descripción <span class="camp-hint">(opcional)</span><textarea name="description" rows="3" maxlength="1000"></textarea></label>
           <button class="btn-primary" type="submit">Crear campaña</button>
         </form>
-      </section>` : ''}`;
+      </details>` : ''}`;
     $('campCode').addEventListener('submit', (e) => {
       e.preventDefault();
       const raw = String(new FormData(e.target).get('code') || '').trim();
@@ -110,65 +111,66 @@
     try { h = await A.home(c.shortId); } catch (e) { box.innerHTML = `<p class="camp-empty camp-empty--error" role="alert">${esc(errText(e))}</p>`; return; }
     const s = h.summary;
     const next = s.nextSession ? new Date(s.nextSession.at) : null;
-    const stat = (n, label, hint = '') => `<div class="camp-stat"><dt>${esc(label)}</dt><dd>${n}${hint ? ` <span class="camp-hint">${esc(hint)}</span>` : ''}</dd></div>`;
     const changes = h.activity.filter((a) => a.character);
     const actRow = (a) => `<li class="camp-act"><span class="camp-act__text"><strong>${esc(a.by)}</strong> ${esc(a.text)}${a.reason ? ` <span class="camp-hint">· ${esc(a.reason)}</span>` : ''}</span><time class="camp-act__when" datetime="${esc(a.at)}">${when(a.at)}</time></li>`;
+    const face = (p) => `
+      <button class="camp-face" type="button" data-go="personajes">
+        <span class="camp-face__pic">${p.character.portrait ? `<img src="${esc(p.character.portrait)}" alt="">` : esc(p.character.name.charAt(0).toUpperCase())}</span>
+        <strong>${esc(p.character.name)}</strong>
+        <span>Nv ${p.character.level} · ${esc(p.character.className || '')}</span>
+      </button>`;
+    const chip = (n, label) => `<li><b>${n}</b> ${label}</li>`;
+    const fold = (title, body) => `<details class="camp-section camp-fold"><summary class="camp-h2">${title}</summary>${body}</details>`;
     box.innerHTML = `
       <div class="camp-home">
-        <section class="camp-section camp-home__info">
-          <h2 class="camp-h2">La campaña</h2>
-          ${h.campaign.description ? `<p class="camp-desc">${esc(h.campaign.description)}</p>` : `<p class="camp-note">Sin descripción todavía.${h.isDm ? ' Agregala en Configuración.' : ''}</p>`}
-          <dl class="camp-stats">
-            ${stat(s.players, 'Jugadores')}
-            ${stat(s.characters, 'Personajes', s.pending ? `${s.pending} por aprobar` : '')}
-            ${stat(s.active, 'En uso en la mesa')}
-            ${stat(s.diaryEntries, 'Entradas del diario')}
-            ${stat(s.sessions.held, 'Sesiones jugadas', s.sessions.last ? `última: ${new Date(s.sessions.last.endedAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })}` : '')}
-          </dl>
-          ${s.sessions.current ? `<p class="camp-next camp-next--live">● <strong>Sesión ${s.sessions.current.number} en curso</strong> desde las ${esc(new Date(s.sessions.current.startedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }))}</p>` : ''}
-          ${s.sessions.last?.summary ? `<p class="camp-next"><strong>Sesión ${s.sessions.last.number}:</strong> ${esc(s.sessions.last.summary)}</p>` : ''}
-          <p class="camp-next">${next
-            ? `<strong>Próxima sesión:</strong> ${esc(next.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}${s.nextSession.note ? ` · ${esc(s.nextSession.note)}` : ''}`
-            : `Sin próxima sesión programada.${h.isDm ? ' La podés fijar en Configuración.' : ''}`}</p>
-          ${s.combat ? `<p class="camp-next">⚔ ${s.combat.status === 'ACTIVO' ? `Combate en curso: <strong>${esc(s.combat.name)}</strong>, ronda ${s.combat.round}` : `Combate en preparación: <strong>${esc(s.combat.name)}</strong>`} · <a href="mesa.html?c=${esc(c.shortId)}">ir a la mesa</a></p>` : ''}
+        ${s.sessions.current || s.combat || next ? `<div class="camp-now">
+          ${s.sessions.current ? `<p class="camp-pill camp-pill--live">● Sesión ${s.sessions.current.number} en curso desde las ${esc(new Date(s.sessions.current.startedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }))}</p>` : ''}
+          ${s.combat ? `<a class="camp-pill camp-pill--fight" href="mesa.html?c=${esc(c.shortId)}">⚔ ${esc(s.combat.name)} · ${s.combat.status === 'ACTIVO' ? `ronda ${s.combat.round}` : 'en preparación'} →</a>` : ''}
+          ${next ? `<p class="camp-pill">🗓 ${esc(next.toLocaleString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}${s.nextSession.note ? ` · ${esc(s.nextSession.note)}` : ''}</p>` : ''}
+        </div>` : ''}
+
+        <section class="camp-section">
+          ${h.campaign.description ? `<p class="camp-desc">${esc(h.campaign.description)}</p>` : ''}
+          <h2 class="camp-h2">El grupo</h2>
+          <div class="camp-party">
+            ${(c.party || []).map(face).join('')}
+            ${h.isDm ? '<button class="camp-face camp-face--add" type="button" data-go="personajes" data-focus="campInvite"><span class="camp-face__pic">＋</span><strong>Invitar</strong></button>' : !(c.party || []).length ? '<p class="camp-note">Todavía no hay personajes.</p>' : ''}
+          </div>
+          <ul class="camp-chips">
+            ${chip(s.players, s.players === 1 ? 'jugador' : 'jugadores')}
+            ${chip(s.sessions.held, s.sessions.held === 1 ? 'sesión jugada' : 'sesiones jugadas')}
+            ${chip(s.diaryEntries, s.diaryEntries === 1 ? 'entrada del diario' : 'entradas del diario')}
+            ${s.pending ? `<li class="camp-chips__warn"><b>${s.pending}</b> por aprobar</li>` : ''}
+          </ul>
+          ${s.sessions.last?.summary ? `<p class="camp-note"><strong>La última vez:</strong> ${esc(s.sessions.last.summary)}</p>` : ''}
         </section>
 
         ${h.isDm ? `
         <section class="camp-section">
-          <h2 class="camp-h2">Herramientas del DM</h2>
+          <h2 class="camp-h2">Preparar y dirigir</h2>
           <div class="camp-tools">
-            ${s.sessions.current
-              ? `<form class="camp-tool camp-tool--form" id="campSessEnd"><label for="campSessSum"><span aria-hidden="true">⏹</span>Terminar la sesión ${s.sessions.current.number}</label><span class="camp-tool__row"><input id="campSessSum" name="summary" maxlength="2000" placeholder="Resumen corto (opcional)"><button class="camp-btn" type="submit">Terminar</button></span></form>`
-              : `<button class="camp-tool" type="button" id="campSessStart"><span aria-hidden="true">▶</span>Iniciar la sesión ${s.sessions.held + 1}</button>`}
-            <a class="camp-tool" href="mesa.html?c=${esc(c.shortId)}"><span aria-hidden="true">🎲</span>Abrir la mesa</a>
-            ${s.combat ? '' : `<form class="camp-tool camp-tool--form" id="campEnc"><label for="campEncName"><span aria-hidden="true">⚔</span>Crear encuentro</label><span class="camp-tool__row"><input id="campEncName" name="name" maxlength="80" placeholder="Nombre del encuentro"><button class="camp-btn" type="submit">Crear</button></span></form>`}
-            <button class="camp-tool" type="button" data-go="personajes" data-focus="campInvite"><span aria-hidden="true">✉</span>Invitar jugadores</button>
-            <button class="camp-tool" type="button" data-go="personajes"><span aria-hidden="true">👥</span>Participantes y personajes${s.pending ? ` <span class="camp-tag camp-tag--wait">${s.pending} por aprobar</span>` : ''}</button>
-            <button class="camp-tool" type="button" data-go="diario"><span aria-hidden="true">📜</span>Escribir en el registro oficial</button>
-            <button class="camp-tool" type="button" data-go="biblioteca"><span aria-hidden="true">🐉</span>Criaturas</button>
-            <button class="camp-tool" type="button" data-go="biblioteca" data-focus="campContent"><span aria-hidden="true">📦</span>Objetos y rasgos propios</button>
+            ${s.sessions.current ? '' : `<button class="camp-tool" type="button" id="campSessStart"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span>Iniciar sesión ${s.sessions.held + 1}</span></button>`}
+            <button class="camp-tool" type="button" data-go="biblioteca"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14zM10 20v-2M14 20v-2"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/></svg><span>Criaturas</span></button>
+            <button class="camp-tool" type="button" data-go="biblioteca" data-focus="campContent"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg><span>Objetos y rasgos</span></button>
+            <button class="camp-tool" type="button" data-go="diario"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c2-8 7-13 15-14-1 8-6 13-13 13zM5 19l7-7"/></svg><span>Escribir en el diario</span></button>
+            <button class="camp-tool" type="button" data-go="personajes" data-focus="campInvite"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><span>Invitar jugadores</span></button>
+            <button class="camp-tool" type="button" data-go="personajes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><path d="M3.5 19c.7-3 2.9-4.5 5.5-4.5s4.8 1.500 5.500 4.5M16 6.5a3 3 0 0 1 0 5.5M17 14.8c1.900.5 3 2 3.5 4.2"/></svg><span>Participantes</span>${s.pending ? `<span class="camp-tag camp-tag--wait">${s.pending}</span>` : ''}</button>
           </div>
+          ${`<form class="camp-quick" id="campEnc"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M6 14l4 4M18 14l-4 4M5 19l2-2M19 19l-2-2"/></svg><label class="sr-only" for="campEncName">Nombre del encuentro</label><input id="campEncName" name="name" maxlength="80" placeholder="Nuevo encuentro: Emboscada en el puente…"><button class="camp-btn" type="submit">Preparar</button></form>`}
+          ${s.sessions.current ? `<form class="camp-quick" id="campSessEnd"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><label class="sr-only" for="campSessSum">Resumen de la sesión</label><input id="campSessSum" name="summary" maxlength="2000" placeholder="Resumen de la sesión ${s.sessions.current.number} (opcional)"><button class="camp-btn" type="submit">Terminar sesión</button></form>` : ''}
         </section>
         <section class="camp-section" id="campDmNotes"></section>` : ''}
 
         <section class="camp-section">
-          <h2 class="camp-h2">Últimas entradas del diario <button class="camp-btn camp-btn--ghost" type="button" data-go="diario">Ver el diario</button></h2>
+          <h2 class="camp-h2">Diario <button class="camp-btn camp-btn--ghost" type="button" data-go="diario">Ver todo</button></h2>
           ${h.diary.length ? `<ul class="camp-list">${h.diary.map((e) => `
             <li class="camp-row"><span><strong>${esc(e.title)}</strong>
               <span class="camp-row__meta">${dayLabel(e.date)} · ${esc(e.kindLabel)} · ${esc(e.author.username)}</span></span></li>`).join('')}</ul>`
             : '<p class="camp-note">Todavía no hay entradas.</p>'}
         </section>
 
-        <section class="camp-section">
-          <h2 class="camp-h2">${h.isDm ? 'Últimos cambios de personajes' : 'Últimos cambios de tus personajes'}</h2>
-          ${changes.length ? `<ul class="camp-acts">${changes.slice(0, 8).map(actRow).join('')}</ul>` : '<p class="camp-note">Sin cambios registrados.</p>'}
-        </section>
-
-        ${h.isDm ? `
-        <section class="camp-section">
-          <h2 class="camp-h2">Actividad reciente</h2>
-          ${h.activity.length ? `<ul class="camp-acts">${h.activity.map(actRow).join('')}</ul>` : '<p class="camp-note">Sin actividad todavía.</p>'}
-        </section>` : ''}
+        ${fold(h.isDm ? 'Cambios en los personajes' : 'Cambios en tus personajes', changes.length ? `<ul class="camp-acts">${changes.slice(0, 8).map(actRow).join('')}</ul>` : '<p class="camp-note">Sin cambios registrados.</p>')}
+        ${h.isDm ? fold('Actividad reciente', h.activity.length ? `<ul class="camp-acts">${h.activity.map(actRow).join('')}</ul>` : '<p class="camp-note">Sin actividad todavía.</p>') : ''}
       </div>`;
     box.onclick = (e) => {
       const b = e.target.closest('[data-go]');
@@ -186,7 +188,7 @@
     $('campEnc')?.addEventListener('submit', (e) => {
       e.preventDefault();
       busy(e.submitter, async () => {
-        await A.combatCreate(c.shortId, { name: String(new FormData(e.target).get('name') || '').trim() || 'Combate' });
+        await A.combatCreate(c.shortId, { name: String(new FormData(e.target).get('name') || '').trim() || 'Combate', draft: true });
         location.href = `mesa.html?c=${encodeURIComponent(c.shortId)}`;
       });
     });
@@ -202,6 +204,7 @@
     let c, table;
     try { [c, table] = await Promise.all([A.get(ref), A.table(ref)]); } catch (e) { return fail(e); }
     document.title = `${c.name} - La Cripta`;
+    c.party = table.cards;
     const linkUrl = (code) => `${location.origin}${location.pathname}?invitar=${code}`;
     const pending = c.characters.filter((x) => x.status === 'PENDIENTE');
     const approved = c.characters.filter((x) => x.status === 'APROBADO');
@@ -222,7 +225,7 @@
     const toggle = (path, label, on, hint = '') => `<label class="camp-switch"><input type="checkbox" data-setting="${path}" ${on ? 'checked' : ''}><span>${esc(label)}${hint ? ` <span class="camp-hint">${esc(hint)}</span>` : ''}</span></label>`;
 
     const TABS = [
-      ['home', 'Home'], ['diario', 'Diario'], ['personajes', 'Personajes'], ['mesa', 'Mesa'], ['libros', 'Libros'],
+      ['home', 'Inicio'], ['diario', 'Diario'], ['personajes', 'Personajes'], ['libros', 'Libros'],
       ...(c.isDm ? [['biblioteca', 'Biblioteca'], ['config', 'Configuración']] : [])
     ];
     const tabOf = (id) => (id !== 'libros' && TABS.some(([t]) => t === id) ? id : 'home');
@@ -237,7 +240,7 @@
           <h2 class="camp-title">${esc(c.name)}</h2>
           <p class="camp-card__meta">DM ${esc(c.dm)} · ${esc(STATUS_OPTS[c.status] || c.status)} · creada el ${fmt(c.createdAt)}</p>
         </div>
-        <a class="btn-primary camp-open" href="mesa.html?c=${esc(c.shortId)}">Abrir la mesa</a>
+        <a class="btn-primary camp-open" href="mesa.html?c=${esc(c.shortId)}">Entrar a la mesa →</a>
       </section>
       <nav class="camp-tabs" role="tablist" aria-label="Secciones de la campaña">
         ${TABS.map(([id, label]) => id === 'mesa' || id === 'libros'
@@ -325,6 +328,7 @@
           ${toggle('selfManage.hands', 'Objetos en las manos', s.selfManage.hands)}
           ${toggle('selfManage.slots', 'Espacios de conjuro', s.selfManage.slots, 'lanzar conjuros con espacio y ajustarlos')}
           ${toggle('selfManage.resources', 'Recursos de clase y usos', s.selfManage.resources, 'furia, ki, cargas, usos de rasgos y descansos')}
+          ${toggle('selfManage.portrait', 'Foto del personaje', s.selfManage.portrait)}
         </div>
         <h3 class="camp-h3">Mesa</h3>
         <div class="camp-switches">

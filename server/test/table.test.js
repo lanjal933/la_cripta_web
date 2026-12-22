@@ -47,3 +47,68 @@ test('daño consume temporales y la curación desde 0 reinicia salvaciones', () 
   assert.ok(T.applyHp(st, { op: 'damage', amount: -3 }).error);
   assert.equal(T.normState({}, 15).hp, 15); // sin estado: vida llena
 });
+
+test('ventaja y desventaja se quedan con el mejor o el peor d20', () => {
+  const seq = (...v) => () => v.shift();
+  const adv = T.rollMode('1d20+3', 'ventaja', seq(4, 17));
+  assert.equal(adv.total, 20);
+  assert.deepEqual(adv.terms[0].results, [17]);
+  assert.deepEqual(adv.terms[0].dropped, [4]);
+  assert.equal(T.rollMode('1d20+3', 'desventaja', seq(4, 17)).total, 7);
+  assert.equal(T.rollMode('1d20+3', 'normal', seq(4)).total, 7);
+  assert.equal(T.rollMode('2d6', 'ventaja', seq(2, 3)).total, 5); // sin d20 no cambia nada
+});
+
+test('salvaciones de muerte', () => {
+  const down = () => T.normState({ hp: 0 }, 20);
+  assert.ok(T.deathSave(T.normState({ hp: 5 }, 20), 10).error);
+  assert.equal(T.deathSave(down(), 20).state.hp, 1);
+  assert.equal(T.deathSave(down(), 1).state.deathSaves.fail, 2);
+  let st = down();
+  for (let i = 0; i < 3; i++) st = T.deathSave(st, 12).state;
+  assert.equal(st.deathSaves.ok, 3);
+  assert.ok(T.deathSave(st, 12).error);
+  st = T.deathSave(T.deathSave(down(), 1).state, 2).state;
+  assert.equal(st.deathSaves.dead, true);
+});
+
+test('configuración de la mesa: valores por defecto y entradas raras', () => {
+  const d = T.settingsOf({});
+  assert.equal(d.partyLife, 'numeros');
+  assert.equal(d.freeRolls, true);
+  assert.equal(d.panels.history, true);
+  const s = T.settingsOf({ partyLife: 'x', freeRolls: 'no', guide: false, panels: { spells: false, otro: false } });
+  assert.equal(s.partyLife, 'numeros');
+  assert.equal(s.freeRolls, true);
+  assert.equal(s.guide, false);
+  assert.equal(s.panels.spells, false);
+  assert.equal('otro' in s.panels, false);
+});
+
+test('el jugador solo recibe de otro PJ lo que el DM permite', () => {
+  const card = { mine: false, hp: { current: 4, max: 17, temp: 0 }, life: { id: 'vivo', label: 'Vivo' }, deathSaves: { ok: 1, fail: 0 }, character: { name: 'Borin', ac: 15, xp: 9, blines: 3 }, hands: { main: { name: 'Hacha' }, off: null, options: [] }, conditions: [{ id: 'derribado' }] };
+  const view = (extra, isDm = false) => T.redactCard(card, { isDm, settings: T.settingsOf(extra) });
+  assert.equal(view({}), card);
+  assert.equal(view({ partyLife: 'oculta', partyDetails: false }, true), card);
+  assert.deepEqual(view({ partyLife: 'banda' }).hp, { hidden: true, band: 'Malherido' });
+  assert.equal(view({ partyLife: 'oculta' }).life, null);
+  const limited = view({ partyDetails: false });
+  assert.equal(limited.character.ac, null);
+  assert.equal(limited.character.name, 'Borin');
+  assert.deepEqual(limited.conditions, []);
+  assert.equal(limited.hands.main, null);
+  assert.equal(T.redactCard({ ...card, mine: true }, { isDm: false, settings: T.settingsOf({ partyLife: 'oculta' }) }).hp.current, 4);
+});
+
+test('comandos: kh y kl se quedan con los mejores o los peores', () => {
+  const seq = [2, 6, 4, 1];
+  let i = 0;
+  const r = T.roll('4d6kh3+2', () => seq[i++]);
+  assert.deepStrictEqual(r.terms[0].results, [6, 4, 2]);
+  assert.deepStrictEqual(r.terms[0].dropped, [1]);
+  assert.strictEqual(r.total, 14);
+  assert.strictEqual(r.formula, '4d6kh3 + 2');
+  i = 0;
+  assert.strictEqual(T.roll('2d20kl1', () => seq[i++]).total, 2);
+  assert.ok(T.parseFormula('2d6kh3').errors.length);
+});

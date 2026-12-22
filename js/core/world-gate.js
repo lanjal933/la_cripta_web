@@ -71,14 +71,18 @@
   function addVttTeaser() {
     var links = document.querySelector('nav .flex.flex-wrap, nav [data-nav-links]');
     if (!links || document.getElementById('navVtt')) return;
-    [['navCampanas', 'Campañas'], ['navVtt', 'VTT']].forEach(function (item) {
-      var soon = document.createElement('span');
-      soon.id = item[0];
-      soon.className = 'nav-link nav-soon';
-      soon.setAttribute('aria-disabled', 'true');
-      soon.innerHTML = item[1] + ' <small>próximamente</small>';
-      links.appendChild(soon);
-    });
+    var camp = document.createElement('a');
+    camp.id = 'navCampanas';
+    camp.className = 'nav-link';
+    camp.href = href('campanas.html');
+    camp.textContent = 'Campañas';
+    links.appendChild(camp);
+    var vtt = document.createElement('span');
+    vtt.id = 'navVtt';
+    vtt.className = 'nav-link nav-soon';
+    vtt.setAttribute('aria-disabled', 'true');
+    vtt.innerHTML = 'VTT <small>próximamente</small>';
+    links.appendChild(vtt);
   }
 
   // Barra secundaria de La Cripta: segunda fila de la barra fija

@@ -19,7 +19,8 @@
     draft: loadDraft(),   // tirada en construcción: { counts, mod, formula, label, visibility }
     rolling: false,
     live: false,
-    moreRolls: true
+    moreRolls: true,
+    sheet: null           // ficha abierta en el modal: { linkId, box }
   };
 
   function loadDraft() {
@@ -60,33 +61,58 @@
     return `<span class="roll__pic" aria-hidden="true">${pic ? `<img src="${esc(pic)}" alt="">` : esc(initials(r.character.name || ''))}</span>`;
   }
 
-  function cardHtml(cd) {
-    const ch = cd.character;
+  /** La barra de vida. Si el DM no comparte los números, solo el estado aproximado (o nada). */
+  function hpHtml(cd) {
+    if (cd.hp.hidden) return cd.hp.band ? `<p class="mc-band">${esc(cd.hp.band)}</p>` : '';
     const pct = Math.max(0, Math.min(100, Math.round((cd.hp.current / cd.hp.max) * 100)));
     const lvl = pct > 50 ? 'ok' : pct > 25 ? 'mid' : 'low';
+    return `<button class="mc-hp mc-hp--${lvl}" type="button" data-hp="${cd.linkId}" aria-label="Vida ${cd.hp.current} de ${cd.hp.max}${cd.hp.temp ? `, ${cd.hp.temp} temporales` : ''}. ${canEdit(cd, 'hp') ? 'Editar' : 'Ver detalle'}">
+          <span class="mc-hp__bar" style="width:${pct}%"></span>
+          <span class="mc-hp__text">${cd.hp.current} / ${cd.hp.max}${cd.hp.temp ? ` <span class="mc-hp__temp">+${cd.hp.temp} tmp</span>` : ''}</span>
+          <span class="mc-hp__edit" aria-hidden="true">${canEdit(cd, 'hp') ? '✎' : ''}</span>
+        </button>`;
+  }
+
+  /** El resto del grupo: retrato, nombre, vida y condiciones; la ficha resumida, a un toque. */
+  function compactHtml(cd, turn) {
+    const ch = cd.character;
+    return `
+      <article class="mc mc--mini ${state.selected === cd.linkId ? 'is-selected' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
+        <header class="mc__head">
+          <button class="mc__portrait" type="button" data-select="${cd.linkId}" title="${isDm() ? 'Jugar con este personaje' : esc(ch.name)}">
+            ${ch.portrait ? `<img src="${esc(ch.portrait)}" alt="">` : `<span aria-hidden="true">${esc(initials(ch.name))}</span>`}
+          </button>
+          <div class="mc__id"><h3 class="mc__name">${esc(ch.name)}</h3><p class="mc__sub">${turn ? '▶ Su turno' : esc(ch.className || cd.player || '')}</p></div>
+          <button class="mc-mini mc-mini--open" type="button" data-expand="${cd.linkId}" aria-label="Ver la ficha de ${esc(ch.name)}" title="Ver la ficha"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M15 9h3M15 13h3"/></svg></button>
+        </header>
+        ${hpHtml(cd)}
+        ${cd.conditions.length ? `<div class="mc-conds">${cd.conditions.map((x) => `<span class="mc-cond">${esc(x.name)}</span>`).join('')}</div>` : ''}
+        ${cd.hp.current <= 0 && cd.life.id !== 'muerto' ? deathHtml(cd) : ''}
+      </article>`;
+  }
+
+  function cardHtml(cd) {
+    const ch = cd.character;
     const selected = state.selected === cd.linkId;
-    const lifeIcon = { vivo: '●', inconsciente: '◐', muerto: '✕' }[cd.life.id];
+    const lifeIcon = { vivo: '●', inconsciente: '◐', muerto: '✕' }[cd.life?.id];
     const editHands = canEdit(cd, 'hands');
     const turn = window.MesaCombat?.turnLinkId() === cd.linkId;
     return `
-      <article class="mc ${selected ? 'is-selected' : ''} ${cd.active ? 'is-active' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life.id}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
-        ${turn ? '<span class="mc__turn">▶ Su turno</span>' : ''}
+      <article class="mc ${selected ? 'is-selected' : ''} ${cd.active ? 'is-active' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
         <header class="mc__head">
           <button class="mc__portrait" type="button" data-select="${cd.linkId}" aria-pressed="${selected}" title="${selected ? 'Tirando con este personaje' : 'Tirar con este personaje'}">
             ${ch.portrait ? `<img src="${esc(ch.portrait)}" alt="">` : `<span aria-hidden="true">${esc(initials(ch.name))}</span>`}
           </button>
           <div class="mc__id">
             <h3 class="mc__name">${esc(ch.name)}</h3>
-            <p class="mc__sub">Nv ${ch.level} · ${esc(ch.className || '')} · <span class="mc__dni">${esc(ch.shortId)}</span></p>
-            <p class="mc__sub"><span class="mc-origin mc-origin--${ch.mode === 'CRIPTA' ? 'cripta' : 'libre'}">${esc(ch.origin)}</span> · ${esc(cd.player || '')}</p>
+            <p class="mc__sub">Nv ${ch.level} · ${esc(ch.className || '')}</p>
+            <p class="mc__sub">${esc(cd.player || '')} · ${esc(ch.origin)} · <span class="mc__dni">${esc(ch.shortId)}</span></p>
+            ${cd.mine || isDm() ? `<button class="mesa-link mc__photo" type="button" data-photo="${cd.linkId}">${ch.portrait ? 'Cambiar foto' : 'Poner foto'}</button>` : ''}
           </div>
-          ${selected ? '<span class="mc__sel" title="Seleccionado para tirar">◆<span class="sr-only">Seleccionado</span></span>' : ''}
         </header>
-        <button class="mc-hp mc-hp--${lvl}" type="button" data-hp="${cd.linkId}" aria-label="Vida ${cd.hp.current} de ${cd.hp.max}${cd.hp.temp ? `, ${cd.hp.temp} temporales` : ''}. ${canEdit(cd, 'hp') ? 'Editar' : 'Ver detalle'}">
-          <span class="mc-hp__bar" style="width:${pct}%"></span>
-          <span class="mc-hp__text">${cd.hp.current} / ${cd.hp.max}${cd.hp.temp ? ` <span class="mc-hp__temp">+${cd.hp.temp} tmp</span>` : ''}</span>
-          <span class="mc-hp__edit" aria-hidden="true">${canEdit(cd, 'hp') ? '✎' : '🔍'}</span>
-        </button>
+        ${hpHtml(cd)}
+        ${cd.hp.current <= 0 && cd.life?.id !== 'muerto' ? deathHtml(cd) : ''}
+        ${cd.limited ? '' : `
         <dl class="mc-stats">
           <div><dt>CA</dt><dd>${ch.ac ?? '—'}</dd></div>
           ${xpStat(ch)}
@@ -101,13 +127,37 @@
         <div class="mc-conds">
           ${cd.conditions.map((x) => `<span class="mc-cond" title="${esc([x.name, x.note, x.rounds ? `${x.rounds} rondas` : '', x.source ? `por ${x.source}` : ''].filter(Boolean).join(' · '))}">${esc(x.name)}</span>`).join('') || '<span class="mc-cond mc-cond--none">Sin condiciones</span>'}
           ${canEdit(cd, 'conditions') ? `<button class="mc-mini" type="button" data-conds="${cd.linkId}" aria-label="Editar condiciones">＋</button>` : ''}
-        </div>
+        </div>`}
         <footer class="mc__foot">
           ${cd.mine
-            ? (cd.active ? '<span class="mc-inuse">✓ En uso</span>' : `<button class="mc-use" type="button" data-use="${cd.linkId}">Usar este personaje</button>`)
+            ? (state.table.cards.filter((c) => c.mine).length < 2 ? '' : cd.active ? '<span class="mc-inuse">✓ En uso</span>' : `<button class="mc-use" type="button" data-use="${cd.linkId}">Usar este personaje</button>`)
             : (cd.active ? '<span class="mc-inuse mc-inuse--other">En uso</span>' : '')}
         </footer>
       </article>`;
+  }
+
+  function deathHtml(cd) {
+    const ds = cd.deathSaves || { ok: 0, fail: 0 };
+    const pips = (n, cls) => [0, 1, 2].map((i) => `<i class="mc-pip ${i < n ? cls : ''}"></i>`).join('');
+    return `
+      <div class="mc-death" role="group" aria-label="Salvaciones de muerte: ${ds.ok} éxitos y ${ds.fail} fallos">
+        <span>Éxitos ${pips(ds.ok, 'is-ok')}</span><span>Fallos ${pips(ds.fail, 'is-fail')}</span>
+        ${ds.ok >= 3 ? '<strong>Estable</strong>' : cd.mine || isDm() ? `<button class="mc-use" type="button" data-death="${cd.linkId}">Tirar salvación de muerte</button>` : ''}
+      </div>`;
+  }
+
+  function renderSheet() {
+    const cd = state.sheet && cardOf(state.sheet.linkId);
+    if (cd) state.sheet.box.innerHTML = cardHtml(cd);
+  }
+
+  function openSheet(cd) {
+    const d = dialog('Personaje', '');
+    d.classList.add('mesa-dlg--sheet');
+    state.sheet = { linkId: cd.linkId, box: d.querySelector('.mesa-dlg__body') };
+    d.addEventListener('close', () => { if (state.sheet?.box === d.querySelector('.mesa-dlg__body')) state.sheet = null; });
+    d.addEventListener('click', onCardClick);
+    renderSheet();
   }
 
   function renderCards() {
@@ -116,10 +166,16 @@
     if (!t.cards.length) {
       box.innerHTML = `<p class="mesa-empty">No hay personajes aprobados en la campaña. <a href="campanas.html?c=${esc(ref)}">Sumá o aprobá personajes</a>.</p>`;
     } else {
-      box.innerHTML = t.cards.map(cardHtml).join('');
+      const rank = (c) => (c.linkId === state.selected ? 0 : c.mine ? 1 : 2);
+      box.innerHTML = [...t.cards].sort((a, b) => rank(a) - rank(b)).map((c) => compactHtml(c, window.MesaCombat?.turnLinkId() === c.linkId)).join('');
     }
+    renderSheet();
+    const fighting = !!window.MesaCombat?.inCombat();
+    if (fighting !== state.fighting) { state.fighting = fighting; $('mesaSheets').open = !fighting; } // en combate manda la lista de turnos
     renderRollingAs();
     window.MesaConsole?.setCharacter(state.selected);
+    document.body.classList.toggle('mesa-player', !isDm());
+    window.MesaSimple?.sync({ isDm: isDm(), settings: settings() });
   }
 
   // ─────────────── Dados ───────────────
@@ -160,6 +216,7 @@
     $('mesaFormulaErr').textContent = errors[0] || '';
     $('mesaFormula').setAttribute('aria-invalid', String(!!errors.length));
     $('mesaRoll').disabled = !f || !!errors.length || state.rolling;
+    $('mesaRoll').textContent = f && !errors.length ? `Tirar ${f}` : 'Tirar';
     return !errors.length && !!f;
   }
 
@@ -193,33 +250,75 @@
     return terms.map((t, i) => {
       const sign = i === 0 ? (t.kind === 'dice' ? (t.sign < 0 ? '−' : '') : (t.value < 0 ? '−' : '')) : ((t.kind === 'dice' ? t.sign < 0 : t.value < 0) ? ' − ' : ' + ');
       if (t.kind === 'mod') return `${sign}<span class="rt-mod">${Math.abs(t.value)}</span>`;
-      const res = t.results.map((r) => `<span class="rt-die die--${DIE_SHAPES[t.sides] || 'dx'} ${r === t.sides ? 'is-max' : r === 1 ? 'is-min' : ''}" title="d${t.sides}">${r}</span>`).join('');
-      return `${sign}<span class="rt-group"><span class="rt-label">${t.count}d${t.sides}</span>${res}</span>`;
+      const die = (r, cls, title) => `<span class="rt-die die--${DIE_SHAPES[t.sides] || 'dx'} ${cls}" title="${title}">${r}</span>`;
+      const res = t.results.map((r) => die(r, `${r === t.sides ? 'is-max' : r === 1 ? 'is-min' : ''}${t.mode ? ' is-kept' : ''}`, `d${t.sides}${t.mode ? ' · se usa' : ''}`)).join('');
+      const out = (t.dropped || []).map((r) => die(r, 'is-drop', `Descartado${t.mode ? ` por ${t.mode}` : ''}`)).join('');
+      const tag = t.mode ? `<span class="rt-tag">${t.mode === 'ventaja' ? 'Ventaja' : 'Desventaja'}</span>` : '';
+      return `${sign}<span class="rt-group">${tag}${res}${out}</span>`;
     }).join('');
   }
 
+  const natOf = (r) => (r.terms?.[0]?.kind === 'dice' && r.terms[0].sides === 20 && r.terms[0].count === 1 ? r.terms[0].results[0] : null);
+
   function rollHtml(r) {
     const [visLabel, visIcon] = VIS[r.visibility] || VIS.PUBLICA;
-    const nat = r.terms.length && r.terms[0].kind === 'dice' && r.terms[0].sides === 20 && r.terms[0].count === 1 ? r.terms[0].results[0] : null;
-    const used = r.context?.kind === 'uso';
     if (r.context?.kind === 'evento') {
-      return `<li class="roll roll--event ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''}"><span class="roll__event">⚔ ${esc(r.label || '')}</span><span class="roll__time">${time(r.at)}${r.visibility !== 'PUBLICA' ? ` · ${VIS[r.visibility][1]}` : ''}</span></li>`;
+      return `<li class="roll roll--event ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''}"><span class="roll__event">⚔ ${esc(r.label || '')}</span><span class="roll__time">${time(r.at)}${r.visibility !== 'PUBLICA' ? ` · ${visIcon}` : ''}</span></li>`;
     }
-    const extra = [r.context?.target ? `→ ${r.context.target}` : '', ...(r.context?.spent || []), r.context?.approval === 'PENDIENTE' ? '⏳ Para aprobar por el DM' : ''].filter(Boolean);
+    const nat = natOf(r);
+    const used = r.context?.kind === 'uso';
+    const who = r.character?.name || r.user || '';
+    const off = r.context?.voided;
+    const extra = [off ? `Anulada por ${off.by}` : '', r.context?.target ? `→ ${r.context.target}` : '', ...(r.context?.spent || []), r.context?.approval === 'PENDIENTE' ? '⏳ Para aprobar por el DM' : ''].filter(Boolean);
     return `
-      <li class="roll ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''}">
-        <div class="roll__top">
-          <span class="roll__who">${rollPortrait(r)}<span>${esc(r.character?.name || r.user || '')}${r.character ? ` <span class="roll__user">(${esc(r.user || '')})</span>` : ''}</span></span>
-          <span class="roll__time">${time(r.at)}</span>
+      <li class="roll ${off ? 'roll--void' : ''} ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''} ${nat === 20 ? 'roll--crit' : nat === 1 ? 'roll--fumble' : ''}">
+        ${rollPortrait(r) || `<span class="roll__pic" aria-hidden="true">${esc(initials(who))}</span>`}
+        <div class="roll__main">
+          <p class="roll__head"><strong>${esc(who)}</strong>${r.label ? ` <span class="roll__label">${esc(r.label)}</span>` : ''}${nat === 20 ? ' <span class="roll__nat">¡Crítico!</span>' : nat === 1 ? ' <span class="roll__nat">Pifia</span>' : ''}${r.visibility !== 'PUBLICA' ? ` <span title="${visLabel}">${visIcon}</span>` : ''}</p>
+          ${used ? '<p class="roll__extra">Uso registrado</p>' : `<div class="roll__terms">${termsHtml(r.terms)}</div>`}
+          ${extra.length ? `<p class="roll__extra">${extra.map(esc).join(' · ')}</p>` : ''}
         </div>
-        ${r.label ? `<p class="roll__label">${esc(r.label)}</p>` : ''}
-        ${used ? '' : `<div class="roll__body">
-          <span class="roll__terms">${termsHtml(r.terms)}</span>
-          <span class="roll__total ${nat === 20 ? 'is-crit' : nat === 1 ? 'is-fumble' : ''}" aria-label="Total ${r.total}">${r.total}</span>
-        </div>`}
-        ${extra.length ? `<p class="roll__extra">${extra.map(esc).join(' · ')}</p>` : ''}
-        <p class="roll__meta">${used ? 'Uso registrado' : `<code>${esc(r.formula)}</code>`} · <span class="roll__vis">${visIcon} ${visLabel}</span>${r.context?.cripta ? ' · <strong>Cripta</strong>' : ''}${nat === 20 ? ' · <strong>¡20 natural!</strong>' : nat === 1 ? ' · <strong>1 natural</strong>' : ''}</p>
+        <div class="roll__side">
+          ${used ? '' : `<span class="roll__total" aria-label="Total ${r.total}">${r.total}</span>`}
+          <button class="roll__info" type="button" data-roll="${esc(r.id)}" aria-label="Detalle de la tirada de ${esc(who)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+        </div>
+        ${voidBtn(r)}
       </li>`;
+  }
+
+  const canVoid = (r) => !r.context?.voided && ['libre', 'prueba', 'accion', 'uso'].includes(r.context?.kind) && r.context?.rollKind !== 'iniciativa' && (isDm() || r.userId === state.me?.id);
+  const voidBtn = (r, text = 'Anular') => (canVoid(r) ? `<button type="button" class="res__void" data-void="${esc(r.id)}">${text}</button>` : '');
+
+  async function voidRoll(btn) {
+    const r = state.rolls.find((x) => String(x.id) === btn.dataset.void);
+    if (!confirm(`¿Anular «${r?.label || r?.formula || 'esta tirada'}»? Queda marcada en el registro.`)) return;
+    btn.disabled = true;
+    try {
+      const out = await A.voidRoll(ref, btn.dataset.void);
+      let changed = false;
+      for (const x of out.rolls) changed = addRoll(x) || changed;
+      if (changed) renderHistory();
+      $('mesaResult').innerHTML = '<p class="res__hint">Tirada anulada.</p>';
+      toast('Tirada anulada.');
+      await window.MesaConsole?.voided(out.rolls.filter((x) => x.context?.voided));
+    } catch (ex) { toast(errText(ex), 'error'); btn.disabled = false; }
+  }
+
+  function openRoll(r) {
+    const [visLabel, visIcon] = VIS[r.visibility] || VIS.PUBLICA;
+    const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '');
+    dialog(r.label || 'Tirada', `
+      <p class="rd__total">${r.total}</p>
+      <div class="roll__terms rd__terms">${termsHtml(r.terms)}</div>
+      <dl class="rd">
+        ${row('Quién', esc(r.character?.name ? `${r.character.name} · ${r.user || ''}` : r.user || ''))}
+        ${row('Fórmula', `<code>${esc(r.formula)}</code>`)}
+        ${row('La ven', `${visIcon} ${visLabel}`)}
+        ${row('Hora', time(r.at))}
+        ${row('Contra', esc(r.context?.target || ''))}
+        ${row('Gasto', esc((r.context?.spent || []).join(' · ')))}
+        ${row('Modo', r.context?.cripta ? 'Cripta' : '')}
+      </dl>`);
   }
 
   function renderHistory() {
@@ -229,30 +328,55 @@
   }
 
   function addRoll(r, top = true) {
-    if (state.rollIds.has(r.id)) return false;
+    if (state.rollIds.has(r.id)) {
+      const i = state.rolls.findIndex((x) => x.id === r.id);
+      if (i < 0 || !r.context?.voided || state.rolls[i].context?.voided) return false;
+      state.rolls[i] = r;
+      return true;
+    }
     state.rollIds.add(r.id);
     if (top) state.rolls.unshift(r); else state.rolls.push(r);
     return true;
   }
 
-  function showResult(r) {
-    $('mesaResult').innerHTML = `
-      <p class="res__who">${esc(r.character?.name || r.user)}${r.label ? ` · ${esc(r.label)}` : ''}</p>
-      <p class="res__total">${r.total}</p>
-      <p class="res__terms">${termsHtml(r.terms)}</p>
-      <p class="res__meta"><code>${esc(r.formula)}</code>${r.visibility !== 'PUBLICA' ? ` · ${VIS[r.visibility][1]} ${VIS[r.visibility][0]}` : ''}</p>`;
+  /** Los dados que salieron, para animarlos. El resultado ya lo decidió el servidor. */
+  function diceOf(rolls) {
+    const out = [];
+    for (const r of rolls) for (const t of r.terms || []) {
+      if (t.kind !== 'dice') continue;
+      const sides = [4, 6, 8, 10, 12, 20, 100].includes(t.sides) ? t.sides : 6;
+      for (const value of t.results || []) out.push({ sides, value, kept: !!t.mode });
+      for (const value of t.dropped || []) out.push({ sides, value, dropped: true });
+    }
+    return out;
   }
 
-  /** Animación visual mientras el servidor tira: caras que cambian rápido. No decide nada. */
-  function animate(formula) {
-    const { terms } = T.parseFormula(formula);
-    const dice = [];
-    for (const t of terms) if (t.kind === 'dice') for (let i = 0; i < Math.min(t.count, 8); i++) dice.push(t.sides);
-    $('mesaResult').innerHTML = `<div class="res__tumble" aria-hidden="true">${dice.map((s) => `<span class="tumble die--${DIE_SHAPES[s] || 'd20'}"><span>${s}</span></span>`).join('')}</div><p class="sr-only" role="status">Tirando…</p>`;
-    if (reduceMotion) return () => {};
-    const nodes = [...$('mesaResult').querySelectorAll('.tumble span')];
-    const id = setInterval(() => nodes.forEach((n, i) => { n.textContent = 1 + Math.floor(Math.random() * dice[i]); }), 70);
-    return () => clearInterval(id);
+  function writeResult(rolls) {
+    const box = $('mesaResult');
+    box.classList.add('is-on');
+    box.innerHTML = rolls.map((r, i) => {
+      const d20 = (r.terms || []).find((t) => t.kind === 'dice' && t.sides === 20 && t.results.length === 1)?.results[0];
+      const adv = (r.terms || []).find((t) => t.mode);
+      return `
+      <p class="res__total ${d20 === 20 ? 'is-crit' : d20 === 1 ? 'is-fumble' : ''}">${r.total}</p>
+      <p class="res__who">${esc(r.character?.name || r.user)}${r.label ? ` · ${esc(r.label)}` : ''}${adv ? `<span class="res__pair">${adv.mode === 'ventaja' ? 'Ventaja' : 'Desventaja'} <b>${adv.results[0]}</b><s>${adv.dropped[0]}</s></span>` : ''}<br><small class="res__meta"><code>${esc(r.formula)}</code>${r.visibility !== 'PUBLICA' ? ` · ${VIS[r.visibility][1]} ${VIS[r.visibility][0]}` : ''}</small> ${i ? '' : voidBtn(r, 'Anular tirada')}</p>`;
+    }).join('');
+  }
+
+  let throwSeq = 0;
+  /** Tira los dados en la bandeja y muestra el total cuando frenan. */
+  function showResult(...rolls) {
+    const list = diceOf(rolls);
+    const seq = ++throwSeq;
+    if (!list.length || !window.MesaDados || settings().dice3d === false) return writeResult(rolls);
+    const box = $('mesaResult');
+    box.classList.remove('is-on');
+    box.innerHTML = '<p class="sr-only">Tirando…</p>';
+    $('mesaTray').scrollIntoView({ block: 'nearest' });
+    let shown = false;
+    const show = () => { if (!shown && seq === throwSeq) { shown = true; writeResult(rolls); } };
+    window.MesaDados.roll(list).then(show);
+    setTimeout(show, 2500); // en una pestaña en segundo plano la animación no avanza
   }
 
   async function doRoll() {
@@ -260,17 +384,14 @@
     state.rolling = true;
     $('mesaRoll').disabled = true;
     const formula = $('mesaFormula').value.trim();
-    const stop = animate(formula);
-    const wait = new Promise((r) => setTimeout(r, reduceMotion ? 0 : 650));
     try {
-      const [r] = await Promise.all([A.roll(ref, {
-        formula, label: $('mesaLabel').value.trim() || undefined, visibility: $('mesaVis').value, linkId: state.selected || undefined
-      }), wait]);
-      stop();
+      const r = await A.roll(ref, {
+        formula, mode: $('mesaMode').value, label: $('mesaLabel').value.trim() || undefined, visibility: $('mesaVis').value, linkId: state.selected || undefined
+      });
+      $('mesaMode').value = 'normal';
       showResult(r);
       if (addRoll(r)) renderHistory();
     } catch (e) {
-      stop();
       $('mesaResult').innerHTML = `<p class="res__err" role="alert">${esc(errText(e))}</p>`;
     } finally {
       state.rolling = false;
@@ -291,24 +412,44 @@
     return d;
   }
 
-  const ACTION_LABEL = { 'table.hp.damage': 'Daño', 'table.hp.heal': 'Curación', 'table.hp.set': 'Vida fijada', 'table.hp.temp': 'Temporales', 'table.conditions': 'Condiciones', 'table.hands': 'Manos', 'campaign.character.review': 'Revisión del DM', 'campaign.character.link': 'Entró a la campaña', 'campaign.character.remove': 'Salió de la campaña' };
+  /** Recorta al centro y achica a 256 px: así la foto pesa poco. */
+  async function shrink(file) {
+    const img = await createImageBitmap(file);
+    const side = Math.min(img.width, img.height);
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
 
-  async function loadHistory(cd, box) {
-    if (!isDm() && !cd.mine) { box.innerHTML = '<p class="mesa-note">El historial lo ven el dueño del PJ y el DM.</p>'; return; }
-    box.innerHTML = '<p class="mesa-note">Cargando historial…</p>';
-    try {
-      const rows = await A.history(ref, cd.linkId);
-      box.innerHTML = rows.length ? `<ol class="hist">${rows.map((h) => {
-        const b = h.before || {}, a = h.after || {};
-        let change = '';
-        if ('hp' in a || 'temp' in a) {
-          if (b.hp !== a.hp) change += `Vida ${b.hp ?? '—'} → ${a.hp}. `;
-          if (b.temp !== a.temp) change += `Temporales ${b.temp ?? 0} → ${a.temp}. `;
-          if (String(b.conditions) !== String(a.conditions)) change += `Condiciones: ${(a.conditions || []).join(', ') || 'ninguna'}. `;
-        } else if (a.status) change = `${b.status ? `${b.status} → ` : ''}${a.status}`;
-        return `<li><span class="hist__when">${new Date(h.at).toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span> <strong>${esc(ACTION_LABEL[h.action] || h.action)}</strong> por ${esc(h.by)} · ${esc(change.trim())}${h.reason ? ` <em>«${esc(h.reason)}»</em>` : ''}</li>`;
-      }).join('')}</ol>` : '<p class="mesa-note">Sin cambios registrados.</p>';
-    } catch (e) { box.innerHTML = `<p class="res__err">${esc(errText(e))}</p>`; }
+  function openPhoto(cd) {
+    if (!canEdit(cd, 'portrait')) return toast('El DM desactivó el cambio de foto.', 'error');
+    const pic = cd.character.portrait;
+    const d = dialog(`Foto de ${cd.character.name}`, `
+      <div class="photo">
+        <span class="photo__view">${pic ? `<img src="${esc(pic)}" alt="">` : esc(initials(cd.character.name))}</span>
+        <label class="photo__pick">Elegir imagen<input type="file" accept="image/*" class="sr-only"></label>
+        <p class="mesa-note">Se recorta en cuadrado. Se usa en esta campaña.</p>
+        <div class="photo__actions">
+          ${cd.character.ownPicture ? '<button type="button" class="camp-btn camp-btn--ghost" data-drop>Quitar</button>' : ''}
+          <button type="button" class="camp-btn" data-save disabled>Guardar</button>
+        </div>
+      </div>`);
+    let image = null;
+    const send = async (value, btn) => {
+      btn.disabled = true;
+      try { replaceCard(await A.portrait(ref, cd.linkId, value)); d.close(); window.MesaCombat?.refresh?.(); toast('Foto actualizada.'); }
+      catch (ex) { toast(errText(ex), 'error'); btn.disabled = false; }
+    };
+    d.querySelector('input').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try { image = await shrink(file); } catch { return toast('No pude leer esa imagen.', 'error'); }
+      d.querySelector('.photo__view').innerHTML = `<img src="${image}" alt="Vista previa">`;
+      d.querySelector('[data-save]').disabled = false;
+    });
+    d.querySelector('[data-save]').addEventListener('click', (e) => send(image, e.currentTarget));
+    d.querySelector('[data-drop]')?.addEventListener('click', (e) => send(null, e.currentTarget));
   }
 
   function openHp(cd) {
@@ -324,10 +465,9 @@
           ${editTemp ? '<button class="hpd__b" value="temp">Fijar temporales</button>' : ''}
         </div>
         <p class="res__err" data-err role="alert"></p>
-        <p class="mesa-note">El daño consume primero los temporales. Todo cambio queda registrado.</p>
+        <p class="mesa-note">El daño consume primero los temporales.</p>
       </form>` : `<p class="mesa-note">${cd.mine ? 'El DM desactivó la auto-gestión de la vida: solo puede cambiarla el DM.' : 'Solo el dueño del personaje (si el DM lo habilita) y el DM pueden cambiar su vida.'}</p>`}
-      <h3 class="mesa-h3">Historial de cambios</h3><div data-hist></div>`);
-    loadHistory(cd, d.querySelector('[data-hist]'));
+`);
     d.querySelector('form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const op = e.submitter?.value;
@@ -418,14 +558,19 @@
     const t = await A.table(ref);
     state.table = t;
     document.title = `Mesa · ${t.campaign.name} - La Cripta`;
-    $('mesaTitle').textContent = t.campaign.name;
+    const words = String(t.campaign.name).split(' ');
+    const half = Math.ceil(words.length / 2);
+    $('mesaTitle').innerHTML = `${esc(words.slice(0, half).join(' '))} <em>${esc(words.slice(half).join(' '))}</em>`;
     $('mesaBack').href = `campanas.html?c=${encodeURIComponent(ref)}`;
     $('mesaRole').textContent = t.me.isDm ? 'DM' : 'Jugador';
+    $('mesaConfigBtn').hidden = !t.me.isDm;
     // Selección por defecto: el PJ que uso (o el que tenía elegido si sigue en la mesa)
-    if (!state.selected || !cardOf(state.selected)) state.selected = t.cards.find((c) => c.mine && c.active)?.linkId || null;
+    const mine = t.cards.filter((c) => c.mine);
+    if (!state.selected || !cardOf(state.selected)) state.selected = (mine.find((c) => c.active) || (mine.length === 1 && mine[0]))?.linkId || null;
     renderCards();
     renderVisibility();
     renderCripta();
+    window.MesaConsole?.redraw();
   }
 
   async function loadRolls(older = false) {
@@ -492,16 +637,38 @@
       try { await loadRolls(true); } catch (ex) { toast(errText(ex), 'error'); }
     });
 
-    $('mesaCards').addEventListener('click', async (e) => {
+    $('mesaCards').addEventListener('click', onCardClick);
+    document.addEventListener('click', (e) => { const b = e.target.closest('[data-void]'); if (b) voidRoll(b); });
+    $('mesaHistory').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-roll]');
+      const r = b && state.rolls.find((x) => String(x.id) === b.dataset.roll);
+      if (r) openRoll(r);
+    });
+  }
+
+  async function onCardClick(e) {
       const b = e.target.closest('button');
       if (!b) return;
-      const id = b.dataset.select || b.dataset.hp || b.dataset.use || b.dataset.hands || b.dataset.conds;
+      const id = b.dataset.select || b.dataset.hp || b.dataset.use || b.dataset.hands || b.dataset.conds || b.dataset.death || b.dataset.expand || b.dataset.photo;
       const cd = id && cardOf(id);
       if (!cd) return;
-      if (b.dataset.select) {
+      if (b.dataset.expand) {
+        openSheet(cd);
+      } else if (b.dataset.photo) {
+        openPhoto(cd);
+      } else if (b.dataset.select) {
         if (!isDm() && !cd.mine) { toast('Solo podés tirar con tus personajes.', 'error'); return; }
         state.selected = state.selected === cd.linkId ? null : cd.linkId;
         renderCards();
+      } else if (b.dataset.death) {
+        b.disabled = true;
+        try {
+          const out = await A.deathSave(ref, cd.linkId);
+          replaceCard(out.card);
+          showResult(out.roll);
+          if (addRoll(out.roll)) renderHistory();
+          toast(`${cd.character.name}: sacó ${out.roll.total}. ${out.outcome}.`);
+        } catch (ex) { toast(errText(ex), 'error'); b.disabled = false; }
       } else if (b.dataset.hp) openHp(cd);
       else if (b.dataset.hands) openHands(cd);
       else if (b.dataset.conds) openConditions(cd);
@@ -514,7 +681,6 @@
           toast(`Usando a ${cd.character.name}.`);
         } catch (ex) { toast(errText(ex), 'error'); b.disabled = false; }
       }
-    });
   }
 
   function setLive(on) {
@@ -532,16 +698,41 @@
       $('mesaLogin').addEventListener('click', () => apiClient.goToLogin());
       return;
     }
+    state.me = me;
     renderDiceBar();
+    window.Mesa = {
+      async quickRoll(formula, label = '') {
+        const keep = [$('mesaFormula').value, $('mesaLabel').value];
+        $('mesaFormula').value = formula; $('mesaLabel').value = label;
+        await doRoll();
+        window.MesaConsole.setMode(null); // la ventaja vale para una sola tirada
+        [$('mesaFormula').value, $('mesaLabel').value] = keep;
+        validateFormula();
+        window.MesaSimple?.sync();
+      }
+    };
+    $('mesaNavCamp').href = `campanas.html?c=${encodeURIComponent(ref)}`;
+    $('mesaCmd').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = $('mesaCmdIn').value.trim();
+      const m = text.match(/^((?:\s*[+-]?\s*(?:\d*d\d+(?:k[hl]\d+)?|\d+))+)(?:\s+(.*))?$/i);
+      const errors = m ? T.parseFormula(m[1]).errors : ['No entendí. Probá 2d6+3, 4d6kh3 o 1d20+5 sigilo.'];
+      if (errors.length) return toast(errors[0], 'error');
+      $('mesaCmdIn').value = '';
+      window.Mesa.quickRoll(m[1].trim(), m[2] || '');
+    });
+    window.MesaConfig?.init({ ref, dialog, isDm, settings, reload: () => loadTable() });
     window.MesaConsole?.init({
-      ref, dialog, termsHtml, replaceCard, isDm,
+      ref, dialog, termsHtml, replaceCard, isDm, settings,
       visOptions: () => $('mesaVis').innerHTML,
-      pushRolls: (rows) => { let changed = false; for (const r of rows) changed = addRoll(r) || changed; if (changed) renderHistory(); }
+      pushRolls: (rows) => { let changed = false; for (const r of rows) changed = addRoll(r) || changed; if (changed) renderHistory(); const live = rows.filter((r) => !r.context?.voided); if (live.length) showResult(...live); }
     });
     try {
       await loadTable();
+      if (settings().dice3d !== false) window.MesaDados?.roll([{ sides: 8, value: 7 }, { sides: 20, value: 17 }, { sides: 6, value: 5 }]);
       await window.MesaCombat?.init({
         ref, dialog,
+        cards: () => state.table?.cards || [],
         select: (linkId) => { if (linkId && state.selected !== linkId && cardOf(linkId)) { state.selected = linkId; renderCards(); } },
         onChange: () => { if (state.table) renderCards(); }
       });
@@ -562,7 +753,7 @@
     A.connect(ref, {
       status: setLive,
       roll: (r) => { if (addRoll(r)) renderHistory(); },
-      table: (p) => loadTable().then(() => window.MesaConsole?.refresh(p?.content ? null : p?.linkId)).then(() => window.MesaCombat?.refresh()).catch(() => {}),
+      table: (p) => loadTable().then(() => { if (p?.settings && !isDm()) { state.rolls = []; state.rollIds.clear(); return loadRolls(); } }).then(() => window.MesaConsole?.refresh(p?.content ? null : p?.linkId)).then(() => window.MesaCombat?.refresh()).catch(() => {}),
       // Combate: la línea, y la consola del PJ mostrado (economía del turno)
       combat: () => window.MesaCombat?.refresh().then(() => window.MesaConsole?.refresh()).catch(() => {})
     });

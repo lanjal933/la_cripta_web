@@ -74,6 +74,14 @@ function buildConsole(d, st, ctx = {}) {
   const entries = [];
   const add = (e) => { entries.push({ requirements: null, cost: null, rolls: [], source: 'Reglas básicas', ...e, rolls: rollsOf(e.rolls || []) }); return e.id; };
 
+  // ── Pruebas, salvaciones e iniciativa (tiradas libres: no gastan turno) ──
+  const checks = [
+    ...(d.initiative != null ? [{ group: 'Iniciativa', label: 'Iniciativa', mod: d.initiative }] : []),
+    ...arr(d.abilities).map((a) => ({ group: 'Características', label: a.name, mod: a.mod, ability: a.key })),
+    ...arr(d.saves).map((s) => ({ group: 'Salvaciones', label: `Salvación de ${s.name}`, mod: s.bonus, ability: s.ability, proficient: !!s.proficient })),
+    ...arr(d.skills).map((s) => ({ group: 'Habilidades', label: s.name, mod: s.bonus, proficient: !!s.proficient }))
+  ].filter((x) => x.label && Number.isFinite(Number(x.mod)));
+
   // ── Recursos ──
   const resources = [];
   const addRes = (r) => {
@@ -260,7 +268,7 @@ function buildConsole(d, st, ctx = {}) {
 
   for (const e of entries) e.catLabel = CATS[e.cat];
   return {
-    legacy: false, entries, items, spells, traits, resources,
+    legacy: false, entries, items, spells, traits, resources, checks,
     reactionUsedAt: st.reactionAt || null,
     counts: {
       action: entries.filter((e) => e.cat === 'action' && !e.hidden).length,

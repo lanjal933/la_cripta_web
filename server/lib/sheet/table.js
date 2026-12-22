@@ -19,22 +19,29 @@
     const errors = [];
     if (!raw) return { terms: [], errors: ['Escribí una tirada, por ejemplo 1d20+4.'] };
     if (raw.length > LIMITS.maxLength) return { terms: [], errors: [`La fórmula es demasiado larga (máx. ${LIMITS.maxLength} caracteres).`] };
-    if (!/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(raw)) {
+    if (!/^[+-]?(\d*d\d+(k[hl]\d+)?|\d+)([+-](\d*d\d+(k[hl]\d+)?|\d+))*$/.test(raw)) {
       return { terms: [], errors: ['Fórmula inválida. Usá dados y números, por ejemplo 2d6+3 o 1d8+1d4+2.'] };
     }
     const terms = [];
-    const re = /([+-]?)(\d*d\d+|\d+)/g;
+    const re = /([+-]?)(\d*d\d+(?:k[hl]\d+)?|\d+)/g;
     let m, dice = 0;
     while ((m = re.exec(raw))) {
       const sign = m[1] === '-' ? -1 : 1;
       if (m[2].includes('d')) {
-        const [c, s] = m[2].split('d');
+        const [dicePart, keepPart] = m[2].split('k');
+        const [c, s] = dicePart.split('d');
         const count = c === '' ? 1 : Number(c);
         const sides = Number(s);
         if (count < 1) errors.push('Cada dado necesita al menos 1 unidad.');
         if (sides < 2 || sides > LIMITS.maxSides) errors.push(`Los dados van de 2 a ${LIMITS.maxSides} caras (d${sides} no existe).`);
         dice += count;
-        terms.push({ kind: 'dice', count, sides, sign });
+        const term = { kind: 'dice', count, sides, sign };
+        if (keepPart) {
+          const n = Number(keepPart.slice(1));
+          if (n < 1 || n > count) errors.push(`Con ${count}d${sides} podés quedarte entre 1 y ${count} dados.`);
+          term.keep = { high: keepPart[0] === 'h', n };
+        }
+        terms.push(term);
       } else {
         const value = Number(m[2]) * sign;
         if (Math.abs(value) > LIMITS.maxMod) errors.push(`El modificador va de −${LIMITS.maxMod} a +${LIMITS.maxMod}.`);
@@ -51,7 +58,7 @@
   function formatTerms(terms) {
     return terms.map((t, i) => {
       const neg = t.kind === 'dice' ? t.sign < 0 : t.value < 0;
-      const body = t.kind === 'dice' ? `${t.count}d${t.sides}` : String(Math.abs(t.value));
+      const body = t.kind === 'dice' ? `${t.count}d${t.sides}${t.keep ? `k${t.keep.high ? 'h' : 'l'}${t.keep.n}` : ''}` : String(Math.abs(t.value));
       return i === 0 ? (neg ? `-${body}` : body) : `${neg ? '-' : '+'} ${body}`;
     }).join(' ');
   }
@@ -76,11 +83,48 @@
       if (t.kind === 'mod') { total += t.value; modifier += t.value; return { ...t }; }
       const results = [];
       for (let i = 0; i < t.count; i++) results.push(rng(t.sides));
-      const sum = results.reduce((a, b) => a + b, 0);
+      let kept = results, dropped;
+      if (t.keep && t.keep.n < results.length) {
+        const order = [...results].sort((a, b) => (t.keep.high ? b - a : a - b));
+        kept = order.slice(0, t.keep.n); dropped = order.slice(t.keep.n);
+      }
+      const sum = kept.reduce((a, b) => a + b, 0);
       total += t.sign * sum;
-      return { ...t, results, sum };
+      return dropped ? { ...t, results: kept, dropped, sum } : { ...t, results: kept, sum };
     });
     return { errors: [], formula: formatTerms(terms), terms: out, total, modifier };
+  }
+
+  /**
+   * Como roll(), pero con ventaja o desventaja sobre el primer 1d20: se tira otro y queda el mejor o el peor.
+   * El descartado queda en `dropped` para mostrarlo.
+   */
+  function rollMode(input, mode, rng) {
+    const r = roll(input, rng);
+    if (r.errors.length || (mode !== 'ventaja' && mode !== 'desventaja')) return r;
+    const d20 = r.terms.find((t) => t.kind === 'dice' && t.sides === 20 && t.count === 1 && t.sign > 0);
+    if (!d20) return r;
+    const a = d20.results[0], b = rng(20);
+    const keep = mode === 'ventaja' ? Math.max(a, b) : Math.min(a, b);
+    r.total += keep - a;
+    d20.results = [keep]; d20.sum = keep; d20.dropped = [keep === a ? b : a]; d20.mode = mode;
+    return r;
+  }
+
+  /** Salvación de muerte con 1d20 (`die`). Devuelve { state, outcome, error }. */
+  function deathSave(state, die) {
+    const st = JSON.parse(JSON.stringify(state));
+    const ds = st.deathSaves;
+    if (st.hp > 0) return { error: 'Las salvaciones de muerte se tiran con 0 puntos de golpe.' };
+    if (ds.dead) return { error: 'El personaje está muerto.' };
+    if (ds.ok >= 3) return { error: 'El personaje ya está estable.' };
+    let outcome;
+    if (die === 20) { st.hp = 1; st.deathSaves = { ok: 0, fail: 0, dead: false }; return { state: st, outcome: 'Recupera 1 PG' }; }
+    if (die === 1) { ds.fail = Math.min(3, ds.fail + 2); outcome = 'Dos fallos'; }
+    else if (die >= 10) { ds.ok += 1; outcome = ds.ok >= 3 ? 'Queda estable' : 'Éxito'; }
+    else { ds.fail += 1; outcome = 'Fallo'; }
+    if (ds.fail >= 3) { ds.dead = true; outcome = 'Muere'; }
+    return { state: st, outcome };
   }
 
   // ─────────────── Auto-gestión ───────────────
@@ -91,10 +135,11 @@
     conditions: 'Condiciones',
     hands: 'Objetos en las manos',
     slots: 'Espacios de conjuro',
-    resources: 'Recursos de clase y usos'
+    resources: 'Recursos de clase y usos',
+    portrait: 'Foto del personaje'
   };
   const DEFAULT_SETTINGS = {
-    selfManage: { hp: false, temp: false, conditions: false, hands: true, slots: true, resources: true },
+    selfManage: { hp: false, temp: false, conditions: false, hands: true, slots: true, resources: true, portrait: true },
     defaultVisibility: 'PUBLICA',
     allowPrivateRolls: true,     // jugador + DM
     multiCharacter: false,       // ¿un jugador puede tener varios PJ activos a la vez?
@@ -106,6 +151,14 @@
     hiddenMode: 'anonimo',       // anonimo («Participante no identificado») | oculto (no aparece)
     creatureLife: 'banda',       // banda (Ileso/Herido/Malherido/Caído) | numeros | oculta
     // Etapa 4 · campaña
+    // Mesa: qué ven y qué pueden hacer los jugadores (lo configura el DM)
+    partyLife: 'numeros',        // vida de los otros PJ: numeros | banda | oculta
+    partyDetails: true,          // CA, XP, Blines, equipo y condiciones de los otros PJ
+    partyRolls: true,            // ver las tiradas públicas de otros jugadores
+    freeRolls: true,             // tirar dados libres (si no: solo pruebas y acciones de su ficha)
+    panels: { checks: true, items: true, spells: true, traits: true, resources: true, history: true },
+    guide: true,                 // explicaciones para quien juega por primera vez
+    dice3d: true,                // animación de los dados
     diaryPersonalToDm: false,    // ¿el DM puede leer los diarios personales? (configuración explícita, 9.2)
     nextSession: null            // { at: 'YYYY-MM-DDTHH:MM', note } próxima sesión programada
   };
@@ -118,17 +171,48 @@
     creatureLife: { banda: 'Aproximada (Ileso, Herido…)', numeros: 'Puntos de golpe exactos', oculta: 'Oculta' }
   };
 
+  const PARTY_LIFE = { numeros: 'Puntos de golpe exactos', banda: 'Aproximada (Ileso, Herido…)', oculta: 'Oculta' };
+  const PANELS = { checks: 'Pruebas', items: 'Objetos', spells: 'Conjuros', traits: 'Rasgos', resources: 'Recursos', history: 'Registro de la mesa' };
+  const BOOLS = ['allowPrivateRolls', 'multiCharacter', 'diaryPersonalToDm', 'partyDetails', 'partyRolls', 'freeRolls', 'guide', 'dice3d'];
+
+  function lifeBandOf(current, max) {
+    if (current <= 0) return 'Caído';
+    if (current >= max) return 'Ileso';
+    return current > max / 2 ? 'Herido' : 'Malherido';
+  }
+
+  /** La tarjeta de un PJ ajeno tal como la puede recibir un jugador. La propia y la del DM no se tocan. */
+  function redactCard(card, { isDm, settings }) {
+    if (isDm || card.mine) return card;
+    let out = card;
+    if (settings.partyLife !== 'numeros') {
+      const hidden = settings.partyLife === 'oculta';
+      out = { ...out, hp: { hidden: true, band: hidden ? null : lifeBandOf(card.hp.current, card.hp.max) }, deathSaves: { ok: 0, fail: 0 } };
+      if (hidden) out.life = null;
+    }
+    if (!settings.partyDetails) {
+      out = {
+        ...out,
+        character: { ...out.character, ac: null, initiative: null, speed: null, xp: null, blines: null, progress: null },
+        hands: { main: null, off: null, options: [] }, conditions: [], limited: true
+      };
+    }
+    return out;
+  }
+
   function settingsOf(raw) {
     const s = raw && typeof raw === 'object' ? raw : {};
+    const panels = { ...DEFAULT_SETTINGS.panels };
+    for (const k of Object.keys(panels)) if (s.panels && typeof s.panels[k] === 'boolean') panels[k] = s.panels[k];
     const self = { ...DEFAULT_SETTINGS.selfManage };
     for (const k of Object.keys(self)) if (s.selfManage && typeof s.selfManage[k] === 'boolean') self[k] = s.selfManage[k];
     return {
       selfManage: self,
       defaultVisibility: ['PUBLICA', 'PRIVADA'].includes(s.defaultVisibility) ? s.defaultVisibility : DEFAULT_SETTINGS.defaultVisibility,
-      allowPrivateRolls: typeof s.allowPrivateRolls === 'boolean' ? s.allowPrivateRolls : DEFAULT_SETTINGS.allowPrivateRolls,
-      multiCharacter: typeof s.multiCharacter === 'boolean' ? s.multiCharacter : DEFAULT_SETTINGS.multiCharacter,
+      ...Object.fromEntries(BOOLS.map((k) => [k, typeof s[k] === 'boolean' ? s[k] : DEFAULT_SETTINGS[k]])),
+      partyLife: Object.prototype.hasOwnProperty.call(PARTY_LIFE, s.partyLife) ? s.partyLife : DEFAULT_SETTINGS.partyLife,
+      panels,
       ...Object.fromEntries(Object.keys(COMBAT_OPTIONS).map((k) => [k, Object.prototype.hasOwnProperty.call(COMBAT_OPTIONS[k], s[k]) ? s[k] : DEFAULT_SETTINGS[k]])),
-      diaryPersonalToDm: typeof s.diaryPersonalToDm === 'boolean' ? s.diaryPersonalToDm : DEFAULT_SETTINGS.diaryPersonalToDm,
       nextSession: nextSessionOf(s.nextSession)
     };
   }
@@ -217,6 +301,9 @@
   }
 
   /** Estado normalizado: vida actual (null = llena), temporales, condiciones, manos y salvaciones de muerte. */
+  /** Foto del PJ en la campaña: imagen chica embebida (la achica el navegador antes de mandarla). */
+  const isPicture = (v) => typeof v === 'string' && v.length <= 60000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+
   function normState(raw, hpMax) {
     const s = raw && typeof raw === 'object' ? raw : {};
     const max = Math.max(1, int(hpMax) || 1);
@@ -231,7 +318,8 @@
       // Etapa 2: espacios de conjuro usados por nivel, recursos usados por id y última reacción
       slots: counters(s.slots, /^[1-9]$/),
       res: counters(s.res, /^[a-z0-9:_-]{1,80}$/i),
-      reactionAt: typeof s.reactionAt === 'string' ? s.reactionAt.slice(0, 40) : null
+      reactionAt: typeof s.reactionAt === 'string' ? s.reactionAt.slice(0, 40) : null,
+      ...(isPicture(s.pic) ? { pic: s.pic } : {})
     };
   }
 
@@ -274,8 +362,8 @@
   const OP_FIELD = { damage: 'hp', heal: 'hp', set: 'hp', temp: 'temp' };
 
   return {
-    DICE, LIMITS, parseFormula, formatTerms, buildFormula, roll,
-    SELF_FIELDS, DEFAULT_SETTINGS, settingsOf, allowedVisibility, canSeeRoll,
+    DICE, LIMITS, parseFormula, formatTerms, buildFormula, roll, rollMode, deathSave,
+    SELF_FIELDS, DEFAULT_SETTINGS, isPicture, PARTY_LIFE, PANELS, redactCard, settingsOf, allowedVisibility, canSeeRoll,
     CONDITIONS, normState, lifeStatus, applyHp, OP_FIELD,
     COMBAT_OPTIONS, CONDITION_EFFECTS, REMOVALS, conditionWarnings
   };

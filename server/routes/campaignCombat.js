@@ -12,6 +12,9 @@ const CR = require('../lib/creatures/rolls');
 
 const UNKNOWN = 'Participante no identificado';
 const LIVE = { in: ['PREPARANDO', 'ACTIVO'] };
+// Un combate guardado para después es un PREPARANDO con ronda -1: no está en la mesa ni lo ven los jugadores.
+const SAVED = -1;
+const PARTS = { combatants: { where: { removedAt: null }, orderBy: { order: 'asc' } } };
 
 module.exports = function mountCombat(router, h) {
   const { handle, access, loadLink, card, LINK_SELECT, saveState, emitRoll, presentRoll, str, rng, cleanConditions, criptaMode, auditCriptaRoll } = h;
@@ -20,10 +23,21 @@ module.exports = function mountCombat(router, h) {
 
   async function live(c) {
     return prisma.encounter.findFirst({
-      where: { campaignId: c.id, status: LIVE },
-      include: { combatants: { where: { removedAt: null }, orderBy: { order: 'asc' } } },
+      where: { campaignId: c.id, status: LIVE, round: { gte: 0 } },
+      include: PARTS,
       orderBy: { createdAt: 'desc' }
     });
+  }
+  async function mustSaved(c, id) {
+    const enc = await prisma.encounter.findFirst({ where: { id: String(id), campaignId: c.id, status: 'PREPARANDO', round: SAVED }, include: PARTS });
+    if (!enc) throw new HttpError(404, 'Ese combate guardado ya no está.');
+    return enc;
+  }
+  /** El combate sobre el que se agrega o saca gente: el guardado que se indique o el de la mesa. */
+  const target = (c, id) => (id ? mustSaved(c, id) : mustLive(c));
+  async function savedList(c) {
+    const rows = await prisma.encounter.findMany({ where: { campaignId: c.id, status: 'PREPARANDO', round: SAVED }, include: PARTS, orderBy: { createdAt: 'asc' } });
+    return rows.map((e) => ({ id: e.id, name: e.name, combatants: e.combatants.map((x) => ({ id: x.id, name: x.name, kind: x.kind, linkId: x.campaignCharacterId, hp: x.state?.hpMax || null })) }));
   }
   async function mustLive(c) {
     const enc = await live(c);
@@ -41,7 +55,7 @@ module.exports = function mountCombat(router, h) {
     const ids = enc.combatants.filter((x) => x.campaignCharacterId).map((x) => x.campaignCharacterId);
     if (!ids.length) return new Map();
     const links = await prisma.campaignCharacter.findMany({ where: { id: { in: ids } }, select: LINK_SELECT });
-    return new Map(links.map((l) => [l.id, { link: l, card: card(l, viewer) }]));
+    return new Map(links.map((l) => [l.id, { link: l, card: T.redactCard(card(l, viewer), viewer) }]));
   }
 
   /** Registro en el historial de la mesa (sin dados). */
@@ -60,7 +74,7 @@ module.exports = function mountCombat(router, h) {
   // ─────────────── Vista ───────────────
 
   async function present(enc, ctx, userId) {
-    const viewer = { userId, isDm: ctx.isDm };
+    const viewer = { userId, isDm: ctx.isDm, settings: ctx.settings };
     const cards = await cardsFor(enc, viewer);
     const s = ctx.settings;
     const list = [];
@@ -88,8 +102,8 @@ module.exports = function mountCombat(router, h) {
         turn: ctx.isDm || mine || current ? turn : undefined
       };
       if (pc) {
-        row.hp = { current: pc.card.hp.current, max: pc.card.hp.max, temp: pc.card.hp.temp };
-        row.life = pc.card.life;
+        if (!pc.card.hp.hidden) row.hp = { current: pc.card.hp.current, max: pc.card.hp.max, temp: pc.card.hp.temp };
+        row.life = pc.card.hp.band ? { id: pc.card.life.id, label: pc.card.hp.band } : pc.card.life;
         row.conditions = pc.card.conditions;
         row.ac = pc.card.character.ac;
         row.speed = pc.card.character.speed || 30;
@@ -131,7 +145,7 @@ module.exports = function mountCombat(router, h) {
   router.get('/:ref/combat', handle(async (req, res) => {
     const ctx = await access(req);
     const enc = await live(ctx.c);
-    res.json({ combat: enc ? await present(enc, ctx, req.user.id) : null, isDm: ctx.isDm, settings: ctx.settings, options: options() });
+    res.json({ combat: enc ? await present(enc, ctx, req.user.id) : null, isDm: ctx.isDm, settings: ctx.settings, options: options(), saved: ctx.isDm ? await savedList(ctx.c) : [] });
   }));
 
   async function reply(req, res, ctx, status = 200) {
@@ -144,14 +158,20 @@ module.exports = function mountCombat(router, h) {
 
   router.post('/:ref/combat', handle(async (req, res) => {
     const ctx = await access(req, 'dm');
-    if (await live(ctx.c)) throw new HttpError(409, 'Ya hay un combate abierto: terminalo antes de empezar otro.');
+    const draft = !!req.body?.draft;
+    if (!draft && await live(ctx.c)) throw new HttpError(409, 'Ya hay un combate abierto: terminalo antes de empezar otro.');
     const name = str(req.body?.name, 80) || 'Combate';
-    const links = await prisma.campaignCharacter.findMany({ where: { campaignId: ctx.c.id, status: 'APROBADO', ...(req.body?.onlyActive === false ? {} : { active: true }) }, select: LINK_SELECT, orderBy: { createdAt: 'asc' } });
+    // Entran todos los aprobados. Si un jugador marcó uno «en uso», de ese jugador entra solo ese.
+    const all = await prisma.campaignCharacter.findMany({ where: { campaignId: ctx.c.id, status: 'APROBADO' }, select: LINK_SELECT, orderBy: { createdAt: 'asc' } });
+    const chose = new Set(all.filter((l) => l.active).map((l) => l.userId));
+    const links = all.filter((l) => l.active || (!req.body?.onlyActive && !chose.has(l.userId)));
     // rollAll: «Iniciar combate» tira la iniciativa de todos los personajes de una vez (los turnos siguen sin activarse).
-    const rollAll = !!req.body?.rollAll;
+    const rollAll = !!req.body?.rollAll && !draft;
+    let savedId = null;
     const rolls = [];
     await prisma.$transaction(async (tx) => {
-      const enc = await tx.encounter.create({ data: { campaignId: ctx.c.id, name, tiebreak: ctx.settings.tiebreak, createdById: req.user.id } });
+      const enc = await tx.encounter.create({ data: { campaignId: ctx.c.id, name, tiebreak: ctx.settings.tiebreak, createdById: req.user.id, ...(draft ? { round: SAVED } : {}) } });
+      if (draft) savedId = enc.id;
       let order = 0;
       const made = [];
       for (const l of links) {
@@ -165,7 +185,27 @@ module.exports = function mountCombat(router, h) {
       await audit({ actorId: req.user.id, action: 'vtt.combat.create', entityType: 'Encounter', entityId: enc.id, source: 'VTT', campaignRef: ctx.c.id, after: { name, rollAll, participants: links.map((l) => l.character.name) } }, tx);
     });
     await emitAll(req, ctx.c, rolls);
+    if (draft) return res.status(201).json({ id: savedId });
     await reply(req, res, ctx, 201);
+  }));
+
+  // Usar un combate guardado: pasa a la mesa en preparación (todavía sin turnos).
+  router.post('/:ref/combat/saved/:id/use', handle(async (req, res) => {
+    const ctx = await access(req, 'dm');
+    const enc = await mustSaved(ctx.c, req.params.id);
+    if (await live(ctx.c)) throw new HttpError(409, 'Terminá el combate actual antes de usar otro.');
+    await prisma.encounter.update({ where: { id: enc.id }, data: { round: 0 } });
+    await reply(req, res, ctx);
+  }));
+
+  router.delete('/:ref/combat/saved/:id', handle(async (req, res) => {
+    const ctx = await access(req, 'dm');
+    const enc = await mustSaved(ctx.c, req.params.id);
+    await prisma.$transaction(async (tx) => {
+      await tx.encounter.update({ where: { id: enc.id }, data: { status: 'TERMINADO', endedAt: new Date() } });
+      await audit({ actorId: req.user.id, action: 'vtt.combat.discard', entityType: 'Encounter', entityId: enc.id, source: 'VTT', campaignRef: ctx.c.id, before: { name: enc.name } }, tx);
+    });
+    await reply(req, res, ctx);
   }));
 
   /**
@@ -226,7 +266,7 @@ module.exports = function mountCombat(router, h) {
 
   router.post('/:ref/combat/combatants', handle(async (req, res) => {
     const ctx = await access(req, 'dm');
-    const enc = await mustLive(ctx.c);
+    const enc = await target(ctx.c, req.body?.encounterId);
     const rolls = [];
     await prisma.$transaction(async (tx) => {
       if (req.body?.kind === 'PJ') {
@@ -332,7 +372,7 @@ module.exports = function mountCombat(router, h) {
 
   router.delete('/:ref/combat/combatants/:id', handle(async (req, res) => {
     const ctx = await access(req, 'dm');
-    const enc = await mustLive(ctx.c);
+    const enc = await target(ctx.c, req.query?.encounter);
     const cb = combatantOf(enc, req.params.id);
     const ids = enc.combatants.map((x) => x.id);
     const next = enc.currentId === cb.id ? C.step(ids.filter((i) => i !== cb.id), ids[ids.indexOf(cb.id) + 1] || ids[0], enc.round, 0) : null;

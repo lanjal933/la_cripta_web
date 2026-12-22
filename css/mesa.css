@@ -1,0 +1,385 @@
+/* Mesa: el estilo del prototipo (carbón, violeta, Sora con itálica serif, píldoras). Solo pages/mesa.html.
+   Va después de campaigns.css; registro.css fija esquinas rectas y fuentes con !important, por eso acá también. */
+body.mesa-body { --m-display: 'Sora', system-ui, sans-serif; --m-serif: 'Instrument Serif', Georgia, serif; --m-ui: 'Inter', 'Segoe UI', system-ui, sans-serif; --m-r: 14px; --m-ease: cubic-bezier(0.16, 1, 0.3, 1); --cm-label: var(--m-ui); --cm-ui: var(--m-ui); }
+
+html:not([data-theme="light"]) body.mesa-body {
+  --bg: #07070b; --folio: #111219; --ink: #f2f4f7; --ink-2: #c3c8d4; --ink-3: #9aa3b2; --rule: #1f212c; --rule-2: #2d303e;
+  --seal: #6d4bd8; --seal-ink: #ab8fff; --brass: #d3b577; --blood: #e2968c; --ok: #9cc7a4;
+  --c-bg: 7 7 11; --c-panel: 17 18 25; --c-gold: 211 181 119; --c-veil: 255 255 255;
+  --cm-ink: #f2f4f7; --cm-muted: #c3c8d4; --cm-faint: #9aa3b2; --cm-accent: #ab8fff; --cm-gold: #d3b577; --cm-line: #2d303e;
+  --cm-panel: #111219; --cm-panel-2: #191b25; --cm-ok: #9cc7a4; --cm-mid: #d3b577; --cm-low: #e2968c;
+  --leather: radial-gradient(60rem 40rem at 70% -10%, rgb(140 104 255 / 0.2), transparent 65%), radial-gradient(40rem 30rem at -10% 90%, rgb(140 104 255 / 0.12), transparent 65%), #07070b;
+  background: var(--leather) fixed; color: var(--ink);
+}
+/* El mundo de La Cripta, apenas, detrás de todo */
+body.mesa-body > div.absolute { position: fixed !important; opacity: 0.13; pointer-events: none; }
+
+body.mesa-body :is(.mesa, .mesa-dlg) { font-family: var(--m-ui) !important; }
+body.mesa-body :is(.mesa-title, .mesa-h3, .mc__name, .res__total, .roll__total, .cxres__total, .cmb-title, .mesa-dlg h2, .hpd__big) { font-family: var(--m-display) !important; letter-spacing: -0.02em !important; }
+body.mesa-body .mesa-title { font-size: 1.9rem; font-weight: 800 !important; letter-spacing: -0.035em !important; }
+body.mesa-body .mesa-title em { font: italic 400 1.15em var(--m-serif); color: var(--cm-accent); letter-spacing: -0.01em; }
+body.mesa-body .mesa-h3 { color: var(--cm-muted); font-size: 0.95rem; font-weight: 600 !important; }
+
+/* Paneles redondeados y botones en píldora */
+body.mesa-body :is(.mesa-top, .mesa-console, .mesa-history, .mesa-combat, .mesa-dlg) { border-radius: 18px !important; }
+body.mesa-body :is(.mc, .roll, .cx, .cxi, .cxt, .cxr, .cxres, .cx-slot, .ci__btn, .chk, .condd__grid, .cxd__rolls, .sbk details) { border-radius: var(--m-r) !important; }
+body.mesa-body :is(.mc__portrait, .roll__pic, .ci__portrait, .mc-cond, .mc-pip, .mc-mini, .die-pick__count, .die-pick__minus) { border-radius: 999px !important; }
+body.mesa-body :is(.mc-hp, .mc-hand, .mc-stats div, .cmb-btn, .cmb-cta, .cmb-round, .mc-use, .mesa-roll, .mesa-chip, .hpd__b, .camp-btn, .camp-tag, .mtab, .mesa-role, .btn-primary, .mesa-dlg button) { border-radius: 999px !important; }
+body.mesa-body :is(.mesa, .mesa-dlg) :is(input:not([type="checkbox"]), select, textarea) { border-radius: 10px !important; }
+body.mesa-body :is(.mc, .cx, .cxi, .chk) { transition: border-color 0.2s, transform 0.25s var(--m-ease); }
+body.mesa-body :is(.cx, .cxi, .chk):hover { transform: translateY(-2px); }
+body.mesa-body .cmb-btn--hi, body.mesa-body .mesa-roll, body.mesa-body .mc-use { background: var(--seal); border-color: var(--seal); color: #fff; }
+
+/* ── Barra: título y tres ayudas discretas ── */
+body.mesa-body .mesa-tools { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-left: auto; }
+body.mesa-body .mesa-tools + * { margin-left: 0; }
+body.mesa-body .mesa-tool { font: 500 0.82rem var(--m-ui); color: var(--cm-muted); background: transparent; border: 1px solid var(--cm-line); border-radius: 999px !important; padding: 0.4rem 0.85rem; cursor: pointer; }
+body.mesa-body .mesa-tool:hover { color: var(--cm-ink); border-color: var(--cm-accent); }
+body.mesa-body .mesa-tool[aria-pressed="true"] { color: var(--cm-ink); background: rgb(140 104 255 / 0.18); border-color: transparent; }
+body.mesa-body .mesa-tool[hidden] { display: none; }
+.mesa-tool kbd { font: 0.75rem var(--m-ui); border: 1px solid var(--cm-line); border-radius: 4px !important; padding: 0 0.3rem; margin-left: 0.25rem; }
+
+/* ── Lienzo: paneles sin borde; la separación la hace el aire ── */
+body.mesa-body :is(.mesa-top, .mesa-history, .mesa-console) { border: 0; background: transparent; box-shadow: none; }
+body.mesa-body .mesa-history { background: rgb(var(--c-panel) / 0.55); }
+
+/* ── Personajes ── */
+body.mesa-body .mc { border: 0; background: var(--cm-panel); padding: 1rem; box-shadow: none; }
+body.mesa-body .mc.is-selected, body.mesa-body .mc.is-turn { box-shadow: inset 0 0 0 1.5px var(--cm-gold); }
+body.mesa-body .mc--main .mc__portrait { width: 4.6rem; height: 4.6rem; }
+body.mesa-body .mc--main .mc__name { font-size: 1.35rem; }
+body.mesa-body .mc--main .mc-hp { min-height: 2rem; }
+body.mesa-body .mc--mini { padding: 0.7rem 0.8rem; gap: 0.45rem; background: rgb(var(--c-panel) / 0.6); }
+body.mesa-body .mc--mini .mc__portrait { width: 2.6rem; height: 2.6rem; }
+body.mesa-body .mc--mini .mc__name { font-size: 0.98rem; }
+body.mesa-body .mc--mini .mc-hp { min-height: 1.1rem; font-size: 0.78rem; }
+body.mesa-body .mc--mini .mc__head { align-items: center; }
+body.mesa-body .mc__head .mc-mini { margin-left: auto; }
+body.mesa-body .mc-band { margin: 0; font-size: 0.85rem; color: var(--cm-muted); }
+body.mesa-body .mc-stats { gap: 0.25rem; }
+body.mesa-body .mc-stats div { background: none; border: 0; padding: 0.2rem 0; }
+body.mesa-body .mc-hand { border: 0; background: var(--cm-panel-2); }
+body.mesa-body .mc-hand--empty, body.mesa-body .mc-cond--none { display: none; }
+
+/* ── Iniciativa ── */
+body.mesa-body .mesa-combat { border: 0; background: rgb(var(--c-panel) / 0.7); }
+body.mesa-body .ci__btn { border-color: transparent; }
+body.mesa-body .cmb-btn { border-color: var(--cm-line); }
+.cmb-more { position: relative; }
+.cmb-more > summary { list-style: none; cursor: pointer; }
+.cmb-more > summary::-webkit-details-marker { display: none; }
+.cmb-more > div { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 20; display: grid; gap: 0.3rem; min-width: 12rem; padding: 0.5rem; background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: var(--m-r) !important; box-shadow: 0 18px 40px -18px #000; }
+
+/* ── «Todo»: la lista completa, solo si se pide ── */
+body.mesa-body .mesa-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.9rem, 1fr)); gap: 0.3rem; overflow: visible; border: 0; padding: 0; }
+body.mesa-body .mesa-tabs[hidden] { display: none; }
+body.mesa-body .mtab { min-height: 2.1rem; padding: 0.25rem 0.4rem; white-space: nowrap; font-size: 0.8rem; border: 1px solid var(--cm-line); font-weight: 600; letter-spacing: 0; }
+body.mesa-body .mtab[aria-selected="true"] { background: var(--seal); border-color: var(--seal); color: #fff; }
+body.mesa-body .mtab[aria-selected="true"]::after { display: none; }
+body.mesa-body .mesa-pane { overflow: visible; padding: 0; min-height: 0; }
+body.mesa-body .mesa-pane[hidden] { display: none; }
+
+/* Tirada libre: dados y «Tirar»; lo demás, en «Opciones» */
+.mesa-adv > summary { cursor: pointer; font-size: 0.85rem; color: var(--cm-accent); padding: 0.3rem 0; }
+.mesa-adv[open] > * + * { margin-top: 0.6rem; }
+body.mesa-body .mesa-builder { display: flex; flex-direction: column; gap: 0.6rem; }
+body.mesa-body .mesa-builder__actions { order: -1; }
+body.mesa-body .mesa-builder__actions .mesa-roll { flex: 1; min-height: 3rem; font-size: 1.05rem; }
+body.mesa-body .mesa-quick { display: none; }
+
+/* ── Bandeja de dados ── */
+.mesa-tray { position: relative; height: 12rem; border-radius: 18px !important; overflow: hidden; color: #f2f4f7; background: radial-gradient(80% 90% at 50% 30%, rgb(140 104 255 / 0.24), transparent 70%), #0c0d13; box-shadow: inset 0 18px 40px -24px #000; }
+#mesaCanvas { display: block; width: 100%; height: 100%; }
+body.mesa-body .mesa-tray .mesa-result { position: absolute; inset: auto 0.6rem 0.5rem; min-height: 0; max-height: 60%; overflow-y: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.15rem 0.9rem; background: none; border: 0; padding: 0.3rem 0.8rem; }
+body.mesa-body .mesa-tray .mesa-result.is-on { background: rgb(17 18 25 / 0.92); border-radius: 14px !important; }
+.mesa-tray :is(.res__hint, .res__who, .res__meta) { color: #c3c8d4; margin: 0; }
+.mesa-tray .res__total { margin: 0; font-size: 2.4rem; color: #f2f4f7; }
+.mesa-tray .res__total.is-crit { color: #d3b577; }
+.mesa-tray .res__total.is-fumble { color: #e2968c; }
+body.mesa-body .mesa-tray .mesa-result:has(.res__total ~ .res__total) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.7rem; }
+.mesa-tray .mesa-result:has(.res__total ~ .res__total) .res__total { font-size: 1.35rem; animation: none; }
+.mesa-tray .mesa-result:has(.res__total ~ .res__total) .res__who { text-align: left; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; }
+.mesa-tray .mesa-result:has(.res__total ~ .res__total) :is(br, .res__meta) { display: none; }
+body.mesa-nodice .mesa-quick { display: none; }
+
+/* ── Buscador y panel del DM ── */
+body.mesa-body .mesa-search { width: min(32rem, 92vw); margin: 12vh auto auto; padding: 0.7rem; color: var(--cm-ink); background: var(--cm-panel); border: 1px solid var(--cm-line); border-radius: 18px !important; font-family: var(--m-ui); }
+.mesa-search::backdrop { background: rgb(7 7 11 / 0.65); }
+body.mesa-body .mesa-search input { width: 100%; font: 1rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: 999px !important; padding: 0.7rem 1rem; }
+.mesa-search ul { list-style: none; margin: 0.5rem 0 0; padding: 0; max-height: 55vh; overflow-y: auto; }
+body.mesa-body .mesa-search li button { display: flex; justify-content: space-between; gap: 1rem; width: 100%; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 10px !important; padding: 0.55rem 0.8rem; cursor: pointer; }
+.mesa-search small { color: var(--cm-faint); }
+body.mesa-body .mesa-search li[aria-selected="true"] button, body.mesa-body .mesa-search li button:hover { background: rgb(140 104 255 / 0.2); }
+body.mesa-body .mesa-dlg--drawer { margin: 0 0 0 auto; width: min(30rem, 100vw); height: 100dvh; max-height: 100dvh; border-radius: 18px 0 0 18px !important; }
+.cfg-sec { border-bottom: 1px solid var(--cm-line); }
+.cfg-sec > summary { cursor: pointer; font: 700 1rem var(--m-display); padding: 0.85rem 0; }
+.cfg-sec > div { padding-bottom: 0.8rem; }
+.cfg-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; font-size: 0.9rem; cursor: pointer; }
+.cfg-row strong { display: block; font-weight: 500; }
+.cfg-row small { display: block; color: var(--cm-faint); font-size: 0.78rem; }
+body.mesa-body .cfg-row select { max-width: 13rem; }
+body.mesa-body .cfg-row input[type="checkbox"] { flex: none; appearance: none; width: 2.6rem; height: 1.5rem; border-radius: 999px !important; background: var(--cm-line) radial-gradient(circle closest-side, #fff 80%, transparent 84%) left / 1.5rem 100% no-repeat; cursor: pointer; transition: background-position 0.2s var(--m-ease), background-color 0.2s; }
+body.mesa-body .cfg-row input[type="checkbox"]:checked { background-color: var(--seal); background-position: right; }
+.cfg-status { position: sticky; bottom: 0; margin: 0; padding: 0.6rem 0; font-size: 0.85rem; color: var(--cm-ok); background: var(--cm-panel); }
+
+/* ── Barra como la del prototipo ── */
+body.mesa-body .mesa-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+body.mesa-body .mesa-bar > .mesa-link { display: none; }
+.mesa-nav { display: flex; gap: 0.25rem; order: 1; margin-left: auto; }
+body.mesa-body .mesa-nav :is(a, button) { font: 600 0.88rem var(--m-ui); color: var(--cm-faint); background: none; border: 0; border-radius: 999px !important; padding: 0.4rem 0.85rem; cursor: pointer; text-decoration: none; }
+body.mesa-body .mesa-nav [aria-current] { background: rgb(140 104 255 / 0.18); color: var(--cm-ink); }
+body.mesa-body .mesa-nav [hidden] { display: none; }
+body.mesa-body .mesa-tools { order: 2; margin: 0; align-items: center; gap: 0.75rem; }
+body.mesa-body .mesa-live { order: 0; margin: 0; }
+body.mesa-body .mesa-switch { display: flex; align-items: center; gap: 0.45rem; font: 600 0.84rem var(--m-ui); color: var(--cm-muted); background: none; border: 0; cursor: pointer; }
+body.mesa-body .mesa-switch i { width: 34px; height: 20px; border-radius: 20px !important; background: var(--cm-line) radial-gradient(circle closest-side, #fff 68%, transparent 74%) left / 20px 100% no-repeat; }
+body.mesa-body .mesa-switch[aria-pressed="true"] i { background-color: var(--seal); background-position: right; }
+
+/* ── Turnos: la columna de la izquierda ── */
+.mesa-order { min-width: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+body.mesa-body .mesa-combat { background: none; padding: 0; overflow: visible; }
+body.mesa-body .mesa-combat[hidden] { display: none; }
+body.mesa-body .cmb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; }
+body.mesa-body .cmb-whose { flex-basis: 100%; }
+body.mesa-body .cmb-tools { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; }
+body.mesa-body .cmb-more > div { left: 0; right: auto; }
+body.mesa-body .ci-line { display: flex; gap: 0.5rem; margin: 0.6rem 0 0; padding: 0 0 0.3rem; overflow-x: auto; list-style: none; }
+body.mesa-body .ci { flex: 0 0 15rem; max-width: 15rem; position: relative; display: flex; flex-direction: column; background: var(--cm-panel); border: 1px solid var(--cm-line); border-radius: var(--m-r) !important; }
+body.mesa-body .ci.is-current { border-color: #7e5bef; background: linear-gradient(rgb(140 104 255 / 0.22), rgb(140 104 255 / 0.06)); }
+body.mesa-body .ci.is-hidden { border-style: dashed; background: transparent; }
+body.mesa-body .ci__btn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'pic name name' 'pic tag life' 'conds conds conds'; align-items: center; gap: 0.1rem 0.7rem; width: 100%; min-width: 0; padding: 0.6rem 0.75rem 0.3rem; background: none; border: 0; box-shadow: none; text-align: left; }
+body.mesa-body .ci__portrait { grid-area: pic; width: 2.75rem; height: 2.75rem; }
+body.mesa-body .ci__init { grid-area: pic; align-self: end; justify-self: end; z-index: 1; min-width: 1.3rem; text-align: center; font: 700 0.72rem/1.3rem var(--m-display); background: #07070b; color: #f2f4f7; border: 1px solid var(--cm-line); border-radius: 999px !important; margin: 0 -0.4rem -0.2rem 0; }
+body.mesa-body .is-current .ci__init { background: var(--seal); border-color: var(--seal); }
+body.mesa-body .ci__name { grid-area: name; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.mesa-body .ci--cr .ci__name { color: var(--cm-low); }
+body.mesa-body :is(.ci__turn, .ci__tag) { grid-area: tag; font-size: 0.76rem; }
+body.mesa-body .ci__life { grid-area: life; justify-self: end; font-size: 0.8rem; }
+body.mesa-body .ci__conds { grid-area: conds; }
+.ci__bar { display: block; height: 4px; margin: 0.1rem 0.75rem 0.45rem; background: var(--cm-line); border-radius: 4px !important; overflow: hidden; }
+.ci__bar i { display: block; height: 100%; background: var(--cm-ok); transition: width 0.6s var(--m-ease); }
+.ci__bar i.mid { background: var(--cm-mid); } .ci__bar i.low { background: var(--cm-low); }
+.ci__tools { display: flex; flex-wrap: wrap; gap: 0.1rem 0.85rem; padding: 0 0.75rem 0.5rem; }
+body.mesa-body .ci__tools button { font: 600 0.76rem var(--m-ui); color: var(--cm-faint); background: none; border: 0; padding: 0; cursor: pointer; }
+body.mesa-body .ci__tools button:hover, body.mesa-body .ci__tools button[aria-pressed="true"] { color: var(--cm-accent); }
+
+/* Grupo: fichas como filas, la completa con la flecha */
+body.mesa-body .mesa-top { display: block; padding: 0; background: none; border: 0; }
+.mesa-top > summary { cursor: pointer; font: 600 0.95rem var(--m-display); color: var(--cm-muted); padding: 0.2rem 0 0.5rem; }
+body.mesa-body .mesa-cards { display: flex; flex-direction: column; gap: 0.5rem; overflow: visible; padding: 0; }
+body.mesa-body .mc { flex: none; width: 100%; max-width: none; overflow: visible; border: 1px solid var(--cm-line); }
+body.mesa-body .mc.is-selected { border-color: #7e5bef; box-shadow: none; background: linear-gradient(rgb(140 104 255 / 0.2), rgb(140 104 255 / 0.05)); }
+body.mesa-body .mc--mini { padding: 0.65rem 0.75rem; }
+body.mesa-body .mc--mini .mc-hp { min-height: 0; height: auto; display: flex; align-items: center; gap: 0.6rem; background: none; border: 0; padding: 0; }
+body.mesa-body .mc--mini .mc-hp__bar { position: static; flex: none; height: 4px; border-radius: 4px !important; max-width: calc(100% - 4rem); }
+body.mesa-body .mc--mini .mc-hp__text { position: static; margin-left: auto; font-size: 0.8rem; text-shadow: none; color: var(--cm-muted); }
+body.mesa-body .mc--mini .mc-hp__edit { display: none; }
+
+/* ── Columna derecha: bandeja, herramientas y muelle ── */
+body.mesa-body .mesa-console { display: flex; flex-direction: column; gap: 0; overflow-y: auto; padding: 0; min-width: 0; }
+body.mesa-body .mesa-console > * { flex: none; }
+.mesa-tray { border: 1px solid var(--cm-line); border-bottom: 0; border-radius: 18px 18px 0 0 !important; height: clamp(12rem, 30vh, 18rem); }
+.mesa-traytools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.75rem; background: rgb(var(--c-panel) / 0.8); border: 1px solid var(--cm-line); border-radius: 0 0 18px 18px !important; margin-bottom: 0.8rem; }
+body.mesa-body .mesa-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: 999px !important; }
+body.mesa-body .mesa-seg button { font: 600 0.82rem var(--m-ui); color: var(--cm-faint); background: none; border: 0; border-radius: 999px !important; padding: 0.3rem 0.75rem; cursor: pointer; }
+body.mesa-body .mesa-seg button[aria-pressed="true"] { background: var(--seal); color: #fff; }
+.mesa-qd { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+body.mesa-body .mesa-qd button { min-width: 2.4rem; padding: 0.3rem 0.4rem; font: 600 0.8rem var(--m-display); color: var(--cm-muted); background: none; border: 1px solid var(--cm-line); border-radius: 9px !important; cursor: pointer; transition: transform 0.25s var(--m-ease), border-color 0.2s; }
+body.mesa-body .mesa-qd button:hover { border-color: #7e5bef; transform: translateY(-3px); }
+.mesa-traytools .mesa-link { font-size: 0.82rem; }
+body.mesa-nodice :is(.mesa-qd, .mesa-traytools .mesa-link, .mesa-cmd, .mesa-cmd-help) { display: none; }
+.mesa-dock { display: flex; flex-direction: column; gap: 0.8rem; padding: 0.9rem; background: var(--cm-panel); border: 1px solid var(--cm-line); border-radius: 18px !important; }
+.mesa-coach { margin: 0; padding: 0.6rem 0.85rem; border-radius: var(--m-r) !important; background: rgb(140 104 255 / 0.14); color: var(--cm-ink); font-size: 0.88rem; line-height: 1.45; }
+.mesa-turnbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.mesa-turnbar[hidden] { display: none; }
+.mesa-econ { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; font-size: 0.82rem; font-weight: 600; }
+.mesa-econ .who { font-family: var(--m-display); }
+.mesa-econ .dot::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #7e5bef; margin-right: 0.4rem; }
+.mesa-econ .dot.used { color: var(--cm-faint); text-decoration: line-through; } .mesa-econ .dot.used::before { background: var(--cm-line); }
+.mesa-econ .slots { font-weight: 500; color: var(--cm-faint); } .mesa-econ .slots b { color: var(--cm-ink); }
+body.mesa-body .mesa-turn { font: 600 0.86rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: 999px !important; padding: 0.5rem 1.1rem; cursor: pointer; }
+.mesa-quickbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+body.mesa-body .quick { position: relative; display: grid; justify-items: center; gap: 0.25rem; padding: 0.75rem 0.25rem 0.6rem; font: 600 0.82rem var(--m-ui); color: var(--cm-muted); background: none; border: 1px solid var(--cm-line); border-radius: var(--m-r) !important; cursor: pointer; transition: background-color 0.2s, border-color 0.2s, transform 0.25s var(--m-ease); }
+body.mesa-body .quick:hover { border-color: #7e5bef; transform: translateY(-2px); }
+.quick svg { width: 1.5rem; height: 1.5rem; color: var(--cm-accent); }
+.quick strong { font-weight: 600; }
+.quick kbd { position: absolute; top: 5px; right: 6px; font: 600 0.68rem var(--m-ui); color: var(--cm-faint); }
+body.mesa-body .quick[aria-pressed="true"] { background: var(--seal); border-color: var(--seal); color: #fff; }
+.quick[aria-pressed="true"] :is(svg, kbd) { color: #fff; }
+.mesa-dm { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem; }
+.mesa-dm[hidden] { display: none; }
+body.mesa-body .mesa-dm button { text-align: left; font: 600 0.9rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: var(--m-r) !important; padding: 0.75rem 0.85rem; cursor: pointer; }
+body.mesa-body .mesa-dm button:hover { border-color: #7e5bef; }
+body.mesa-body .mesa-pane.is-off { display: none; }
+body.mesa-body .mesa-dock :is(.cx, .cxi, .chk) { background: var(--cm-panel-2); }
+
+/* ── Registro con comandos ── */
+body.mesa-body .mesa-history { display: flex; flex-direction: column; gap: 0.5rem; background: var(--cm-panel); border: 1px solid var(--cm-line); border-radius: 16px !important; padding: 1rem; min-width: 0; }
+.mesa-cmd { display: flex; gap: 0.5rem; }
+body.mesa-body .mesa-cmd input { flex: 1; min-width: 0; font: 0.9rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: 999px !important; padding: 0.6rem 1rem; }
+body.mesa-body .mesa-cmd button { font: 600 0.88rem var(--m-ui); color: #fff; background: var(--seal); border: 0; border-radius: 999px !important; padding: 0.55rem 1.1rem; cursor: pointer; }
+.mesa-cmd-help { margin: 0; font-size: 0.76rem; color: var(--cm-faint); } .mesa-cmd-help code { color: var(--cm-accent); }
+body.mesa-body .mesa-history__list { flex: 1; min-height: 0; overflow-y: auto; }
+
+/* La ficha del turno y el pie de tarjeta */
+body.mesa-body .ci__turn ~ .ci__tag { display: none; }
+body.mesa-body footer.mc__foot { background: none; border: 0; padding: 0; margin: auto 0 0; }
+body.mesa-body footer.mc__foot::before, body.mesa-body footer.mc__foot::after { content: none; }
+body.mesa-body footer.mc__foot:not(:has(*)) { display: none; }
+.cfg-row:has(select) { flex-direction: column; align-items: stretch; gap: 0.35rem; }
+body.mesa-body .cfg-row select { max-width: none; width: 100%; }
+body.mesa-nohistory .mesa-history { display: none; }
+@media (prefers-reduced-motion: reduce) { body.mesa-body :is(.mc, .cx, .cxi, .chk, .quick, .mesa-qd button):hover { transform: none; } }
+
+/* ── Disposición: turnos | registro | dados y acciones ── */
+body.mesa-body .mesa { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: auto; height: auto; }
+body.mesa-body .mesa > * { grid-column: auto; grid-row: auto; min-width: 0; }
+body.mesa-body .mesa-bottom { display: contents; }
+@media (max-width: 1099px) {
+  body.mesa-body .mesa-console { order: 1; overflow: visible; }
+  body.mesa-body .mesa-history { order: 2; max-height: 28rem; }
+  body.mesa-body .mesa-tray { height: 11rem; }
+  .quick kbd, .mesa-tool kbd { display: none; }
+}
+@media (min-width: 1100px) {
+  body.mesa-body .mesa { grid-template-columns: 16.5rem minmax(0, 1fr) clamp(24rem, 36vw, 33rem); align-items: start; }
+  body.mesa-body .mesa > .mesa-bar { grid-column: 1 / -1; }
+  body.mesa-body .mesa-order { grid-area: 2 / 1; max-height: calc(100dvh - 5rem); overflow-y: auto; position: sticky; top: 0.5rem; }
+  body.mesa-body .mesa-history { grid-area: 2 / 2; height: calc(100dvh - 5rem); min-height: 36rem; position: sticky; top: 0.5rem; }
+  body.mesa-body .mesa-console { grid-area: 2 / 3; overflow: visible; height: auto; }
+  body.mesa-body .ci-line { flex-direction: column; overflow: visible; }
+  body.mesa-body .ci { flex: none; max-width: none; }
+  body.mesa-nohistory .mesa { grid-template-columns: 16.5rem minmax(0, 1fr); }
+  body.mesa-nohistory .mesa-console { grid-area: 2 / 2; width: min(100%, 44rem); justify-self: center; }
+}
+.mesa-econ .dot::before { border-radius: 50% !important; }
+.mesa-quickbar[hidden] { display: none; }
+
+/* ── Registro: retrato · quién y dados · total ── */
+body.mesa-body .roll:not(.roll--event) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding: 0.7rem 0.8rem; border-radius: 16px !important; }
+body.mesa-body .roll .roll__pic { width: 2.6rem; height: 2.6rem; }
+.roll__head { margin: 0; font-size: 0.9rem; }
+body.mesa-body .roll__label { color: var(--cm-muted); font-style: normal; }
+.roll__label::before { content: '· '; }
+.roll__main .roll__terms { margin-top: 0.35rem; }
+body.mesa-body .roll__terms .rt-die { --s: 1.9rem; }
+.roll__side { display: grid; justify-items: center; gap: 0.15rem; min-width: 2.8rem; }
+body.mesa-body .roll__side .roll__total { font-size: 1.9rem; }
+.roll__info { background: none; border: 0; padding: 0.25rem; color: var(--cm-faint); cursor: pointer; line-height: 0; border-radius: 999px !important; }
+.roll__info:hover, .roll__info:focus-visible { color: var(--cm-accent); background: rgb(126 91 239 / 0.16); }
+.roll__nat { font-size: 0.72rem; font-weight: 700; padding: 0.05rem 0.5rem; border-radius: 999px; background: rgb(211 181 119 / 0.22); color: var(--cm-gold); }
+.roll--fumble .roll__nat { background: rgb(226 112 106 / 0.2); color: var(--cm-low); }
+body.mesa-body .roll--crit { border-color: rgb(211 181 119 / 0.7) !important; }
+.rd__total { margin: 0.2rem 0; text-align: center; font: 700 3.6rem/1 Sora, system-ui, sans-serif; color: var(--cm-gold); }
+.rd__terms { justify-content: center; margin-bottom: 1rem; }
+.rd { display: grid; gap: 0.4rem; margin: 0; }
+.rd > div { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--cm-line); padding-top: 0.4rem; }
+.rd dt { color: var(--cm-faint); }
+.rd dd { margin: 0; text-align: right; }
+
+/* ── Ventaja y desventaja: los dos dados ── */
+body.mesa-body .rt-die.is-kept { box-shadow: 0 0 0 2px var(--cm-gold); }
+body.mesa-body .rt-die.is-drop { opacity: 0.4; text-decoration: line-through; }
+.rt-tag { font-size: 0.72rem; font-weight: 600; color: var(--cm-gold); margin-right: 0.15rem; }
+.res__pair { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: 0.5rem; font-size: 0.8rem; color: #d3b577; }
+.res__pair :is(b, s) { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; border-radius: 8px; font-size: 0.9rem; }
+.res__pair b { background: #5b44b8; color: #fff; box-shadow: 0 0 0 2px #d3b577; }
+.res__pair s { background: rgb(255 255 255 / 0.1); color: #9aa0b0; }
+
+/* ── Personaje: ficha chica y modal ── */
+body.mesa-body .mc--mini .mc__portrait { width: 3rem; height: 3rem; }
+body.mesa-body .mc-mini--open { width: 2.2rem; height: 2.2rem; display: grid; place-items: center; }
+body.mesa-body .mesa-dlg--sheet .mc { border: 0; background: none; padding: 0; box-shadow: none; }
+body.mesa-body .mesa-dlg--sheet .mc__head { flex-direction: column; align-items: center; text-align: center; }
+body.mesa-body .mesa-dlg--sheet .mc__portrait { width: 6.5rem; height: 6.5rem; font-size: 2rem; overflow: hidden; }
+.mesa-dlg--sheet .mc__portrait img { width: 100%; height: 100%; object-fit: cover; }
+.mc__photo { font-size: 0.85rem; }
+.photo { display: grid; justify-items: center; gap: 0.8rem; text-align: center; }
+.photo__view { width: 9rem; height: 9rem; border-radius: 999px; overflow: hidden; display: grid; place-items: center; font-size: 2.5rem; font-weight: 700; color: #fff; background: linear-gradient(160deg, #7e5bef, #35276b); }
+.photo__view img { width: 100%; height: 100%; object-fit: cover; }
+.photo__pick { cursor: pointer; padding: 0.55rem 1.2rem; border: 1px dashed var(--cm-violet); border-radius: 999px; font-weight: 600; }
+.photo__pick:focus-within { outline: 2px solid var(--cm-accent); outline-offset: 2px; }
+.photo__actions { display: flex; gap: 0.6rem; }
+.photo__actions .camp-btn { border-radius: 999px !important; padding: 0.55rem 1.4rem; }
+
+/* ── Enemigos con ícono ── */
+.ci__portrait img.ci__icon { width: 78%; height: 78%; object-fit: contain; }
+body.mesa-body .ci--cr .ci__portrait { background: linear-gradient(160deg, #6b2f3a, #2a1620); }
+.mesa-credit { grid-column: 1 / -1; text-align: center; font-size: 0.72rem; color: var(--cm-faint); margin: 0.3rem 0; order: 99; }
+.mesa-credit a { text-decoration: underline; }
+
+/* ── Combates preparados ── */
+.cmb-prep { margin-top: 0.6rem; display: grid; gap: 0.4rem; justify-items: start; }
+.cmb-prep:empty { display: none; }
+.cmb-prep__h { margin: 0; font-size: 0.8rem; color: var(--cm-faint); text-transform: uppercase; letter-spacing: 0.08em; }
+.cmb-prep ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; width: 100%; }
+.cmb-prep li { display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.6rem; border: 1px dashed var(--cm-line); border-radius: 12px; }
+.cmb-prep__name { flex: 1; min-width: 0; display: grid; font-size: 0.85rem; font-weight: 600; }
+.cmb-prep__name small { font-weight: 400; color: var(--cm-faint); }
+.cmb-prep li button { background: none; border: 0; padding: 0.3rem 0.4rem; font-size: 0.8rem; color: var(--cm-accent); cursor: pointer; }
+.cmb-prep li button:disabled { color: var(--cm-faint); cursor: not-allowed; }
+.prep__list { list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; gap: 0.35rem; }
+.prep__list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.5rem; border: 1px solid var(--cm-line); border-radius: 12px; }
+.prep__pic { flex: none; width: 2.2rem; height: 2.2rem; border-radius: 999px; display: grid; place-items: center; background: rgb(126 91 239 / 0.28); font-size: 0.75rem; }
+.prep__pic img { width: 76%; height: 76%; }
+.prep__name { flex: 1; display: grid; }
+.prep__name small { color: var(--cm-faint); }
+.prep__list li > button { background: none; border: 0; color: var(--cm-faint); cursor: pointer; padding: 0.4rem 0.6rem; }
+.prep__add, .prep__foot { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.prep__foot { margin-top: 1rem; justify-content: flex-end; align-items: center; }
+.prep__foot [data-p="discard"] { margin-right: auto; }
+.prep__foot .mesa-roll:disabled { opacity: 0.45; }
+
+/* ── «Ver más» en conjuros, armas, equipo y rasgos ── */
+body.mesa-body :is(.cx-list, .cx-items) > li { display: flex; flex-direction: column; }
+body.mesa-body :is(.cx-list, .cx-items) > li > :is(.cx, .cxi) { border-radius: 14px 14px 0 0 !important; flex: 1; }
+body.mesa-body .cx-more { border: 1px solid var(--cm-line); border-top: 0; border-radius: 0 0 14px 14px !important; background: rgb(126 91 239 / 0.1); color: var(--cm-accent); font: 600 0.78rem/1 inherit; padding: 0.55rem; cursor: pointer; }
+body.mesa-body .cx-more:hover, body.mesa-body .cx-more:focus-visible { background: rgb(126 91 239 / 0.24); }
+body.mesa-body .prep__list li { border-radius: 12px !important; }
+
+body.mesa-body .mesa-dlg--info { width: min(30rem, calc(100vw - 1.5rem)); }
+.info { display: grid; justify-items: center; gap: 0.6rem; }
+.info__art { width: 5.5rem; height: 5.5rem; border-radius: 999px; display: grid; place-items: center; overflow: hidden; color: #fff; font-size: 2rem; background: linear-gradient(160deg, #7e5bef, #35276b); }
+.info__art :is(img, svg) { width: 62% !important; height: 62% !important; filter: brightness(0) invert(1); object-fit: contain; }
+.info__tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; margin: 0; }
+.info__tags span { padding: 0.15rem 0.65rem; border-radius: 999px; background: rgb(126 91 239 / 0.18); font-size: 0.78rem; }
+.info__dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.4rem; margin: 0.9rem 0; }
+.info__dl > div { padding: 0.45rem 0.6rem; border: 1px solid var(--cm-line); border-radius: 12px; text-align: center; }
+.info__dl dt { font-size: 0.72rem; color: var(--cm-faint); }
+.info__dl dd { margin: 0; font-weight: 600; font-size: 0.88rem; }
+.info__text { line-height: 1.55; margin: 0.8rem 0 0; }
+.info__acts { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 1.1rem; }
+.info__acts .mesa-roll:disabled { opacity: 0.45; }
+
+/* ── Encabezado de la campaña, bien separado de la mesa ── */
+body.mesa-body .mesa-bar { padding: 0.9rem 1.2rem; margin-bottom: 1.4rem; border: 1px solid var(--cm-line); border-radius: 18px !important; background: var(--cm-panel); box-shadow: 0 10px 24px rgb(0 0 0 / 0.28); }
+
+/* ── Vistazo en el panel y modal de cada sección ── */
+.sx-peek { list-style: none; margin: 0.5rem 0 0.8rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.sx-peek li { padding: 0.2rem 0.65rem; border-radius: 999px; background: rgb(126 91 239 / 0.14); font-size: 0.8rem; color: var(--cm-muted); }
+body.mesa-body .sx-open { width: 100%; }
+body.mesa-body .mesa-dlg--section { width: min(40rem, calc(100vw - 1.5rem)); }
+.sx-list { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.45rem; }
+.sx { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; padding: 0.55rem 0.65rem; border: 1px solid var(--cm-line); border-radius: 14px; }
+.sx__art { width: 2.5rem; height: 2.5rem; border-radius: 999px; display: grid; place-items: center; overflow: hidden; background: linear-gradient(160deg, #7e5bef, #35276b); color: #fff; font-weight: 700; }
+.sx__art :is(img, svg) { width: 60% !important; height: 60% !important; object-fit: contain; filter: brightness(0) invert(1); margin: 0 !important; }
+.sx__body { display: grid; }
+.sx__body small { color: var(--cm-faint); }
+.sx__body em { color: var(--cm-low); font-style: normal; }
+.sx__acts { display: flex; align-items: center; gap: 0.35rem; }
+body.mesa-body .sx__info { background: none; border: 0; color: var(--cm-accent); font: 600 0.8rem/1 inherit; padding: 0.55rem 0.4rem; cursor: pointer; }
+body.mesa-body .sx__go { border: 0; border-radius: 999px !important; background: var(--seal); color: #fff; font: 700 0.85rem/1 inherit; padding: 0.65rem 1.1rem; min-width: 5rem; cursor: pointer; }
+body.mesa-body .sx__go:disabled { opacity: 0.4; cursor: not-allowed; }
+.sx-last { position: sticky; top: 0; z-index: 2; background: var(--cm-panel); }
+.sx-last:empty { display: none; }
+@media (max-width: 30rem) { .sx { grid-template-columns: auto minmax(0, 1fr); } .sx__acts { grid-column: 1 / -1; justify-content: flex-end; } }
+
+/* ── Anular una tirada ── */
+body.mesa-body .res__void { background: rgb(226 112 106 / 0.14); border: 1px solid rgb(226 112 106 / 0.5); border-radius: 999px !important; color: var(--cm-low); font: 600 0.75rem/1 inherit; padding: 0.35rem 0.7rem; cursor: pointer; }
+body.mesa-body .roll > .res__void { grid-column: 1 / -1; justify-self: end; margin-top: -0.4rem; }
+body.mesa-body .roll--void :is(.roll__total, .roll__terms, .roll__head), .cxres.is-void :is(.cxres__total, .cxres__terms) { text-decoration: line-through; opacity: 0.5; }
+body.mesa-body .roll--void { border-style: dashed !important; }
+@media (max-width: 30rem) {
+  body.mesa-body .sx-last .cxres { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  body.mesa-body .sx-last .cxres__label { flex: 1 0 100%; text-align: left; }
+}

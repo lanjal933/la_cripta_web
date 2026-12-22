@@ -14,6 +14,8 @@
     <link rel="stylesheet" href="../css/styles.css">
     <link rel="stylesheet" href="../css/registro.css">
         <link rel="stylesheet" href="../css/campaigns.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/mesa.css">
     <script>
         tailwind.config = {
             theme: {
@@ -67,19 +69,49 @@
             <h1 class="mesa-title" id="mesaTitle">Mesa</h1>
             <span class="mesa-role" id="mesaRole"></span>
             <span class="mesa-live" id="mesaLive" data-on="false" role="status"></span>
+            <nav class="mesa-nav" aria-label="Secciones">
+                <a href="#" aria-current="page">Mesa</a>
+                <a href="campanas.html" id="mesaNavCamp">Campaña</a>
+                <button type="button" id="mesaConfigBtn" hidden>Configuración</button>
+            </nav>
+            <span class="mesa-tools">
+                <button type="button" class="mesa-switch" id="mesaGuideBtn" aria-pressed="true"><i aria-hidden="true"></i>Guiado</button>
+                <button type="button" class="mesa-tool" id="mesaSearchBtn">Buscar <kbd>/</kbd></button>
+            </span>
         </div>
-        <section class="mesa-combat" id="mesaCombat" aria-label="Combate" hidden></section>
-        <section class="mesa-top" aria-labelledby="mesaCardsH">
-            <h2 class="sr-only" id="mesaCardsH">Personajes</h2>
-            <div class="mesa-cards" id="mesaCards"><p class="mesa-empty">Cargando la mesa…</p></div>
-        </section>
+        <div class="mesa-order">
+            <section class="mesa-combat" id="mesaCombat" aria-label="Combate" hidden></section>
+            <details class="mesa-top" id="mesaSheets" open>
+                <summary id="mesaCardsH">Grupo</summary>
+                <div class="mesa-cards" id="mesaCards"><p class="mesa-empty">Cargando la mesa…</p></div>
+            </details>
+        </div>
         <section class="mesa-bottom" aria-label="Consola">
             <div class="mesa-console">
-                <nav class="mesa-tabs" id="mesaTabs" role="tablist" aria-label="Consola del personaje"></nav>
+                <div class="mesa-tray" id="mesaTray">
+                    <canvas id="mesaCanvas" aria-hidden="true"></canvas>
+                    <div class="mesa-result" id="mesaResult" aria-live="polite"><p class="res__hint">Elegí una acción o tocá un dado.</p></div>
+                </div>
+                <div class="mesa-traytools">
+                    <div class="mesa-seg" id="mesaSeg" role="group" aria-label="Modo de tirada">
+                        <button type="button" data-seg="desventaja" aria-pressed="false">Desventaja</button>
+                        <button type="button" data-seg="normal" aria-pressed="true">Normal</button>
+                        <button type="button" data-seg="ventaja" aria-pressed="false">Ventaja</button>
+                    </div>
+                    <div class="mesa-qd" id="mesaQd" role="group" aria-label="Dados sueltos"><button type="button" data-qd="4">d4</button><button type="button" data-qd="6">d6</button><button type="button" data-qd="8">d8</button><button type="button" data-qd="10">d10</button><button type="button" data-qd="12">d12</button><button type="button" data-qd="20">d20</button><button type="button" data-qd="100">d100</button></div>
+                    <button type="button" class="mesa-link" id="mesaBuild">Armar una tirada</button>
+                </div>
+                <div class="mesa-dock">
+                <p class="mesa-coach" id="mesaCoach" hidden></p>
+                <div class="mesa-turnbar" id="mesaTurnbar" hidden></div>
+                <div class="mesa-quickbar" id="mesaQuick" role="group" aria-label="Qué querés hacer"></div>
+                <div class="mesa-dm" id="mesaDm" hidden></div>
+                <nav class="mesa-tabs" id="mesaTabs" role="tablist" aria-label="Todo lo de tu personaje" hidden></nav>
                 <div class="mesa-pane" id="mesaPane" role="tabpanel" hidden></div>
                 <div class="mesa-pane mesa-pane--dice" id="mesaPaneDice" role="tabpanel" aria-labelledby="mtab-dice">
                 <div class="mesa-dice" id="mesaDice" role="group" aria-label="Dados: tocá para sumar"></div>
                 <form class="mesa-builder" id="mesaForm" novalidate>
+                    <details class="mesa-adv"><summary>Opciones: fórmula, ventaja, quién la ve</summary>
                     <div class="mesa-builder__row">
                         <label class="mesa-field mesa-field--formula">Fórmula
                             <input id="mesaFormula" autocomplete="off" spellcheck="false" maxlength="60" placeholder="1d20 + 4" aria-describedby="mesaFormulaErr">
@@ -98,12 +130,16 @@
                         <label class="mesa-field mesa-field--grow">Descripción <span class="mesa-hint">(opcional)</span>
                             <input id="mesaLabel" maxlength="120" placeholder="Ataque con espada larga">
                         </label>
+                        <label class="mesa-field">Tirada del d20
+                            <select id="mesaMode"><option value="desventaja">Desventaja</option><option value="normal" selected>Normal</option><option value="ventaja">Ventaja</option></select>
+                        </label>
                         <label class="mesa-field">Visibilidad
                             <select id="mesaVis"></select>
                         </label>
                     </div>
                     <p class="mesa-as" id="mesaAs"></p>
                     <label class="camp-switch" id="mesaCriptaBox" hidden><input type="checkbox" id="mesaCripta"><span>Modo Cripta: las tiradas quedan en la auditoría</span></label>
+                    </details>
                     <div class="mesa-builder__row mesa-builder__actions">
                         <button class="mesa-roll" id="mesaRoll" type="submit" disabled>Tirar</button>
                         <button class="mesa-link" id="mesaClear" type="button">Limpiar</button>
@@ -113,15 +149,25 @@
                         </span>
                     </div>
                 </form>
-                <div class="mesa-result" id="mesaResult" aria-live="polite"><p class="res__hint">Elegí dados o escribí una fórmula y tocá Tirar.</p></div>
+                </div>
                 </div>
             </div>
             <aside class="mesa-history" aria-labelledby="mesaHistH">
-                <h2 class="mesa-h3" id="mesaHistH">Historial</h2>
+                <h2 class="mesa-h3" id="mesaHistH">Registro</h2>
+                <form class="mesa-cmd" id="mesaCmd">
+                    <input id="mesaCmdIn" autocomplete="off" spellcheck="false" maxlength="120" aria-label="Comando de tirada" placeholder="Tirá con un comando: 2d6+1d8+3">
+                    <button type="submit">Tirar</button>
+                </form>
+                <p class="mesa-cmd-help"><code>4d6kh3</code> se quedan los 3 más altos · <code>2d20kl1</code> el más bajo · <code>1d20+5 sigilo</code> con nombre</p>
                 <ol class="mesa-history__list" id="mesaHistory"></ol>
             </aside>
         </section>
+        <p class="mesa-credit">Íconos de criaturas: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>)</p>
     </main>
+    <dialog class="mesa-search" id="mesaSearch" aria-label="Buscar en la mesa">
+        <input id="mesaFind" type="search" autocomplete="off" placeholder="Buscar un ataque, una prueba, un objeto…">
+        <ul id="mesaFound" role="listbox"></ul>
+    </dialog>
 
     <script src="../js/api-config.js"></script>
     <script src="../js/api-client.js"></script>
@@ -132,6 +178,9 @@
     <script src="../js/campaigns/creature-sheet.js"></script>
     <script src="../js/campaigns/mesa-combat.js"></script>
     <script src="../js/campaigns/mesa-console.js"></script>
+    <script src="../js/campaigns/mesa-dados.js"></script>
+    <script src="../js/campaigns/mesa-simple.js"></script>
+    <script src="../js/campaigns/mesa-config.js"></script>
     <script src="../js/campaigns/mesa.js"></script>
 </body>
 </html>

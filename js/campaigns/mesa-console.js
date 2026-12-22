@@ -11,14 +11,68 @@
   const icon = (it) => (window.CriptaItemIcons ? window.CriptaItemIcons.iconFor(it) : '');
 
   const TABS = [
-    ['dice', 'Dados'], ['action', 'Acciones'], ['bonus', 'Adicionales'], ['reaction', 'Reacciones'],
+    ['dice', 'Dados'], ['checks', 'Pruebas'], ['action', 'Acciones'], ['bonus', 'Adicionales'], ['reaction', 'Reacciones'],
     ['items', 'Objetos'], ['spells', 'Conjuros'], ['traits', 'Rasgos'], ['resources', 'Recursos']
   ];
   const TAG = { action: 'Acción', bonus: 'Acción adicional', reaction: 'Reacción', passive: 'Pasivo', special: 'Especial', free: 'Sin acción' };
   const RARITY = { comun: 'Común', 'poco-comun': 'Poco común', rara: 'Rara', 'muy-rara': 'Muy rara', legendaria: 'Legendaria', artefacto: 'Artefacto' };
   const ABIL = { FUE: 'Fuerza', DES: 'Destreza', CON: 'Constitución', INT: 'Inteligencia', SAB: 'Sabiduría', CAR: 'Carisma' };
 
-  const st = { shared: null, ref: '', linkId: null, con: null, tab: 'dice', loading: false, err: '', seq: 0, pending: null };
+  const st = { shared: null, ref: '', linkId: null, con: null, tab: 'dice', loading: false, err: '', seq: 0, pending: null, mode: null, vis: '', last: null };
+  const PANEL_OF = { checks: 'checks', items: 'items', spells: 'spells', traits: 'traits', resources: 'resources' };
+  /** Pestañas que este usuario tiene disponibles, según lo que configuró el DM. */
+  function tabsFor() {
+    const s = st.shared?.settings?.();
+    const dm = st.shared?.isDm?.();
+    return TABS.filter(([id]) => dm || !s || (id === 'dice' ? s.freeRolls : s.panels[PANEL_OF[id]] !== false));
+  }
+
+  // ─────────────── Ventaja y desventaja ───────────────
+
+  const MODES = [['desventaja', 'Desventaja'], ['normal', 'Normal'], ['ventaja', 'Ventaja']];
+  /** Lo que sugieren las condiciones del PJ para un ataque o una prueba. Si hay de las dos, se anulan. */
+  function suggested(kind) {
+    const fx = window.CriptaTable.CONDITION_EFFECTS || {};
+    const hits = (st.con?.conditionWarnings || []).map((w) => ({ name: w.name, way: kind === 'attack' ? fx[w.id]?.attack : ['envenenado', 'asustado'].includes(w.id) ? 'desventaja' : null })).filter((x) => x.way);
+    const ways = [...new Set(hits.map((x) => x.way))];
+    return ways.length === 1 ? { mode: ways[0], why: hits.map((x) => x.name).join(', ') } : { mode: 'normal', why: '' };
+  }
+  const modeSelect = (name, value) => `<select name="${name}" data-mode>${MODES.map(([v, l]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+
+  function paneChecks() {
+    const list = st.con.checks || [];
+    if (!list.length) return '<p class="mesa-empty">Esta ficha no tiene características cargadas.</p>';
+    const s = suggested('check');
+    const groups = new Map();
+    list.forEach((c, i) => groups.set(c.group, [...(groups.get(c.group) || []), { ...c, i }]));
+    return `
+      <div class="mesa-builder__row">
+        <label class="mesa-field">Tirada ${modeSelect('mode', st.mode || s.mode)}</label>
+        <label class="mesa-field">Visibilidad <select data-vis>${st.shared.visOptions()}</select></label>
+      </div>
+      ${s.why ? `<p class="mesa-note">Sugerido: desventaja por ${esc(s.why)}.</p>` : ''}
+      <div class="chk-last" role="status">${st.last ? rollResultHtml(st.last) : ''}</div>
+      ${[...groups].map(([g, cs]) => `<h3 class="cx-group">${esc(g)}</h3><ul class="chk-list">${cs.map((c) => `
+        <li><button type="button" class="chk ${c.proficient ? 'is-prof' : ''}" data-check="${c.i}"><span>${esc(c.label)}</span><strong>${c.mod >= 0 ? '+' : ''}${c.mod}</strong></button></li>`).join('')}</ul>`).join('')}
+      <p class="mesa-note">Las pruebas no gastan tu acción. Las marcadas tienen competencia.</p>`;
+  }
+
+  async function rollCheck(btn) {
+    const c = st.con.checks[Number(btn.dataset.check)];
+    const box = btn.closest('[data-box]');
+    btn.disabled = true;
+    try {
+      const r = await A.roll(st.ref, {
+        formula: `1d20${c.mod >= 0 ? '+' : ''}${c.mod}`, label: c.label, linkId: st.linkId, kind: 'prueba',
+        mode: box?.querySelector('[data-mode]').value || st.mode || suggested('check').mode, visibility: box?.querySelector('[data-vis]').value || $('mesaVis').value
+      });
+      st.last = r;
+      st.mode = null; // la ventaja vale para una sola tirada
+      st.shared.pushRolls([r]);
+      render();
+      st.section?.d.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (ex) { toast(errText(ex), 'error'); btn.disabled = false; }
+  }
   const ECON_LABEL = { action: 'acción', bonus: 'acción adicional', reaction: 'reacción' };
 
   /** Combate: estado del casillero que consume esta entrada y avisos de condiciones. */
@@ -31,6 +85,7 @@
     const state = used ? `ya usaste tu ${ECON_LABEL[e.cat]}${e.cat === 'reaction' ? ' (vuelve al empezar tu turno)' : ' en este turno'}` : notTurn ? `no es tu turno (la ${ECON_LABEL[e.cat]} se usa en tu turno)` : `consume tu ${ECON_LABEL[e.cat]} (disponible)`;
     return `<div class="econ-warn" role="note"><p>⚔ Ronda ${cb.round}: ${state}.</p>${warn ? `<ul>${warn}</ul>` : ''}</div>`;
   }
+  const noteBox = (e) => `<div data-note>${combatNote(e)}</div>`;
   function combatBlocked(e) {
     const cb = st.con?.combat;
     if (!cb?.inCombat || !ECON_LABEL[e.cat]) return '';
@@ -70,17 +125,21 @@
   function renderTabs() {
     const c = st.con?.counts || {};
     const n = { action: c.action, bonus: c.bonus, reaction: c.reaction, items: st.con?.items.length, spells: st.con?.spells?.list.length, traits: st.con?.traits.length, resources: st.con?.resources.length };
-    $('mesaTabs').innerHTML = TABS.map(([id, label]) => `
+    $('mesaTabs').innerHTML = tabsFor().map(([id, label]) => `
       <button type="button" role="tab" id="mtab-${id}" class="mtab" data-tab="${id}" aria-selected="${st.tab === id}" aria-controls="${id === 'dice' ? 'mesaPaneDice' : 'mesaPane'}" tabindex="${st.tab === id ? 0 : -1}">
         ${label}${id !== 'dice' && n[id] ? ` <span class="mtab__n">${n[id]}</span>` : ''}
       </button>`).join('');
   }
 
   function render() {
+    if (st.tab !== 'home' && !tabsFor().some(([id]) => id === st.tab)) st.tab = 'home';
     renderTabs();
+    drawSection();
     const dice = st.tab === 'dice';
     $('mesaPaneDice').hidden = !dice;
-    $('mesaPane').hidden = dice;
+    $('mesaPane').hidden = dice || st.tab === 'home';
+    window.MesaSimple?.sync();
+    if (st.tab === 'home') return;
     $('mesaPane').setAttribute('aria-labelledby', `mtab-${st.tab}`);
     if (dice) return;
     const box = $('mesaPane');
@@ -89,46 +148,123 @@
     if (st.err) { box.innerHTML = `<p class="mesa-empty" role="alert">${esc(st.err)}</p>`; return; }
     if (st.con.legacy) { box.innerHTML = '<p class="mesa-empty">Esta ficha es del formato anterior: actualizala desde Personajes para usar la consola.</p>'; return; }
     const head = `<p class="cx-who">Consola de <strong>${esc(st.con.character.name)}</strong></p>`;
-    box.innerHTML = head + ({ action: paneEntries, bonus: paneEntries, reaction: paneEntries, items: paneItems, spells: paneSpells, traits: paneTraits, resources: paneResources }[st.tab])();
+    box.innerHTML = head + preview(st.tab);
   }
 
-  function entryBtn(e) {
-    const why = blocked(e) || combatBlocked(e);
-    const rolls = e.rolls.filter((r) => !r.optional).map((r) => `<code>${esc(r.formula)}</code>`).join(' · ');
-    return `
-      <li><button type="button" class="cx ${why ? 'is-off' : ''}" data-entry="${esc(e.id)}">
-        <span class="cx__tag cx__tag--${e.cat}">${TAG[e.cat]}</span>
-        <span class="cx__name">${esc(e.name)}</span>
-        <span class="cx__meta">${[rolls, esc(costText(e)), why ? `<em>${esc(why)}</em>` : ''].filter(Boolean).join(' · ')}</span>
-      </button></li>`;
+  /** El modal de lectura: imagen, etiquetas, datos, texto completo y la acción principal. */
+  function infoDialog({ name, art, tags = [], rows = [], text = '', extra = '', actions = [] }) {
+    const d = st.shared.dialog(name, `
+      <div class="info">
+        <span class="info__art" aria-hidden="true">${art}</span>
+        <p class="info__tags">${tags.filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join('')}</p>
+      </div>
+      ${rows.filter(([, v]) => v).length ? `<dl class="info__dl">${rows.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+      <p class="info__text">${rich(text) || '<span class="mesa-note">Sin descripción.</span>'}</p>
+      ${extra}
+      ${actions.length ? `<div class="info__acts">${actions.map((a, i) => `<button type="button" class="mesa-roll" data-act="${i}" ${a.off ? `disabled title="${esc(a.off)}"` : ''}>${esc(a.label)}</button>`).join('')}</div>` : ''}`);
+    d.classList.add('mesa-dlg--info');
+    d.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-act]');
+      if (b) { d.close(); actions[Number(b.dataset.act)].run(); }
+    });
   }
 
-  function paneEntries() {
-    const cat = st.tab;
-    let list = st.con.entries.filter((e) => (cat === 'action' ? (e.cat === 'action' && !e.hidden) || e.cat === 'free' : e.cat === cat));
-    if (!list.length) return `<p class="mesa-empty">${cat === 'bonus' ? 'Este personaje no tiene acciones adicionales.' : 'Sin reacciones disponibles.'}</p>`;
-    const groups = new Map();
-    for (const e of list) {
-      const g = e.source === 'Arma' ? 'Ataques' : /^Conjuro|^Truco/.test(e.source) ? 'Conjuros' : e.source;
-      groups.set(g, [...(groups.get(g) || []), e]);
-    }
-    const note = cat === 'reaction' && st.con.reactionUsedAt
-      ? `<p class="mesa-note">Última reacción usada a las ${new Date(st.con.reactionUsedAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}. Se recupera al inicio de tu turno.</p>` : '';
+  const artOf = (path, fallback) => catIcon(path) || `<b>${esc(fallback.charAt(0).toUpperCase())}</b>`;
+
+  /** «Ver más» de cualquier cosa de la ficha: conjuro, arma, objeto, rasgo o acción. */
+  function openMore(ref) {
+    const [kind, ...rest] = ref.split(':');
+    const id = rest.join(':');
+    if (kind === 'item') return openItem(st.con.items[Number(id)]);
+    if (kind === 'spell') return openSpell(st.con.spells.list.find((s) => s.entryId === id));
+    if (kind === 'trait') return openTrait(st.con.traits.find((t) => t.id === id));
+    const e = entryOf(id);
+    if (!e) return;
+    const spell = st.con.spells?.list.find((s) => s.entryId === id);
+    if (spell) return openSpell(spell);
+    const i = st.con.items.findIndex((it) => it.actions.includes(id));
+    if (i >= 0) return openItem(st.con.items[i]);
+    infoDialog({
+      name: e.name, art: artOf(null, e.name), tags: [TAG[e.cat], e.source],
+      rows: [['Tiradas', e.rolls.map((r) => `${r.label} ${r.formula}`).join(' · ')], ['Requisitos', e.requirements], ['Consume', e.cost ? costText(e) : '']],
+      text: e.text, actions: [{ label: 'Usar', run: () => window.MesaConsole.open(e.id) }]
+    });
+  }
+
+  function openSpell(s) {
+    if (!s) return;
+    const e = entryOf(s.entryId);
+    infoDialog({
+      name: s.name, art: artOf(s.icon || SCHOOL_ICON[s.school] || 'lorc/crystal-wand', s.name),
+      tags: [s.level ? `Nivel ${s.level}` : 'Truco', s.school, s.conc ? 'Concentración' : '', s.ritual ? 'Ritual' : ''],
+      rows: [['Lanzamiento', s.timeLabel], ['Alcance', s.range], ['Componentes', `${s.components || ''}${s.material ? ` (${s.material})` : ''}`], ['Duración', s.duration],
+        ['Tirada', s.attack ? 'Ataque de conjuro' : s.save ? `Salvación de ${ABIL[s.save.ability] || s.save.ability} CD ${s.save.dc}` : '']],
+      text: s.desc, extra: s.higher ? `<p class="info__text"><strong>A niveles superiores:</strong> ${rich(s.higher)}</p>` : '',
+      actions: e ? [{ label: s.level ? 'Lanzar' : 'Usar truco', off: blocked(e), run: () => openEntry(e) }] : []
+    });
+  }
+
+  function openTrait(t) {
+    if (!t) return;
+    infoDialog({
+      name: t.name, art: artOf(t.icon || 'lorc/justice-star', t.name), tags: [t.activationLabel, t.group, t.author ? `${t.author} (DM)` : ''],
+      rows: [['Usos', t.uses ? `${t.uses.current} de ${t.uses.max}` : ''], ['Recuperación', t.recovery], ['Requisitos', t.requirements], ['Consume', t.cost], ['Restricciones', t.restrictions]],
+      text: t.text, extra: t.effect ? `<p class="info__text"><strong>Efecto:</strong> ${rich(t.effect)}</p>` : '',
+      actions: t.entryId && entryOf(t.entryId) ? [{ label: 'Usar', run: () => openEntry(entryOf(t.entryId)) }] : []
+    });
+  }
+
+  const SECTION = { action: 'Acciones', bonus: 'Adicionales', spells: 'Conjuros', checks: 'Pruebas', items: 'Mochila', traits: 'Rasgos', resources: 'Recursos' };
+  const panelOk = (id) => tabsFor().some(([t]) => t === id);
+  const usable = (cats) => st.con.entries.filter((e) => cats.includes(e.cat) && !e.hidden && !e.opens && (!e.spell || panelOk('spells')));
+  const goLabel = (e) => (e.spell ? 'Lanzar' : e.rolls.length ? 'Tirar' : 'Usar');
+
+  /** Una fila de la sección: qué es, «Detalles» y el botón que tira. */
+  function row({ art, name, meta = '', more, entry }) {
+    const why = entry ? blocked(entry) || (st.shared.isDm?.() ? '' : combatBlocked(entry)) : '';
+    return `<li class="sx ${why ? 'is-off' : ''}">
+      <span class="sx__art" aria-hidden="true">${art}</span>
+      <span class="sx__body"><b>${esc(name)}</b><small>${meta}${why ? ` <em>${esc(why)}</em>` : ''}</small></span>
+      <span class="sx__acts">${more ? `<button type="button" class="sx__info" data-more="${esc(more)}" aria-label="Detalles de ${esc(name)}">Detalles</button>` : ''}
+        ${entry ? `<button type="button" class="sx__go" data-use="${esc(entry.id)}" ${why ? 'disabled' : ''} aria-label="${goLabel(entry)} ${esc(name)}">${goLabel(entry)}</button>` : ''}</span></li>`;
+  }
+  const entryRow = (e) => row({
+    art: artOf(null, e.name), name: e.name, more: `entry:${e.id}`, entry: e,
+    meta: [e.rolls.filter((r) => !r.optional).map((r) => esc(r.formula)).join(' · '), esc(costText(e))].filter(Boolean).join(' · ')
+  });
+  const group = (title, rows) => (rows.length ? `<h3 class="cx-group">${esc(title)}</h3><ul class="sx-list">${rows.join('')}</ul>` : '');
+
+  function econLine(cats) {
     const cb = st.con.combat;
-    const econ = cb?.inCombat ? `<p class="econ-line">⚔ Ronda ${cb.round}${cb.isTurn ? ' · tu turno' : ''}: ${{ action: 'acción', bonus: 'acción adicional', reaction: 'reacción' }[cat]} <strong>${cb.turn[cat] ? 'utilizada' : 'disponible'}</strong></p>` : '';
-    const tip = cat === 'action' ? '<p class="mesa-note">Los conjuros de 1 acción están en <button type="button" class="mesa-link" data-tab="spells">Conjuros</button>.</p>' : '';
-    return econ + note + [...groups].map(([g, es]) => `<h3 class="cx-group">${esc(g)}</h3><ul class="cx-list">${es.map(entryBtn).join('')}</ul>`).join('') + tip;
+    if (!cb?.inCombat) return '';
+    return `<p class="econ-line">⚔ Ronda ${cb.round}${cb.isTurn ? ' · tu turno' : ''}: ${cats.map((c) => `${ECON_LABEL[c]} <strong>${cb.turn[c] ? 'utilizada' : 'disponible'}</strong>`).join(' · ')}</p>`;
   }
 
-  function paneItems() {
+  function sectionEntries(cat) {
+    if (cat === 'action') {
+      const list = usable(['action', 'free']);
+      const groups = new Map();
+      for (const e of list) {
+        const g = e.source === 'Arma' ? 'Ataques' : e.spell ? 'Conjuros' : e.source;
+        groups.set(g, [...(groups.get(g) || []), e]);
+      }
+      // los conjuros tienen su propia sección
+      groups.delete('Conjuros');
+      return econLine(['action']) + ([...groups].sort(([a], [b]) => (b === 'Ataques') - (a === 'Ataques')).map(([g, es]) => group(g, es.map(entryRow))).join('') || '<p class="mesa-empty">No hay acciones.</p>');
+    }
+    const bonus = usable(['bonus']), react = usable(['reaction']);
+    return econLine(['bonus', 'reaction'])
+      + group('Acciones adicionales', bonus.map(entryRow)) + group('Reacciones', react.map(entryRow))
+      + (bonus.length + react.length ? '' : '<p class="mesa-empty">No tenés acciones adicionales ni reacciones.</p>');
+  }
+
+  function sectionItems() {
     if (!st.con.items.length) return '<p class="mesa-empty">Sin objetos.</p>';
-    return `<ul class="cx-items">${st.con.items.map((it, i) => `
-      <li><button type="button" class="cxi" data-item="${i}">
-        <span class="cxi__icon" aria-hidden="true">${it.icon && /^https:/.test(it.icon) ? `<img src="${esc(it.icon)}" alt="">` : icon(it)}</span>
-        <span class="cxi__body"><span class="cxi__name">${esc(it.name)}${it.qty > 1 ? ` ×${it.qty}` : ''}</span>
-          <span class="cxi__meta">${[it.damage, it.rarity ? RARITY[it.rarity] || it.rarity : '', it.inHand ? 'En la mano' : it.equipped ? 'Equipado' : '', it.author ? 'Del DM' : ''].filter(Boolean).map(esc).join(' · ')}</span></span>
-        ${it.actions.length ? `<span class="cxi__n" title="Acciones">${it.actions.length} ⚔</span>` : ''}
-      </button></li>`).join('')}</ul>`;
+    return `<ul class="sx-list">${st.con.items.map((it, i) => row({
+      art: it.icon && /^https:/.test(it.icon) ? `<img src="${esc(it.icon)}" alt="">` : icon(it) || artOf(null, it.name),
+      name: `${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}`, more: `item:${i}`, entry: it.actions.map(entryOf).find(Boolean),
+      meta: [it.damage, it.rarity ? RARITY[it.rarity] || it.rarity : '', it.inHand ? 'En la mano' : it.equipped ? 'Equipado' : ''].filter(Boolean).map(esc).join(' · ')
+    })).join('')}</ul>`;
   }
 
   function slotsHtml(sp) {
@@ -139,36 +275,94 @@
         <span class="cx-slot__n">${s.available} / ${s.total}</span></li>`).join('')}</ul>`;
   }
 
-  function paneSpells() {
+  function sectionSpells() {
     const sp = st.con.spells;
     if (!sp) return '<p class="mesa-empty">Este personaje no lanza conjuros.</p>';
     return `
-      ${sp.dc != null ? `<p class="mesa-note">${esc(sp.ability || '')} · CD de salvación <strong>${sp.dc}</strong> · ataque de conjuro <strong>${sp.attack >= 0 ? '+' : ''}${sp.attack}</strong></p>` : '<p class="mesa-note">Conjuros añadidos por rasgos de libro.</p>'}
+      ${sp.dc != null ? `<p class="mesa-note">${esc(sp.ability || '')} · CD de salvación <strong>${sp.dc}</strong> · ataque de conjuro <strong>${sp.attack >= 0 ? '+' : ''}${sp.attack}</strong></p>` : ''}
       ${slotsHtml(sp)}
-      <button type="button" class="hpd__b" data-spellbook>Abrir conjuros (${sp.list.length})</button>`;
+      ${[...new Set(sp.list.map((s) => s.level))].sort((a, b) => a - b).map((l) => group(l ? `Nivel ${l}` : 'Trucos', sp.list.filter((s) => s.level === l).map((s) => row({
+        art: artOf(s.icon || SCHOOL_ICON[s.school] || 'lorc/crystal-wand', s.name), name: s.name, more: `spell:${s.entryId}`, entry: entryOf(s.entryId),
+        meta: [s.timeLabel, s.range].filter(Boolean).map(esc).join(' · ')
+      })))).join('')}
+      <button type="button" class="hpd__b" data-spellbook>Buscar y filtrar</button>`;
   }
 
-  function paneTraits() {
+  function sectionTraits() {
     const groups = new Map();
-    for (const t of st.con.traits) groups.set(t.group, [...(groups.get(t.group) || []), t]);
-    return [...groups].map(([g, ts]) => `<h3 class="cx-group">${esc(g)}</h3>${ts.map((t) => `
-      <details class="cxt">
-        <summary>${catIcon(t.icon || 'lorc/justice-star')}<span class="cx__tag cx__tag--${t.activation}">${esc(t.activationLabel)}</span> <span class="cx__name">${esc(t.name)}</span>
-          ${t.uses ? `<span class="cxt__uses">${t.uses.current}/${t.uses.max}</span>` : ''}</summary>
-        <div class="cxt__body">
-          <p>${rich(t.text)}</p>
-          ${t.effect ? `<p><strong>Efecto:</strong> ${rich(t.effect)}</p>` : ''}
-          <dl class="cxt__dl">
-            ${t.requirements ? `<dt>Requisitos</dt><dd>${esc(t.requirements)}</dd>` : ''}
-            ${t.uses ? `<dt>Usos</dt><dd>${t.uses.current} de ${t.uses.max}</dd>` : ''}
-            ${t.recovery ? `<dt>Recuperación</dt><dd>${esc(t.recovery)}</dd>` : ''}
-            ${t.cost ? `<dt>Consume</dt><dd>${esc(t.cost)}</dd>` : ''}
-            ${t.restrictions ? `<dt>Restricciones</dt><dd>${esc(t.restrictions)}</dd>` : ''}
-            ${t.author ? `<dt>Creado por</dt><dd>${esc(t.author)} (DM)</dd>` : ''}
-          </dl>
-          ${t.entryId ? `<button type="button" class="hpd__b" data-entry="${esc(t.entryId)}">Usar</button>` : ''}
-        </div>
-      </details>`).join('')}`).join('');
+    for (const t of panelOk('traits') ? st.con.traits : []) groups.set(t.group, [...(groups.get(t.group) || []), t]);
+    return [...groups].map(([g, ts]) => group(g, ts.map((t) => row({
+      art: artOf(t.icon || 'lorc/justice-star', t.name), name: t.name, more: `trait:${t.id}`, entry: t.entryId ? entryOf(t.entryId) : null,
+      meta: `${esc(t.activationLabel)}${t.uses ? ` · ${t.uses.current}/${t.uses.max}` : ''}`
+    })))).join('') + (panelOk('resources') ? `<h3 class="cx-group">Recursos y descansos</h3>${paneResources()}` : '');
+  }
+
+  const sectionBody = (id) => ({ action: () => sectionEntries('action'), bonus: () => sectionEntries('bonus'), spells: sectionSpells, checks: paneChecks, items: sectionItems, traits: sectionTraits, resources: paneResources }[id])();
+
+  /** En el panel solo va un vistazo: todo se hace desde «Ver más». */
+  function preview(id) {
+    const names = {
+      action: () => usable(['action', 'free']).filter((e) => !e.spell).map((e) => e.name),
+      bonus: () => usable(['bonus', 'reaction']).map((e) => e.name),
+      spells: () => (st.con.spells?.list || []).map((s) => s.name),
+      checks: () => (st.con.checks || []).map((c) => c.label),
+      items: () => st.con.items.map((i) => i.name),
+      traits: () => st.con.traits.map((t) => t.name),
+      resources: () => st.con.resources.map((r) => r.name)
+    }[id]();
+    const cats = id === 'action' ? ['action'] : id === 'bonus' ? ['bonus', 'reaction'] : [];
+    return `${econLine(cats)}
+      ${id === 'spells' && st.con.spells ? slotsHtml(st.con.spells) : ''}
+      <ul class="sx-peek">${names.slice(0, 6).map((n) => `<li>${esc(n)}</li>`).join('')}${names.length > 6 ? `<li>+${names.length - 6}</li>` : ''}</ul>
+      <button type="button" class="mesa-roll sx-open" data-section="${id}">Ver más</button>`;
+  }
+
+  // ─────────────── Modal de sección ───────────────
+
+  /** Lo último que se tiró desde la sección, con su «Anular». */
+  const lastHtml = () => (st.used ? `<ol class="cxres-list">${st.used.rolls.map(rollResultHtml).join('')}${st.used.note ? `<li class="mesa-note">${esc(st.used.note)}</li>` : ''}</ol>` : '');
+
+  function drawSection() {
+    const s = st.section;
+    if (!s?.d.open || !st.con) return;
+    const box = s.d.querySelector('.mesa-dlg__body');
+    const top = s.d.scrollTop;
+    box.innerHTML = `<div class="sx-last" role="status">${s.id === 'checks' ? '' : lastHtml()}</div>${sectionBody(s.id)}`;
+    s.d.scrollTop = top;
+  }
+
+  function openSection(id) {
+    if (!st.con || st.con.legacy) return;
+    st.used = null; st.last = null;
+    const d = st.shared.dialog(`${SECTION[id]} de ${st.con.character.name}`, '', { wide: true });
+    d.classList.add('mesa-dlg--section');
+    d.querySelector('.mesa-dlg__body').setAttribute('data-box', '');
+    st.section = { id, d };
+    d.addEventListener('click', onPaneClick);
+    d.addEventListener('change', (e) => { if (e.target.matches('[data-mode]')) st.mode = e.target.value; });
+    drawSection();
+  }
+
+  /** Tira de una con lo habitual; solo pregunta si hay algo que elegir (nivel, puntos o ritual). */
+  async function quickUse(btn) {
+    const e = entryOf(btn.dataset.use);
+    if (!e) return;
+    const info = e.spell ? st.con.spells?.list.find((s) => s.entryId === e.id) : null;
+    const slots = e.cost?.slot ? st.con.spells.slots.filter((s) => s.level >= e.cost.slot && s.available > 0) : [];
+    if (e.cost?.pool || slots.length > 1 || info?.ritual) return openEntry(e);
+    const aimed = e.rolls.find((r) => r.kind === 'attack' || r.kind === 'check');
+    btn.disabled = true;
+    try {
+      const out = await A.act(st.ref, st.linkId, {
+        entryId: e.id, slotLevel: slots[0]?.level, visibility: $('mesaVis').value,
+        mode: aimed ? st.mode || suggested(aimed.kind === 'attack' ? 'attack' : 'check').mode : undefined
+      });
+      st.mode = null;
+      st.used = { rolls: out.rolls, note: [...out.spent.map((x) => x.label), out.turnAction?.status === 'PENDIENTE' ? 'Pendiente de aprobación del DM' : ''].filter(Boolean).join(' · ') };
+      st.shared.pushRolls(out.rolls);
+      await load();
+      st.section?.d.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (ex) { toast(errText(ex), 'error'); btn.disabled = false; }
   }
 
   function paneResources() {
@@ -203,21 +397,19 @@
   // ─────────────── Diálogos ───────────────
 
   function openItem(it) {
-    const rows = [
-      ['Tipo', it.type], ['Rareza', it.rarity ? RARITY[it.rarity] || it.rarity : ''], ['Peso', it.weight != null ? `${it.weight} lb` : ''],
-      ['Daño', it.damage], ['Propiedades', it.props.join(', ')], ['Bonificadores', [it.magic ? `+${it.magic} mágico` : '', it.acBonus ? `CA ${it.acBonus > 0 ? '+' : ''}${it.acBonus}` : '', it.bonuses || ''].filter(Boolean).join(' · ')],
-      ['Requisitos', it.requirements], ['Efectos', it.effects], ['Restricciones', it.restrictions],
-      ['Cargas', (() => { const r = resOf(`item:${it.key}`); return r ? `${r.current} / ${r.max} (${r.recoveryLabel})` : ''; })()],
-      ['Estado', it.inHand ? 'En la mano' : it.equipped ? 'Equipado' : 'Guardado'], ['Procedencia', it.origin], ['Autor', it.author ? `${it.author} (DM)` : '']
-    ].filter(([, v]) => v);
-    const d = st.shared.dialog(it.name, `
-      <div class="cxo">
-        <span class="cxo__icon" aria-hidden="true">${it.icon && /^https:/.test(it.icon) ? `<img src="${esc(it.icon)}" alt="">` : icon(it)}</span>
-        <p>${rich(it.desc) || '<span class="mesa-note">Sin descripción.</span>'}</p>
-      </div>
-      <dl class="cxt__dl">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-      ${it.actions.length ? `<h3 class="mesa-h3">Acciones del objeto</h3><ul class="cx-list">${it.actions.map(entryOf).filter(Boolean).map(entryBtn).join('')}</ul>` : ''}`, { wide: true });
-    d.addEventListener('click', (e) => { const b = e.target.closest('[data-entry]'); if (b) { d.close(); openEntry(entryOf(b.dataset.entry)); } });
+    if (!it) return;
+    const charges = resOf(`item:${it.key}`);
+    const acts = it.actions.map(entryOf).filter(Boolean);
+    infoDialog({
+      name: it.name,
+      art: it.icon && /^https:/.test(it.icon) ? `<img src="${esc(it.icon)}" alt="">` : icon(it) || artOf(null, it.name),
+      tags: [it.type, it.rarity ? RARITY[it.rarity] || it.rarity : '', it.inHand ? 'En la mano' : it.equipped ? 'Equipado' : 'Guardado', it.qty > 1 ? `×${it.qty}` : ''],
+      rows: [['Daño', it.damage], ['Propiedades', it.props.join(', ')], ['Bonificadores', [it.magic ? `+${it.magic} mágico` : '', it.acBonus ? `CA ${it.acBonus > 0 ? '+' : ''}${it.acBonus}` : '', it.bonuses || ''].filter(Boolean).join(' · ')],
+        ['Peso', it.weight != null ? `${it.weight} lb` : ''], ['Requisitos', it.requirements], ['Efectos', it.effects], ['Restricciones', it.restrictions],
+        ['Cargas', charges ? `${charges.current} / ${charges.max} (${charges.recoveryLabel})` : ''], ['Procedencia', it.origin], ['Autor', it.author ? `${it.author} (DM)` : '']],
+      text: it.desc,
+      actions: acts.map((e) => ({ label: acts.length > 1 ? e.name : 'Usar', off: blocked(e), run: () => openEntry(e) }))
+    });
   }
 
   function openSpellbook() {
@@ -270,9 +462,11 @@
     d.querySelector('[data-f="q"]').focus();
   }
 
-  function rollResultHtml(r) {
+  // Un solo «Anular» por uso: anula todas sus tiradas (por eso las siguientes no lo repiten)
+  function rollResultHtml(r, again) {
     const used = r.context?.kind === 'uso';
-    return `<li class="cxres"><span class="cxres__label">${esc(r.label || '')}</span>${used ? '<span class="cxres__total">✓</span>' : `<span class="cxres__terms">${st.shared.termsHtml(r.terms)}</span><span class="cxres__total">${r.total}</span>`}</li>`;
+    const off = !!r.context?.voided;
+    return `<li class="cxres ${off ? 'is-void' : ''}"><span class="cxres__label">${esc(r.label || '')}</span>${used ? '<span class="cxres__total">✓</span>' : `<span class="cxres__terms">${st.shared.termsHtml(r.terms)}</span><span class="cxres__total">${r.total}</span>`}${off ? '<span class="rt-tag">Anulada</span>' : again ? '' : `<button type="button" class="res__void" data-void="${esc(r.id)}">Anular tirada</button>`}</li>`;
   }
 
   function openEntry(e) {
@@ -291,7 +485,7 @@
       ${e.requirements ? `<p class="mesa-note"><strong>Requisitos:</strong> ${esc(e.requirements)}</p>` : ''}
       ${e.save ? `<p class="mesa-note"><strong>Salvación:</strong> ${esc(ABIL[e.save.ability] || e.save.ability)} CD ${e.save.dc}${e.save.note ? ` (${esc(e.save.note)})` : ''}</p>` : ''}
       ${e.cost ? `<p class="mesa-note"><strong>Consume:</strong> ${esc(costText(e))}</p>` : ''}
-      ${combatNote(e)}
+      ${noteBox(e)}
       <form class="condd cxd" novalidate>
         ${slotOpts.length ? `<label>Nivel de lanzamiento <select name="slotLevel">${slotOpts.map((s) => `<option value="${s.level}" ${s === firstFree ? 'selected' : ''} ${s.available ? '' : 'disabled'}>Nivel ${s.level} (${s.available}/${s.total})</option>`).join('')}</select></label>` : ''}
         ${info?.ritual ? `<label class="camp-switch"><input type="checkbox" name="ritual" ${!firstFree ? 'checked' : ''}><span>Como ritual (sin espacio, +10 minutos)</span></label>` : ''}
@@ -301,6 +495,7 @@
         <div class="condd__row">
           ${e.target ? '<label>Objetivo <span class="mesa-hint">(opcional)</span><input name="target" maxlength="80" placeholder="Ej.: goblin arquero"></label>' : ''}
           ${e.rolls.some((r) => r.kind === 'attack' || r.kind === 'check') ? '<label>Bonificador extra <span class="mesa-hint">(ataque o prueba)</span><input name="extra" maxlength="20" placeholder="+1d4" pattern="[+-]?(\\d*d\\d+|\\d+)([+-](\\d*d\\d+|\\d+))*"></label>' : ''}
+          ${e.rolls.some((r) => r.kind === 'attack' || r.kind === 'check') ? `<label>Ventaja ${modeSelect('mode', suggested(e.rolls.some((r) => r.kind === 'attack') ? 'attack' : 'check').mode)}</label>` : ''}
           <label>Visibilidad <select name="visibility">${st.shared.visOptions()}</select></label>
         </div>
         <p class="res__err" data-err role="alert">${why && !info?.ritual ? esc(why) : ''}</p>
@@ -321,15 +516,23 @@
         const out = await A.act(st.ref, st.linkId, {
           entryId: e.id, slotLevel: Number(fd.get('slotLevel')) || undefined, ritual: fd.get('ritual') === 'on',
           amount: Number(fd.get('amount')) || undefined, rolls: e.rolls.length ? fd.getAll('roll').map(Number) : undefined,
-          target: fd.get('target') || undefined, extra: extra || undefined, visibility: fd.get('visibility'),
+          target: fd.get('target') || undefined, extra: extra || undefined, visibility: fd.get('visibility'), mode: fd.get('mode') || undefined,
           override: form.dataset.override === '1' || undefined
         });
         const approval = out.turnAction?.status === 'PENDIENTE' ? '<li class="mesa-note">⏳ Pendiente de aprobación del DM.</li>' : '';
         d.querySelector('[data-out]').innerHTML = out.rolls.map(rollResultHtml).join('') + (out.spent.length ? `<li class="mesa-note">${out.spent.map((x) => esc(x.label)).join(' · ')}</li>` : '') + approval;
+        // Con dados de por medio, la ventana se cierra para que se vean caer en la bandeja
+        if (out.rolls.some((r) => (r.terms || []).some((t) => t.kind === 'dice'))) {
+          const info = [...out.spent.map((x) => x.label), out.turnAction?.status === 'PENDIENTE' ? 'Pendiente de aprobación del DM' : ''].filter(Boolean).join(' · ');
+          if (info) toast(info);
+          d.close();
+        }
+        if (st.section?.d.open) st.used = { rolls: out.rolls, note: out.spent.map((x) => x.label).join(' · ') };
         st.shared.pushRolls(out.rolls);
         btn.textContent = 'Usar de nuevo';
         await load();
         const again = entryOf(e.id);
+        if (again) d.querySelector('[data-note]').innerHTML = combatNote(again);
         const stop = again && ((blocked(again) && !info?.ritual) || (st.shared.isDm?.() ? '' : combatBlocked(again)));
         btn.disabled = !!stop;
         if (btn.disabled) err.textContent = blocked(again) || combatBlocked(again);
@@ -347,9 +550,11 @@
 
   // ─────────────── Carga y eventos ───────────────
 
+  /** Si otra carga (un aviso en vivo) la pisa, espera a la última: así quien pidió ve el estado nuevo. */
   function load() {
-    st.pending = doLoad();
-    return st.pending;
+    const p = doLoad();
+    st.pending = p;
+    return p.then(() => (st.pending === p ? undefined : st.pending));
   }
   async function doLoad() {
     if (!st.linkId) { st.con = null; render(); return; }
@@ -369,11 +574,12 @@
   }
 
   function setTab(id, focus) {
+    if (id === 'reaction') id = 'bonus';
+    if (id === 'resources' && panelOk('traits')) id = 'traits';
     st.tab = id;
     sessionStorage.setItem(`mesaTab:${st.ref}`, id);
     render();
-    if (focus) $(`mtab-${id}`)?.focus();
-    if (id === 'spells' && st.con?.spells) openSpellbook();
+    if (focus) $(`mtab-${id}`)?.focus({ preventScroll: true });
   }
 
   function bind() {
@@ -385,18 +591,18 @@
       const n = e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + TABS.length) % TABS.length;
       setTab(TABS[n][0], true);
     });
-    $('mesaPane').addEventListener('click', async (e) => {
+    $('mesaPane').addEventListener('change', (e) => { if (e.target.matches('[data-mode]')) st.mode = e.target.value; });
+    $('mesaPane').addEventListener('click', onPaneClick);
+  }
+
+  async function onPaneClick(e) {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.section) return openSection(b.dataset.section);
+      if (b.dataset.use) return quickUse(b);
       if (b.dataset.tab) return setTab(b.dataset.tab, true);
-      if (b.dataset.entry) {
-        const e = entryOf(b.dataset.entry);
-        // «Atacar» y «Lanzar un conjuro» llevan a las armas y al libro de conjuros
-        if (e?.opens === 'items') return setTab('items', true);
-        if (e?.opens === 'spells' && st.con.spells) return setTab('spells', true);
-        return openEntry(e);
-      }
-      if (b.dataset.item) return openItem(st.con.items[Number(b.dataset.item)]);
+      if (b.dataset.more) return openMore(b.dataset.more);
+      if (b.dataset.check) return rollCheck(b);
       if (b.hasAttribute('data-spellbook')) return openSpellbook();
       if (b.dataset.adj) {
         b.disabled = true;
@@ -412,15 +618,13 @@
           await load();
         } catch (ex) { toast(errText(ex), 'error'); b.disabled = false; }
       }
-    });
   }
 
   window.MesaConsole = {
     init(shared) {
       st.shared = shared;
       st.ref = shared.ref;
-      st.tab = sessionStorage.getItem(`mesaTab:${shared.ref}`) || 'dice';
-      if (st.tab === 'spells') st.tab = 'dice';
+      st.tab = 'action';
       bind();
       render();
     },
@@ -428,7 +632,7 @@
     setCharacter(linkId) {
       if (linkId === st.linkId) return;
       st.linkId = linkId || null;
-      st.con = null; st.err = '';
+      st.con = null; st.err = ''; st.last = null; st.mode = null;
       load();
     },
     /** La mesa cambió (socket o refresco): recarga si afecta al PJ mostrado. */
@@ -444,10 +648,24 @@
     },
     open(entryId) {
       const e = entryOf(entryId);
-      if (e?.opens === 'items') return setTab('items', true);
-      if (e?.opens === 'spells' && st.con?.spells) return setTab('spells', true);
+      if (e?.opens === 'items') { setTab('items'); return openSection('items'); }
+      if (e?.opens === 'spells' && st.con?.spells) { setTab('spells'); return openSection('spells'); }
       return openEntry(e);
     },
-    tab(id) { setTab(id, true); $('mesaPane').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    /** Se anuló una tirada: se actualiza lo que se esté mostrando. */
+    voided(rows) {
+      const swap = (r) => rows.find((x) => x.id === r.id) || r;
+      if (st.used) st.used = { rolls: st.used.rolls.map(swap), note: 'Anulada: se devolvió lo que había gastado.' };
+      if (st.last) st.last = swap(st.last);
+      for (const li of document.querySelectorAll('.cxres [data-void]')) if (rows.some((x) => String(x.id) === li.dataset.void)) { li.closest('.cxres').classList.add('is-void'); li.outerHTML = '<span class="rt-tag">Anulada</span>'; }
+      return load();
+    },
+    tab(id) { setTab(id, false); },
+    setMode(m) { st.mode = m; render(); },
+    /** Lo que la primera vista y el buscador necesitan saber. */
+    info: () => ({ mode: st.mode, tab: st.tab, linkId: st.linkId, con: st.con, ready: !!(st.linkId && st.con && !st.con.legacy), tabs: tabsFor().filter(([id]) => id !== 'dice') }),
+    item: (i) => openItem(st.con.items[i]),
+    async check(i) { setTab('checks'); openSection('checks'); const b = st.section?.d.querySelector(`[data-check="${i}"]`); if (b) await rollCheck(b); },
+    redraw: () => render()
   };
 })();

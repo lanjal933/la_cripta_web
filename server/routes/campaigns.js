@@ -68,9 +68,11 @@ async function emitRoll(req, c, roll) {
   const server = io(req);
   if (!server) return;
   const payload = { campaign: c.shortId, roll };
-  if (roll.visibility === 'PUBLICA') return server.to(`campaign:${c.id}`).emit('roll:new', payload);
-  const targets = new Set(await dmUserIds(c));
-  if (roll.visibility === 'PRIVADA') targets.add(roll.userId);
+  const dms = await dmUserIds(c);
+  const shared = roll.visibility === 'PUBLICA' && (T.settingsOf(c.settings).partyRolls || dms.includes(roll.userId));
+  if (shared) return server.to(`campaign:${c.id}`).emit('roll:new', payload);
+  const targets = new Set(dms);
+  if (roll.visibility !== 'DM') targets.add(roll.userId);
   for (const u of targets) server.to(`user:${u}`).emit('roll:new', payload);
 }
 
@@ -139,7 +141,7 @@ function card(link, { userId, isDm }) {
     character: {
       id: ch.id, shortId: ch.shortId, name: ch.name, level: ch.level, mode: ch.mode,
       origin: ch.mode === 'CRIPTA' ? 'De la Cripta' : 'Libre',
-      portrait: ch.portrait, race: ch.race, className: d.className || ch.class,
+      portrait: st.pic || ch.portrait, ownPicture: !!st.pic, race: ch.race, className: d.className || ch.class,
       xp: ch.xp, blines: ch.wallet ? ch.wallet.balance : null,
       progress: progressOf(ch),
       ac: d.armorClass ? d.armorClass.ac : null, initiative: d.initiative ?? null, speed: d.speed ?? null
@@ -315,7 +317,7 @@ router.patch('/:ref', handle(async (req, res) => {
     if (!CAMPAIGN_STATUS.includes(req.body.status)) throw new HttpError(400, 'Estado de campaña desconocido.');
     data.status = req.body.status;
   }
-  if (req.body?.settings !== undefined) data.settings = T.settingsOf({ ...ctx.settings, ...req.body.settings, selfManage: { ...ctx.settings.selfManage, ...(req.body.settings?.selfManage || {}) } });
+  if (req.body?.settings !== undefined) data.settings = T.settingsOf({ ...ctx.settings, ...req.body.settings, selfManage: { ...ctx.settings.selfManage, ...(req.body.settings?.selfManage || {}) }, panels: { ...ctx.settings.panels, ...(req.body.settings?.panels || {}) } });
   const c = await prisma.campaign.update({ where: { id: ctx.c.id }, data });
   await audit({ actorId: req.user.id, action: 'campaign.update', entityType: 'Campaign', entityId: c.id, source: 'WEB', campaignRef: c.id, before: { name: ctx.c.name, status: ctx.c.status, cover: ctx.c.cover, settings: ctx.settings }, after: { name: c.name, status: c.status, cover: c.cover, settings: T.settingsOf(c.settings) } });
   tableChanged(req, c, { settings: true });
@@ -420,7 +422,7 @@ router.get('/:ref/table', handle(async (req, res) => {
     campaign: presentCampaign(ctx.c, { isDm: ctx.isDm }),
     me: { id: req.user.id, username: req.user.username, isDm: ctx.isDm, criptaRoll: rules.atLeast(req.user, 'DM') },
     conditions: T.CONDITIONS,
-    cards: links.map((l) => card(l, { userId: req.user.id, isDm: ctx.isDm })),
+    cards: links.map((l) => T.redactCard(card(l, { userId: req.user.id, isDm: ctx.isDm }), ctx)),
     linkable: mine
   });
 }));
@@ -441,6 +443,20 @@ router.post('/:ref/characters/:linkId/use', handle(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// Foto del PJ en esta campaña. No toca el retrato de la cuenta (el bot lo usa como enlace).
+router.post('/:ref/characters/:linkId/portrait', handle(async (req, res) => {
+  const ctx = await access(req);
+  const link = await loadLink(ctx.c, req.params.linkId);
+  assertCanEdit(ctx, link, 'portrait', req.user.id);
+  const image = req.body?.image;
+  if (image !== null && !T.isPicture(image)) throw new HttpError(400, 'La imagen no sirve: tiene que ser JPG, PNG o WebP chica.');
+  const cur = card(link, { userId: req.user.id, isDm: ctx.isDm });
+  const before = T.normState(link.state, cur.hp.max);
+  const state = { ...before };
+  if (image) state.pic = image; else delete state.pic;
+  res.json(await saveState(req, ctx, link, before, state, 'table.portrait'));
+}));
+
 router.post('/:ref/characters/:linkId/hp', handle(async (req, res) => {
   const ctx = await access(req);
   const link = await loadLink(ctx.c, req.params.linkId);
@@ -451,6 +467,30 @@ router.post('/:ref/characters/:linkId/hp', handle(async (req, res) => {
   const { state, error } = T.applyHp(before, { op, amount: req.body?.amount });
   if (error) throw new HttpError(400, error);
   res.json(await saveState(req, ctx, link, before, state, `table.hp.${op}`, str(req.body?.reason, 200)));
+}));
+
+// Salvación de muerte: el dado lo tira el servidor. La tira el dueño del PJ o el DM.
+router.post('/:ref/characters/:linkId/death-save', handle(async (req, res) => {
+  const ctx = await access(req);
+  const link = await loadLink(ctx.c, req.params.linkId);
+  assertOwnOrDm(ctx, link, req.user.id);
+  const cur = card(link, { userId: req.user.id, isDm: ctx.isDm });
+  const before = T.normState(link.state, cur.hp.max);
+  const r = T.roll('1d20', rng);
+  const { state, outcome, error } = T.deathSave(before, r.total);
+  if (error) throw new HttpError(409, error);
+  const character = { linkId: link.id, shortId: link.character.shortId, name: link.character.name };
+  const row = await prisma.diceRoll.create({
+    data: {
+      campaignId: ctx.c.id, userId: req.user.id, characterId: link.character.id,
+      formula: r.formula, terms: r.terms, total: r.total, visibility: 'PUBLICA', label: `Salvación de muerte · ${outcome}`,
+      context: { character, kind: 'salvacion-muerte', modifier: 0 }
+    },
+    include: { user: { select: { username: true } } }
+  });
+  const updated = await saveState(req, ctx, link, before, state, 'table.death-save', outcome);
+  await emitRoll(req, ctx.c, presentRoll({ ...row, character }));
+  res.status(201).json({ card: updated, roll: presentRoll({ ...row, character }), outcome });
 }));
 
 /**
@@ -543,16 +583,25 @@ router.post('/:ref/rolls', handle(async (req, res) => {
   const ctx = await access(req);
   const visibility = T.allowedVisibility(req.body?.visibility, { isDm: ctx.isDm, settings: ctx.settings });
   if (!visibility) throw new HttpError(403, 'No podés hacer ese tipo de tirada en esta campaña.');
-  let character = null, characterId = null;
+  let character = null, characterId = null, sheetLink = null;
   if (req.body?.linkId) {
     const link = await loadLink(ctx.c, req.body.linkId);
     if (link.userId !== req.user.id && !ctx.isDm) throw new HttpError(403, 'No podés tirar por un personaje que no controlás.');
     if (link.status !== 'APROBADO') throw new HttpError(403, 'Ese personaje no está aprobado en la campaña.');
     character = { linkId: link.id, shortId: link.character.shortId, name: link.character.name };
     characterId = link.character.id;
+    sheetLink = link;
+  }
+  // Sin dados libres, el jugador solo tira pruebas de su ficha: la fórmula tiene que ser la de la prueba
+  if (!ctx.isDm && !ctx.settings.freeRolls) {
+    const check = sheetLink && (await consoleOf(ctx.c, sheetLink)).con.checks?.find((k) => k.label === req.body?.label);
+    const own = check && T.parseFormula(req.body?.formula);
+    const ok = own && !own.errors.length && own.terms.length <= 2 && own.terms[0].kind === 'dice' && own.terms[0].sides === 20 && own.terms[0].count === 1
+      && own.terms.slice(1).reduce((a, x) => a + (x.kind === 'mod' ? x.value : NaN), 0) === check.mod;
+    if (!ok) throw new HttpError(403, 'El DM desactivó los dados libres: tirá desde Pruebas o desde tus acciones.');
   }
   const cripta = criptaMode(req);
-  const r = T.roll(req.body?.formula, rng);
+  const r = T.rollMode(req.body?.formula, req.body?.mode, rng);
   if (r.errors.length) throw new HttpError(400, r.errors[0], { errors: r.errors });
   const label = str(req.body?.label, 120) || null;
   const row = await prisma.$transaction(async (tx) => {
@@ -578,9 +627,70 @@ router.get('/:ref/rolls', handle(async (req, res) => {
   const before = req.query.before ? new Date(String(req.query.before)) : null;
   const where = { campaignId: ctx.c.id, ...(before && !isNaN(before) ? { createdAt: { lt: before } } : {}) };
   // El filtro de visibilidad va en la consulta: el jugador nunca recibe tiradas que no puede ver.
-  if (!ctx.isDm) where.OR = [{ visibility: 'PUBLICA' }, { visibility: 'PRIVADA', userId: req.user.id }];
+  if (!ctx.isDm) {
+    // Sin «ver tiradas de otros», quedan las propias y las públicas del DM
+    const pub = ctx.settings.partyRolls ? { visibility: 'PUBLICA' } : { visibility: 'PUBLICA', userId: { in: [req.user.id, ...await dmUserIds(ctx.c)] } };
+    where.OR = [pub, { visibility: 'PRIVADA', userId: req.user.id }];
+  }
   const rows = await prisma.diceRoll.findMany({ where, orderBy: { createdAt: 'desc' }, take: limit, include: { user: { select: { username: true } } } });
   res.json(rows.map((r) => presentRoll({ ...r, character: r.context?.character || null })));
+}));
+
+/**
+ * Anular una tirada hecha por error: queda tachada en el registro (no se borra). Si vino de una acción,
+ * se anula entera y vuelve lo gastado (espacios, usos y la acción del turno).
+ */
+router.post('/:ref/rolls/:id/void', handle(async (req, res) => {
+  const ctx = await access(req);
+  const first = await prisma.diceRoll.findFirst({ where: { id: String(req.params.id), campaignId: ctx.c.id } });
+  if (!first) throw new HttpError(404, 'Esa tirada no existe.');
+  if (!ctx.isDm && first.userId !== req.user.id) throw new HttpError(403, 'Solo podés anular tus tiradas.');
+  const info = first.context || {};
+  if (!['libre', 'prueba', 'accion', 'uso'].includes(info.kind) || info.rollKind === 'iniciativa') throw new HttpError(400, 'Esa tirada no se puede anular.');
+  const link = info.undo && info.character?.linkId ? await loadLink(ctx.c, info.character.linkId) : null;
+  let refunded = false, combatTouched = false;
+  const rows = await prisma.$transaction(async (tx) => {
+    const group = await tx.diceRoll.findMany({
+      where: info.use ? { campaignId: ctx.c.id, userId: first.userId, context: { path: ['use'], equals: info.use } } : { id: first.id },
+      include: { user: { select: { username: true } } }
+    });
+    if (group.some((r) => r.context?.voided)) throw new HttpError(409, 'Esa tirada ya está anulada.');
+    const actionId = group.find((r) => r.context?.turnActionId)?.context.turnActionId;
+    const action = actionId ? await tx.turnAction.findUnique({ where: { id: actionId }, include: { combatant: true, encounter: true } }) : null;
+    // Si el DM ya la había rechazado, lo gastado ya volvió
+    if (info.undo && link && !action?.payload?.refunded) {
+      const { st } = derive(await tx.campaignCharacter.findUnique({ where: { id: link.id }, select: LINK_SELECT }));
+      const next = JSON.parse(JSON.stringify(st));
+      for (const k of ['slots', 'res']) for (const [id, n] of Object.entries(info.undo[k] || {})) next[k][id] = Math.max(0, (next[k][id] || 0) - n);
+      if (info.undo.reaction) next.reactionAt = info.undo.reaction.prev;
+      const { hpMax, ...plain } = T.normState(next, st.hpMax);
+      await tx.campaignCharacter.update({ where: { id: link.id }, data: { state: plain } });
+      refunded = true;
+    }
+    if (action) {
+      const same = await tx.turnAction.count({ where: { id: { not: action.id }, combatantId: action.combatantId, round: action.round, category: action.category, status: { in: ['AUTOMATICA', 'PENDIENTE', 'APROBADA'] } } });
+      if (!same && action.round === action.encounter.round && action.encounter.status === 'ACTIVO' && ['action', 'bonus', 'reaction'].includes(action.category) && !action.payload?.refunded) {
+        const turn = { ...(action.combatant.state?.turn || {}), [action.category]: false };
+        await tx.combatant.update({ where: { id: action.combatantId }, data: { state: { ...(action.combatant.state || {}), turn } } });
+      }
+      await tx.turnAction.update({ where: { id: action.id }, data: { status: 'RECHAZADA', dmNote: 'Anulada', payload: { ...(action.payload || {}), refunded: true } } });
+      combatTouched = true;
+    }
+    const voided = { by: req.user.username, at: new Date().toISOString() };
+    const out = [];
+    for (const r of group) out.push(await tx.diceRoll.update({ where: { id: r.id }, data: { context: { ...r.context, voided } }, include: { user: { select: { username: true } } } }));
+    out.push(await tx.diceRoll.create({
+      data: { campaignId: ctx.c.id, userId: first.userId, formula: '', terms: [], total: 0, visibility: first.visibility, label: `${req.user.username} anuló «${info.action?.name || first.label || first.formula}»`.slice(0, 120), context: { kind: 'evento' } },
+      include: { user: { select: { username: true } } }
+    }));
+    await audit({ actorId: req.user.id, action: 'vtt.roll.void', entityType: 'DiceRoll', entityId: first.id, source: 'VTT', campaignRef: ctx.c.id, before: { rolls: group.map((r) => ({ label: r.label, total: r.total })) }, after: { refunded } }, tx);
+    return out;
+  }, { isolationLevel: 'Serializable' });
+  const out = rows.map((r) => presentRoll({ ...r, character: r.context?.character || null }));
+  for (const r of out) await emitRoll(req, ctx.c, r);
+  if (refunded) tableChanged(req, ctx.c, { linkId: link.id });
+  if (combatTouched) combat.combatChanged(req, ctx.c);
+  res.json({ rolls: out });
 }));
 
 // ─────────────── Socket.io ───────────────
@@ -614,8 +724,8 @@ router.get('/:ref/characters/:linkId/console', handle(async (req, res) => {
 }));
 
 /** Fórmula fija ("3") o tirada: devuelve lo mismo que T.roll. */
-function rollOrFixed(formula) {
-  const r = T.roll(formula, rng);
+function rollOrFixed(formula, mode) {
+  const r = T.rollMode(formula, mode, rng);
   if (!r.errors.length) return r;
   const n = Number(String(formula).trim());
   if (Number.isFinite(n) && Math.abs(n) <= 999) return { errors: [], formula: String(n), terms: [{ kind: 'mod', value: n }], total: n, modifier: n };
@@ -656,7 +766,7 @@ router.post('/:ref/characters/:linkId/act', handle(async (req, res) => {
     if (r.formula) {
       // Un modificador extra opcional (p. ej. +1d4 de Bendecir) solo se suma a ataques y salvaciones
       const f = extra && r.kind !== 'damage' && r.kind !== 'heal' ? `${r.formula}${/^[+-]/.test(extra) ? extra : `+${extra}`}` : r.formula;
-      result = rollOrFixed(f);
+      result = rollOrFixed(f, r.kind === 'damage' || r.kind === 'heal' ? null : req.body?.mode);
       if (result.errors.length) throw new HttpError(400, `${r.label}: ${result.errors[0]}`);
     }
     rows.push({
@@ -666,6 +776,11 @@ router.post('/:ref/characters/:linkId/act', handle(async (req, res) => {
       context: { character, kind: r.formula ? 'accion' : 'uso', action, rollKind: r.kind || null, target, spent: spent.spent.map((x) => x.label), modifier: result.modifier, slotLevel: Number(req.body?.slotLevel) || null, ritual: !!req.body?.ritual }
     });
   }
+  // Para poder anular: las tiradas de un mismo uso van juntas, con lo que gastaron
+  const gained = (k) => Object.fromEntries(Object.entries(spent.state[k] || {}).map(([id, n]) => [id, n - (st[k]?.[id] || 0)]).filter(([, n]) => n > 0));
+  const use = crypto.randomUUID();
+  const undo = { slots: gained('slots'), res: gained('res'), reaction: spent.state.reactionAt !== st.reactionAt ? { prev: st.reactionAt || null } : null };
+  for (const row of rows) Object.assign(row.context, { use, undo });
   const changed = JSON.stringify(spent.state) !== JSON.stringify(st);
   let turnAction = null;
   const created = await prisma.$transaction(async (tx) => {

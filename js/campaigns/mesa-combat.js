@@ -1,6 +1,11 @@
 // pages/mesa.html — Combate por turnos (Etapa 3): línea de iniciativa, turno del jugador,
 // controles del DM y aprobación de acciones. El servidor decide permisos y visibilidad; acá se muestra.
 (function () {
+  // Ícono de criatura según su nombre (game-icons.net, CC BY 3.0; ver images/retratos/LICENSE.txt)
+  const ICONS = [['goblin', /goblin|trasgo/], ['kobold', /kobold|dragonil|drag[oó]n/], ['orco', /orc[oa]|bugbear|hobgoblin|osgo/], ['arana', /ara[ñn]a|insecto|escorpi/],
+    ['calavera', /esqueleto|calavera|liche?\b|hueso/], ['momia', /momia|zombi|necr[oó]fago|ghoul/], ['gigante', /gigante|ogro|trol|g[oó]lem|coloso/], ['perro', /lobo|perro|sabueso|bestia|oso\b|huargo/],
+    ['sombra', /sombra|espectro|fantasma|esp[ií]ritu|demonio|diablo/], ['mago', /mago|bruj|hechicer|nigromante/], ['clerigo', /cl[eé]rigo|sacerdot|ac[oó]lito|cultista/], ['picaro', /p[ií]caro|bandid|ladr|asesin|explorador/], ['guerrero', /guard|soldad|guerrer|caballero|mercenari|capit[aá]n/]];
+  const creatureIcon = (cb) => (cb.unknown ? 'sombra' : (ICONS.find(([, re]) => re.test(String(cb.name).toLowerCase())) || ['figura'])[0]);
   const A = window.CampaignsApi;
   const { esc, toast } = window.CriptaUI;
   const $ = (id) => document.getElementById(id);
@@ -37,14 +42,20 @@
         <button type="button" class="ci__btn" data-cb="${cb.id}" aria-current="${cb.current ? 'true' : 'false'}"
           aria-label="${esc(`${cb.name}. Iniciativa ${showInit}.${cb.current ? ' Turno actual.' : ''}${life ? ` Vida ${life}.` : ''}`)}">
           <span class="ci__init" title="Iniciativa">${esc(String(showInit))}</span>
-          <span class="ci__portrait" aria-hidden="true">${cb.portrait ? `<img src="${esc(cb.portrait)}" alt="">` : cb.unknown ? '?' : esc(initials(cb.name))}</span>
+          <span class="ci__portrait" aria-hidden="true">${cb.portrait ? `<img src="${esc(cb.portrait)}" alt="">` : cb.kind === 'CRIATURA' ? `<img class="ci__icon" src="../images/retratos/${creatureIcon(cb)}.svg" alt="">` : esc(initials(cb.name))}</span>
           <span class="ci__name">${esc(cb.name)}</span>
           ${cb.current ? '<span class="ci__turn">▶ Turno</span>' : ''}
           ${cb.hidden ? '<span class="ci__tag" title="Oculto para los jugadores">🜏 Oculto</span>' : ''}
           ${life ? `<span class="ci__life">${cb.hp ? '♥ ' : ''}${esc(life)}</span>` : ''}
           ${cb.conditions?.length ? `<span class="ci__conds">${condChips(cb.conditions)}</span>` : ''}
         </button>
-        ${isDm() && cb.kind === 'CRIATURA' ? `<button type="button" class="ci__eye" data-hide="${cb.id}" aria-pressed="${cb.hidden ? 'true' : 'false'}" title="${cb.hidden ? 'Oculta: tocá para revelarla a los jugadores' : 'Visible: tocá para ocultarla a los jugadores'}" aria-label="${cb.hidden ? 'Revelar' : 'Ocultar'} a ${esc(cb.name)}">${cb.hidden ? '🙈' : '👁'}</button>` : ''}
+        ${cb.hp?.max ? `<span class="ci__bar"><i class="${cb.hp.current * 2 > cb.hp.max ? '' : cb.hp.current * 4 > cb.hp.max ? 'mid' : 'low'}" style="width:${Math.max(0, Math.min(100, Math.round(cb.hp.current / cb.hp.max * 100)))}%"></i></span>` : ''}
+        ${isDm() ? `<span class="ci__tools">
+          <button type="button" data-cb="${cb.id}">Editar</button>
+          ${cb.kind === 'PJ' && cb.linkId ? `<button type="button" data-play="${cb.linkId}">Jugar</button>` : ''}
+          ${cb.kind === 'CRIATURA' ? `<button type="button" data-hide="${cb.id}" aria-pressed="${cb.hidden ? 'true' : 'false'}">${cb.hidden ? 'Mostrar' : 'Ocultar'}</button>` : ''}
+          <button type="button" data-remove="${cb.id}">Sacar</button>
+        </span>` : ''}
       </li>`;
   }
 
@@ -53,7 +64,7 @@
     const c = st.combat;
     if (!c) {
       box.hidden = !isDm();
-      box.innerHTML = isDm() ? `<div class="cmb-bar"><span class="cmb-title">Sin combate</span><button type="button" class="cmb-btn cmb-btn--hi" data-do="begin" title="Crea el combate y tira la iniciativa de todos los personajes">⚔ Iniciar combate</button><button type="button" class="cmb-btn cmb-btn--ghost" data-do="create" title="Elegir nombre y qué personajes sumar, sin tirar nada">Preparar a mano</button></div>` : '';
+      box.innerHTML = isDm() ? `<div class="cmb-bar"><span class="cmb-title">Sin combate</span><button type="button" class="cmb-btn cmb-btn--hi" data-do="begin" title="Crea el combate y tira la iniciativa de todos los personajes">⚔ Iniciar combate</button><button type="button" class="cmb-btn cmb-btn--ghost" data-do="create" title="Armarlo con calma y usarlo cuando quieras">Preparar combate</button></div>${savedHtml()}` : '';
       st.shared.onChange?.();
       return;
     }
@@ -76,8 +87,59 @@
           ${isDm() ? dmTools(c, pending) : ''}
         </span>
       </div>
-      <ol class="ci-line" aria-label="Orden de iniciativa">${c.combatants.map(chip).join('') || '<li class="mesa-empty">Sin participantes.</li>'}</ol>`;
+      <ol class="ci-line" aria-label="Orden de iniciativa">${c.combatants.map(chip).join('') || '<li class="mesa-empty">Sin participantes.</li>'}</ol>
+      ${isDm() ? savedHtml() : ''}`;
     st.shared.onChange?.();
+  }
+
+  /** Combates armados de antemano: se usan de a uno. */
+  function savedHtml() {
+    const list = st.data?.saved || [];
+    const busy = !!st.combat;
+    return `<div class="cmb-prep">
+      ${list.length ? `<h3 class="cmb-prep__h">Preparados</h3><ul>${list.map((e) => `
+        <li><span class="cmb-prep__name">${esc(e.name)}<small>${e.combatants.length} ${e.combatants.length === 1 ? 'participante' : 'participantes'}</small></span>
+          <button type="button" data-use="${esc(e.id)}" ${busy ? 'disabled title="Terminá el combate actual primero"' : ''}>Usar</button>
+          <button type="button" data-edit="${esc(e.id)}">Editar</button></li>`).join('')}</ul>` : ''}
+      ${busy ? '<button type="button" class="mesa-link" data-do="create">＋ Preparar otro combate</button>' : ''}
+    </div>`;
+  }
+
+  /** Armar un combate guardado: quién entra. Se guarda solo con cada cambio. */
+  function openSaved(id) {
+    const d = st.shared.dialog('Preparar combate', '');
+    const body = d.querySelector('.mesa-dlg__body');
+    const draw = () => {
+      const enc = (st.data?.saved || []).find((e) => e.id === id);
+      if (!enc) return d.close();
+      d.querySelector('h2').textContent = enc.name;
+      const have = new Set(enc.combatants.map((x) => x.linkId));
+      const missing = (st.cards?.() || []).filter((p) => !have.has(p.linkId));
+      body.innerHTML = `
+        <ul class="prep__list">${enc.combatants.map((x) => `
+          <li><span class="prep__pic" aria-hidden="true">${x.kind === 'CRIATURA' ? `<img src="../images/retratos/${creatureIcon(x)}.svg" alt="">` : esc(initials(x.name))}</span>
+            <span class="prep__name">${esc(x.name)}<small>${x.kind === 'CRIATURA' ? `Criatura · ${x.hp} PG` : 'Personaje'}</small></span>
+            <button type="button" data-drop="${esc(x.id)}" aria-label="Sacar a ${esc(x.name)}">✕</button></li>`).join('') || '<li class="mesa-empty">Todavía no entra nadie.</li>'}</ul>
+        <div class="prep__add"><button type="button" class="hpd__b" data-p="creature">＋ Criatura</button>
+          ${missing.map((p) => `<button type="button" class="hpd__b" data-pc="${esc(p.linkId)}">＋ ${esc(p.character.name)}</button>`).join('')}</div>
+        <p class="res__err" data-err role="alert"></p>
+        <div class="prep__foot"><button type="button" class="mesa-link" data-p="discard">Borrar combate</button>
+          <button type="button" class="hpd__b" data-close>Listo</button>
+          <button type="button" class="mesa-roll" data-p="use" ${st.combat ? 'disabled title="Terminá el combate actual primero"' : ''}>Usar ahora</button></div>`;
+    };
+    const act = async (fn) => {
+      try { await fn(); await load(); draw(); } catch (ex) { toast(errText(ex), 'error'); }
+    };
+    d.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.drop) return act(() => A.combatRemove(st.ref, b.dataset.drop, id));
+      if (b.dataset.pc) { b.disabled = true; return act(() => A.combatAdd(st.ref, { kind: 'PJ', linkId: b.dataset.pc, encounterId: id })); }
+      if (b.dataset.p === 'creature') return openAddCreature(id, draw);
+      if (b.dataset.p === 'use') return act(async () => { await A.combatUse(st.ref, id); toast('Listo: tocá «Activar turnos» cuando empiece.'); });
+      if (b.dataset.p === 'discard' && confirm('¿Borrar este combate preparado?')) return act(() => A.combatDiscard(st.ref, id));
+    });
+    draw();
   }
 
   function dmTools(c, pending) {
@@ -89,13 +151,16 @@
         <button type="button" class="cmb-btn cmb-btn--ghost" data-do="end">Descartar</button>`;
     }
     return `
-      <button type="button" class="cmb-btn" data-turn="prev" title="Volver al turno anterior">◀ Anterior</button>
       <button type="button" class="cmb-btn cmb-btn--hi" data-turn="next" title="Termina el turno actual y pasa al siguiente">Siguiente ▶</button>
-      <button type="button" class="cmb-btn" data-turn="skip" title="Pasa sin procesar el fin del turno">Saltar</button>
-      <button type="button" class="cmb-btn" data-do="add">＋ Criatura</button>
-      ${c.available?.length ? '<button type="button" class="cmb-btn" data-do="addpc">＋ Personaje</button>' : ''}
-      <button type="button" class="cmb-btn ${pending ? 'cmb-btn--alert' : ''}" data-do="review">Por revisar${pending ? ` <span class="mtab__n">${pending}</span>` : ''}</button>
-      <button type="button" class="cmb-btn cmb-btn--ghost" data-do="end">Terminar combate</button>`;
+      ${pending ? `<button type="button" class="cmb-btn cmb-btn--alert" data-do="review">Por revisar <span class="mtab__n">${pending}</span></button>` : ''}
+      <details class="cmb-more"><summary class="cmb-btn">Más</summary><div>
+        <button type="button" class="cmb-btn" data-turn="prev" title="Volver al turno anterior">◀ Anterior</button>
+        <button type="button" class="cmb-btn" data-turn="skip" title="Pasa sin procesar el fin del turno">Saltar turno</button>
+        <button type="button" class="cmb-btn" data-do="add">＋ Criatura</button>
+        ${c.available?.length ? '<button type="button" class="cmb-btn" data-do="addpc">＋ Personaje</button>' : ''}
+        ${pending ? '' : '<button type="button" class="cmb-btn" data-do="review">Acciones por revisar</button>'}
+        <button type="button" class="cmb-btn cmb-btn--ghost" data-do="end">Terminar combate</button>
+      </div></details>`;
   }
 
   // ─────────────── Carga ───────────────
@@ -241,23 +306,21 @@
   function openCreate() {
     const d = st.shared.dialog('Preparar combate', `
       <form class="condd">
-        <label>Nombre del combate <input name="name" maxlength="80" placeholder="Ej.: Emboscada en el puente" required></label>
-        <label class="camp-switch"><input type="checkbox" name="onlyActive" checked><span>Sumar solo los personajes «en uso»</span></label>
-        <p class="mesa-note">Después podés agregar criaturas y más personajes. Nada se mueve hasta que toques ACTIVAR TURNOS.</p>
+        <label>Nombre del combate <input name="name" maxlength="80" placeholder="Ej.: Emboscada en el puente" required autofocus></label>
+        <p class="mesa-note">Queda guardado: los jugadores no lo ven hasta que lo uses.</p>
         <p class="res__err" data-err role="alert"></p>
-        <div class="hpd__btns"><button class="hpd__b">Crear</button></div>
+        <div class="hpd__btns"><button class="hpd__b">Continuar</button></div>
       </form>`);
     d.querySelector('form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const f = new FormData(e.target);
       e.submitter.disabled = true;
-      try { await A.combatCreate(st.ref, { name: f.get('name'), onlyActive: f.get('onlyActive') === 'on' }); d.close(); await load(); }
+      try { const out = await A.combatCreate(st.ref, { name: new FormData(e.target).get('name'), draft: true }); d.close(); await load(); openSaved(out.id); }
       catch (ex) { d.querySelector('[data-err]').textContent = errText(ex); e.submitter.disabled = false; }
     });
   }
 
   /** Agregar criaturas desde la biblioteca de la campaña (SRD, La Cripta y las propias) o a mano. Entran ocultas. */
-  function openAddCreature() {
+  function openAddCreature(saved, after) {
     const CS = window.CreatureSheet;
     const d = st.shared.dialog('Agregar criatura', `
       <div class="addc">
@@ -340,10 +403,10 @@
       e.submitter.disabled = true;
       try {
         await A.combatAdd(st.ref, {
-          kind: 'CRIATURA', creatureRef: picked?.ref, name: f.get('name'), count: Number(f.get('count')), hpMax: Number(f.get('hpMax')), ac: Number(f.get('ac')),
+          kind: 'CRIATURA', encounterId: saved, creatureRef: picked?.ref, name: f.get('name'), count: Number(f.get('count')), hpMax: Number(f.get('hpMax')), ac: Number(f.get('ac')),
           initMod: Number(f.get('initMod')), speed: Number(f.get('speed')), hidden: f.get('hidden') === 'on', rollHp: f.get('rollHp') === 'on', notes: f.get('notes') || undefined
         });
-        d.close(); toast(f.get('hidden') === 'on' ? 'Criatura agregada (oculta para los jugadores).' : 'Criatura agregada.'); await load();
+        d.close(); toast(f.get('hidden') === 'on' ? 'Criatura agregada (oculta para los jugadores).' : 'Criatura agregada.'); await load(); after?.();
       } catch (ex) { d.querySelector('[data-err]').textContent = errText(ex); e.submitter.disabled = false; }
     });
     search();
@@ -570,12 +633,16 @@
     $('mesaCombat').addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b || st.busy) return;
+      if (b.dataset.edit) return openSaved(b.dataset.edit);
+      if (b.dataset.use) { st.busy = true; try { await A.combatUse(st.ref, b.dataset.use); await load(); toast('Listo: tocá «Activar turnos» cuando empiece.'); } catch (ex) { toast(errText(ex), 'error'); } finally { st.busy = false; } return; }
       if (b.dataset.cb) return openCombatant(cbOf(b.dataset.cb));
       const run = async (fn, ok) => {
         st.busy = true; b.disabled = true;
         try { await fn(); if (ok) toast(ok); await load(); } catch (ex) { toast(errText(ex), 'error'); } finally { st.busy = false; b.disabled = false; }
       };
       if (b.dataset.hide) { const cb = cbOf(b.dataset.hide); return run(() => A.combatEdit(st.ref, cb.id, { hidden: !cb.hidden }), cb.hidden ? `${cb.name} ya es visible.` : `${cb.name} quedó oculta.`); }
+      if (b.dataset.play) return st.shared.select(b.dataset.play);
+      if (b.dataset.remove) { const cb = cbOf(b.dataset.remove); return confirm(`¿Sacar a ${cb.name} del combate?`) ? run(() => A.combatRemove(st.ref, cb.id), 'Fuera del combate.') : undefined; }
       if (b.dataset.roll) return run(() => A.combatInitiative(st.ref, b.dataset.roll), 'Iniciativa tirada.');
       if (b.dataset.turn) return run(() => A.combatTurn(st.ref, { op: b.dataset.turn }));
       const x = b.dataset.do;
@@ -596,7 +663,7 @@
 
   window.MesaCombat = {
     /** shared: { ref, dialog, select(linkId), onChange() } */
-    init(shared) { st.shared = shared; st.ref = shared.ref; bind(); return load(); },
+    init(shared) { st.shared = shared; st.ref = shared.ref; st.cards = shared.cards; bind(); return load(); },
     refresh: load,
     /** linkId del PJ que tiene el turno (para marcar su tarjeta). */
     turnLinkId: () => current()?.linkId || null,
