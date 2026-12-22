@@ -2,6 +2,7 @@
 const prisma = require('./prisma');
 const Books = require('./sheet/books');
 const Spells = require('./sheet/spells');
+const sheetRules = require('./sheet/rules');
 const Catalog = require('./sheet/catalog');
 const Features = require('./sheet/features');
 
@@ -95,9 +96,16 @@ async function disabledChoiceErrors(after, before = {}) {
       .concat(sp.racialCantrip ? [sp.racialCantrip] : []).filter((id) => typeof id === 'string');
   };
   const had = new Set(spellIds(before));
+  const build = after?.sheet?.build;
+  const optional = new Set(enabled.has('tasha') || !build?.class ? []
+    : sheetRules.classSpells(build.class, build.subclass).filter((s) => s.optional === 'tasha').map((s) => s.id));
   for (const id of new Set(spellIds(after))) {
     if (had.has(id)) continue;
     const spell = Spells.BY_ID[id];
+    if (spell && optional.has(id)) {
+      errors.push(`El conjuro "${spell.name}" entra en tu clase por el Caldero de Tasha, que está desactivado en La Cripta`);
+      continue;
+    }
     if (spell && !Books.allowed('spell', spell, enabled)) {
       const book = Books.byId[Books.bookOf('spell', spell)];
       errors.push(`El conjuro "${spell.name}" sale de "${book?.name || 'un libro'}", que está desactivado en La Cripta`);

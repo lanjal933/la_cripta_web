@@ -292,10 +292,17 @@
     };
   }
 
-  /** Conjuros de la lista de la clase (más la lista ampliada de la subclase SRD). */
+  /**
+   * Conjuros de la lista de la clase (más la lista ampliada de la subclase SRD).
+   * Los que entran solo por la lista opcional de Tasha van marcados con `optional: 'tasha'`.
+   */
   function classSpells(classKey, subclass) {
     const extra = C.SUBCLASSES[subclass]?.expandedSpells || [];
-    return SP.SPELLS.filter((s) => s.classes.includes(classKey) || extra.includes(s.id));
+    const tasha = SP.TASHA_LISTS[classKey] || [];
+    return SP.SPELLS.flatMap((s) => {
+      if (s.classes.includes(classKey) || extra.includes(s.id)) return [s];
+      return tasha.includes(s.id) ? [{ ...s, optional: 'tasha' }] : [];
+    });
   }
 
   const RACIAL_WIZARD_CANTRIP = /truco de mago a eleccion/;

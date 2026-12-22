@@ -868,7 +868,8 @@
     const mineIds = new Set(mine.map((s) => s.id));
     const max = sc?.limits?.maxLevel || 0;
     const classList = sc && d.classKey ? R.classSpells(d.classKey, character.sheet?.build?.subclass) : [];
-    const available = classList.filter((s) => !mineIds.has(s.id) && spellBookOk(s) && (s.level === 0 ? (sc.limits.cantrips || 0) > 0 : s.level <= max));
+    const tashaOn = !enabledBooks || enabledBooks.has('tasha');
+    const available = classList.filter((s) => !mineIds.has(s.id) && spellBookOk(s) && (tashaOn || !s.optional) && (s.level === 0 ? (sc.limits.cantrips || 0) > 0 : s.level <= max));
     return {
       preparados: mine.filter((s) => s.prepared),
       lista: mine,
@@ -882,7 +883,7 @@
     if (!canEditBuild() || !d.spellcasting) return [];
     const lim = d.spellcasting.limits;
     if (s.always || s.racial) return [];
-    const inClass = () => R.classSpells(d.classKey, character.sheet?.build?.subclass).some((x) => x.id === s.id);
+    const inClass = () => R.classSpells(d.classKey, character.sheet?.build?.subclass).some((x) => x.id === s.id && (!x.optional || !enabledBooks || enabledBooks.has('tasha')));
     if (s.level === 0) return s.mine ? [['cantrip-', 'Olvidar']] : (lim.cantrips && inClass() ? [['cantrip+', 'Aprender']] : []);
     if (s.mine) {
       if (lim.spellbook) return [[s.prepared ? 'prep-' : 'prep+', s.prepared ? 'Despreparar' : 'Preparar'], ['book-', 'Quitar del libro']];

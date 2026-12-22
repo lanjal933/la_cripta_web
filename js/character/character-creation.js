@@ -746,7 +746,8 @@ function renderSpells() {
     const cls = classObj();
     const scores = finalScores();
     const lim = RULES.spellLimits(s.class, 1, scores);
-    const list = RULES.classSpells(s.class, s.subclass).filter((sp) => bookOk('spell', sp));
+    const tashaOn = !enabledBooks || enabledBooks.has('tasha');
+    const list = RULES.classSpells(s.class, s.subclass).filter((sp) => bookOk('spell', sp) && (tashaOn || !sp.optional));
     const cantripPool = list.filter((sp) => sp.level === 0);
     const levelPool = list.filter((sp) => sp.level === 1);
     const always = (CAT.SUBCLASSES[s.subclass]?.alwaysPrepared || []).map((id) => SPELLS.BY_ID[id]);

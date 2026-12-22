@@ -1002,5 +1002,17 @@
 
   const BY_ID = Object.fromEntries(SPELLS.map((s) => [s.id, s]));
 
-  return { ATTRIBUTION, SPELLS, BY_ID };
+  // Listas ampliadas (opcionales) del Caldero de Tasha: solo valen con ese libro activo.
+  const TASHA_LISTS = {
+    Bardo: ['color-spray', 'command', 'aid', 'enlarge-reduce', 'mirror-image', 'mass-healing-word', 'slow', 'phantasmal-killer', 'telepathic-bond', 'heroes-feast', 'antipathy-sympathy', 'prismatic-wall'],
+    Clerigo: ['aura-of-vitality', 'aura-of-life', 'aura-of-purity', 'sunbeam', 'sunburst', 'power-word-heal'],
+    Druida: ['protection-from-evil-and-good', 'augury', 'continual-flame', 'enlarge-reduce', 'aura-of-vitality', 'elemental-weapon', 'revivify', 'fire-shield', 'cone-of-cold', 'flesh-to-stone', 'symbol', 'incendiary-cloud'],
+    Paladin: ['gentle-repose', 'prayer-of-healing', 'warding-bond'],
+    Explorador: ['entangle', 'searing-smite', 'aid', 'enhance-ability', 'gust-of-wind', 'magic-weapon', 'elemental-weapon', 'meld-into-stone', 'revivify', 'dominate-beast', 'greater-restoration'],
+    Hechicero: ['grease', 'flame-blade', 'flaming-sphere', 'magic-weapon', 'vampiric-touch', 'fire-shield', 'arcane-hand', 'flesh-to-stone', 'freezing-sphere', 'demiplane'],
+    Brujo: ['mislead', 'planar-binding', 'teleportation-circle', 'gate', 'weird'],
+    Mago: ['augury', 'enhance-ability', 'speak-with-dead', 'divination']
+  };
+
+  return { ATTRIBUTION, SPELLS, BY_ID, TASHA_LISTS };
 });

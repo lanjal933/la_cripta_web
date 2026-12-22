@@ -62,3 +62,13 @@ test('razas de otros libros: ficha completa y apagables', () => {
     assert.deepStrictEqual(S.parseSkillGrant(S.findRace(name).skills).unknown, [], name);
   }
 });
+
+test('listas ampliadas de Tasha: el bardo suma Orden imperiosa, marcada como opcional', () => {
+  const rules = require('../lib/sheet/rules');
+  const spells = require('../lib/sheet/spells');
+  assert.equal(rules.classSpells('Bardo').find((s) => s.id === 'command').optional, 'tasha');
+  assert.equal(rules.classSpells('Clerigo').find((s) => s.id === 'command').optional, undefined);
+  for (const [cls, ids] of Object.entries(spells.TASHA_LISTS)) {
+    for (const id of ids) assert.ok(spells.BY_ID[id] && !spells.BY_ID[id].classes.includes(cls), cls + ': ' + id);
+  }
+});
