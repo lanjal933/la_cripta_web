@@ -7,7 +7,7 @@
   // Estado: icono + texto + color (nunca solo color).
   const STATUS = {
     BORRADOR:    { label: 'Borrador',     icon: '✎', cls: 'border-silver-muted/40 text-silver-soft bg-white/5' },
-    PENDIENTE:   { label: 'En revisión',  icon: '⌛', cls: 'border-amber-400/40 text-amber-200 bg-amber-400/10' },
+    PENDIENTE:   { label: 'Falta revisar',  icon: '⌛', cls: 'border-amber-400/40 text-amber-200 bg-amber-400/10' },
     APROBADO:    { label: 'Aprobado',     icon: '✓', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
     SUSPENDIDO:  { label: 'Suspendido',   icon: '⛔', cls: 'border-red-400/40 text-red-200 bg-red-400/10' },
     ARCHIVADO:   { label: 'Archivado',    icon: '▣', cls: 'border-silver-muted/30 text-silver-muted bg-white/5' },

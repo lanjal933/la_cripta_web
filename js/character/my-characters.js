@@ -44,8 +44,8 @@
   }
 
   const STATUS_HINT = {
-    BORRADOR: 'Cuando esté listo, envialo a revisión para jugar en el West Marches.',
-    PENDIENTE: 'Un DM lo está revisando. Podés seguir editándolo para aplicar sus recomendaciones.',
+    BORRADOR: 'Cuando esté listo, tocá «Enviar a revisión» y después <a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">ponelo a revisar acá</a>.',
+    PENDIENTE: '<a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">Poné tu PJ a revisar acá</a> (canal de Discord). Podés seguir editándolo con lo que te recomienden.',
     SIN_APROBAR: 'Es una copia: necesita su propia aprobación.',
     SUSPENDIDO: 'Está suspendido. Hablá con la administración.'
   };
@@ -160,6 +160,9 @@
 
   function render() {
     $('list').innerHTML = characters.length ? characters.map(row).join('') : emptyState();
+    if (characters.some((c) => c.mode === 'CRIPTA' && c.status === 'PENDIENTE')) {
+      $('list').insertAdjacentHTML('afterbegin', '<p class="review-banner"><a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">Poné tu PJ a revisar acá</a> (canal de Discord).</p>');
+    }
   }
 
   function renderTabs() {
@@ -227,7 +230,7 @@
     unarchive: { title: 'Restaurar personaje', body: 'Vuelve como borrador. Si era Cripta, tendrá que pasar otra revisión.', confirmLabel: 'Restaurar' }
   };
   const DONE = {
-    submit: 'Enviado a revisión. Te avisamos cuando un DM lo revise.',
+    submit: 'Listo. Ahora poné tu PJ a revisar en el canal de Discord.',
     withdraw: 'Retirado de revisión.',
     archive: 'Personaje archivado.',
     unarchive: 'Personaje restaurado como borrador.',
@@ -264,7 +267,7 @@
 
     const qs = new URLSearchParams(location.search);
     if (qs.get('nuevo')) {
-      toast(qs.get('enviado') ? '¡Personaje guardado y enviado a revisión!' : '¡Personaje guardado!');
+      toast(qs.get('enviado') ? '¡Personaje guardado! Ahora ponelo a revisar en Discord.' : '¡Personaje guardado!');
     }
 
     document.querySelectorAll('.view-tab').forEach((t) =>

@@ -633,7 +633,7 @@
           ${progressHtml()}
           ${residenceHtml()}
           ${homeHtml()}
-          ${c.status === 'PENDIENTE' && canEditBuild() ? '<p class="ficha-review-note">En revisión: podés seguir editando para aplicar lo que te recomiende el DM. Siempre ve la última versión.</p>' : ''}
+          ${c.status === 'PENDIENTE' && isOwner() ? '<p class="ficha-review-note"><a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">Poné tu PJ a revisar acá</a> (canal de Discord). Podés seguir editando con lo que te recomienden.</p>' : ''}
         </div>
         ${headActions()}
       </div>`;
