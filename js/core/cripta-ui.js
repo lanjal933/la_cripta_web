@@ -124,6 +124,39 @@
     return mePromise;
   }
 
+  // Sin Discord vinculado no hay revisión de ficha: a los 10 minutos de estar en la web se avisa.
+  const LINK_WAIT = 10 * 60 * 1000;
+  const LINK_SNOOZE = 24 * 60 * 60 * 1000;
+  function remindLink(me, href) {
+    if (location.pathname.endsWith('vincular-discord.html')) return;
+    const key = `linkReminder:${me.id}`;
+    let state;
+    try {
+      state = JSON.parse(localStorage.getItem(key)) || {};
+      if (!state.since) { state.since = Date.now(); localStorage.setItem(key, JSON.stringify(state)); }
+    } catch { state = { since: Date.now() }; }
+    const due = Math.max(state.since + LINK_WAIT, state.until || 0);
+    setTimeout(() => {
+      if (document.getElementById('linkNotice')) return;
+      const box = document.createElement('aside');
+      box.id = 'linkNotice';
+      box.className = 'link-notice';
+      box.setAttribute('role', 'status');
+      box.innerHTML = `
+        <p class="link-notice__title">Vinculá tu Discord para la revisión</p>
+        <p>Sin eso el bot no encuentra tu personaje y no puede revisar tu ficha. Es una sola vez y lleva un minuto.</p>
+        <div class="link-notice__actions">
+          <a class="btn-primary !py-2 !px-4" href="${href}">Vincular ahora</a>
+          <button type="button" class="btn-secondary !py-2 !px-4">Más tarde</button>
+        </div>`;
+      box.querySelector('button').addEventListener('click', () => {
+        try { localStorage.setItem(key, JSON.stringify({ ...state, until: Date.now() + LINK_SNOOZE })); } catch { /* sin almacenamiento */ }
+        box.remove();
+      });
+      document.body.appendChild(box);
+    }, Math.max(0, due - Date.now()));
+  }
+
   // Inserta en la barra de navegación el acceso a la cuenta.
   async function mountAuthNav() {
     const links = document.querySelector('nav .flex.flex-wrap');
@@ -161,6 +194,7 @@
     // Sin Discord vinculado, un botón lleva a vincularlo
     if (!me.discordId && !document.getElementById('linkDiscordBtn')) {
       account.insertAdjacentHTML('beforebegin', `<a id="linkDiscordBtn" class="acct-link" href="${p('vincular-discord.html')}">Vincular Discord</a>`);
+      remindLink(me, p('vincular-discord.html'));
     }
     account.querySelector('#logoutBtn').addEventListener('click', async () => {
       try { await apiClient.logout(); } catch { apiClient.setToken(null); }
