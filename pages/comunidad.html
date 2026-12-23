@@ -34,21 +34,20 @@
         </div>
     </nav>
 
-    <main class="market guilds">
-        <header class="market-head">
-            <div class="com-head"><span class="com-badge" id="logo" hidden></span><h1 class="market-title com-title" id="name">Comunidad</h1></div>
-            <p class="market-lede" id="desc"></p>
-            <p class="craft-back"><a href="comunidades.html">← Volver a Comunidades</a></p>
-        </header>
+    <main class="market guilds com-page">
+        <header class="com-hero" id="hero" data-layout="portada" hidden></header>
         <div id="msg" class="craft-gate" hidden role="status"></div>
+        <nav class="com-tabs" id="tabs" aria-label="Secciones de la comunidad" hidden></nav>
         <div id="root"></div>
-        <p class="com-made">Hecho con <a href="../index.html">Cripta20</a></p>
+        <dialog id="modal" class="com-modal" aria-label="Detalle"></dialog>
+        <p class="com-made"><a href="comunidades.html">← Comunidades</a> · Hecho con <a href="../index.html">Cripta20</a></p>
     </main>
 
     <script src="../js/api-config.js"></script>
     <script src="../js/api-client.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
     <script src="../js/character/sheet/catalog.js"></script>
+    <script src="../js/character/markdown.js"></script>
     <script src="../js/comunidades/comunidad.js"></script>
 </body>
 </html>

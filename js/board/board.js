@@ -13,7 +13,7 @@
   let clock = 0;            // diferencia de reloj con el servidor
   let viewAs = '';          // el DM mirando como un jugador
   let players = null;       // solo el DM: se guarda para poder volver de la vista de un jugador
-  let sceneId = null, floorId = null;
+  let sceneId = new URLSearchParams(location.search).get('sala'), floorId = null;
   let selected = null, mode = 'move', drag = null, preview = null, measure = null, chain = [];
   let picking = null, pings = [], lasers = [], socket = null, hover = null, highlight = null, laserAt = 0, connected = false, frame = 0, typed = { id: '', n: 0 };
   const camera = { x: 560, y: 400, zoom: 0.8 };
