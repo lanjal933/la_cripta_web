@@ -57,6 +57,7 @@
   const isTableSep = (l) => /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(l) && l.includes('-');
   const cells = (l) => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
 
+  let headingBase = 2;
   function blocks(lines) {
     const html = [];
     let i = 0;
@@ -75,7 +76,7 @@
       }
       if (isHeading(line)) {
         const m = line.trim().match(/^(#{1,6})\s+(.*?)\s*#*$/);
-        const lvl = Math.min(6, m[1].length + 2); // # → h3: dentro de la ficha ya hay h1 y h2
+        const lvl = Math.min(6, m[1].length + headingBase); // ficha: # → h3 (ya hay h1 y h2); blog: # → h2
         html.push(`<h${lvl}>${inline(m[2])}</h${lvl}>`);
         i++;
         continue;
@@ -157,7 +158,8 @@
   }
 
   /** HTML seguro a partir de Markdown. */
-  function render(text) {
+  function render(text, top = 3) {
+    headingBase = top - 1;
     const src = String(text || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ');
     return src.trim() ? blocks(src.split('\n')) : '';
   }

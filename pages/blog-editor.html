@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <script src="../js/core/shell.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escribir en el blog - La Cripta</title>
+    <meta name="robots" content="noindex">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/world-pages.css">
+    <link rel="stylesheet" href="../css/campaigns.css">
+    <link rel="stylesheet" href="../css/pantheon.css">
+    <link rel="stylesheet" href="../css/blog.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'bg-deep': '#120e18',
+                        'bg-violet': '#120e18',
+                        'bg-panel': '#1e1829',
+                        'bg-card': '#1e1829',
+                        'bg-hover': '#271f34',
+                        'violet-primary': '#7e5bef',
+                        'violet-soft': '#c0abff',
+                        'violet-bright': '#c0abff',
+                        'violet-deep': '#6d4bd8',
+                        'violet-glow': '#7e5bef',
+                        'arcane-blue': '#8fa7d8',
+                        'silver-soft': '#bdb2cc',
+                        'silver-muted': '#978ca8',
+                        'white-warm': '#ece4d3',
+                    },
+                    fontFamily: {
+                        'title': ['"Atkinson Hyperlegible Next"', 'Georgia', 'serif'],
+                        'body': ['"Atkinson Hyperlegible Next"', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="font-body text-white-warm min-h-screen">
+    <div class="absolute inset-0 -z-10" style="background-image: url('../images/mundo_pc.png'); background-size: cover; background-position: center center; background-repeat: no-repeat; background-attachment: fixed; filter: contrast(1.05) saturate(1.05) brightness(0.92) hue-rotate(5deg);"></div>
+    <div id="flashOverlay" class="flash-overlay"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider">La Cripta</a>
+                    <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
+                    <a href="mercado.html" class="nav-link text-sm uppercase tracking-wider">Mercado</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="world-page camp-page">
+        <header class="world-hero">
+            <h1 class="world-hero__title">Escribir</h1>
+            <p class="world-hero__lede">Entradas en Markdown. Un borrador solo lo ves vos y la administración.</p>
+        </header>
+        <div class="blog-root blog-root--wide">
+            <p class="blog-note" id="status">Cargando…</p>
+            <div id="editor" class="blog-editor" hidden>
+                <aside class="blog-list">
+                    <button type="button" class="btn-primary" id="newPost">Entrada nueva</button>
+                    <ul id="myPosts"></ul>
+                    <a class="blog-back" href="blog.html">Ver el blog</a>
+                </aside>
+                <form id="postForm" autocomplete="off">
+                    <label>Título<input name="title" maxlength="140" required></label>
+                    <label>Resumen (opcional)<input name="excerpt" maxlength="300"></label>
+                    <label>Imagen de portada (opcional, enlace https://)<input name="cover" type="url" maxlength="500" placeholder="https://"></label>
+                    <div class="blog-toolbar" role="toolbar" aria-label="Formato">
+                        <button type="button" data-md="h">Título</button>
+                        <button type="button" data-md="b"><b>N</b></button>
+                        <button type="button" data-md="i"><i>C</i></button>
+                        <button type="button" data-md="s"><s>T</s></button>
+                        <button type="button" data-md="link">Enlace</button>
+                        <button type="button" data-md="img">Imagen</button>
+                        <button type="button" data-md="ul">Lista</button>
+                        <button type="button" data-md="task">Tareas</button>
+                        <button type="button" data-md="quote">Cita</button>
+                        <button type="button" data-md="code">Código</button>
+                        <button type="button" data-md="table">Tabla</button>
+                        <button type="button" data-md="hr">Separador</button>
+                    </div>
+                    <div class="blog-split">
+                        <label>Texto<textarea name="body" rows="22" maxlength="40000" required></textarea></label>
+                        <section aria-label="Vista previa"><span class="blog-split__label">Vista previa</span><div class="blog-prose" id="preview"></div></section>
+                    </div>
+                    <p class="blog-note" id="state"></p>
+                    <div class="blog-buttons">
+                        <button type="button" class="btn-secondary" data-save="draft">Guardar borrador</button>
+                        <button type="button" class="btn-primary" data-save="publish">Publicar</button>
+                        <button type="button" class="blog-delete" id="deletePost" hidden>Borrar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer></footer>
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/character/markdown.js"></script>
+    <script src="../js/blog-editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+/* Blog: lista, entrada y editor */
+.blog-root { max-width: 46rem; margin: 0 auto; padding: 0 1rem 4rem; }
+.blog-root--wide { max-width: 78rem; }
+.blog-root [hidden], #blogHero[hidden] { display: none; }
+.blog-actions { display: flex; justify-content: flex-end; margin-bottom: 1rem; }
+.blog-note, .blog-meta { color: var(--ink-3, #978ca8); font-size: 0.95rem; }
+.blog-back { color: var(--seal-ink, #c0abff); }
+
+.blog-cards { list-style: none; padding: 0; display: grid; gap: 1rem; margin-bottom: 1.5rem; }
+.blog-cards a { display: grid; gap: 0.4rem; padding: 1.25rem; border: 1px solid var(--rule); border-radius: var(--radius, 12px); background: var(--folio, #191622); transition: border-color 0.15s; }
+.blog-cards a:hover { border-color: var(--seal-ink); }
+.blog-cards strong { font-size: 1.45rem; line-height: 1.25; }
+.blog-cover { width: 100%; max-height: 22rem; object-fit: cover; border-radius: var(--radius, 12px); }
+
+.blog-article { display: grid; gap: 0.9rem; padding: clamp(1rem, 4vw, 2rem); border: 1px solid var(--rule); border-radius: var(--radius, 12px); background: var(--folio, #191622); }
+.blog-article > h1 { font-size: clamp(1.9rem, 6vw, 2.8rem); line-height: 1.15; }
+
+.blog-prose { line-height: 1.7; overflow-wrap: anywhere; }
+.blog-prose > * + * { margin-top: 1rem; }
+.blog-prose h2, .blog-prose h3, .blog-prose h4, .blog-prose h5, .blog-prose h6 { line-height: 1.25; margin-top: 1.75rem; font-weight: 700; }
+.blog-prose h2 { font-size: 1.7rem; }
+.blog-prose h3 { font-size: 1.4rem; }
+.blog-prose h4 { font-size: 1.2rem; }
+.blog-prose ul { list-style: disc; padding-left: 1.4rem; }
+.blog-prose ol { list-style: decimal; padding-left: 1.6rem; }
+.blog-prose li.md-task { list-style: none; margin-left: -1.3rem; }
+.blog-prose a { color: var(--seal-ink, #c0abff); text-decoration: underline; }
+.blog-prose img { max-width: 100%; border-radius: var(--radius, 12px); }
+.blog-prose blockquote { border-left: 3px solid var(--seal-ink); padding-left: 0.9rem; font-style: italic; }
+.blog-prose pre { overflow-x: auto; padding: 0.8rem 1rem; border: 1px solid var(--rule); border-radius: var(--radius, 12px); }
+.blog-prose code { font-family: 'Atkinson Hyperlegible Mono', monospace; font-size: 0.92em; }
+.blog-prose hr { border: 0; border-top: 1px solid var(--rule); }
+.blog-prose .md-table { overflow-x: auto; }
+.blog-prose table { border-collapse: collapse; width: 100%; }
+.blog-prose th, .blog-prose td { border: 1px solid var(--rule); padding: 0.4rem 0.7rem; }
+
+.blog-editor { display: grid; gap: 1.5rem; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
+.blog-list { display: grid; gap: 0.75rem; }
+.blog-list ul { list-style: none; padding: 0; display: grid; gap: 0.35rem; max-height: 60vh; overflow-y: auto; }
+.blog-list li button { width: 100%; text-align: left; padding: 0.5rem 0.7rem; border: 1px solid var(--rule); border-radius: var(--radius, 12px); }
+.blog-list li button[aria-current="true"] { border-color: var(--seal-ink); }
+.blog-list small { display: block; color: var(--ink-3); }
+.blog-editor form { display: grid; gap: 0.9rem; min-width: 0; }
+.blog-editor label, .blog-split section { display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.blog-editor input, .blog-editor textarea { width: 100%; padding: 0.6rem 0.8rem; border: 1px solid var(--rule); border-radius: var(--radius, 12px); background: var(--folio, #191622); color: var(--ink); }
+.blog-editor textarea { resize: vertical; line-height: 1.5; font-family: 'Atkinson Hyperlegible Mono', monospace; font-size: 0.95rem; }
+.blog-toolbar, .blog-buttons { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+.blog-toolbar button { min-width: 2.4rem; min-height: 2.4rem; padding: 0 0.6rem; border: 1px solid var(--rule); border-radius: var(--radius, 12px); }
+.blog-split { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.blog-split section > div { border: 1px dashed var(--rule); border-radius: var(--radius, 12px); padding: 0.8rem; max-height: 34rem; overflow-y: auto; }
+.blog-delete { margin-left: auto; color: #e58a8a; padding: 0.5rem 0.8rem; }
+@media (max-width: 900px) {
+  .blog-editor, .blog-split { grid-template-columns: minmax(0, 1fr); }
+  .blog-list ul { max-height: 14rem; }
+}
