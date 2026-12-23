@@ -43,6 +43,8 @@ function present(c, user) {
     ...(mine ? { shareToken } : {}),
     isMine: !!user && c.ownerId === user.id,
     tier: rules.tierOf(c.level),
+    // "Guerrero 3 / Mago 2" si es multiclase; si no, el nombre de la clase. `class` sigue siendo la clase inicial.
+    classLabel: c.sheet?.build && typeof c.sheet.build === 'object' ? sheetRules.classLabel(c.sheet.build, c.level) || c.class : c.class,
     levelUp: c.mode === 'CRIPTA' ? rules.levelUpStatus(c) : null,
     lootAvailable: c.mode === 'CRIPTA' && c.weeklyLootWeek !== rules.lootWeek(),
     enlist: c.mode === 'CRIPTA' ? World.canEnlist(c) : null
@@ -573,10 +575,46 @@ router.post('/:ref/xp', requireRole('DM'), async (req, res, next) => {
 // ─────────────── Subir de nivel ───────────────
 // Cripta aprobado: hace falta la XP de la tabla del servidor y se gastan las fichas semanales.
 // Libre: el dueño sube cuando quiere (hasta 20), sin costo.
+// Multiclase (docs/MULTICLASE.md): body { class: '<clave>', skill? } sube el nivel en esa clase. Sin `class`
+// (o con la clase inicial) sube en la clase inicial, como siempre. Entrar en una clase nueva pide 13 en la
+// característica principal de todas las clases que ya tiene y de la nueva; el costo de fichas/XP es el mismo.
+async function allowedClassKeys() {
+  const enabled = await contentBooks.enabledBookIds();
+  return new Set(Object.keys(Catalog.CLASSES).filter((k) => Books.allowed('class', k, enabled)));
+}
+
+// Opciones para el próximo nivel: en qué clases puede subir y por qué no en las otras.
+router.get('/:ref/multiclass-options', handle(async (req, res) => {
+  const current = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
+  if (!current || !canView(req.user, current)) throw new HttpError(404, 'Personaje no encontrado');
+  const build = current.sheet?.build;
+  if (!build || typeof build !== 'object') throw new HttpError(409, 'Este personaje no tiene ficha del asistente');
+  res.json({
+    ...sheetRules.multiclassOptions(build, current.level, { allowed: await allowedClassKeys() }),
+    current: sheetRules.classLevels(build, current.level).map((c) => ({ key: c.key, name: c.name, level: c.level, primary: c.primary })),
+    label: sheetRules.classLabel(build, current.level)
+  });
+}));
+
 router.post('/:ref/level-up', handle(async (req, res) => {
   const current = await prisma.character.findUnique({ where: whereRef(req.params.ref) });
   if (!current || !canView(req.user, current)) throw new HttpError(404, 'Personaje no encontrado');
   if (current.ownerId !== req.user.id) throw new HttpError(403, 'Solo el dueño puede subir de nivel a su personaje');
+
+  // Clase en la que sube: se valida antes de cobrar nada
+  const wanted = req.body?.class ? String(req.body.class) : null;
+  let nextSheet = null, entered = false;
+  if (wanted) {
+    const build = current.sheet?.build;
+    if (!build || typeof build !== 'object') throw new HttpError(409, 'Este personaje no tiene ficha del asistente: no puede multiclasear');
+    if (!Catalog.CLASSES[wanted]) throw new HttpError(400, 'Clase desconocida');
+    if (wanted !== build.class) {
+      const r = sheetRules.applyMulticlassLevel(build, current.level, wanted, { skill: req.body?.skill }, { allowed: await allowedClassKeys() });
+      if (r.error) throw new HttpError(400, r.error);
+      nextSheet = { ...current.sheet, build: r.build };
+      entered = r.entered;
+    }
+  }
 
   let cost = 0;
   if (current.mode === 'CRIPTA') {
@@ -593,16 +631,20 @@ router.post('/:ref/level-up', handle(async (req, res) => {
 
   const updated = await prisma.$transaction(async (tx) => {
     // Bloqueo optimista: mismo nivel y fichas suficientes en el momento de escribir.
+    // Con multiclase también se exige que la ficha no haya cambiado (updatedAt) para no pisar otra edición.
     const r = await tx.character.updateMany({
-      where: { id: current.id, status: current.status, level: current.level, weeklyTokens: { gte: cost } },
-      data: { level: { increment: 1 }, weeklyTokens: { decrement: cost } }
+      where: { id: current.id, status: current.status, level: current.level, weeklyTokens: { gte: cost }, ...(nextSheet ? { updatedAt: current.updatedAt } : {}) },
+      data: { level: { increment: 1 }, weeklyTokens: { decrement: cost }, ...(nextSheet ? { sheet: nextSheet } : {}) }
     });
     if (r.count === 0) throw new HttpError(409, 'El personaje cambió mientras subías de nivel. Recargá e intentá de nuevo.');
     const c = await tx.character.findUnique({ where: { id: current.id } });
-    await saveVersion(tx, c, `Subió a nivel ${c.level}${cost ? ` (−${cost} fichas semanales)` : ''}`, req.user.id);
+    const label = sheetRules.classLabel(c.sheet?.build, c.level);
+    const where = nextSheet ? ` en ${Catalog.CLASSES[wanted].name}${entered ? ' (multiclase)' : ''}` : '';
+    await saveVersion(tx, c, `Subió a nivel ${c.level}${where}${cost ? ` (−${cost} fichas semanales)` : ''}`, req.user.id);
     await audit({
       actorId: req.user.id, action: 'character.level_up', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
-      before: { level: current.level, weeklyTokens: current.weeklyTokens }, after: { level: c.level, weeklyTokens: c.weeklyTokens }
+      before: { level: current.level, weeklyTokens: current.weeklyTokens, classes: sheetRules.classLabel(current.sheet?.build, current.level) },
+      after: { level: c.level, weeklyTokens: c.weeklyTokens, classes: label, ...(nextSheet ? { class: wanted, multiclassEntered: entered } : {}) }
     }, tx);
     return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
   });
@@ -709,10 +751,13 @@ router.post('/:ref/subclass', handle(async (req, res) => {
   if (['ARCHIVADO', 'SUSPENDIDO'].includes(current.status)) throw new HttpError(409, `No se puede cambiar un personaje ${current.status.toLowerCase()}`);
   const build = current.sheet?.build;
   if (!build || typeof build !== 'object') throw new HttpError(409, 'Este personaje no tiene ficha del asistente');
-  const choice = Features.CHOICE[build.class];
+  // body.class: clase secundaria (multiclase) que elige subclase; sin ella, la clase inicial
+  const target = sheetRules.classLevels(build, current.level).find((c) => c.key === String(req.body?.class || build.class));
+  if (!target) throw new HttpError(400, 'Tu personaje no tiene esa clase');
+  const choice = Features.CHOICE[target.key];
   if (!choice) throw new HttpError(409, 'Tu clase no elige subclase');
-  if (current.level < choice.level) throw new HttpError(409, `Tu clase elige subclase en el nivel ${choice.level}`);
-  if (build.subclass) throw new HttpError(409, 'Este personaje ya eligió su subclase');
+  if (target.level < choice.level) throw new HttpError(409, `${target.name} elige subclase en el nivel ${choice.level} de esa clase`);
+  if (target.subclass) throw new HttpError(409, `Ya elegiste la subclase de ${target.name}`);
 
   const id = String(req.body?.subclass || '');
   let patch;
@@ -721,21 +766,22 @@ router.post('/:ref/subclass', handle(async (req, res) => {
     if (name.length < 3 || name.length > 60) throw new HttpError(400, 'Escribí el nombre de tu subclase (3 a 60 letras)');
     patch = { subclass: 'otra', subclassName: name };
   } else {
-    const sub = Features.subclassesOf(build.class).find((x) => x.id === id);
+    const sub = Features.subclassesOf(target.key).find((x) => x.id === id);
     if (!sub) throw new HttpError(400, 'Esa subclase no es de tu clase');
     const enabled = await contentBooks.enabledBookIds();
     if (!enabled.has(Books.bookOf('subclass', sub))) throw new HttpError(400, 'La subclase sale de un libro que está desactivado en La Cripta');
     patch = { subclass: id };
   }
-  const sheet = { ...current.sheet, build: { ...build, ...patch } };
+  const sheet = { ...current.sheet, build: target.primary ? { ...build, ...patch }
+    : { ...build, multiclass: build.multiclass.map((m, i) => (i === target.index ? { ...m, ...patch } : m)) } };
   const updated = await prisma.$transaction(async (tx) => {
     const r = await tx.character.updateMany({ where: { id: current.id, updatedAt: current.updatedAt }, data: { sheet } });
     if (r.count === 0) throw new HttpError(409, 'El personaje cambió mientras elegías. Recargá e intentá de nuevo.');
     const c = await tx.character.findUnique({ where: { id: current.id } });
-    await saveVersion(tx, c, `Eligió subclase: ${patch.subclassName || Features.SUBCLASSES[patch.subclass].name}`, req.user.id);
+    await saveVersion(tx, c, `Eligió subclase${target.primary ? '' : ` de ${target.name}`}: ${patch.subclassName || Features.SUBCLASSES[patch.subclass].name}`, req.user.id);
     await audit({
       actorId: req.user.id, action: 'character.subclass', entityType: 'Character', entityId: c.id, source: req.source || 'WEB',
-      before: { subclass: null }, after: patch
+      before: { subclass: null }, after: { ...patch, class: target.key }
     }, tx);
     return tx.character.findUnique({ where: { id: c.id }, select: CHARACTER_SELECT });
   });
@@ -759,7 +805,7 @@ async function ownBuild(req) {
   const build = current.sheet?.build;
   if (!build || typeof build !== 'object') throw new HttpError(409, 'Este personaje no tiene ficha del asistente');
   const feats = Array.isArray(build.feats) ? build.feats : [];
-  const total = Feats.featSlots(Catalog.RACES.find((r) => r.name === build.race), build.class, current.level || 1);
+  const total = sheetRules.featSlotsFor(build, current.level || 1); // con multiclase, cada clase según su nivel
   return { current, build, feats, total };
 }
 

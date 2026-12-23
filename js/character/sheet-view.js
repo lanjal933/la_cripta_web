@@ -145,6 +145,13 @@
   }
   const HOME_ICON =
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg>';
+  // Hogar y taller (Hogares y Talleres): el servidor guarda en character.hogar el tipo y la bonificación.
+  function homeHtml() {
+    const h = character.hogar;
+    if (!h || (!h.hogar && !h.taller)) return '';
+    const line = (x, label) => x && `<p class="residence" title="${esc(x.buffActivo ? 'Bonificación activa (propuesta de reglas)' : x.buffMotivo || 'Sin bonificación')}">${HOME_ICON}<span>${label}: <a href="mapa-interactivo.html">${esc(x.tipoNombre)} (T${x.tier})</a> · ${esc(x.nombre)}, ${esc(x.ciudad)}${x.buff ? ` · ${x.buffActivo ? '' : '<s>'}${esc(x.buff)}${x.buffActivo ? '' : '</s>'}` : ''}</span></p>`;
+    return [line(h.hogar, 'Hogar'), line(h.taller, 'Taller')].filter(Boolean).join('');
+  }
 
   function openResidenceDialog() {
     const c = character;
@@ -295,7 +302,7 @@
     const opts = Object.entries(groups).map(([book, list]) => `<optgroup label="${esc(BOOK[book]?.name || book)}">${list.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</optgroup>`).join('');
     const dlg = openDialog(`
       <form class="ficha-dialog__form" data-subclass-form>
-        <header class="ficha-dialog__head"><h2>${esc(choice.label)}</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <header class="ficha-dialog__head"><h2>${esc(choice.label)}${d.multiclass ? ` · ${esc(R.findClass(choice.classKey)?.name || choice.classKey)}` : ''}</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
         <div class="ficha-dialog__body">
           <p class="text-sm text-silver-soft">Se elige una sola vez. Sus rasgos se suman a tu ficha a medida que subís de nivel.</p>
           <label class="residence-field"><span>Subclase</span>
@@ -311,7 +318,7 @@
       e.preventDefault();
       if (!form.subclass.value) return;
       try {
-        const r = await apiClient.post(`/characters/${encodeURIComponent(character.shortId)}/subclass`, { subclass: form.subclass.value, subclassName: form.subclassName.value });
+        const r = await apiClient.post(`/characters/${encodeURIComponent(character.shortId)}/subclass`, { subclass: form.subclass.value, subclassName: form.subclassName.value, class: choice.classKey });
         character = { ...character, ...r };
         derive();
         dlg.close();
@@ -381,14 +388,87 @@
     const c = character;
     if (btn.getAttribute('aria-disabled') === 'true') return toast(btn.title || 'Todavía no podés subir de nivel', 'error');
     const cost = c.mode === 'CRIPTA' ? c.levelUp?.next?.tokens || 0 : 0;
-    if (!confirm(`¿Subir a ${c.name} al nivel ${c.level + 1}?${cost ? ` Se gastan ${cost} ${cost === 1 ? 'ficha semanal' : 'fichas semanales'}.` : ''}`)) return;
+    const costText = cost ? `${cost === 1 ? 'Se gasta 1 ficha semanal' : `Se gastan ${cost} fichas semanales`}.` : '';
+    // Fichas sin asistente: sin multiclase, se confirma y listo
+    if (d.legacy || !c.sheet?.build) {
+      if (!confirm(`¿Subir a ${c.name} al nivel ${c.level + 1}? ${costText}`)) return;
+      return sendLevelUp(btn, {});
+    }
+    // Multiclase: elegir en qué clase sube. Las opciones las decide el backend (con los libros activos).
+    let opts;
+    try { opts = await apiClient.get(`/characters/${encodeURIComponent(c.shortId)}/multiclass-options`); }
+    catch { opts = R.multiclassOptions(c.sheet.build, c.level); }
+    const mine = opts.classes.filter((x) => x.current).sort((a, b) => Number(b.primary) - Number(a.primary));
+    const others = opts.classes.filter((x) => !x.current);
+    const radio = (x) => `<label class="lvl-class" data-ok="true">
+        <input type="radio" name="where" value="${esc(x.key)}" ${x.primary ? 'checked' : ''}>
+        <span><span class="lvl-class__name">Seguir como ${esc(x.name)}</span> <span class="lvl-class__step">nivel ${x.level} → ${x.level + 1}</span>${x.primary ? ' <span class="ficha-tag">clase inicial</span>' : ''}</span>
+      </label>`;
+    const option = (x) => `<option value="${esc(x.key)}" ${x.ok ? '' : 'disabled'}>${esc(x.name)}${x.ok ? ` · pide ${esc(x.requirement)}` : ` — ${esc(x.reasons[0] || 'no disponible')}`}</option>`;
+    const anyOk = others.some((x) => x.ok);
+    const dlg = openDialog(`
+      <form class="ficha-dialog__form" data-levelup-form>
+        <header class="ficha-dialog__head"><h2>Subir a nivel ${c.level + 1}</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <div class="ficha-dialog__body">
+          <div class="lvl-now">
+            <span class="col-label">tu clase</span>
+            <strong>${esc(opts.label || c.class || '')}</strong>
+            <span class="ficha-note">nivel total ${c.level} → ${c.level + 1}${costText ? ` · ${esc(costText)}` : ''}</span>
+          </div>
+          <fieldset>
+            <legend>¿Seguís con tu clase o multiclaseás?</legend>
+            ${mine.map(radio).join('')}
+            <label class="lvl-class" data-ok="${anyOk}">
+              <input type="radio" name="where" value="__otra" ${anyOk ? '' : 'disabled'}>
+              <span><span class="lvl-class__name">Multiclasear</span> <span class="lvl-class__step">un nivel en otra clase</span></span>
+            </label>
+            <div class="lvl-multi" data-multi hidden>
+              <label class="residence-field"><span>Clase nueva</span>
+                <select name="newClass"><option value="">Elegí…</option>${others.map(option).join('')}</select>
+              </label>
+              <label class="residence-field" data-skill hidden><span data-skill-label>Habilidad que ganás</span><select name="skill"></select></label>
+              <p class="text-sm text-silver-soft">Para entrar en otra clase necesitás <strong>13</strong> en la característica principal de cada clase que ya tenés y de la nueva. Al entrar ganás solo parte de sus competencias y ninguna salvación.</p>
+            </div>
+            ${anyOk ? '' : `<p class="text-sm text-silver-soft">No podés multiclasear todavía: ${esc(others.find((x) => x.reasons.length)?.reasons[0] || 'ninguna clase cumple los requisitos')}.</p>`}
+          </fieldset>
+        </div>
+        <footer class="ficha-dialog__foot"><button type="button" class="btn-secondary" data-close>Cancelar</button><button type="submit" class="btn-primary">Subir de nivel</button></footer>
+      </form>`);
+    const form = dlg.querySelector('[data-levelup-form]');
+    const sync = () => {
+      const other = form.where.value === '__otra';
+      form.querySelector('[data-multi]').hidden = !other;
+      const pick = others.find((x) => x.key === form.newClass.value);
+      const needsSkill = other && pick?.skill;
+      form.querySelector('[data-skill]').hidden = !needsSkill;
+      if (needsSkill) {
+        form.querySelector('[data-skill-label]').textContent = `Habilidad que te da ${pick.name}`;
+        form.skill.innerHTML = `<option value="">Elegí…</option>${pick.skillOptions.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}`;
+      }
+    };
+    form.addEventListener('change', (e) => { if (e.target.name !== 'skill') sync(); });
+    sync();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const other = form.where.value === '__otra';
+      const key = other ? form.newClass.value : form.where.value;
+      if (!key) return toast('Elegí la clase nueva', 'error');
+      const pick = others.find((x) => x.key === key);
+      if (other && pick?.skill && !form.skill.value) return toast('Elegí la habilidad que ganás', 'error');
+      dlg.close();
+      await sendLevelUp(btn, { class: key, ...(other && pick?.skill ? { skill: form.skill.value } : {}) });
+    });
+  }
+
+  async function sendLevelUp(btn, body) {
+    const c = character;
     btn.disabled = true;
     try {
-      const updated = await apiClient.post(`/characters/${encodeURIComponent(c.shortId)}/level-up`, {});
+      const updated = await apiClient.post(`/characters/${encodeURIComponent(c.shortId)}/level-up`, body);
       character = { ...character, ...updated };
       derive();
       renderAll(true);
-      toast(`¡${c.name} subió a nivel ${character.level}!`);
+      toast(`¡${c.name} subió a nivel ${character.level}!${d.multiclass ? ` ${d.classLabel}.` : ''}`);
       if (d?.subclassChoice?.pending) openSubclassDialog();
     } catch (e) {
       toast(e.message, 'error');
@@ -532,14 +612,16 @@
     const seal = SEAL[c.status];
     const sub = d.legacy
       ? [c.race, c.class].filter(Boolean).join(' · ')
-      : `${d.race} · ${d.className}${d.subclass ? ` (${d.subclass})` : ''}`;
+      : d.multiclass
+        ? `${d.race} · ${d.classLabel}` // multiclase: "Guerrero 3 / Mago 2"
+        : `${d.race} · ${d.className}${d.subclass ? ` (${d.subclass})` : ''}`;
     let html = `
       <div class="ficha-head__top">
         <span class="seal" ${seal ? `data-state="${seal}"` : ''} aria-hidden="true"></span>
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap gap-2 mb-2">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status)} ${modeBadge(c.mode)}</div>
           <h1 id="charName" class="ficha-name">${esc(c.name)}</h1>
-          <p class="ficha-sub">${esc(sub)} · nivel ${c.level}${c.mode === 'CRIPTA' ? ` · tier ${esc(c.tier || R.tierOf(c.level))}` : ''}</p>
+          <p class="ficha-sub">${esc(sub)} · ${d.multiclass ? 'nivel total' : 'nivel'} ${c.level}${c.mode === 'CRIPTA' ? ` · tier ${esc(c.tier || R.tierOf(c.level))}` : ''}</p>
           <div class="ficha-meta">
             ${c.background ? `<span>Trasfondo <strong>${esc(c.background)}</strong></span>` : ''}
             <span>DNI <span class="ficha-dni">${esc(c.shortId)}</span></span>
@@ -550,6 +632,7 @@
           ${pantheonHtml()}
           ${progressHtml()}
           ${residenceHtml()}
+          ${homeHtml()}
           ${c.status === 'PENDIENTE' && canEditBuild() ? '<p class="ficha-review-note">En revisión: podés seguir editando para aplicar lo que te recomiende el DM. Siempre ve la última versión.</p>' : ''}
         </div>
         ${headActions()}
@@ -559,7 +642,7 @@
       const acNote = [d.armorClass.armor || 'sin armadura', d.armorClass.shield ? 'escudo' : ''].filter(Boolean).join(' + ');
       html += `<div class="ficha-ledger">
         ${cell('clase de armadura', d.armorClass.ac, esc(acNote), d.armorClass.detail)}
-        ${cell('puntos de golpe', d.hp, `dados ${d.hitDice}`)}
+        ${cell('puntos de golpe', d.hp, `dados ${esc(d.hitDice)}`, d.multiclass ? `Dados de golpe por tipo: ${d.hitDiceByType.map((h) => `${h.count}d${h.die}`).join(', ')}` : '')}
         ${cell('iniciativa', sign(d.initiative))}
         ${cell('velocidad', feet(d.speed))}
         ${cell('competencia', sign(d.proficiencyBonus))}
@@ -636,7 +719,7 @@
     </article>`;
 
   function renderTraits() {
-    const src = { race: d.race, class: d.className, background: d.background, feat: '' };
+    const src = { race: d.race, class: d.multiclass ? d.classLabel : d.className, background: d.background, feat: '' };
     const total = TRAIT_GROUPS.reduce((n, [k]) => n + d.traits[k].length, 0);
     const chips = [['todos', `Todos · ${total}`], ...TRAIT_GROUPS.map(([k, l]) => [k, `${l} · ${d.traits[k].length}`])]
       .map(([k, l]) => `<button type="button" class="chip" data-trait-filter="${k}" aria-pressed="${traitFilter === k}">${esc(l)}</button>`).join('');
@@ -651,11 +734,22 @@
       </div>`;
     renderTraitList(src);
   }
-  function renderTraitList(src = { race: d.race, class: d.className, background: d.background, feat: '' }) {
+  function renderTraitList(src = { race: d.race, class: d.multiclass ? d.classLabel : d.className, background: d.background, feat: '' }) {
     const q = R.norm(traitQuery);
     const groups = TRAIT_GROUPS.filter(([k]) => traitFilter === 'todos' || traitFilter === k).map(([k, label]) => {
       const list = d.traits[k].filter((t) => !q || R.norm(`${t.name} ${t.text}`).includes(q));
-      return list.length ? `<section class="trait-group"><h3 class="trait-group__title">${label} <span>${esc(src[k])}</span></h3><div class="trait-grid">${list.map((t) => traitCard(t, label.toLowerCase())).join('')}</div></section>` : '';
+      if (!list.length) return '';
+      // Multiclase: los rasgos de clase se agrupan por clase ("Guerrero · nivel 3", "Mago · nivel 2")
+      if (k === 'class' && d.multiclass) {
+        const lvl = Object.fromEntries((d.classes || []).map((c) => [c.name, c.level]));
+        const names = [...new Set(list.map((t) => t.group || ''))];
+        return names.map((g) => {
+          const part = list.filter((t) => (t.group || '') === g);
+          const title = g ? `${esc(g)} <span>nivel ${lvl[g] ?? ''}</span>` : `${label} <span>${esc(d.classLabel)}</span>`;
+          return `<section class="trait-group"><h3 class="trait-group__title">${title}</h3><div class="trait-grid">${part.map((t) => traitCard(t, (g || label).toLowerCase())).join('')}</div></section>`;
+        }).join('');
+      }
+      return `<section class="trait-group"><h3 class="trait-group__title">${label} <span>${esc(src[k])}</span></h3><div class="trait-grid">${list.map((t) => traitCard(t, label.toLowerCase())).join('')}</div></section>`;
     }).join('');
     $('traitList').innerHTML = groups || '<p class="text-silver-soft mt-3">Ningún rasgo coincide con la búsqueda.</p>';
     applyClamps($('panel-rasgos'));
@@ -860,16 +954,30 @@
   let spellView = 'preparados';
   const spellFilter = { q: '', level: '', school: '', conc: false, ritual: false };
 
+  // Multiclase: cada clase lanzadora tiene sus límites y su lista; `spellClass` es la que se está editando.
+  let spellClass = null;
+  const casterList = () => {
+    const sc = d.spellcasting;
+    if (!sc) return [];
+    return sc.classes?.length ? sc.classes : [{ classKey: d.classKey, className: d.className, primary: true, index: -1, limits: sc.limits, ability: sc.ability, abilityName: sc.abilityName, dc: sc.dc, attack: sc.attack }];
+  };
+  const activeCaster = () => casterList().find((c) => c.classKey === spellClass) || casterList()[0];
+  const casterOf = (key) => casterList().find((c) => c.classKey === key) || casterList()[0];
+  /** Clase a la que pertenece un conjuro de la ficha (los de la clase inicial no llevan castClass). */
+  const spellOwner = (s) => (s.mine ? casterOf(s.castClass || casterList().find((c) => c.primary)?.classKey) : activeCaster());
+  const buildOf = (cc) => (cc?.primary ? character.sheet?.build : character.sheet?.build?.multiclass?.[cc?.index]) || {};
+
   /** Conjuros del personaje: los de la ficha (con su estado) y los de su clase. */
   function spellCollections() {
     const sc = d.spellcasting;
     const racial = character.sheet?.build?.spells?.racialCantrip;
     const mine = sc ? sc.byLevel.flatMap((g) => g.spells.map((s) => ({ ...s, mine: true, racial: s.id === racial, prepared: g.level === 0 ? true : s.prepared }))) : [];
     const mineIds = new Set(mine.map((s) => s.id));
-    const max = sc?.limits?.maxLevel || 0;
-    const classList = sc && d.classKey ? R.classSpells(d.classKey, character.sheet?.build?.subclass) : [];
+    const ac = activeCaster();
+    const max = ac?.limits?.maxLevel || 0;
+    const classList = sc && ac?.classKey ? R.classSpells(ac.classKey, buildOf(ac).subclass) : [];
     const tashaOn = !enabledBooks || enabledBooks.has('tasha');
-    const available = classList.filter((s) => !mineIds.has(s.id) && spellBookOk(s) && (tashaOn || !s.optional) && (s.level === 0 ? (sc.limits.cantrips || 0) > 0 : s.level <= max));
+    const available = classList.filter((s) => !mineIds.has(s.id) && spellBookOk(s) && (tashaOn || !s.optional) && (s.level === 0 ? (ac.limits.cantrips || 0) > 0 : s.level <= max));
     return {
       preparados: mine.filter((s) => s.prepared),
       lista: mine,
@@ -881,9 +989,10 @@
   /** Acciones de edición posibles para un conjuro, según el tipo de lanzador. */
   function spellOps(s) {
     if (!canEditBuild() || !d.spellcasting) return [];
-    const lim = d.spellcasting.limits;
+    const owner = spellOwner(s);
+    const lim = owner.limits;
     if (s.always || s.racial) return [];
-    const inClass = () => R.classSpells(d.classKey, character.sheet?.build?.subclass).some((x) => x.id === s.id && (!x.optional || !enabledBooks || enabledBooks.has('tasha')));
+    const inClass = () => R.classSpells(owner.classKey, buildOf(owner).subclass).some((x) => x.id === s.id && (!x.optional || !enabledBooks || enabledBooks.has('tasha')));
     if (s.level === 0) return s.mine ? [['cantrip-', 'Olvidar']] : (lim.cantrips && inClass() ? [['cantrip+', 'Aprender']] : []);
     if (s.mine) {
       if (lim.spellbook) return [[s.prepared ? 'prep-' : 'prep+', s.prepared ? 'Despreparar' : 'Preparar'], ['book-', 'Quitar del libro']];
@@ -898,11 +1007,13 @@
 
   async function applySpellOp(id, op) {
     const b = character.sheet.build;
-    const sp = { ...(b.spells || {}) };
+    const spell = spellCollections().todos.find((x) => x.id === id) || { id };
+    const owner = spellOwner(spell);
+    const sp = { ...(buildOf(owner).spells || {}) };
     const list = (k) => (Array.isArray(sp[k]) ? sp[k].slice() : []);
     const add = (k) => { sp[k] = [...new Set([...list(k), id])]; };
     const del = (k) => { sp[k] = list(k).filter((x) => x !== id); };
-    const lim = d.spellcasting.limits;
+    const lim = owner.limits;
     ({
       'cantrip+': () => add('cantrips'), 'cantrip-': () => del('cantrips'),
       'book+': () => add('spellbook'), 'book-': () => { del('spellbook'); del('prepared'); },
@@ -910,7 +1021,9 @@
       'prep+': () => { add('prepared'); if (lim.spellbook && !list('spellbook').includes(id)) add('spellbook'); }, 'prep-': () => del('prepared')
     })[op]();
     try {
-      await saveSheet({ build: { ...b, spells: sp } });
+      // Clase inicial: build.spells; clase secundaria: build.multiclass[i].spells
+      const nextBuild = owner.primary ? { ...b, spells: sp } : { ...b, multiclass: b.multiclass.map((m, i) => (i === owner.index ? { ...m, spells: sp } : m)) };
+      await saveSheet({ build: nextBuild });
       renderAll(true);
       toast('Conjuros actualizados');
     } catch (e) {
@@ -1005,16 +1118,21 @@
     let html = '';
     if (sc) {
       const used = usedSlots();
-      const lim = sc.limits;
+      const ac = activeCaster();
+      const lim = ac.limits;
       const cols = spellCollections();
-      const nCantrips = cols.lista.filter((s) => s.level === 0 && !s.racial).length;
-      const nPrepared = cols.lista.filter((s) => s.level > 0 && s.prepared && !s.always).length;
-      const nBook = cols.lista.filter((s) => s.level > 0 && !s.always).length;
+      // Con multiclase los contadores son los de la clase elegida
+      const ofActive = (s) => !sc.classes?.length || (s.castClass || casterList().find((c) => c.primary)?.classKey) === ac.classKey;
+      const nCantrips = cols.lista.filter((s) => s.level === 0 && !s.racial && ofActive(s)).length;
+      const nPrepared = cols.lista.filter((s) => s.level > 0 && s.prepared && !s.always && ofActive(s)).length;
+      const nBook = cols.lista.filter((s) => s.level > 0 && !s.always && ofActive(s)).length;
       const box = (label, value, note) => `<div class="spell-box"><span class="col-label">${label}</span><span class="spell-box__v">${value}</span>${note ? `<span class="ficha-note">${note}</span>` : ''}</div>`;
+      const casters = casterList();
+      const classChips = casters.length > 1 ? `<div class="spell-classes" role="group" aria-label="Clase lanzadora">${casters.map((c) => `<button type="button" class="chip" data-spell-class="${esc(c.classKey)}" aria-pressed="${c.classKey === ac.classKey}">${esc(c.className)} ${c.level || ''} <span class="chip__n">CD ${c.dc}</span></button>`).join('')}</div>` : '';
       const boxes = [
-        box('característica', esc(sc.abilityName)),
-        box('cd de salvación', sc.dc, `8 + ${d.proficiencyBonus} + ${sign(sc.dc - 8 - d.proficiencyBonus)}`),
-        box('ataque de conjuro', d20('Ataque de conjuro', sc.attack)),
+        box('característica', esc(ac.abilityName || sc.abilityName), casters.length > 1 ? esc(ac.className) : ''),
+        box('cd de salvación', ac.dc ?? sc.dc, `8 + ${d.proficiencyBonus} + ${sign((ac.dc ?? sc.dc) - 8 - d.proficiencyBonus)}`),
+        box('ataque de conjuro', d20(`Ataque de conjuro${casters.length > 1 ? ` (${ac.className})` : ''}`, ac.attack ?? sc.attack)),
         lim.prepared ? box('preparados', `${nPrepared}<small>/${lim.prepared}</small>`, lim.spellbook ? `${nBook} en el libro` : '') : lim.known ? box('conocidos', `${nBook}<small>/${lim.known}</small>`) : '',
         lim.cantrips ? box('trucos', `${nCantrips}<small>/${lim.cantrips}</small>`) : ''
       ].filter(Boolean).join('');
@@ -1028,14 +1146,23 @@
         </div>`;
       }).join('');
       const schools = [...new Set(SP.SPELLS.map((s) => s.school))].sort((a, b) => a.localeCompare(b, 'es'));
+      // Multiclase con brujo: la Magia del pacto se lleva aparte de los espacios de la tabla multiclase
+      const pact = sc.pactSlots?.length ? sc.pactSlots.map((p) => {
+        const u = Math.min(used[`p${p.level}`] || 0, p.total);
+        return `<div class="slot-col"><span class="col-label">${p.level}</span><span class="ficha-slots">${Array.from({ length: p.total }, (_, j) => `<button type="button" class="ficha-slot" data-slot="p${p.level}" data-i="${j}" aria-pressed="${j < u}" aria-label="Espacio de pacto de nivel ${p.level} ${j + 1}${j < u ? ', gastado' : ''}"></button>`).join('')}</span><span class="text-xs text-silver-muted tabular">${p.total - u}/${p.total}</span></div>`;
+      }).join('') : '';
+      const mcNote = sc.multiclassTable ? `<p class="text-sm text-silver-muted mt-2">Multiclase: nivel de lanzador ${sc.casterLevel} (tabla de lanzador multiclase). Cada clase prepara o conoce sus conjuros según su propio nivel.</p>` : '';
       html += `<div class="ficha-folio">
         <h2>Lanzamiento de conjuros</h2>
+        ${classChips}
         <div class="spell-boxes">${boxes}</div>
         <div class="flex flex-wrap items-baseline justify-between gap-2 mt-4">
           <h3 class="!m-0">Espacios de conjuro${sc.pact ? ' (pacto)' : ''}</h3>
-          ${sc.slots.length ? `<button type="button" id="longRest" class="text-sm text-silver-soft hover:text-violet-bright px-2 py-1">${sc.pact ? 'Descanso corto o largo' : 'Descanso largo'}: recuperar espacios</button>` : ''}
+          ${sc.slots.length || pact ? `<button type="button" id="longRest" class="text-sm text-silver-soft hover:text-violet-bright px-2 py-1">${sc.pact ? 'Descanso corto o largo' : 'Descanso largo'}: recuperar espacios</button>` : ''}
         </div>
         <div class="slot-row" aria-label="Espacios por nivel; tocá uno para gastarlo">${slotCols}</div>
+        ${mcNote}
+        ${pact ? `<h3 class="!mb-1 mt-4">Magia del pacto (brujo)</h3><p class="text-sm text-silver-muted mb-2">Se recuperan con un descanso corto o largo.</p><div class="slot-row slot-row--pact" style="--cols:${sc.pactSlots.length}">${pact}</div>` : ''}
       </div>
       <div class="ficha-folio">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -1774,6 +1901,8 @@
       if (del) return deleteItem(del.dataset.itemDel);
       // Hechizos
       const sv = e.target.closest('[data-spell-view]');
+      const scl = e.target.closest('[data-spell-class]');
+      if (scl) { spellClass = scl.dataset.spellClass; return renderSpells(); }
       if (sv) { spellView = sv.dataset.spellView; document.querySelectorAll('[data-spell-view]').forEach((b) => b.setAttribute('aria-pressed', String(b === sv))); return renderSpellList(); }
       const st = e.target.closest('[data-spell-toggle]');
       if (st) { const k = st.dataset.spellToggle; spellFilter[k] = !spellFilter[k]; st.setAttribute('aria-pressed', String(spellFilter[k])); return renderSpellList(); }

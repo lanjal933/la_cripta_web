@@ -355,9 +355,228 @@
     return errors;
   }
 
+  // ─────────────── Multiclase (SRD 5.1, «Multiclassing») ───────────────
+  // sheet.build.class es la clase inicial (la del nivel 1). Las demás van en sheet.build.multiclass:
+  // [{ class, level, subclass?, subclassName?, skill?, spells? }]. El nivel de la clase inicial no se guarda:
+  // es Character.level menos la suma de las otras, así la suma siempre coincide con el nivel total.
+  // Ficha sin multiclass = una sola clase con todo el nivel (fichas antiguas).
+  const MC_MIN = 13;
+  const MC_WEAPONS = (...categories) => ({ categories, extra: [] });
+  // req: grupos que se cumplen todos; dentro de un grupo alcanza con una característica (FUE 13 o DES 13).
+  // armor/weapons/skill/tools: competencias que da la clase al entrar como secundaria (tabla del SRD).
+  const MULTICLASS = {
+    Barbaro: { req: [['FUE']], armor: ['escudos'], weapons: MC_WEAPONS('simple', 'martial') },
+    Bardo: { req: [['CAR']], armor: ['ligera'], weapons: MC_WEAPONS(), skill: 'any', tools: 'Un instrumento musical a elección' },
+    Brujo: { req: [['CAR']], armor: ['ligera'], weapons: MC_WEAPONS('simple') },
+    Clerigo: { req: [['SAB']], armor: ['ligera', 'media', 'escudos'], weapons: MC_WEAPONS() },
+    Druida: { req: [['SAB']], armor: ['ligera', 'media', 'escudos (no metálicos)'], weapons: MC_WEAPONS() },
+    Explorador: { req: [['DES'], ['SAB']], armor: ['ligera', 'media', 'escudos'], weapons: MC_WEAPONS('simple', 'martial'), skill: 'class' },
+    Guerrero: { req: [['FUE', 'DES']], armor: ['ligera', 'media', 'escudos'], weapons: MC_WEAPONS('simple', 'martial') },
+    Hechicero: { req: [['CAR']], armor: [], weapons: MC_WEAPONS() },
+    Mago: { req: [['INT']], armor: [], weapons: MC_WEAPONS() },
+    Monje: { req: [['DES'], ['SAB']], armor: [], weapons: { categories: ['simple'], extra: ['espadaCorta'] } },
+    Paladin: { req: [['FUE'], ['CAR']], armor: ['ligera', 'media', 'escudos'], weapons: MC_WEAPONS('simple', 'martial') },
+    Picaro: { req: [['DES']], armor: ['ligera'], weapons: MC_WEAPONS(), skill: 'class', tools: 'Herramientas de ladrón' },
+    // Clases propias de la Cripta (no están en el SRD): requisito y competencias definidos por el servidor.
+    Artifice: { req: [['INT']], armor: ['ligera', 'media', 'escudos'], weapons: MC_WEAPONS(), tools: 'Herramientas de ladrón y herramientas de hojalatero', own: true },
+    Pugilista: { req: [['FUE', 'DES']], armor: [], weapons: MC_WEAPONS('simple'), own: true }
+  };
+  // Subclases que lanzan conjuros con un tercio del nivel (Caballero sobrenatural, Embaucador arcano).
+  const THIRD_CASTERS = { 'caballero-sobrenatural': 'Guerrero', 'embaucador-arcano': 'Picaro' };
+  // Ataque adicional: clases y desde qué nivel de esa clase dan cuántos ataques. No se acumula entre clases.
+  const EXTRA_ATTACK = { Barbaro: [[5, 2]], Explorador: [[5, 2]], Monje: [[5, 2]], Paladin: [[5, 2]], Guerrero: [[5, 2], [11, 3], [20, 4]] };
+
+  const className = (key) => findClass(key)?.name || String(key || '');
+
+  /**
+   * Clases del personaje con su nivel: [{ key, name, level, primary, index, subclass, subclassName, skill, spells }].
+   * La primera es la inicial. `index` es la posición en build.multiclass (−1 para la inicial).
+   * Datos rotos (clase desconocida, repetida, niveles que no entran) se ignoran: nunca suman más que el total.
+   */
+  function classLevels(build, totalLevel) {
+    const total = clampLevel(totalLevel || build?.level || 1);
+    const seen = new Set([build?.class]);
+    const extra = [];
+    let budget = total - 1; // la clase inicial conserva al menos un nivel
+    arr(build?.multiclass).forEach((m, index) => {
+      if (!isObj(m) || !findClass(m.class) || seen.has(m.class) || !Number.isInteger(m.level) || m.level < 1 || budget < 1) return;
+      seen.add(m.class);
+      const level = Math.min(m.level, budget);
+      budget -= level;
+      extra.push({ key: m.class, name: className(m.class), level, primary: false, index, subclass: m.subclass || null, subclassName: m.subclassName || null, skill: m.skill || null, spells: isObj(m.spells) ? m.spells : {} });
+    });
+    const used = extra.reduce((t, c) => t + c.level, 0);
+    return [{ key: build?.class, name: className(build?.class), level: total - used, primary: true, index: -1, subclass: build?.subclass || null, subclassName: build?.subclassName || null, skill: null, spells: isObj(build?.spells) ? build.spells : {} }, ...extra];
+  }
+
+  /** Nivel en una clase concreta (0 si no la tiene). */
+  const levelIn = (build, totalLevel, key) => classLevels(build, totalLevel).find((c) => c.key === key)?.level || 0;
+  /** Nivel en la clase inicial. */
+  const primaryLevel = (build, totalLevel) => classLevels(build, totalLevel)[0].level;
+  /** "Guerrero 3 / Mago 2" (o solo "Guerrero" si tiene una sola clase). */
+  function classLabel(build, totalLevel) {
+    const list = classLevels(build, totalLevel);
+    return list.length > 1 ? list.map((c) => `${c.name} ${c.level}`).join(' / ') : list[0].name;
+  }
+
+  /** ¿Cumple el requisito de 13 de una clase? { ok, missing: ['Fuerza 13 o Destreza 13', ...] } */
+  function meetsRequirement(key, scores) {
+    const spec = MULTICLASS[key];
+    if (!spec) return { ok: false, missing: ['Esta clase no admite multiclase'] };
+    const missing = spec.req.filter((group) => !group.some((a) => (scores?.[a] ?? 0) >= MC_MIN))
+      .map((group) => group.map((a) => `${C.ABILITY_NAMES[a]} ${MC_MIN}`).join(' o '));
+    return { ok: !missing.length, missing };
+  }
+
+  /** Texto del requisito: "Fuerza 13 y Carisma 13", "Fuerza 13 o Destreza 13". */
+  const requirementText = (key) => (MULTICLASS[key]?.req || []).map((g) => g.map((a) => `${C.ABILITY_NAMES[a]} ${MC_MIN}`).join(' o ')).join(' y ');
+
+  /**
+   * Opciones para el próximo nivel: subir en una clase que ya tiene o entrar en una nueva.
+   * Para entrar en una clase nueva hace falta 13 en la característica principal de TODAS las clases que ya
+   * tiene y de la nueva. Subir en una clase que ya tiene no pide requisitos.
+   * @returns {{ classes: Array<{ key, name, level, current, ok, reasons: string[], requirement, skill?, skillOptions? }>, maxed: boolean }}
+   */
+  function multiclassOptions(build, totalLevel, opts = {}) {
+    const race = findRace(build?.race);
+    const scores = finalAbilities(build, race);
+    const list = classLevels(build, totalLevel);
+    const total = list.reduce((t, c) => t + c.level, 0);
+    const maxed = total >= 20;
+    const ownReq = list.map((c) => ({ c, r: meetsRequirement(c.key, scores) })).filter((x) => !x.r.ok);
+    const known = proficientSkills(build).concat(list.map((c) => c.skill).filter(Boolean));
+    const books = opts.allowed || null; // Set de claves de clase permitidas (null = todas)
+    const classes = Object.keys(C.CLASSES).map((key) => {
+      const have = list.find((c) => c.key === key);
+      const reasons = [];
+      if (maxed) reasons.push('Nivel 20: no se puede subir más');
+      if (!have) {
+        if (!MULTICLASS[key]) reasons.push('Esta clase no admite multiclase');
+        else {
+          const r = meetsRequirement(key, scores);
+          if (!r.ok) reasons.push(`Te falta ${r.missing.join(' y ')} para ${className(key)}`);
+          for (const x of ownReq) reasons.push(`Para salir de ${x.c.name} te falta ${x.r.missing.join(' y ')}`);
+        }
+        if (books && !books.has(key)) reasons.push('Esta clase no está disponible en La Cripta');
+      }
+      const spec = MULTICLASS[key] || {};
+      const out = { key, name: className(key), level: have ? have.level : 0, current: !!have, primary: !!have?.primary, ok: !reasons.length, reasons: uniq(reasons), requirement: requirementText(key) };
+      if (!have && spec.skill) {
+        const from = spec.skill === 'any' ? ALL_SKILLS : (C.CLASSES[key].skills?.from || ALL_SKILLS);
+        out.skill = spec.skill;
+        out.skillOptions = from.filter((k) => SKILLS[k] && !known.includes(k)).map((k) => ({ id: k, name: SKILLS[k].name }));
+      }
+      return out;
+    });
+    return { classes, maxed };
+  }
+
+  /**
+   * Aplica un nivel en `key` sobre la ficha (el llamador sube Character.level en 1).
+   * @returns {{ build?: object, entered?: boolean, error?: string }}
+   */
+  function applyMulticlassLevel(build, totalLevel, key, body = {}, opts = {}) {
+    if (!isObj(build) || !findClass(build.class)) return { error: 'Este personaje no tiene ficha del asistente' };
+    if (!key || key === build.class) return { build, entered: false }; // nivel en la clase inicial: no cambia la ficha
+    const option = multiclassOptions(build, totalLevel, opts).classes.find((c) => c.key === key);
+    if (!option) return { error: 'Clase desconocida' };
+    if (!option.ok) return { error: option.reasons[0] };
+    const multi = arr(build.multiclass).filter(isObj).map((m) => ({ ...m }));
+    const i = multi.findIndex((m) => m.class === key);
+    if (i >= 0) {
+      // Normaliza por si el nivel guardado era más alto de lo que entraba
+      multi[i].level = levelIn(build, totalLevel, key) + 1;
+      return { build: { ...build, multiclass: multi }, entered: false };
+    }
+    const entry = { class: key, level: 1 };
+    if (option.skill) {
+      const skill = String(body.skill || '');
+      if (!option.skillOptions.some((s) => s.id === skill)) return { error: `${option.name}: elegí una habilidad nueva para la competencia que da la clase` };
+      entry.skill = skill;
+    }
+    return { build: { ...build, multiclass: [...multi, entry] }, entered: true };
+  }
+
+  /** Errores de la parte multiclase de una ficha guardada (estructura y requisitos). */
+  function multiclassErrors(build, totalLevel) {
+    const list = arr(build?.multiclass);
+    if (build?.multiclass === undefined || build?.multiclass === null) return [];
+    if (!Array.isArray(build.multiclass)) return ['Multiclase: tiene que ser una lista'];
+    const errors = [];
+    const keys = list.map((m) => m?.class);
+    if (list.some((m) => !isObj(m) || !findClass(m.class))) errors.push('Multiclase: hay una clase desconocida');
+    if (keys.includes(build.class)) errors.push('Multiclase: la clase inicial no se repite como secundaria');
+    if (uniq(keys).length !== keys.length) errors.push('Multiclase: hay clases repetidas');
+    if (list.some((m) => !Number.isInteger(m?.level) || m.level < 1)) errors.push('Multiclase: cada clase necesita al menos un nivel');
+    const sum = list.reduce((t, m) => t + (Number(m?.level) || 0), 0);
+    if (sum >= (totalLevel || 1)) errors.push('Multiclase: la suma de niveles supera el nivel del personaje');
+    if (!errors.length && list.length) {
+      const scores = finalAbilities(build, findRace(build.race));
+      for (const key of [build.class, ...keys]) {
+        const r = meetsRequirement(key, scores);
+        if (!r.ok) errors.push(`Multiclase: ${className(key)} pide ${r.missing.join(' y ')}`);
+      }
+      for (const m of list) {
+        const spec = MULTICLASS[m.class];
+        if (spec?.skill && !(m.skill && SKILLS[m.skill])) errors.push(`Multiclase: falta la habilidad que da ${className(m.class)}`);
+      }
+    }
+    return uniq(errors);
+  }
+
+  /** Cuántos niveles de lanzador aporta una clase a la tabla de multiclase (0 = ninguno; el brujo va aparte). */
+  function casterLevelOf(c) {
+    const caster = findClass(c.key)?.caster;
+    if (caster?.kind === 'full') return c.level;
+    if (caster?.kind === 'half') return Math.floor(c.level / 2);
+    if (caster?.kind === 'artificer') return Math.ceil(c.level / 2);
+    if (!caster && THIRD_CASTERS[c.subclass] === c.key) return Math.floor(c.level / 3);
+    return 0;
+  }
+
+  /**
+   * Espacios de conjuro de todas las clases. Con una sola clase con «Lanzamiento de conjuros» se usa su propia
+   * tabla; con varias, la tabla del lanzador multiclase. La Magia del pacto del brujo va siempre aparte.
+   * @returns {{ slots: [{level,total}], pactSlots: [{level,total}], casterLevel: number, multiclassTable: boolean }}
+   */
+  function combinedSlots(classes) {
+    // Clases que ya tienen el rasgo Lanzamiento de conjuros (paladín y explorador desde el nivel 2, subclases de tercio desde el 3)
+    const casters = classes.filter((c) => casterLevelOf(c) > 0);
+    const warlock = classes.find((c) => findClass(c.key)?.caster?.kind === 'pact');
+    const pactSlots = warlock ? spellSlots(findClass(warlock.key).caster, warlock.level).slots : [];
+    const casterLevel = casters.reduce((t, c) => t + casterLevelOf(c), 0);
+    let slots = [];
+    const multiclassTable = casters.length > 1;
+    if (casters.length === 1 && findClass(casters[0].key)?.caster) slots = spellSlots(findClass(casters[0].key).caster, casters[0].level).slots;
+    else if (casterLevel >= 1) slots = FULL_SLOTS[Math.min(20, casterLevel) - 1].map((total, i) => ({ level: i + 1, total }));
+    return { slots, pactSlots, casterLevel, multiclassTable };
+  }
+
+  /** Ataques por acción de Atacar: el mayor que dé alguna clase (no se suman). */
+  function attacksPerAction(classes) {
+    let n = 1;
+    for (const c of classes) for (const [from, count] of EXTRA_ATTACK[c.key] || []) if (c.level >= from) n = Math.max(n, count);
+    return n;
+  }
+
+  /** Dados de golpe por tipo: [{ die: 10, count: 3 }, { die: 6, count: 2 }] (de mayor a menor). */
+  function hitDiceByType(classes) {
+    const by = {};
+    for (const c of classes) { const die = findClass(c.key)?.hitDie || 8; by[die] = (by[die] || 0) + c.level; }
+    return Object.entries(by).map(([die, count]) => ({ die: Number(die), count })).sort((a, b) => b.die - a.die);
+  }
+
+  /** Huecos de dote por Mejora de característica de cada clase (según su nivel) más los de la raza (nivel total). */
+  function featSlotsFor(build, totalLevel) {
+    const race = findRace(build?.race);
+    const classes = classLevels(build, totalLevel);
+    return classes.reduce((t, c) => t + FE.featSlots(null, c.key, c.level), 0) + FE.featSlots(race, null, clampLevel(totalLevel || 1));
+  }
+
   // ─────────────── Opciones de clase: estilo de combate y rasgos opcionales ───────────────
   /** Qué puede elegir este personaje con los libros activos (null en `books` = todos). null = su clase no tiene nada. */
   function classOptions(build, level, books) {
+    level = primaryLevel(build, level); // las opciones son de la clase inicial, con su propio nivel
     const key = build?.class;
     const on = (book) => !book || !books || books.has(book);
     const styles = C.STYLE_LEVEL[key] && level >= C.STYLE_LEVEL[key]
@@ -376,6 +595,7 @@
    */
   function applyClassOptions(build, level, body, books, fixed) {
     const opts = classOptions(build, level, books);
+    level = primaryLevel(build, level);
     if (!opts) return { error: 'Tu clase no tiene opciones para elegir en este nivel' };
     const next = { ...build };
     const keep = (prev, value) => (fixed && prev ? prev : value);
@@ -484,6 +704,8 @@
 
     // Conjuros
     errors.push(...spellErrors(b, scores));
+    // Multiclase: solo se suma al subir de nivel (POST /characters/:ref/level-up con { class })
+    errors.push(...multiclassErrors(b, ctx.level || 1));
     return uniq(errors);
   }
 
@@ -743,20 +965,29 @@
     const subExt = F.SUBCLASSES[b.subclass] && F.SUBCLASSES[b.subclass].classKey === b.class ? F.SUBCLASSES[b.subclass] : null;
     const choice = F.CHOICE[b.class] || null;
     const special = C.RACE_SPECIAL[race.name] || {};
+    // El bono de competencia va por el nivel total; los rasgos de cada clase, por el nivel en esa clase.
     const prof = profBonus(level);
+    const classes = classLevels(b, level);
+    const pLevel = classes[0].level; // nivel en la clase inicial
+    const secondary = classes.slice(1);
+    const multi = secondary.length > 0;
+    const secondaryClass = (c) => ({ c, cls: findClass(c.key), sub: C.SUBCLASSES[c.subclass] || null,
+      subExt: F.SUBCLASSES[c.subclass] && F.SUBCLASSES[c.subclass].classKey === c.key ? F.SUBCLASSES[c.subclass] : null, mc: MULTICLASS[c.key] || {} });
+    const others = secondary.map(secondaryClass);
 
     // Atributos
     const scores = finalAbilities(b, race);
     const mods = Object.fromEntries(ABILITIES.map((a) => [a, mod(scores[a])]));
+    // Salvaciones: solo las de la clase inicial
     const saves = ABILITIES.map((a) => {
       const proficient = !!cls?.saves.includes(a);
       return { ability: a, name: C.ABILITY_NAMES[a], proficient, bonus: mods[a] + (proficient ? prof : 0) };
     });
 
-    // Habilidades
-    const profSkills = proficientSkills(b);
+    // Habilidades (más la que da entrar en bardo, explorador o pícaro como clase secundaria)
+    const profSkills = uniq([...proficientSkills(b), ...secondary.map((c) => c.skill).filter((k) => SKILLS[k])]);
     const optionalOn = new Set(arr(b.optional));
-    const optionalFeatures = (C.OPTIONAL_FEATURES[b.class] || []).filter((f) => optionalOn.has(f.id) && level >= f.level);
+    const optionalFeatures = (C.OPTIONAL_FEATURES[b.class] || []).filter((f) => optionalOn.has(f.id) && pLevel >= f.level);
     const expertise = [...arr(b.skills?.expertise), ...(optionalOn.has('exploradorDiestro') && b.canny ? [b.canny] : [])];
     const skills = ALL_SKILLS.map((k) => {
       const proficient = profSkills.includes(k);
@@ -767,9 +998,14 @@
     const perception = skills.find((s) => s.key === 'percepcion');
 
     // Competencias de armas y armaduras
-    const armorProf = uniq([...(cls?.armor || []), ...(sub?.armor || [])]);
+    // Las clases secundarias suman solo las competencias de la tabla de multiclase (y la armadura de su subclase).
+    const armorProf = uniq([...(cls?.armor || []), ...(sub?.armor || []), ...others.flatMap((o) => [...(o.mc.armor || []), ...(o.sub?.armor || [])])]);
     const canWear = (type) => armorProf.some((p) => p.startsWith(type));
-    const weaponProf = (w) => !!cls && (cls.weapons.categories.includes(w.cat) || cls.weapons.extra.includes(w.id));
+    const weaponSets = [...(cls ? [cls.weapons] : []), ...others.map((o) => o.mc.weapons).filter(Boolean)];
+    const weaponProf = (w) => !!cls && weaponSets.some((ws) => ws.categories.includes(w.cat) || ws.extra.includes(w.id));
+    // Defensa sin armadura: si dos clases la dan, vale solo la de la primera
+    const unarmored = [cls, ...others.map((o) => o.cls)].find((x) => x?.unarmored)?.unarmored || null;
+    const monkClass = classes.find((c) => findClass(c.key)?.martialArts);
 
     // Equipo unificado: inicial (start:i), propio de modo libre (item:id) e inventario del backend (inv:id)
     const items = [];
@@ -826,8 +1062,8 @@
         const D = { label: 'Destreza', value: dex };
         const cands = [[{ label: 'Sin armadura', value: 10 }, D]];
         if (effects.has('mage-armor')) cands.push([{ label: 'Armadura de mago', value: 13 }, D]);
-        if (cls?.unarmored === 'CON') cands.push([{ label: 'Defensa sin armadura', value: 10 }, D, { label: 'Constitución', value: mods.CON }]);
-        if (cls?.unarmored === 'SAB' && !shieldIt) cands.push([{ label: 'Defensa sin armadura', value: 10 }, D, { label: 'Sabiduría', value: mods.SAB }]);
+        if (unarmored === 'CON') cands.push([{ label: 'Defensa sin armadura', value: 10 }, D, { label: 'Constitución', value: mods.CON }]);
+        if (unarmored === 'SAB' && !shieldIt) cands.push([{ label: 'Defensa sin armadura', value: 10 }, D, { label: 'Sabiduría', value: mods.SAB }]);
         if (sub?.unarmoredBase) cands.push([{ label: 'Resistencia dracónica', value: sub.unarmoredBase }, D]);
         if (special.naturalArmor) cands.push([{ label: 'Armadura natural', value: special.naturalArmor }, D]);
         parts.push(...cands.reduce((x, y) => (total(y) > total(x) ? y : x)));
@@ -872,7 +1108,7 @@
     if (wornArmor && !canWear(wornArmor.armor.type)) acWarnings.push(`Sin competencia con armadura ${wornArmor.armor.type}: desventaja en pruebas, salvaciones y ataques de Fuerza o Destreza, y no podés lanzar conjuros.`);
     if (wornArmor?.armor.strength && scores.FUE < wornArmor.armor.strength) acWarnings.push(`${wornArmor.name} pide Fuerza ${wornArmor.armor.strength}: tu velocidad baja 10 pies.`);
     if (wornShield && !shieldProf) acWarnings.push('Sin competencia con escudos: desventaja en pruebas, salvaciones y ataques de Fuerza o Destreza, y no podés lanzar conjuros.');
-    if (wornShield && cls?.unarmored === 'SAB') acWarnings.push('Con escudo perdés la Defensa sin armadura del monje.');
+    if (wornShield && unarmored === 'SAB') acWarnings.push('Con escudo perdés la Defensa sin armadura del monje.');
     if (explicit && armorItems.filter((it) => it.equipped).length > 1) acWarnings.push('Solo cuenta una armadura a la vez: se usa la mejor.');
     const armorClass = {
       ac: ac.ac, parts: ac.parts, detail: ac.parts.map((p) => `${p.label} ${p.value >= 0 ? p.value : `−${-p.value}`}`).join(' + '),
@@ -882,16 +1118,25 @@
     const equipment = items.filter((it) => it.origin === 'start');
 
     // Puntos de golpe
+    // Nivel 1 de la clase inicial: el dado al máximo. Cada nivel siguiente (de cualquier clase): el promedio
+    // del dado de la clase en la que se sube. Los PG extra de la subclase (Resistencia dracónica) van por nivel de esa clase.
     const hitDie = cls?.hitDie || 8;
-    const hpPerLevel = (special.hpPerLevel || 0) + (sub?.hpPerLevel || 0);
-    let hp = hitDie + mods.CON + hpPerLevel;
-    for (let l = 2; l <= level; l++) hp += Math.max(1, hitDie / 2 + 1 + mods.CON) + hpPerLevel;
+    const raceHp = special.hpPerLevel || 0;
+    const avg = (die) => die / 2 + 1;
+    let hp = hitDie + mods.CON + raceHp + (sub?.hpPerLevel || 0);
+    for (let l = 2; l <= pLevel; l++) hp += Math.max(1, avg(hitDie) + mods.CON) + raceHp + (sub?.hpPerLevel || 0);
+    for (const o of others) {
+      const die = o.cls?.hitDie || 8;
+      for (let l = 1; l <= o.c.level; l++) hp += Math.max(1, avg(die) + mods.CON) + raceHp + (o.sub?.hpPerLevel || 0);
+    }
     hp = Math.max(1, hp);
+    const hitDiceTypes = hitDiceByType(classes);
 
-    // Conjuros
+    // Conjuros: cada clase prepara o conoce los suyos según su nivel en esa clase; los espacios se combinan
     const caster = cls?.caster || null;
-    const lim = spellLimits(b.class, level, scores);
-    const slots = spellSlots(caster, level);
+    const lim = spellLimits(b.class, pLevel, scores);
+    const combined = combinedSlots(classes);
+    const slots = multi ? { slots: combined.slots.length ? combined.slots : combined.pactSlots, pact: !combined.slots.length && combined.pactSlots.length > 0 } : spellSlots(caster, level);
     const castMod = caster ? mods[caster.ability] : 0;
     const spellDC = 8 + prof + castMod;
     const spellAttack = prof + castMod;
@@ -899,13 +1144,29 @@
     const byId = (id) => SP.BY_ID[id];
     const always = (sub?.alwaysPrepared || []).map(byId).filter(Boolean);
     const cantrips = [...arr(sp.cantrips), ...(sp.racialCantrip ? [sp.racialCantrip] : [])].map(byId).filter(Boolean);
-    let leveled = [];
-    if (lim.spellbook) leveled = arr(sp.spellbook).map((id) => ({ ...byId(id), prepared: arr(sp.prepared).includes(id) }));
-    else if (caster?.known) leveled = arr(sp.known).map((id) => ({ ...byId(id), prepared: true }));
-    else leveled = arr(sp.prepared).map((id) => ({ ...byId(id), prepared: true }));
-    leveled = leveled.filter((s) => s.id);
+    /** Conjuros de nivel 1+ elegidos para una clase (con su forma de prepararlos). */
+    const leveledOf = (spells, limits, casterSpec) => {
+      if (limits.spellbook) return arr(spells.spellbook).map((id) => ({ ...byId(id), prepared: arr(spells.prepared).includes(id) }));
+      if (casterSpec?.known) return arr(spells.known).map((id) => ({ ...byId(id), prepared: true }));
+      return arr(spells.prepared).map((id) => ({ ...byId(id), prepared: true }));
+    };
+    let leveled = leveledOf(sp, lim, caster).filter((s) => s.id);
+    // Clases secundarias que lanzan conjuros: sus conjuros se suman con la clase marcada
+    const casterClasses = [];
+    if (caster) casterClasses.push({ classKey: b.class, className: cls.name, level: pLevel, primary: true, index: -1, ability: caster.ability, abilityName: C.ABILITY_NAMES[caster.ability], dc: spellDC, attack: spellAttack, limits: lim });
+    for (const o of others) {
+      const oc = o.cls?.caster;
+      if (!oc) continue;
+      const olim = spellLimits(o.c.key, o.c.level, scores);
+      const om = mods[oc.ability];
+      casterClasses.push({ classKey: o.c.key, className: o.cls.name, level: o.c.level, primary: false, index: o.c.index, ability: oc.ability, abilityName: C.ABILITY_NAMES[oc.ability], dc: 8 + prof + om, attack: prof + om, limits: olim });
+      const tag = (s) => ({ ...s, castClass: o.c.key, _ab: { dc: 8 + prof + om, atk: prof + om, mod: om } });
+      for (const id of arr(o.c.spells.cantrips)) if (byId(id) && !cantrips.some((x) => x.id === id)) cantrips.push(tag(byId(id)));
+      for (const s of leveledOf(o.c.spells, olim, oc).filter((x) => x.id)) if (!leveled.some((x) => x.id === s.id)) leveled.push(tag(s));
+      for (const s of (o.sub?.alwaysPrepared || []).map(byId).filter(Boolean)) if (!always.some((x) => x.id === s.id)) always.push(tag(s));
+    }
     // Conjuros extra de los rasgos opcionales y trucos del estilo de combate: siempre disponibles
-    for (const f of optionalFeatures) for (const [at, id] of f.spells || []) if (level >= at && byId(id)) always.push(byId(id));
+    for (const f of optionalFeatures) for (const [at, id] of f.spells || []) if (pLevel >= at && byId(id)) always.push(byId(id));
     for (const id of arr(b.styleCantrips)) if (byId(id) && !cantrips.some((c) => c.id === id)) cantrips.push({ ...byId(id), always: true });
     leveled = leveled.filter((s) => !always.some((a) => a.id === s.id));
     for (const s of always) leveled.push({ ...s, prepared: true, always: true });
@@ -919,7 +1180,7 @@
     const attacks = [];
     const archery = b.fightingStyle === 'tiro' ? 2 : 0;
     const dueling = b.fightingStyle === 'duelo' ? 2 : 0;
-    const monkDie = cls?.martialArts ? cls.martialArts[level - 1] : 0;
+    const monkDie = monkClass ? findClass(monkClass.key).martialArts[monkClass.level - 1] : 0; // dado de Artes marciales por nivel de monje
     const seen = new Set();
     for (const it of items.filter((x) => x.weapons.length && (x.equipped || !explicit))) {
       for (const w of it.weapons) {
@@ -942,13 +1203,15 @@
       }
     }
     // Shillelagh: el garrote o el bastón pega con la característica de lanzamiento
-    if (caster && cantrips.some((c) => c.id === 'shillelagh')) {
+    const shillelagh = cantrips.find((c) => c.id === 'shillelagh');
+    const shCaster = shillelagh && (shillelagh._ab ? casterClasses.find((x) => x.classKey === shillelagh.castClass) : caster ? casterClasses[0] : null);
+    if (shCaster) {
       for (const a of attacks.filter((x) => /^(Bastón|Garrote)$/.test(x.name))) {
-        attacks.push({ ...a, name: `${a.name} (Shillelagh)`, ability: caster.ability, toHit: spellAttack, damage: withMod('1d8', castMod + dueling), versatile: null });
+        attacks.push({ ...a, name: `${a.name} (Shillelagh)`, ability: shCaster.ability, toHit: shCaster.attack, damage: withMod('1d8', mods[shCaster.ability] + dueling), versatile: null });
       }
     }
     const primal = C.PRIMAL_COMPANIONS[b.primalCompanion];
-    if (primal && b.subclass === 'senor-bestias' && level >= 3) {
+    if (primal && b.subclass === 'senor-bestias' && pLevel >= 3) {
       attacks.push({ name: `Compañero: ${primal.attack}`, kind: primal.name, ability: 'SAB', proficient: true, toHit: spellAttack, damage: withMod(primal.dice, primal.bonus + prof), damageType: primal.name === 'Bestia del mar' ? 'contundente' : 'cortante', props: [] });
     }
     // Golpe sin armas y armas naturales
@@ -1004,7 +1267,9 @@
 
     // Acciones de rasgos
     const featureActions = [];
-    for (const f of [...(cls?.features || [])]) if (f.action) featureActions.push({ ...f.action, text: f.text, roll: f.action.roll ? f.action.roll.replace('NIVEL', String(level)) : null });
+    // NIVEL en la tirada es el nivel en esa clase (Tomar aliento: 1d10 + nivel de guerrero)
+    for (const f of [...(cls?.features || [])]) if (f.action) featureActions.push({ ...f.action, text: f.text, roll: f.action.roll ? f.action.roll.replace('NIVEL', String(pLevel)) : null });
+    for (const o of others) for (const f of o.cls?.features || []) if (f.action && !featureActions.some((a) => a.label === f.action.label)) featureActions.push({ ...f.action, text: f.text, roll: f.action.roll ? f.action.roll.replace('NIVEL', String(o.c.level)) : null });
     const extras = norm(race.extras);
     if (/aliento de dragon/.test(extras)) {
       featureActions.push({ kind: 'action', label: 'Aliento de dragón (1/descanso corto)', text: `Línea o cono según tu ancestro. Salvación CD ${8 + mods.CON + prof}.`, roll: level >= 16 ? '5d6' : level >= 11 ? '4d6' : level >= 6 ? '3d6' : '2d6' });
@@ -1065,18 +1330,19 @@
     else if (subExt && !subExt.features.length) classTraits.push({ name: subExt.name, text: 'Sus rasgos se suman a tu ficha a medida que subís de nivel.' });
     // Rasgos que se ganan al subir de nivel (nivel 2 en adelante) y rasgos de la subclase
     const subLabel = sub || subExt;
-    const upto = cls && C.CLASS_PROGRESSION[cls.name] ? F.classFeaturesUpTo(b.class, C.CLASS_PROGRESSION[cls.name].levels, level) : [];
+    const upto = cls && C.CLASS_PROGRESSION[cls.name] ? F.classFeaturesUpTo(b.class, C.CLASS_PROGRESSION[cls.name].levels, pLevel) : [];
     classTraits.push(...upto.map((f) => ({ name: `${f.name} (nivel ${f.level})`, text: f.text, level: f.level })));
-    if (subLabel) classTraits.push(...F.subclassFeaturesUpTo(b.subclass, level).filter((f) => subExt || f.level > 1).map((f) => ({ name: `${f.name} (${subLabel.name}, nivel ${f.level})`, text: f.text, level: f.level })));
+    if (subLabel) classTraits.push(...F.subclassFeaturesUpTo(b.subclass, pLevel).filter((f) => subExt || f.level > 1).map((f) => ({ name: `${f.name} (${subLabel.name}, nivel ${f.level})`, text: f.text, level: f.level })));
     const chosenFeats = (Array.isArray(b.feats) ? b.feats : []).filter((f) => isObj(f) && f.name);
     const featTraits = chosenFeats.map((f) => {
       const up = Object.entries(FE.featBonuses([f])).map(([a, n]) => `+${n} ${C.ABILITY_NAMES[a]}`);
       const text = String(f.summary || 'Los detalles están en el libro de la dote.');
       return { name: String(f.name), text: up.length ? `${text} **${listEs(up)}.**` : text };
     });
-    const featTotal = FE.featSlots(race, b.class, level);
+    // Mejoras de característica: cada clase las da según su propio nivel
+    const featTotal = multi ? featSlotsFor(b, level) : FE.featSlots(race, b.class, level);
     const featChoice = { total: featTotal, used: chosenFeats.length, pending: chosenFeats.length < featTotal };
-    const subclassChoice = choice && !b.subclass && level >= choice.level
+    let subclassChoice = choice && !b.subclass && pLevel >= choice.level
       ? { pending: true, level: choice.level, label: choice.label, classKey: b.class } : null;
     if (subclassChoice) classTraits.push({ name: `Elegí tu ${choice.label.toLowerCase()}`, text: `Desde el nivel ${choice.level} tu clase elige subclase. Hacelo desde el botón de la ficha.`, level: choice.level });
     if (b.fightingStyle && C.FIGHTING_STYLES[b.fightingStyle]) {
@@ -1096,12 +1362,55 @@
       classTraits.push(...optionalFeatures.map((f) => ({ name: `${f.name} (opcional)`, text: f.text, level: f.level })));
     }
     if (arr(b.styleCantrips).length) classTraits.push({ name: 'Trucos del estilo', text: `${listEs(arr(b.styleCantrips).map((id) => byId(id)?.name).filter(Boolean))}.` });
-    if (primal && b.subclass === 'senor-bestias' && level >= 3) {
+    if (primal && b.subclass === 'senor-bestias' && pLevel >= 3) {
       classTraits.push({ name: `Compañero primigenio: ${primal.name}`, level: 3,
-        text: `CA ${13 + prof}, ${primal.hp + primal.hp * level} puntos de golpe, velocidad ${primal.speed}. ${primal.attack}: ${signed(spellAttack)} para impactar, ${withMod(primal.dice, primal.bonus + prof)} de daño. Actúa en tu turno; con tu acción adicional le ordenás atacar.` });
+        text: `CA ${13 + prof}, ${primal.hp + primal.hp * pLevel} puntos de golpe, velocidad ${primal.speed}. ${primal.attack}: ${signed(spellAttack)} para impactar, ${withMod(primal.dice, primal.bonus + prof)} de daño. Actúa en tu turno; con tu acción adicional le ordenás atacar.` });
     }
     const prog = cls && C.CLASS_PROGRESSION[cls.name];
-    if (prog) classTraits.push({ name: 'Progresión por nivel', text: progressionTable(prog, level), wide: true, level });
+    if (prog) classTraits.push({ name: 'Progresión por nivel', text: progressionTable(prog, pLevel), wide: true, level: pLevel });
+
+    // Multiclase: los rasgos de cada clase secundaria, según el nivel en esa clase, agrupados por clase
+    if (multi) {
+      for (const t of classTraits) t.group = cls?.name || b.class;
+      classTraits.unshift({ name: 'Multiclase', group: null, text: [
+        `**${classLabel(b, level)}** · nivel total ${level}.`,
+        `El bono de competencia (${signed(prof)}) va por el nivel total. Cada clase da sus rasgos según tu nivel en ella.`,
+        `Las salvaciones son solo las de tu clase inicial (${cls?.name || b.class}).`
+      ].join(' ') });
+      for (const o of others) {
+        const g = o.cls?.name || o.c.key;
+        const add = (t) => classTraits.push({ ...t, group: g });
+        const mcWeapons = [...(o.mc.weapons?.categories || []).map((c) => (c === 'simple' ? 'armas sencillas' : 'armas marciales')), ...(o.mc.weapons?.extra || []).map((id) => C.WEAPONS.find((w) => w.id === id)?.name.toLowerCase()).filter(Boolean)];
+        const gained = [
+          o.mc.armor?.length ? `armaduras: ${listEs(o.mc.armor)}` : '', mcWeapons.length ? `armas: ${listEs(mcWeapons)}` : '',
+          o.mc.tools ? `herramientas: ${o.mc.tools.toLowerCase()}` : '', o.c.skill && SKILLS[o.c.skill] ? `habilidad: ${SKILLS[o.c.skill].name}` : ''
+        ].filter(Boolean);
+        add({ name: `Entrar en ${g}`, text: [`Nivel ${o.c.level} de ${g}. Dado de golpe **d${o.cls?.hitDie || 8}**: sumás 1d${o.cls?.hitDie || 8} (o ${avg(o.cls?.hitDie || 8)}) + Constitución por cada nivel de esta clase.`,
+          `**Competencias al entrar:** ${gained.length ? gained.join('; ') : 'ninguna'}.`, 'No suma salvaciones.'].join('\n') });
+        for (const f of o.cls?.features || []) add({ name: f.name, text: f.text, level: 1 });
+        if (o.sub) for (const f of o.sub.features) add({ ...f, name: `${f.name} (${o.sub.name})` });
+        else if (o.c.subclass === 'otra' && o.c.subclassName) add({ name: o.c.subclassName, text: 'Subclase propia: no tiene efectos automáticos en la ficha. Anotá sus rasgos en tus notas.' });
+        const oprog = o.cls && C.CLASS_PROGRESSION[o.cls.name];
+        if (oprog) for (const f of F.classFeaturesUpTo(o.c.key, oprog.levels, o.c.level)) add({ name: `${f.name} (nivel ${f.level})`, text: f.text, level: f.level });
+        const oLabel = o.sub || o.subExt;
+        if (oLabel) for (const f of F.subclassFeaturesUpTo(o.c.subclass, o.c.level).filter((f) => o.subExt || f.level > 1)) add({ name: `${f.name} (${oLabel.name}, nivel ${f.level})`, text: f.text, level: f.level });
+        const oChoice = F.CHOICE[o.c.key];
+        if (oChoice && !o.c.subclass && o.c.level >= oChoice.level) {
+          subclassChoice = subclassChoice || { pending: true, level: oChoice.level, label: oChoice.label, classKey: o.c.key };
+          add({ name: `Elegí tu ${oChoice.label.toLowerCase()}`, text: `Desde el nivel ${oChoice.level} de ${g} elegís subclase. Hacelo desde el botón de la ficha.`, level: oChoice.level });
+        }
+        if (oprog) add({ name: `Progresión de ${g}`, text: progressionTable(oprog, o.c.level), wide: true, level: o.c.level });
+      }
+      // Rasgos que no se acumulan entre clases: Ataque adicional y Defensa sin armadura cuentan una sola vez
+      const once = [/^Ataque adicional\b/, /^Defensa sin armadura\b/];
+      for (const re of once) {
+        const hits = classTraits.filter((t) => re.test(t.name));
+        if (hits.length > 1) {
+          hits[0].text = `${hits[0].text} *Multiclase: no se acumula con el mismo rasgo de otra clase.*`;
+          for (const t of hits.slice(1)) classTraits.splice(classTraits.indexOf(t), 1);
+        }
+      }
+    }
     const backgroundTraits = [];
     if (bg.skills) backgroundTraits.push({ name: 'Competencia en habilidades', text: `Tu trasfondo te da competencia en ${listEs(String(bg.skills).split('/').map((x) => x.trim()).filter(Boolean))}.` });
     if (bg.tools) backgroundTraits.push({ name: 'Herramientas', text: `Competencia con: ${bg.tools}.` });
@@ -1134,15 +1443,25 @@
       saves, skills,
       passivePerception: 10 + (perception ? perception.bonus : mods.SAB),
       initiative: mods.DES,
-      speed: raceSpeed(race.name) + (optionalOn.has('exploradorDiestro') && level >= 6 ? 5 : 0),
+      speed: raceSpeed(race.name) + (optionalOn.has('exploradorDiestro') && pLevel >= 6 ? 5 : 0),
       armorClass,
-      hp, hitDice: `${level}d${hitDie}`,
+      hp, hitDice: multi ? hitDiceTypes.map((h) => `${h.count}d${h.die}`).join(' + ') : `${level}d${hitDie}`,
+      hitDiceByType: hitDiceTypes,
+      classes: classes.map((c) => ({ key: c.key, name: c.name, level: c.level, primary: c.primary, index: c.index, subclass: c.subclass, hitDie: findClass(c.key)?.hitDie || 8 })),
+      classLabel: classLabel(b, level), multiclass: multi,
+      attacksPerAction: attacksPerAction(classes),
       proficiencies: {
-        armor: armorProf, weapons: cls ? [...cls.weapons.categories.map((c) => (c === 'simple' ? 'armas sencillas' : 'armas marciales')), ...cls.weapons.extra.map((id) => C.WEAPONS.find((w) => w.id === id)?.name).filter(Boolean)] : [],
-        tools: [cls?.tools, race.tools, bg.tools].filter(Boolean),
+        armor: armorProf, weapons: cls ? uniq(weaponSets.flatMap((ws) => [...ws.categories.map((c) => (c === 'simple' ? 'armas sencillas' : 'armas marciales')), ...ws.extra.map((id) => C.WEAPONS.find((w) => w.id === id)?.name).filter(Boolean)])) : [],
+        tools: [cls?.tools, ...others.map((o) => o.mc.tools), race.tools, bg.tools].filter(Boolean),
         languages: arr(sheet.languages)
       },
-      spellcasting: caster ? {
+      spellcasting: multi && casterClasses.length ? {
+        // Multiclase: la característica, CD y ataque de arriba son los de la primera clase que lanza conjuros;
+        // cada clase tiene los suyos en `classes`. Espacios por la tabla de lanzador multiclase; el pacto, aparte.
+        ability: casterClasses[0].ability, abilityName: casterClasses[0].abilityName, dc: casterClasses[0].dc, attack: casterClasses[0].attack,
+        slots: slots.slots, pact: slots.pact, pactSlots: combined.slots.length ? combined.pactSlots : [], casterLevel: combined.casterLevel, multiclassTable: combined.multiclassTable,
+        limits: casterClasses[0].limits, classes: casterClasses, byLevel: spellsByLevel
+      } : caster ? {
         ability: caster.ability, abilityName: C.ABILITY_NAMES[caster.ability], dc: spellDC, attack: spellAttack,
         slots: slots.slots, pact: slots.pact, limits: lim, byLevel: spellsByLevel
       } : (cantrips.length ? { ability: 'INT', abilityName: 'Inteligencia', dc: 8 + prof + mods.INT, attack: prof + mods.INT, slots: [], pact: false, limits: lim, byLevel: spellsByLevel } : null),
@@ -1167,6 +1486,8 @@
     pointBuyCost, parseRaceBonuses, racialChoiceErrors, racialBonuses, finalAbilities,
     parseSkillGrant, skillSources, skillErrors, proficientSkills,
     spellSlots, maxSpellLevel, spellLimits, classSpells, raceGrantsCantrip, spellErrors,
+    MULTICLASS, MC_MIN, THIRD_CASTERS, classLevels, levelIn, primaryLevel, classLabel, meetsRequirement, requirementText, multiclassOptions,
+    applyMulticlassLevel, multiclassErrors, casterLevelOf, combinedSlots, attacksPerAction, hitDiceByType, featSlotsFor,
     SUBCLASS_CHOICE: F.CHOICE, parseRacialSpells, validateBuild, classifyItem, gearWeight, carrying, deriveSheet,
     sheetExtrasErrors, NARRATIVE_KEYS, AC_EFFECTS,
     equipmentOptions, splitEquipmentText, equipmentPickErrors,

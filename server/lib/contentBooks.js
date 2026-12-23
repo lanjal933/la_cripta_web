@@ -92,7 +92,10 @@ async function disabledChoiceErrors(after, before = {}) {
   // Conjuros nuevos (los que ya tenía la ficha se conservan aunque su libro se apague)
   const spellIds = (c) => {
     const sp = c?.sheet?.build?.spells || {};
-    return ['cantrips', 'known', 'spellbook', 'prepared'].flatMap((k) => (Array.isArray(sp[k]) ? sp[k] : []))
+    // También los conjuros de las clases secundarias (multiclase)
+    const multi = Array.isArray(c?.sheet?.build?.multiclass) ? c.sheet.build.multiclass : [];
+    const lists = [sp, ...multi.map((m) => (m && typeof m.spells === 'object' && m.spells) || {})];
+    return lists.flatMap((x) => ['cantrips', 'known', 'spellbook', 'prepared'].flatMap((k) => (Array.isArray(x[k]) ? x[k] : [])))
       .concat(sp.racialCantrip ? [sp.racialCantrip] : []).filter((id) => typeof id === 'string');
   };
   const had = new Set(spellIds(before));

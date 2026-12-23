@@ -85,7 +85,7 @@
 
   function row(c) {
     const d = stats(c);
-    const meta = [c.race, c.class].filter(Boolean).map(esc).join(' · ');
+    const meta = [c.race, c.classLabel || c.class].filter(Boolean).map(esc).join(' · ');
     const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
     return `
       <button type="button" class="pj-row" data-open="${esc(c.shortId)}" aria-haspopup="dialog">
@@ -114,7 +114,7 @@
     const actions = actionsFor(c)
       .map(([act, label, kind]) => `<button type="button" data-act="${act}" data-ref="${esc(c.shortId)}" class="${btnClass[kind]} !py-2 !px-4 text-sm">${label}</button>`)
       .join('');
-    const meta = [c.race, c.class, c.background].filter(Boolean).map(esc).join(' · ');
+    const meta = [c.race, c.classLabel || c.class, c.background].filter(Boolean).map(esc).join(' · ');
     const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
 
     return `

@@ -465,3 +465,20 @@
 
 .feat-mine { list-style: none; margin: 0 0 0.75rem; padding: 0; }
 .feat-mine li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid var(--rule); }
+
+/* Subir de nivel con multiclase: elegir en qué clase */
+.lvl-class { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.55rem 0.75rem; border: 1px solid var(--rule); cursor: pointer; }
+.lvl-class:has(input:checked) { border-color: var(--seal-ink); background: rgb(var(--c-veil, 140 110 230) / .06); }
+.lvl-class[data-ok="false"] { opacity: 0.55; cursor: not-allowed; }
+.lvl-class input { margin-top: 0.3rem; accent-color: var(--seal-hi, #7b5ce8); }
+.lvl-class__name { color: var(--ink); font-weight: 500; }
+.lvl-class__step { font-family: var(--font-ui-sc); font-size: 0.85rem; letter-spacing: 0.04em; color: var(--seal-ink); font-variant-numeric: tabular-nums; }
+.lvl-multi { display: grid; gap: 0.75rem; padding: 0.25rem 0 0 1.6rem; }
+.lvl-multi[hidden] { display: none; }
+.residence-field select option:disabled { color: var(--ink-3, #8a8297); }
+/* Hechizos multiclase: una caja por clase y espacios de pacto aparte */
+.spell-classes { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
+
+.lvl-now { display: grid; justify-items: center; gap: 0.15rem; padding: 0.9rem; border: 1px solid var(--rule); border-radius: var(--radius, 12px); text-align: center; }
+.lvl-now strong { font-family: var(--font-display); font-size: 1.9rem; line-height: 1.15; color: var(--ink); }
+.lvl-class { border-radius: var(--radius, 12px); }
