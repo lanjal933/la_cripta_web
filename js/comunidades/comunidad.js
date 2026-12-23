@@ -82,7 +82,25 @@
     + (is('DM') && approved.length ? `<h3 class="g-sub">Dar XP</h3><form class="g-inline" data-form="xp">
         <select name="ref" aria-label="Personaje">${approved.map((c) => `<option value="${esc(c.shortId)}">${esc(c.name)}</option>`).join('')}</select>
         <input name="amount" type="number" min="1" placeholder="XP" required aria-label="XP">
-        <input name="reason" maxlength="200" placeholder="Motivo" required><button type="submit" class="btn-secondary">Dar XP</button></form>` : ''));
+        <input name="reason" maxlength="200" placeholder="Motivo" required><button type="submit" class="btn-secondary">Dar XP</button></form>${giveItem(approved)}` : ''));
+
+  // Armas, armaduras y escudo del SRD (la misma lista que valida la API)
+  const giveItem = (approved) => {
+    const C = window.CriptaCatalog;
+    const group = (label, items) => `<optgroup label="${label}">${items.map((x) => `<option value="srd-${esc(x.id)}">${esc(x.name)}</option>`).join('')}</optgroup>`;
+    return `<h3 class="g-sub">Dar un objeto</h3><form class="g-inline" data-form="item">
+      <select name="ref" aria-label="Personaje">${approved.map((c) => `<option value="${esc(c.shortId)}">${esc(c.name)}</option>`).join('')}</select>
+      <select name="slug" aria-label="Objeto">${group('Armas', C.WEAPONS)}${group('Armaduras', [...C.ARMORS, C.SHIELD])}</select>
+      <input name="quantity" type="number" min="1" max="100" value="1" required aria-label="Cantidad">
+      <input name="reason" maxlength="200" placeholder="Motivo" required><button type="submit" class="btn-secondary">Dar objeto</button></form>`;
+  };
+
+  // ─────────────── Campañas ───────────────
+
+  const campaigns = (all) => panel('camTitle', 'Campañas', list(all.map((c) => `<li><span><a href="campanas.html?c=${enc(c.shortId)}">${esc(c.name)}</a> <small>DM ${esc(c.dm)} · ${c.players} jugadores</small></span></li>`), 'No participás en ninguna campaña de esta comunidad.')
+    + (is('DM') ? `<h3 class="g-sub">Nueva campaña</h3><form class="g-inline" data-form="campaign">
+        <input name="name" minlength="3" maxlength="80" placeholder="Nombre" required aria-label="Nombre de la campaña">
+        <button type="submit" class="btn-secondary">Crear campaña</button></form>` : ''));
 
   // ─────────────── Administración ───────────────
 
@@ -108,12 +126,14 @@
     <form class="g-form" data-form="settings">
       <label>Nombre<input name="name" maxlength="60" minlength="3" required value="${esc(com.name)}"></label>
       <label>Color<input name="color" type="color" value="${esc(com.color || '#7b5ce8')}"></label>
+      <label>Logo (cuadrado, se achica solo)<input type="file" data-logo accept="image/png,image/jpeg,image/webp"></label>
       <label>Quién puede entrar<select name="visibility">
         <option value="PRIVADA" ${com.visibility === 'PRIVADA' ? 'selected' : ''}>Solo con invitación</option>
         <option value="PUBLICA" ${com.visibility === 'PUBLICA' ? 'selected' : ''}>Cualquiera con el enlace</option></select></label>
       <label class="wide">Descripción<textarea name="description" maxlength="500">${esc(com.description || '')}</textarea></label>
       <div class="craft-actions wide"><button type="submit" class="btn-secondary">Guardar cambios</button></div>
     </form>
+    ${com.logo ? `<div class="craft-actions">${btn('nologo', 'Quitar logo')}</div>` : ''}
     ${is('OWNER') ? `<div class="craft-actions">${btn('delete', 'Borrar comunidad', {}, 'btn-danger')}</div>` : ''}`);
 
   // ─────────────── Carga y acciones ───────────────
@@ -126,14 +146,17 @@
     $('name').textContent = com.name;
     $('name').style.setProperty('--com', com.color || '#7b5ce8');
     $('desc').textContent = com.description || '';
+    $('logo').hidden = !com.logo;
+    $('logo').style.setProperty('--com', com.color || '#7b5ce8');
+    $('logo').innerHTML = com.logo ? `<img src="${esc(com.logo)}" alt="">` : '';
     document.title = `${com.name} · Cripta20`;
     if (!com.myRole) {
       $('root').innerHTML = panel('joinTitle', 'Sumate', `<div class="craft-actions">${btn('join', 'Unirme a la comunidad', {}, 'btn-primary')}</div>`);
       return;
     }
     try {
-      const [chars, exps, approved, all, pending] = await Promise.all([
-        apiClient.listCharacters(), api('/expeditions?scope=upcoming'), api('/characters/search'), api(`${path}/members`),
+      const [chars, exps, approved, all, camps, pending] = await Promise.all([
+        apiClient.listCharacters(), api('/expeditions?scope=upcoming'), api('/characters/search'), api(`${path}/members`), api('/campaigns'),
         is('DM') ? api('/characters/review/pending') : null
       ]);
       mine = chars.filter((c) => c.community?.slug === slug);
@@ -143,6 +166,7 @@
         myCharacters(),
         pending ? reviewQueue(pending) : '',
         roster(approved),
+        campaigns(camps.campaigns.filter((c) => c.community?.slug === slug)),
         members(all),
         is('ADMIN') ? admin() : ''
       ].join('');
@@ -160,7 +184,19 @@
 
   const ask = (title, extra = {}) => CriptaUI.confirm({ title, ...extra });
 
+  // El logo se recorta al centro y se achica a 128 px antes de subirlo
+  async function uploadLogo(file) {
+    try {
+      const img = await createImageBitmap(file);
+      const side = Math.min(img.width, img.height);
+      const canvas = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
+      canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 128, 128);
+      await run(() => api(path, 'PATCH', { logo: canvas.toDataURL('image/webp', 0.85) }), 'Logo actualizado');
+    } catch { toast('No se pudo leer esa imagen', 'error'); }
+  }
+
   const ACTIONS = {
+    nologo: () => run(() => api(path, 'PATCH', { logo: null }), 'Logo quitado'),
     join: () => run(() => api(`${path}/join`, 'POST', {}), 'Ya sos parte de la comunidad'),
     signup: (d, el) => run(() => api(`/expeditions/${enc(d.id)}/signup`, 'POST', { characterId: el.parentElement.querySelector('select').value }), 'Anotado'),
     withdraw: (d) => run(() => api(`/expeditions/${enc(d.id)}/withdraw`, 'POST', {})),
@@ -222,6 +258,8 @@
       return run(() => api(`/expeditions/${enc(f.dataset.id)}/finish`, 'POST', { summary: f.elements.summary.value, attendees }), 'Expedición finalizada');
     },
     xp: (f) => run(() => api(`/characters/${enc(f.elements.ref.value)}/xp`, 'POST', { amount: Number(f.elements.amount.value), reason: f.elements.reason.value }), 'XP entregada'),
+    item: (f) => run(() => api(`/characters/${enc(f.elements.ref.value)}/inventory/grant`, 'POST', { slug: f.elements.slug.value, quantity: Number(f.elements.quantity.value), reason: f.elements.reason.value }), 'Objeto entregado'),
+    campaign: (f) => run(() => api('/campaigns', 'POST', { name: f.elements.name.value }), 'Campaña creada'),
     settings: (f) => run(() => api(path, 'PATCH', Object.fromEntries(new FormData(f))), 'Cambios guardados')
   };
 
@@ -230,6 +268,7 @@
     if (el) ACTIONS[el.dataset.do](el.dataset, el);
   });
   $('root').addEventListener('change', (e) => {
+    if (e.target.matches('[data-logo]') && e.target.files[0]) return uploadLogo(e.target.files[0]);
     if (e.target.matches('[data-role]')) run(() => api(`${path}/members/${enc(e.target.dataset.user)}`, 'PATCH', { role: e.target.value }), 'Rol actualizado');
   });
   $('root').addEventListener('submit', (e) => {

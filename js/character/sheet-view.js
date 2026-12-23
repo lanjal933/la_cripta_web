@@ -1202,7 +1202,7 @@
 
   /** Todo lo que lleva: lo derivado (con equipado y CA) más lo que vino del bot sin ficha de objeto. */
   function allItems() {
-    const list = d.items.map((it) => ({ ...it, origin: it.origin === 'start' ? `Equipo inicial${it.source ? ` · ${it.source}` : ''}` : it.origin === 'inv' ? 'Inventario de la Cripta' : 'Objeto propio', from: it.origin }));
+    const list = d.items.map((it) => ({ ...it, origin: it.origin === 'start' ? `Equipo inicial${it.source ? ` · ${it.source}` : ''}` : it.origin === 'inv' ? (character.mode === 'COMUNIDAD' ? 'Entregado por un DM' : 'Inventario de la Cripta') : 'Objeto propio', from: it.origin }));
     if (inventory) {
       (inventory.legacy || []).forEach((l, i) => {
         const name = typeof l === 'string' ? l : l?.nombre || l?.name || '';

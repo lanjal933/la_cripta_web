@@ -4,6 +4,9 @@
 .com-card > div:nth-child(2) { flex: 1 1 14rem; }
 .com-badge { width: 3rem; height: 3rem; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--com, var(--rule-2)); color: var(--ink); font-size: 1.4rem; font-weight: 700; overflow: hidden; }
 .com-badge img { width: 100%; height: 100%; object-fit: cover; }
+.com-head { display: flex; align-items: center; gap: 1rem; }
+.com-head .com-badge { width: 4rem; height: 4rem; }
+.com-badge[hidden] { display: none; }
 .com-title { border-left: 4px solid var(--com, transparent); padding-left: 0.8rem; }
 .com-code { font-family: var(--font-ui); font-size: 1.4rem; letter-spacing: 0.08em; user-select: all; }
 .g-list .com-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }

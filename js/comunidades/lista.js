@@ -16,7 +16,7 @@
   }
 
   const card = (c) => `<li>
-      <span class="com-badge" style="--com:${esc(c.color || '#7b5ce8')}" aria-hidden="true">${esc(c.name.charAt(0).toUpperCase())}</span>
+      <span class="com-badge" style="--com:${esc(c.color || '#7b5ce8')}" aria-hidden="true">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : esc(c.name.charAt(0).toUpperCase())}</span>
       <span><strong>${esc(c.name)}</strong><br><small>${esc(ROLE[c.myRole] || '')}${c.visibility === 'PRIVADA' ? ' · privada' : ''}</small></span>
       <a class="btn-secondary" href="comunidad.html?c=${encodeURIComponent(c.slug)}">Abrir</a>
     </li>`;
