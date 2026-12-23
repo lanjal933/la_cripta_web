@@ -1,0 +1,12 @@
+/* Comunidades: solo lo que no traen gremios.css y market.css */
+.g-form textarea { background: var(--leather-2); border: 1px solid var(--rule-2); color: var(--ink); padding: 0.55rem 0.6rem; font: inherit; min-height: 5rem; resize: vertical; }
+.com-card { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.com-card > div:nth-child(2) { flex: 1 1 14rem; }
+.com-badge { width: 3rem; height: 3rem; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--com, var(--rule-2)); color: var(--ink); font-size: 1.4rem; font-weight: 700; overflow: hidden; }
+.com-badge img { width: 100%; height: 100%; object-fit: cover; }
+.com-title { border-left: 4px solid var(--com, transparent); padding-left: 0.8rem; }
+.com-code { font-family: var(--font-ui); font-size: 1.4rem; letter-spacing: 0.08em; user-select: all; }
+.g-list .com-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.g-list select, .g-list input { background: var(--leather-2); border: 1px solid var(--rule-2); color: var(--ink); padding: 0.35rem 0.5rem; font: inherit; }
+.g-list input[type="number"] { width: 6rem; }
+.com-made { text-align: center; color: var(--ink-3); font-size: 0.85rem; margin-top: 2rem; }

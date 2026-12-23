@@ -8,6 +8,7 @@
     const loggedIn = apiClient.isLoggedIn();
     $('saveLoggedOut').classList.toggle('hidden', loggedIn);
     $('saveForm').classList.toggle('hidden', !loggedIn);
+    if (loggedIn) loadCommunities();
     syncButtons();
   }
 
@@ -15,6 +16,7 @@
   // En Cripta, con la ficha ilegal no se puede guardar (el resumen muestra por qué).
   function syncButtons() {
     const mode = characterState.mode;
+    $('saveCommunityBox').classList.toggle('hidden', mode !== 'CRIPTA' || !!editing || $('saveCommunity').options.length < 2);
     const illegal = mode === 'CRIPTA' && criptaErrors().length > 0;
     $('saveSubmitBtn').textContent = mode === 'CRIPTA' ? 'Guardar y enviar a revisión' : 'Guardar personaje';
     $('saveDraftBtn').classList.toggle('hidden', mode !== 'CRIPTA');
@@ -29,6 +31,23 @@
       b.title = illegal ? 'Corregí la ficha antes de guardarla' : '';
     });
   }
+
+  // Con comunidades propias se elige dónde juega (La Cripta primero). Sin ellas, todo queda como siempre.
+  let asked = false;
+  async function loadCommunities() {
+    if (asked || editing) return;
+    asked = true;
+    let mine = [];
+    try { mine = (await apiClient.get('/communities')).communities.filter((c) => !c.isDefault); } catch { return; }
+    if (!mine.length) return;
+    const select = $('saveCommunity');
+    select.append(...mine.map((c) => new Option(c.name, c.slug)));
+    select.value = new URLSearchParams(location.search).get('comunidad') || '';
+    if (select.selectedIndex < 0) select.value = '';
+    syncButtons();
+  }
+  // Solo las fichas de tipo Cripta pueden ir a una comunidad (mismas reglas)
+  const chosenCommunity = () => (characterState.mode === 'CRIPTA' && !editing ? $('saveCommunity').value : '');
 
   function showNameError(msg) {
     const el = $('charNameError');
@@ -74,7 +93,9 @@
       };
       const created = editing
         ? await apiClient.updateCharacter(editing.shortId, data)
-        : await apiClient.createCharacter({ mode, ...data });
+        : chosenCommunity()
+          ? await apiClient.request('/characters', { method: 'POST', headers: { 'X-Community': chosenCommunity() }, body: JSON.stringify({ ...data, mode: 'COMUNIDAD' }) })
+          : await apiClient.createCharacter({ mode, ...data });
 
       let sent = false;
       if (mode === 'CRIPTA' && intent === 'submit' && editing?.status !== 'PENDIENTE') {

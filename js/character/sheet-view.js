@@ -37,7 +37,8 @@
   const editable = () => character.editable || {};
   const canEditSheet = () => !!editable().fields?.includes('sheet');            // narrativa y equipado
   const canEditBuild = () => canEditSheet() && !editable().narrativeOnly;        // la ficha completa
-  const canEditItems = () => canEditBuild() && character.mode !== 'CRIPTA';      // objetos propios: solo modo libre
+  const controlled = (m) => m === 'CRIPTA' || m === 'COMUNIDAD';
+  const canEditItems = () => canEditBuild() && !controlled(character.mode);      // objetos propios: solo modo libre
 
   // ─────────────── Derivar y guardar ───────────────
   const fxKey = () => `ficha-efectos:${character.shortId}`;
@@ -120,7 +121,7 @@
       <p class="lvl-progress__note">Nivel ${c.level + 1}: ${num(c.xp)}/${num(goal)} XP · podés subir igual aunque no llegues${isOwner() && canEditBuild() ? ' · <button type="button" class="underline text-violet-soft" data-add-xp>Anotar XP</button>' : ''}</p>
     </div>`;
     }
-    if (c.mode !== 'CRIPTA' || !up) return '';
+    if (!controlled(c.mode) || !up) return '';
     if (!up.next) return '<p class="lvl-progress__note">Nivel máximo del servidor.</p>';
     const pct = Math.min(100, up.next.xp ? (c.xp / up.next.xp) * 100 : 100);
     const cost = up.next.tokens ? `cuesta ${up.next.tokens} ${up.next.tokens === 1 ? 'ficha semanal' : 'fichas semanales'}` : 'sin costo de fichas';
@@ -203,7 +204,7 @@
     if (shared) return '<div class="ficha-head__actions"><span class="ficha-tag">Vista compartida · solo lectura</span></div>';
     if (!isOwner()) return '';
     const c = character;
-    const cripta = c.mode === 'CRIPTA';
+    const cripta = controlled(c.mode);
     const ready = cripta ? c.status === 'APROBADO' && !!c.levelUp?.ok : !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) && c.level < 20;
     const why = cripta && c.status !== 'APROBADO' ? 'Solo un personaje Cripta aprobado sube de nivel' : (c.levelUp?.reason || 'No se puede subir más');
     const pickSub = d?.subclassChoice?.pending && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status)
@@ -224,7 +225,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Subir nivel</span></button>` : ''}
       ${c.status !== 'ARCHIVADO' ? '<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-share>Compartir</button>' : ''}
-      ${isOwner() && c.level === 1 && c.sheet?.build && (c.mode === 'CRIPTA' ? ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status) : c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status)) ? `<a class="btn-primary !py-1.5 !px-3 text-sm" href="creacion-personaje.html?editar=${encodeURIComponent(c.shortId)}">Editar ficha y características</a>` : ''}
+      ${isOwner() && c.level === 1 && c.sheet?.build && (controlled(c.mode) ? ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status) : c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status)) ? `<a class="btn-primary !py-1.5 !px-3 text-sm" href="creacion-personaje.html?editar=${encodeURIComponent(c.shortId)}">Editar ficha y características</a>` : ''}
     </div>`;
   }
 
@@ -233,7 +234,7 @@
     let data;
     try { data = await apiClient.get(`${url}/feats`); } catch (e) { return toast(e.message, 'error'); }
     const mine = character.sheet?.build?.feats || [];
-    const removable = character.mode !== 'CRIPTA' || character.status === 'BORRADOR';
+    const removable = !controlled(character.mode) || character.status === 'BORRADOR';
     const left = data.total - data.used;
     const dlg = openDialog(`
       <form class="ficha-dialog__form" data-feat-form>
@@ -1308,7 +1309,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="!mb-0">Inventario</h2>
           <div class="flex flex-wrap items-center gap-3">
-            ${inventory && character.mode !== 'LIBRE' ? `<span class="text-silver-soft"><span class="col-label">blines</span> <strong class="tabular text-white-warm">${Number(inventory.balance || 0).toLocaleString('es-AR')}</strong></span>` : ''}
+            ${inventory && character.mode === 'CRIPTA' ? `<span class="text-silver-soft"><span class="col-label">blines</span> <strong class="tabular text-white-warm">${Number(inventory.balance || 0).toLocaleString('es-AR')}</strong></span>` : ''}
             ${addBtn}
           </div>
         </div>

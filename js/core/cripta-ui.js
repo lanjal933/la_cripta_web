@@ -16,7 +16,8 @@
   const MODE = {
     CRIPTA:  { label: 'Cripta', hint: 'West Marches' },
     LIBRE:   { label: 'Libre', hint: 'Partidas externas' },
-    CAMPANA: { label: 'Campaña', hint: 'Campaña privada' }
+    CAMPANA: { label: 'Campaña', hint: 'Campaña privada' },
+    COMUNIDAD: { label: 'Comunidad', hint: 'De otra comunidad' }
   };
 
   const EXP_STATUS = {

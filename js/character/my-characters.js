@@ -28,14 +28,15 @@
   }
 
   // Reabrir el asistente: solo sin verificar (Cripta) y en nivel 1
-  const canRebuild = (c) => c.level === 1 && !!c.sheet?.build && (c.mode === 'CRIPTA'
+  const controlled = (c) => c.mode === 'CRIPTA' || c.mode === 'COMUNIDAD';
+  const canRebuild = (c) => c.level === 1 && !!c.sheet?.build && (controlled(c)
     ? ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status)
     : c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status));
 
   // Qué puede hacer el dueño según modo y estado (espejo de las reglas del backend)
   function actionsFor(c) {
     const a = [];
-    if (c.mode === 'CRIPTA' && ['BORRADOR', 'SIN_APROBAR'].includes(c.status)) a.push(['submit', 'Enviar a revisión', 'primary']);
+    if (controlled(c) && ['BORRADOR', 'SIN_APROBAR'].includes(c.status)) a.push(['submit', 'Enviar a revisión', 'primary']);
     if (c.status === 'PENDIENTE') a.push(['withdraw', 'Retirar de revisión', 'secondary']);
     if (c.status === 'ARCHIVADO') a.push(['unarchive', 'Restaurar', 'secondary']);
     if (c.status !== 'ARCHIVADO' && c.mode !== 'CAMPANA') a.push(['copy', 'Duplicar', 'ghost']);
@@ -85,7 +86,7 @@
 
   function row(c) {
     const d = stats(c);
-    const meta = [c.race, c.classLabel || c.class].filter(Boolean).map(esc).join(' · ');
+    const meta = [c.race, c.classLabel || c.class, c.community?.name].filter(Boolean).map(esc).join(' · ');
     const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
     return `
       <button type="button" class="pj-row" data-open="${esc(c.shortId)}" aria-haspopup="dialog">
@@ -114,7 +115,7 @@
     const actions = actionsFor(c)
       .map(([act, label, kind]) => `<button type="button" data-act="${act}" data-ref="${esc(c.shortId)}" class="${btnClass[kind]} !py-2 !px-4 text-sm">${label}</button>`)
       .join('');
-    const meta = [c.race, c.classLabel || c.class, c.background].filter(Boolean).map(esc).join(' · ');
+    const meta = [c.race, c.classLabel || c.class, c.background, c.community?.name].filter(Boolean).map(esc).join(' · ');
     const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
 
     return `

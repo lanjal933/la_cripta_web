@@ -85,6 +85,32 @@
     return b;
   }
 
+  // Se pregunta una vez por sesión del navegador. Apagado (404) o sin conexión: la barra queda como está.
+  function communitiesNav(links) {
+    var KEY_COM = 'criptaComunidades';
+    var apply = function () {
+      var drop = links.querySelectorAll('a[href$="cripta.html"], a[href$="mercado.html"]');
+      if (!drop.length) return;
+      var a = document.createElement('a');
+      a.href = base + 'pages/comunidades.html';
+      a.className = 'nav-link text-sm uppercase tracking-wider';
+      a.textContent = 'Comunidades';
+      if (/\/(comunidades|comunidad|cripta|mercado)(\.html)?$/.test(location.pathname)) a.classList.add('active');
+      drop[0].parentNode.insertBefore(a, drop[0]);
+      for (var i = 0; i < drop.length; i++) drop[i].remove();
+    };
+    var known = sessionStorage.getItem(KEY_COM);
+    if (known !== null) { if (known === '1') apply(); return; }
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    var api = window.API_BASE_URL || (local ? 'http://localhost:3000/api' : 'https://api-nvwk.onrender.com/api');
+    fetch(api + '/communities').then(function (r) {
+      // 401 = abierta y sin sesión; 404 = apagada
+      var on = r.status === 401 || r.ok;
+      if (on || r.status === 404) sessionStorage.setItem(KEY_COM, on ? '1' : '0');
+      if (on) apply();
+    }).catch(function () {});
+  }
+
   function decorateNav() {
     var nav = document.querySelector('body > nav');
     if (!nav) return;
@@ -145,6 +171,7 @@
     }
     nav.insertBefore(top, nav.firstChild);
     addIcons(nav);
+    communitiesNav(links);
     // La cuenta y Campañas se agregan después: cada vez que aparecen, reciben su ícono
     new MutationObserver(function () { addIcons(nav); }).observe(nav, { childList: true, subtree: true });
   }

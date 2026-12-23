@@ -54,7 +54,7 @@ async function loadForEdit() {
     const fail = (msg) => { CriptaUI.toast(msg, 'error'); setTimeout(() => { location.href = 'mis-personajes.html'; }, 2500); };
     let c;
     try { c = await apiClient.getCharacter(EDIT_REF); } catch (e) { return fail(e.message); }
-    const unverified = c.mode === 'CRIPTA' ? ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status) : c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status);
+    const unverified = c.mode === 'CRIPTA' || c.mode === 'COMUNIDAD' ? ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status) : c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status);
     const build = c.sheet?.build;
     if (!c.isMine || !unverified) return fail('Este personaje ya no se puede editar.');
     if (!build || c.level > 1 || build.multiclass?.length) return fail('El asistente solo edita personajes de nivel 1 creados con él.');
@@ -65,7 +65,7 @@ async function loadForEdit() {
     ab.racial = { ...(ab.racial || {}) };
     ab.racialPicks = Object.keys(ab.racial).sort((x, y) => ab.racial[y] - ab.racial[x]);
     characterState = {
-        ...base, mode: c.mode, race: c.race, class: c.class, background: c.background, abilities: ab,
+        ...base, mode: c.mode === 'COMUNIDAD' ? 'CRIPTA' : c.mode, race: c.race, class: c.class, background: c.background, abilities: ab,
         skills: { ...base.skills, ...build.skills }, spells: { ...base.spells, ...build.spells },
         subclass: build.subclass || null, subclassName: build.subclassName || '', fightingStyle: build.fightingStyle || null
     };
