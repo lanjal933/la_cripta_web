@@ -1,0 +1,30 @@
+# La Cripta (Cripta20)
+
+> La Cripta (Cripta20) es una comunidad de Dungeons & Dragons 5e en español, creada por Roko, que se juega como West Marches: un único mundo persistente, llamado Expencior, compartido por muchas mesas. Las expediciones se publican en Discord y lo que hace cada grupo cambia el mundo para todos.
+
+- Qué es: Comunidad de rol y plataforma web (Cripta20) para jugar D&D 5e en español
+- Formato: West Marches: mundo compartido, expediciones abiertas, varios DM
+- Mundo: Expencior
+- Idioma: Español
+- Dónde se juega: Discord para organizar; la web para fichas, campañas y tablero
+- Precio: Se puede jugar sin pagar; hay planes de apoyo opcionales en Patreon
+- Creador: Roko
+
+Texto completo: https://cripta20.lat/llms-full.txt
+
+## Páginas
+
+- [Portada y guía](https://cripta20.lat/)
+- [Acerca de Cripta20](https://cripta20.lat/pages/acerca.html)
+- [Crónica y lore](https://cripta20.lat/pages/lore.html)
+- [Ciudades](https://cripta20.lat/pages/ciudades.html)
+- [Facciones](https://cripta20.lat/pages/facciones.html)
+- [Ubicaciones](https://cripta20.lat/pages/ubicaciones.html)
+- [Dioses](https://cripta20.lat/pages/dioses.html)
+- [Blog](https://cripta20.lat/pages/blog.html)
+- [Planes de apoyo](https://cripta20.lat/pages/mas-informacion.html)
+- [Contacto](https://cripta20.lat/pages/contacto.html)
+- [Condiciones](https://cripta20.lat/pages/legal.html)
+- [Privacidad](https://cripta20.lat/pages/privacidad.html)
+- [Licencias](https://cripta20.lat/pages/licencias.html)
+- [Discord](https://discord.gg/gsdHM8fDeB)
