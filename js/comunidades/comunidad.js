@@ -325,6 +325,39 @@
       <label>${src ? img(src, label) : `<span>+ ${label}</span>`}<input type="file" data-photo="${kind}" accept="image/png,image/jpeg,image/webp" aria-label="${src ? 'Cambiar' : 'Subir'} ${label.toLowerCase()}"></label>
       <figcaption>${label}${src ? ` · ${btn(kind === 'logo' ? 'nologo' : 'nobanner', 'Quitar', {}, 'com-link')}` : ''}</figcaption></figure>`;
 
+  // El bot de la comunidad: añadirlo, vincularlo y ajustarlo. Los canales y roles los informa el bot.
+  const BOT_COMMANDS = { ver_pj: ['/ver_pj', 'Ver las fichas de la comunidad'], dar_xp: ['/dar_xp', 'Los DMs dan experiencia'], expediciones: ['/expediciones', 'Lista de próximas expediciones'] };
+
+  function discordPanel() {
+    const bot = data.discord;
+    if (!bot) return '<p class="craft-hint">No se pudo cargar el estado del bot.</p>';
+    const add = bot.inviteUrl
+      ? `<a class="btn-secondary" href="${esc(bot.inviteUrl)}" target="_blank" rel="noopener">Añadir el bot a mi servidor</a>`
+      : '<p class="craft-hint">El enlace para añadir el bot todavía no está configurado.</p>';
+    if (!bot.link) {
+      return `<ol class="com-steps">
+          <li><h3>Añadí el bot</h3><p>Discord te pide elegir el servidor. Tenés que poder administrarlo.</p>${add}</li>
+          <li><h3>Vinculalo</h3><p>Generá un código y escribí <code>/vincular_comunidad</code> en tu servidor. Vale 15 minutos.</p>
+            <div class="com-row">${btn('discord', 'Generar código')}${btn('botreload', 'Ya lo vinculé')}</div><p id="discordOut" class="craft-hint"></p></li>
+        </ol>`;
+    }
+    const { guildName, channels, roles, seenAt, settings } = bot.link;
+    const select = (name, label, items, prefix, none, hint) => `<label class="com-field">${label}<select name="${name}"><option value="">${none}</option>
+      ${items.map((i) => `<option value="${esc(i.id)}" ${settings[name] === i.id ? 'selected' : ''}>${prefix}${esc(i.name)}</option>`).join('')}</select><small>${hint}</small></label>`;
+    const head = `<p class="com-linked"><b>${esc(guildName || 'Servidor vinculado')}</b> ${seenAt
+      ? `<small>El bot lo vio ${esc(fmtDateTime(seenAt))}</small>`
+      : '<small>Esperando al bot: tarda hasta un minuto.</small>'}</p>`;
+    const form = !seenAt ? `<div class="com-row">${btn('botreload', 'Actualizar')}</div>` : `<form class="com-fields" data-form="bot">
+        <fieldset class="com-checks"><legend>Comandos activos</legend>
+          ${Object.entries(BOT_COMMANDS).map(([key, [name, what]]) => `<label><input type="checkbox" name="${key}" ${settings.commands[key] ? 'checked' : ''}><span><code>${name}</code> ${what}</span></label>`).join('')}</fieldset>
+        ${select('announceChannelId', 'Canal de anuncios', channels, '#', 'No anunciar', 'Las expediciones publicadas en la web se anuncian acá.')}
+        ${select('pingRoleId', 'Rol a mencionar', roles, '@', 'Nadie', 'Se menciona en cada anuncio.')}
+        ${select('dmRoleId', 'Rol de DM', roles, '@', 'Ninguno', 'Los miembros con este rol pueden usar los comandos de DM desde Discord.')}
+        <div class="com-row"><button type="submit" class="btn-primary">Guardar ajustes</button></div>
+        <p class="craft-hint">El bot aplica los cambios en un minuto.</p></form>`;
+    return `${head}${form}<div class="com-row">${btn('unlink', 'Desvincular servidor', {}, 'com-link')}</div>`;
+  }
+
   function admin() {
     const l = look();
     const color = com.color || '#7b5ce8';
@@ -351,7 +384,7 @@
         <div class="com-save"><span id="dirty">Todo guardado</span><button type="submit" class="btn-primary">Guardar cambios</button></div>
       </form>
       ${block('invitar', 'Invitar', 'El enlace dura 7 días.', `<div class="com-row">${btn('invite', 'Crear enlace de invitación')}</div><p id="inviteOut" class="craft-hint"></p>`)}
-      ${block('discord', 'Discord', 'Invitá el bot a tu servidor y escribí <code>/vincular_comunidad</code> con el código. Vale 15 minutos.', `<div class="com-row">${btn('discord', 'Generar código')}</div><p id="discordOut" class="craft-hint"></p>`)}
+      ${block('discord', 'Bot de Discord', 'Sumá el bot a tu servidor y decidí qué hace ahí.', discordPanel())}
       ${block('datos', 'Acceso', 'Nombre y quién puede entrar.', `<form class="com-fields" data-form="settings">
           <label class="com-field">Nombre<input name="name" maxlength="60" minlength="3" required value="${esc(com.name)}"></label>
           <label class="com-field">Quién puede entrar<select name="visibility">
@@ -443,13 +476,14 @@
       return;
     }
     try {
-      const [chars, exps, roster, camps, pending] = await Promise.all([
+      const [chars, exps, roster, camps, pending, discord] = await Promise.all([
         apiClient.listCharacters(), api('/expeditions?scope=upcoming'), api(`${path}/characters?limit=8`), api(`${path}/campaigns`),
-        is('DM') ? api('/characters/review/pending') : null
+        is('DM') ? api('/characters/review/pending') : null,
+        is('ADMIN') ? api(`${path}/discord`).catch(() => null) : null
       ]);
       mine = chars.filter((c) => c.community?.slug === slug);
       expeditions = exps;
-      data = { exps, roster, camps, pending };
+      data = { exps, roster, camps, pending, discord };
       show(tab);
     } catch (e) { fail(e.message); }
   }
@@ -553,6 +587,11 @@
         $('discordOut').innerHTML = `<span class="com-code">${esc(r.code)}</span>`;
       } catch (e) { toast(e.message, 'error'); }
     },
+    botreload: () => run(async () => {}),
+    unlink: async () => {
+      const r = await ask('Desvincular el servidor', { body: 'El bot deja de atender a tu comunidad ahí. Podés vincularlo de nuevo con otro código.', danger: true, confirmLabel: 'Desvincular' });
+      if (r.ok) run(() => api(`${path}/discord`, 'DELETE'), 'Servidor desvinculado');
+    },
     delete: async () => {
       const r = await ask('Borrar la comunidad', { body: `${com.name} deja de estar disponible para todos sus miembros.`, danger: true, confirmLabel: 'Borrar' });
       if (!r.ok) return;
@@ -596,6 +635,12 @@
       await api(path, 'PATCH', { color: f.elements.color.value, description: f.elements.description.value, look: lookFrom(f) });
       draft = null;
     }, 'Cambios guardados'),
+    bot: (f) => run(() => api(`${path}/discord`, 'PATCH', {
+      commands: Object.fromEntries(Object.keys(BOT_COMMANDS).map((k) => [k, f.elements[k].checked])),
+      announceChannelId: f.elements.announceChannelId.value,
+      pingRoleId: f.elements.pingRoleId.value,
+      dmRoleId: f.elements.dmRoleId.value
+    }), 'Ajustes guardados'),
     settings: (f) => run(() => api(path, 'PATCH', Object.fromEntries(new FormData(f))), 'Cambios guardados')
   };
 

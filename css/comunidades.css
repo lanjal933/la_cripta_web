@@ -266,3 +266,15 @@ body[data-com-theme]:not([data-com-theme="cripta"]) > nav { background: var(--le
 .com-cover svg { position: absolute; inset: 0; width: 100%; height: 100%; background: #14141d; }
 .com-modal div.com-modal__map { max-height: none; overflow: hidden; background: #14141d; }
 .com-modal__map svg { display: block; width: 100%; max-height: 55vh; }
+
+/* Bot de Discord */
+.com-steps { display: grid; gap: 2rem; margin: 0; padding-left: 1.2rem; }
+.com-steps li > * { margin: 0 0 0.6rem; }
+.com-steps a { display: inline-block; }
+.com-linked { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.8rem; margin: 0 0 1.4rem; font-size: 1.15rem; }
+.com-checks { border: 0; padding: 0; margin: 0 0 1.6rem; display: grid; gap: 0.7rem; }
+.com-checks legend { font-weight: 600; font-size: 0.95rem; margin-bottom: 0.6rem; }
+.com-checks label { display: flex; gap: 0.7rem; align-items: center; cursor: pointer; }
+.com-checks input { width: 1.1rem; height: 1.1rem; accent-color: var(--com); }
+.com-field small { font-weight: 400; opacity: 0.75; }
+.com-fields[data-form="bot"] > .craft-hint { margin: 0.9rem 0 1.6rem; }
