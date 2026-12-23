@@ -35,31 +35,31 @@
     </nav>
 
     <main class="market guilds">
-        <header class="market-head">
+        <header data-static class="market-head">
             <h1 class="market-title">Comunidades</h1>
             <p class="market-lede">La Cripta y las mesas que juegan su propio West Marches en Cripta20.</p>
         </header>
 
-        <section class="g-panel com-card" style="--com:#7b5ce8" aria-labelledby="criptaTitle">
+        <section data-static class="g-panel com-card" style="--com:#7b5ce8" aria-labelledby="criptaTitle">
             <span class="com-badge"><img src="../images/logo-cripta.webp" alt=""></span>
             <div><h2 class="craft-h" id="criptaTitle">La Cripta</h2><p class="craft-hint">La comunidad principal: el mundo de Expencior, el Mercado, gremios y temporadas.</p></div>
             <div class="craft-actions"><a class="btn-primary" href="cripta.html">Entrar</a><a class="btn-secondary" href="mercado.html">Mercado</a></div>
         </section>
 
-        <div id="msg" class="craft-gate" hidden role="status"></div>
+        <div data-static id="msg" class="craft-gate" hidden role="status"></div>
 
-        <section class="g-panel" id="mineBox" hidden aria-labelledby="mineTitle">
+        <section data-static class="g-panel" id="mineBox" hidden aria-labelledby="mineTitle">
             <h2 class="craft-h" id="mineTitle">Mis comunidades</h2>
-            <ul class="g-list" id="mine"></ul>
+            <ul class="com-tiles" id="mine"></ul>
             <div class="craft-actions"><button type="button" class="btn-primary" id="newBtn" hidden>+ Comunidad</button></div>
         </section>
 
-        <section class="g-panel" id="joinBox" hidden aria-labelledby="joinTitle">
+        <section data-static class="g-panel" id="joinBox" hidden aria-labelledby="joinTitle">
             <h2 class="craft-h" id="joinTitle">Unirme con una invitación</h2>
             <form class="g-inline" id="joinForm"><input id="joinCode" placeholder="Código o enlace de invitación" autocomplete="off" required><button type="submit" class="btn-secondary">Unirme</button></form>
         </section>
 
-        <section class="g-panel" id="createBox" hidden aria-labelledby="createTitle">
+        <section data-static class="g-panel" id="createBox" hidden aria-labelledby="createTitle">
             <h2 class="craft-h" id="createTitle">Nueva comunidad</h2>
             <form class="g-form" id="createForm">
                 <label>Nombre<input name="name" maxlength="60" minlength="3" required autocomplete="off"></label>
@@ -67,6 +67,7 @@
                 <label>Color<input name="color" type="color" value="#7b5ce8"></label>
                 <label>Quién puede entrar<select name="visibility"><option value="PRIVADA">Solo con invitación</option><option value="PUBLICA">Cualquiera con el enlace</option></select></label>
                 <label class="wide">Descripción<textarea name="description" maxlength="500"></textarea></label>
+                <p class="craft-hint wide" id="slugHint" aria-live="polite"></p>
                 <div class="craft-actions wide"><button type="submit" class="btn-primary">Crear comunidad</button></div>
             </form>
         </section>

@@ -14,10 +14,22 @@
   const is = (min) => RANK[com.myRole] >= RANK[min];
   const api = (url, method = 'GET', body) => apiClient.request(url, { method, headers: { 'X-Community': slug }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const panel = (id, title, html) => `<section class="g-panel" aria-labelledby="${id}"><h2 class="craft-h" id="${id}">${title}</h2>${html}</section>`;
-  const list = (items, empty) => `<ul class="g-list">${items.length ? items.join('') : `<li><span>${empty}</span></li>`}</ul>`;
+  const list = (items, none) => `<ul class="g-list">${items.length ? items.join('') : `<li><span>${none}</span></li>`}</ul>`;
   const sheet = (c) => `<a href="ficha.html?pj=${enc(c.shortId)}">${esc(c.name)}</a>`;
   const btn = (action, label, data = {}, kind = 'btn-secondary') =>
     `<button type="button" class="${kind}" data-do="${action}" ${Object.entries(data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${label}</button>`;
+
+  // Cada nombre tiene su color fijo y sus iniciales
+  const hue = (name) => [...String(name)].reduce((n, ch) => (n * 31 + ch.codePointAt(0)) % 360, 7);
+  const initials = (name) => String(name).trim().split(/[\s_-]+/).slice(0, 2).map((w) => [...w][0] || '').join('').toUpperCase();
+  const skeleton = (n = 6, kind = 'card') => `<div class="com-skel com-skel--${kind}" role="status" aria-label="Cargando">${'<i></i>'.repeat(n)}</div>`;
+  const empty = (title, text, action = '') => `<div class="com-empty"><h3>${title}</h3><p>${text}</p>${action}</div>`;
+  const relative = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+  function until(iso) {
+    const ms = new Date(iso) - Date.now();
+    const [unit, size] = Math.abs(ms) < 3600000 ? ['minute', 60000] : Math.abs(ms) < 86400000 ? ['hour', 3600000] : ['day', 86400000];
+    return relative.format(Math.round(ms / size), unit);
+  }
 
   // ─────────────── Expediciones ───────────────
 
@@ -30,6 +42,11 @@
     else if (open && !e.canManage && free.length) {
       join = `<select aria-label="Personaje para ${esc(e.title)}">${free.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select>${btn('signup', 'Anotarme', { id: e.id }, 'btn-primary')}`;
     }
+    const tools = [
+      ['ABIERTA', 'CERRADA'].includes(e.status) ? btn('ics', 'Agregar al calendario', { id: e.id }, 'com-link') : '',
+      e.canManage ? btn('repeat', 'Repetir', { id: e.id }, 'com-link') : '',
+      e.canManage && e.discordMessageId ? '<small>Anunciada en Discord</small>' : ''
+    ].join('');
     const manage = !e.canManage ? '' : [
       open ? btn('exp', 'Cerrar inscripción', { id: e.id, action: 'close' }) : '',
       e.status === 'CERRADA' ? btn('exp', 'Reabrir', { id: e.id, action: 'reopen' }) : '',
@@ -41,19 +58,57 @@
         ${e.canManage && ['PENDIENTE', 'ESPERA'].includes(s.status) ? btn('review', 'Aceptar', { id: e.id, signup: s.id, action: 'accept' }) + btn('review', 'Rechazar', { id: e.id, signup: s.id, action: 'reject' }) : ''}
       </li>`);
     const when = new Date(e.startsAt);
-    return `<li class="com-exp"><time class="com-date" datetime="${esc(e.startsAt)}"><b>${when.getDate()}</b><span>${esc(when.toLocaleDateString('es-AR', { month: 'short' }))}</span></time>
+    const live = ['ABIERTA', 'CERRADA', 'EN_CURSO'].includes(e.status);
+    const full = e.confirmedCount >= e.slots;
+    const seats = `<div class="com-seats"><span class="com-meter" role="meter" aria-valuemin="0" aria-valuemax="${e.slots}" aria-valuenow="${e.confirmedCount}" aria-label="Lugares ocupados"><i style="width:${Math.min(100, (e.confirmedCount / e.slots) * 100)}%"></i></span><small>${full ? 'Completa' : `${e.confirmedCount} de ${e.slots} lugares`}</small></div>`;
+    return `<li class="com-exp" data-status="${esc(e.status)}"><time class="com-date" datetime="${esc(e.startsAt)}"><b>${when.getDate()}</b><span>${esc(when.toLocaleDateString('es-AR', { month: 'short' }))}</span></time>
       <div class="com-exp__body"><h3>${esc(e.title)} ${expStatusBadge(e.status)}</h3>
-        <small>${esc(fmtDateTime(e.startsAt))} · nivel ${e.minLevel}–${e.maxLevel} · ${e.confirmedCount}/${e.slots} lugares · DM ${esc(e.dm?.username || '')}</small>
-        <div class="com-md">${md(e.description)}</div></div>
+        <p class="com-meta">${live ? `<b>${esc(until(e.startsAt))}</b>` : ''}<span>${esc(fmtDateTime(e.startsAt))}</span><span>Nivel ${e.minLevel} a ${e.maxLevel}</span><span>DM ${esc(e.dm?.username || '')}</span></p>
+        ${seats}
+        <div class="com-md">${md(e.description)}</div>
+        ${tools ? `<div class="com-tools">${tools}</div>` : ''}</div>
       <span class="com-actions">${join}${manage}</span>
       ${people.length ? `<ul class="g-list small" style="flex-basis:100%">${people.join('')}</ul>` : ''}
       <div id="finish-${esc(e.id)}" style="flex-basis:100%"></div></li>`;
   }
 
+  // El archivo se arma en el navegador: nada sale a servicios de calendario
+  function calendarFile(e) {
+    const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const text = (v) => String(v || '').replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
+    const start = new Date(e.startsAt);
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cripta20//Expediciones//ES', 'BEGIN:VEVENT',
+      `UID:${e.id}@cripta20.lat`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`,
+      `DTEND:${stamp(new Date(start.getTime() + e.durationMin * 60000))}`, `SUMMARY:${text(e.title)}`,
+      `DESCRIPTION:${text(e.description)}`, `URL:${location.href.split('#')[0]}#expediciones`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([body], { type: 'text/calendar' })), download: 'expedicion.ics' });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // Abre el formulario con los datos de otra expedición, una semana después
+  function repeatExpedition(e) {
+    const f = document.querySelector('[data-form="expedition"]');
+    if (!f) return;
+    const next = new Date(e.startsAt);
+    do { next.setDate(next.getDate() + 7); } while (next < new Date());
+    const local = new Date(next.getTime() - next.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    for (const [k, v] of Object.entries({ title: e.title, startsAt: local, durationMin: e.durationMin, slots: e.slots, minLevel: e.minLevel, maxLevel: e.maxLevel, description: e.description })) f.elements[k].value = v;
+    f.closest('details').open = true;
+    f.scrollIntoView({ block: 'start' });
+    f.elements.title.focus({ preventScroll: true });
+  }
+
+  const copyBtn = (text, label = 'Copiar') => btn('copy', label, { text }, 'com-link');
+
+  // Mañana a las 21, en hora local, como punto de partida
+  const localInput = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const tonight = () => { const d = new Date(Date.now() + 86400000); d.setHours(21, 0, 0, 0); return localInput(d); };
+
   const newExpedition = () => `<details class="com-new"><summary>Nueva expedición</summary>
     <form class="g-form" data-form="expedition">
       <label>Título<input name="title" maxlength="100" required></label>
-      <label>Fecha y hora<input name="startsAt" type="datetime-local" required></label>
+      <label>Fecha y hora<input name="startsAt" type="datetime-local" value="${tonight()}" min="${localInput(new Date())}" required></label>
       <label>Duración (minutos)<input name="durationMin" type="number" min="30" max="720" value="180" required></label>
       <label>Lugares<input name="slots" type="number" min="1" max="12" value="5" required></label>
       <label>Nivel mínimo<input name="minLevel" type="number" min="1" max="20" value="1" required></label>
@@ -61,6 +116,17 @@
       <label class="wide">Descripción (admite Markdown)<textarea name="description" maxlength="4000" required></textarea></label>
       <div class="craft-actions wide"><button type="submit" class="btn-primary">Publicar expedición</button></div>
     </form></details>`;
+
+  const agenda = () => {
+    const past = data.when === 'past';
+    const all = past ? data.past : data.exps;
+    const shown = data.onlyMine && !past ? all.filter((e) => e.mySignup && !['RETIRADO', 'RECHAZADO'].includes(e.mySignup.status)) : all;
+    const chip = (when, mineOnly, label) => `<button type="button" data-do="agenda" data-when="${when}" data-mine="${mineOnly}" aria-pressed="${(data.when || 'next') === when && Boolean(data.onlyMine) === Boolean(mineOnly)}">${label}</button>`;
+    return `<div class="com-chips" role="group" aria-label="Filtrar expediciones">${chip('next', '', 'Próximas')}${chip('next', '1', 'Anotadas por mí')}${chip('past', '', 'Historial')}</div>`
+      + (!all ? skeleton(3, 'row') : shown.length ? list(shown.map(expeditionItem))
+        : past ? empty('Todavía no hay historia', 'Las expediciones terminadas quedan acá.')
+          : empty(data.onlyMine ? 'No estás anotado en ninguna' : 'No hay expediciones abiertas', data.onlyMine ? 'Mirá las próximas y sumate.' : is('DM') ? 'Publicá la primera y avisá a tu mesa.' : 'Cuando un DM publique una, aparece acá.'));
+  };
 
   function finishForm(id) {
     const e = expeditions.find((x) => x.id === id);
@@ -90,6 +156,12 @@
     document.body.style.setProperty('--com-ink', inkOn(color));
   }
 
+  // Cifras de la comunidad: cada una lleva a su sección
+  const stats = () => `<ul class="com-stats">${[['miembros', data.people, 'miembro', 'miembros'], ['personajes', data.roster.total, 'personaje', 'personajes'],
+    ['campanias', data.camps.length, 'campaña', 'campañas'], ['expediciones', data.exps.length, 'expedición próxima', 'expediciones próximas']]
+    .filter(([, n]) => n !== null)
+    .map(([to, n, one, many]) => `<li><button type="button" data-do="tab" data-tab="${to}"><b>${n}</b><span>${n === 1 ? one : many}</span></button></li>`).join('')}</ul>`;
+
   function hero(l = look(), color = com.color || '#7b5ce8', description = com.description) {
     theme(l.theme, color);
     const member = !!com.myRole;
@@ -100,22 +172,24 @@
     $('hero').innerHTML = `
       <div class="com-hero__art" aria-hidden="true">${com.banner ? img(com.banner) : ''}</div>
       <div class="com-hero__copy">
-        <span class="com-badge">${com.logo ? img(com.logo) : esc(com.name.charAt(0).toUpperCase())}</span>
+        <span class="com-badge">${com.logo ? img(com.logo) : esc(initials(com.name))}</span>
+        ${member ? `<p class="com-role">Sos ${ROLE[com.myRole]}</p>` : ''}
         <h1>${esc(com.name)}</h1>
         ${l.tagline ? `<p class="com-hero__tag">${esc(l.tagline)}</p>` : ''}
         ${description ? `<div class="com-hero__lead com-md">${md(description)}</div>` : ''}
         <div class="com-hero__actions">${member
           ? `<a class="btn-primary" href="creacion-personaje.html?comunidad=${enc(slug)}">Crear personaje</a>${btn('tab', 'Ver campañas', { tab: 'campanias' })}`
-          : btn('join', 'Unirme a la comunidad', {}, 'btn-primary')}</div>
+          : btn('join', 'Unirme a la comunidad', {}, 'btn-primary')}${btn('share', 'Copiar enlace', {}, 'com-link')}</div>
+        ${member && data.roster ? stats() : ''}
       </div>`;
   }
 
   // ─────────────── Personajes ───────────────
 
-  const face = (c) => `<span class="com-face"><span>${esc(c.name.charAt(0).toUpperCase())}</span>${c.portrait ? img(c.portrait) : ''}</span>`;
-  const charCards = (items, empty) => (items.length ? `<ul class="com-grid com-grid--pj">${items.map((c) => `<li><button type="button" data-do="character" data-ref="${esc(c.shortId)}">
+  const face = (c) => `<span class="com-face" style="--h:${hue(c.name)}"><span>${esc(initials(c.name))}</span>${c.portrait ? img(c.portrait) : ''}</span>`;
+  const charCards = (items, none) => (items.length ? `<ul class="com-grid com-grid--pj">${items.map((c) => `<li><button type="button" data-do="character" data-ref="${esc(c.shortId)}">
       ${face(c)}<strong>${esc(c.name)}</strong><small>${esc([c.race, c.class].filter(Boolean).join(' · '))}</small>
-      <small>Nivel ${c.level}${c.owner?.username ? ` · ${esc(c.owner.username)}` : ''}</small></button></li>`).join('')}</ul>` : `<p class="craft-hint">${empty}</p>`);
+      <small><em>Nivel ${c.level}</em>${c.owner?.username ? ` ${esc(c.owner.username)}` : ''}</small></button></li>`).join('')}</ul>` : `<p class="craft-hint">${none}</p>`);
 
   // Cada lista pide de a páginas y vuelve a pintar solo sus resultados (el buscador no pierde el foco)
   const page = (all, offset, limit) => ({ items: all.slice(offset, offset + limit), total: all.length });
@@ -161,7 +235,7 @@
 
   const toolbar = (key, placeholder, more = '') => `<div class="com-toolbar">
       <input type="search" data-search="${key}" placeholder="${placeholder}" aria-label="${placeholder}" value="${esc(state[key].params.q || '')}">${more}</div>`;
-  const results = (key) => `<div data-list="${key}" aria-live="polite"><p class="craft-hint">Cargando…</p></div>`;
+  const results = (key) => `<div data-list="${key}" aria-live="polite">${skeleton(key === 'members' || key === 'pending' ? 4 : 8, key === 'members' || key === 'pending' ? 'row' : 'card')}</div>`;
 
   const myCharacters = () => panel('pjTitle', 'Mis personajes', list(mine.map((c) => `<li><span>${sheet(c)} <small>nivel ${c.level} · ${c.xp} XP</small></span> ${statusBadge(c.status)}
       ${['BORRADOR', 'SIN_APROBAR'].includes(c.status) ? btn('submit', 'Enviar a revisión', { ref: c.shortId }, 'btn-primary') : ''}</li>`), 'Todavía no tenés personajes en esta comunidad.')
@@ -189,7 +263,7 @@
   // ─────────────── Campañas ───────────────
 
   const campaignCards = (items) => `<ul class="com-grid com-grid--camp">${items.map((c) => {
-    const inner = `<span class="com-cover"><span aria-hidden="true">${esc(c.name.charAt(0).toUpperCase())}</span>${c.cover ? img(c.cover) : ''}<strong>${esc(c.name)}</strong></span>
+    const inner = `<span class="com-cover" style="--h:${hue(c.name)}"><span aria-hidden="true">${esc(c.name.charAt(0).toUpperCase())}</span>${c.cover ? img(c.cover) : ''}<strong>${esc(c.name)}</strong></span>
       <small>DM ${esc(c.dm)} · ${c.players} ${c.players === 1 ? 'jugador' : 'jugadores'}</small>
       ${c.description ? `<small class="com-clamp">${esc(c.description)}</small>` : ''}<small class="com-cta">${c.joined ? 'Entrar →' : 'Pedile la invitación al DM'}</small>`;
     return `<li>${c.joined ? `<a href="campanas.html?c=${enc(c.shortId)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
@@ -207,7 +281,7 @@
     DM_AVANZADO: 'DM que también crea objetos, rasgos y criaturas propias.',
     ADMIN: 'Además cambia la apariencia, invita y maneja roles.'
   };
-  const avatar = (m) => `<span class="com-avatar"><span>${esc(m.username.charAt(0).toUpperCase())}</span>${m.avatar && /^https:/.test(m.avatar) ? img(m.avatar) : ''}</span>`;
+  const avatar = (m) => `<span class="com-avatar" style="--h:${hue(m.username)}"><span>${esc(initials(m.username))}</span>${m.avatar && /^https:/.test(m.avatar) ? img(m.avatar) : ''}</span>`;
   const memberRows = (items) => `<ul class="com-people">${items.map((m) => `<li><button type="button" data-do="person" data-user="${esc(m.id)}">
       ${avatar(m)}<strong>${esc(m.username)}</strong><span>${m.status === 'EXPULSADO' ? 'Expulsado' : ROLE[m.role]}</span></button></li>`).join('')}</ul>`;
 
@@ -303,7 +377,14 @@
   const about = () => {
     const l = look();
     return (l.about ? panel('aboutTitle', 'Sobre nosotros', `<div class="com-md">${md(l.about)}</div>`) : '')
-      + (l.gallery.length ? `<ul class="com-gallery">${l.gallery.map((g, i) => `<li>${img(g, `Foto ${i + 1} de ${com.name}`)}</li>`).join('')}</ul>` : '');
+      + (l.gallery.length ? `<ul class="com-gallery">${l.gallery.map((g, i) => `<li><button type="button" data-do="lightbox" data-i="${i}" aria-label="Ampliar foto ${i + 1}">${img(g, `Foto ${i + 1} de ${com.name}`)}</button></li>`).join('')}</ul>` : '');
+  };
+  const nextUp = () => {
+    const e = data.exps.find((x) => new Date(x.startsAt) > Date.now());
+    if (!e) return '';
+    return `<section class="com-next" aria-label="Próxima expedición"><div><p>Próxima expedición, ${esc(until(e.startsAt))}</p><h2>${esc(e.title)}</h2>
+      <p class="com-meta"><span>${esc(fmtDateTime(e.startsAt))}</span><span>Nivel ${e.minLevel} a ${e.maxLevel}</span><span>${e.confirmedCount} de ${e.slots} lugares</span></p></div>
+      ${btn('tab', 'Ver y anotarme', { tab: 'expediciones' }, 'btn-primary')}</section>`;
   };
   const more = (to, label) => `<div class="craft-actions">${btn('tab', label, { tab: to })}</div>`;
 
@@ -326,7 +407,8 @@
       <figcaption>${label}${src ? ` · ${btn(kind === 'logo' ? 'nologo' : 'nobanner', 'Quitar', {}, 'com-link')}` : ''}</figcaption></figure>`;
 
   // El bot de la comunidad: añadirlo, vincularlo y ajustarlo. Los canales y roles los informa el bot.
-  const BOT_COMMANDS = { ver_pj: ['/ver_pj', 'Ver las fichas de la comunidad'], dar_xp: ['/dar_xp', 'Los DMs dan experiencia'], expediciones: ['/expediciones', 'Lista de próximas expediciones'] };
+  const BOT_COMMANDS = { ver_pj: ['/ver_pj', 'Ver las fichas de la comunidad'], dar_xp: ['/dar_xp', 'Los DMs dan experiencia'], expediciones: ['/expediciones', 'Lista de próximas expediciones'], unirme: ['/unirme', 'Entrar a la comunidad sin invitación'] };
+  const REMINDERS = { 0: 'No recordar', 1: '1 hora antes', 3: '3 horas antes', 24: '1 día antes' };
 
   function discordPanel() {
     const bot = data.discord;
@@ -344,7 +426,10 @@
     const { guildName, channels, roles, seenAt, settings } = bot.link;
     const select = (name, label, items, prefix, none, hint) => `<label class="com-field">${label}<select name="${name}"><option value="">${none}</option>
       ${items.map((i) => `<option value="${esc(i.id)}" ${settings[name] === i.id ? 'selected' : ''}>${prefix}${esc(i.name)}</option>`).join('')}</select><small>${hint}</small></label>`;
-    const head = `<p class="com-linked"><b>${esc(guildName || 'Servidor vinculado')}</b> ${seenAt
+    // El bot pasa cada minuto: si hace rato que no aparece, está apagado o sin permisos
+    const stale = seenAt && Date.now() - new Date(seenAt).getTime() > 5 * 60000;
+    const warn = stale ? '<p class="com-warn" role="status">El bot no responde hace rato. Puede estar apagado o ya no estar en tu servidor.</p>' : '';
+    const head = `${warn}<p class="com-linked"><b>${esc(guildName || 'Servidor vinculado')}</b> ${seenAt
       ? `<small>El bot lo vio ${esc(fmtDateTime(seenAt))}</small>`
       : '<small>Esperando al bot: tarda hasta un minuto.</small>'}</p>`;
     const form = !seenAt ? `<div class="com-row">${btn('botreload', 'Actualizar')}</div>` : `<form class="com-fields" data-form="bot">
@@ -352,11 +437,17 @@
           ${Object.entries(BOT_COMMANDS).map(([key, [name, what]]) => `<label><input type="checkbox" name="${key}" ${settings.commands[key] ? 'checked' : ''}><span><code>${name}</code> ${what}</span></label>`).join('')}</fieldset>
         ${select('announceChannelId', 'Canal de anuncios', channels, '#', 'No anunciar', 'Las expediciones publicadas en la web se anuncian acá.')}
         ${select('pingRoleId', 'Rol a mencionar', roles, '@', 'Nadie', 'Se menciona en cada anuncio.')}
+        <label class="com-field">Recordatorio<select name="reminderHours">${Object.entries(REMINDERS).map(([h, label]) => `<option value="${h}" ${settings.reminderHours === Number(h) ? 'selected' : ''}>${label}</option>`).join('')}</select><small>Avisa en el canal de anuncios y menciona a quienes van.</small></label>
         ${select('dmRoleId', 'Rol de DM', roles, '@', 'Ninguno', 'Los miembros con este rol pueden usar los comandos de DM desde Discord.')}
         <div class="com-row"><button type="submit" class="btn-primary">Guardar ajustes</button></div>
         <p class="craft-hint">El bot aplica los cambios en un minuto.</p></form>`;
     return `${head}${form}<div class="com-row">${btn('unlink', 'Desvincular servidor', {}, 'com-link')}</div>`;
   }
+
+  const inviteUrl = (code) => new URL(`comunidades.html?invitacion=${enc(code)}`, location.href).href;
+  const inviteList = () => (data.invites?.length ? `<h3>Enlaces activos</h3><ul class="g-list small">${data.invites.map((i) => `<li>
+      <span>…${esc(i.code.slice(-5))} <small>${i.uses} ${i.uses === 1 ? 'uso' : 'usos'}${i.maxUses ? ` de ${i.maxUses}` : ''} · vence ${esc(fmtDateTime(i.expiresAt))}</small></span>
+      <span class="com-tools">${copyBtn(inviteUrl(i.code), 'Copiar enlace')}${btn('revoke', 'Anular', { id: i.id }, 'com-link')}</span></li>`).join('')}</ul>` : '');
 
   function admin() {
     const l = look();
@@ -383,7 +474,7 @@
           ${editor('about', 'Sobre nosotros', l.about, 1500, 8)}`)}
         <div class="com-save"><span id="dirty">Todo guardado</span><button type="submit" class="btn-primary">Guardar cambios</button></div>
       </form>
-      ${block('invitar', 'Invitar', 'El enlace dura 7 días.', `<div class="com-row">${btn('invite', 'Crear enlace de invitación')}</div><p id="inviteOut" class="craft-hint"></p>`)}
+      ${block('invitar', 'Invitar', 'El enlace dura 7 días.', `<div class="com-row">${btn('invite', 'Crear enlace de invitación')}</div><p id="inviteOut" class="craft-hint"></p>${inviteList()}`)}
       ${block('discord', 'Bot de Discord', 'Sumá el bot a tu servidor y decidí qué hace ahí.', discordPanel())}
       ${block('datos', 'Acceso', 'Nombre y quién puede entrar.', `<form class="com-fields" data-form="settings">
           <label class="com-field">Nombre<input name="name" maxlength="60" minlength="3" required value="${esc(com.name)}"></label>
@@ -436,13 +527,12 @@
   }
 
   const TABS = {
-    inicio: ['Inicio', () => about()
+    inicio: ['Inicio', () => nextUp() + about()
       + panel('heroesTitle', 'Personajes', charCards(data.roster.items, 'Todavía no hay personajes aprobados. El tuyo puede ser el primero.') + (data.roster.total > data.roster.items.length ? more('personajes', `Ver los ${data.roster.total}`) : more('personajes', 'Buscar personajes')))
-      + panel('tablesTitle', 'Campañas', (data.camps.length ? campaignCards(data.camps.slice(0, 3)) : '<p class="craft-hint">Todavía no hay campañas en esta comunidad.</p>') + more('campanias', 'Ver campañas'))
-      + (data.exps.length ? panel('nextTitle', 'Próximas expediciones', list(data.exps.slice(0, 3).map((e) => `<li><span><strong>${esc(e.title)}</strong> <small>${esc(fmtDateTime(e.startsAt))}</small></span></li>`), '') + more('expediciones', 'Anotarme')) : '')],
+      + panel('tablesTitle', 'Campañas', data.camps.length ? campaignCards(data.camps.slice(0, 3)) + more('campanias', 'Ver campañas') : empty('Sin campañas todavía', 'Las mesas de la comunidad se listan acá.', is('DM') ? btn('tab', 'Crear la primera', { tab: 'campanias' }) : ''))],
     personajes: ['Personajes', () => (data.pending?.length ? panel('revTitle', `Por revisar (${data.pending.length})`, results('pending')) : '') + roster() + myCharacters()],
     campanias: ['Campañas', () => panel('camTitle', 'Campañas', (data.camps.length > 6 ? toolbar('camps', 'Buscar campaña o DM') : '') + results('camps') + (is('DM') ? newCampaign() : ''))],
-    expediciones: ['Expediciones', () => panel('expTitle', 'Expediciones', list(data.exps.map(expeditionItem), 'No hay expediciones abiertas.') + (is('DM') ? newExpedition() : ''))],
+    expediciones: ['Expediciones', () => panel('expTitle', 'Expediciones', agenda() + (is('DM') ? newExpedition() : ''))],
     escenas: ['Escenas', scenesPanel, 'DM'],
     miembros: ['Miembros', peoplePanel],
     administrar: ['Administrar', admin, 'ADMIN']
@@ -453,22 +543,48 @@
     tab = visible.some(([k]) => k === name) ? name : 'inicio';
     history.replaceState(null, '', `#${tab}`);
     $('tabs').hidden = false;
-    $('tabs').innerHTML = visible.map(([k, [label]]) => `<button type="button" data-do="tab" data-tab="${k}" aria-current="${k === tab ? 'page' : 'false'}">${label}</button>`).join('');
+    const badge = { personajes: data.pending?.length, expediciones: data.exps.filter((e) => e.status === 'ABIERTA').length };
+    $('tabs').innerHTML = visible.map(([k, [label]]) => `<button type="button" data-do="tab" data-tab="${k}" aria-current="${k === tab ? 'page' : 'false'}">${label}${badge[k] ? `<span class="com-count">${badge[k]}</span>` : ''}</button>`).join('');
     hero();
     $('root').innerHTML = TABS[tab][1]();
     restoreDraft();
+    enhance();
+    $('tabs').querySelector('[aria-current="page"]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
     document.querySelectorAll('#root [data-list]').forEach((el) => fetchList(el.dataset.list));
     const share = document.querySelector('[data-form="share"]');
     if (share) loadRooms(share);
   }
 
+  // Contador de caracteres y apartado activo del índice de administración
+  let spy;
+  const tally = (el) => { const out = el.parentElement.querySelector(':scope > .com-tally'); if (out) out.textContent = `${el.value.length} / ${el.maxLength}`; };
+  function enhance() {
+    document.querySelectorAll('#root textarea[maxlength]').forEach((el) => {
+      el.insertAdjacentHTML('afterend', '<span class="com-tally" aria-hidden="true"></span>');
+      tally(el);
+    });
+    spy?.disconnect();
+    const links = [...document.querySelectorAll('.com-index [data-to]')];
+    if (!links.length) return;
+    spy = new IntersectionObserver((seen) => seen.forEach((s) => {
+      if (s.isIntersecting) links.forEach((l) => l.toggleAttribute('aria-current', `adm-${l.dataset.to}` === s.target.id));
+    }), { rootMargin: '-20% 0px -70% 0px' });
+    document.querySelectorAll('.com-set').forEach((s) => spy.observe(s));
+  }
+
   // ─────────────── Carga y acciones ───────────────
 
-  function fail(msg) { $('msg').hidden = false; $('msg').textContent = msg; $('root').innerHTML = ''; }
+  function fail(msg, retry) {
+    $('msg').hidden = false;
+    $('msg').innerHTML = `<p>${esc(msg)}</p>${retry ? btn('retry', 'Reintentar') : ''}`;
+    $('root').innerHTML = '';
+  }
 
   async function load() {
     if (!apiClient.isLoggedIn()) return fail('Iniciá sesión para ver esta comunidad.');
-    try { com = await api(path); } catch (e) { return fail(e.message); }
+    if (!com) $('root').innerHTML = skeleton(8);
+    try { com = await api(path); } catch (e) { return fail(e.message, !e.status || e.status >= 500); }
+    $('msg').hidden = true;
     document.title = `${com.name} · Cripta20`;
     if (!com.myRole) {
       hero();
@@ -476,16 +592,20 @@
       return;
     }
     try {
-      const [chars, exps, roster, camps, pending, discord] = await Promise.all([
+      const [chars, exps, roster, camps, pending, discord, invites, members] = await Promise.all([
         apiClient.listCharacters(), api('/expeditions?scope=upcoming'), api(`${path}/characters?limit=8`), api(`${path}/campaigns`),
         is('DM') ? api('/characters/review/pending') : null,
-        is('ADMIN') ? api(`${path}/discord`).catch(() => null) : null
+        is('ADMIN') ? api(`${path}/discord`).catch(() => null) : null,
+        is('ADMIN') ? api(`${path}/invites`).catch(() => null) : null,
+        api(`${path}/members?limit=1`).catch(() => null)
       ]);
       mine = chars.filter((c) => c.community?.slug === slug);
       expeditions = exps;
-      data = { exps, roster, camps, pending, discord };
+      const people = members?.counts ? Object.values(members.counts).reduce((a, b) => a + b, 0) : null;
+      data = { exps, roster, camps, pending, discord, invites, people, when: data.when, onlyMine: data.onlyMine };
+      if (data.when === 'past') data.past = await api('/expeditions?scope=past');
       show(tab);
-    } catch (e) { fail(e.message); }
+    } catch (e) { fail(e.message, true); }
   }
 
   // Ejecuta una acción y vuelve a pintar; los errores de la API se muestran tal cual
@@ -523,6 +643,18 @@
 
   const ACTIONS = {
     close: () => $('modal').close(),
+    retry: () => load(),
+    share: () => ACTIONS.copy({ text: location.href.split('#')[0] }),
+    agenda: async (d) => {
+      data.when = d.when;
+      data.onlyMine = Boolean(d.mine);
+      show('expediciones');
+      if (d.when === 'past' && !data.past) {
+        try { data.past = await api('/expeditions?scope=past'); } catch (e) { data.past = []; toast(e.message, 'error'); }
+        show('expediciones');
+      }
+    },
+    lightbox: (d) => openModal(`<div class="com-zoom">${img(look().gallery[d.i], `Foto de ${com.name}`)}</div>`),
     more: (d) => fetchList(d.key, true),
     role: (d) => { state.members.params.role = d.role; state.members.items = []; fetchList('members'); },
     character: (d) => { const c = [...state.chars.items, ...data.roster.items].find((x) => x.shortId === d.ref); if (c) characterModal(c); },
@@ -577,17 +709,24 @@
     invite: async () => {
       try {
         const i = await api(`${path}/invites`, 'POST', {});
-        const url = new URL(`comunidades.html?invitacion=${enc(i.code)}`, location.href).href;
-        $('inviteOut').innerHTML = `<span class="com-code" style="font-size:1rem">${esc(url)}</span>`;
+        const url = inviteUrl(i.code);
+        await load();
+        $('inviteOut').innerHTML = `<span class="com-code" style="font-size:1rem">${esc(url)}</span> ${copyBtn(url)}`;
       } catch (e) { toast(e.message, 'error'); }
     },
     discord: async () => {
       try {
         const r = await api(`${path}/discord-code`, 'POST', {});
-        $('discordOut').innerHTML = `<span class="com-code">${esc(r.code)}</span>`;
+        $('discordOut').innerHTML = `<span class="com-code">${esc(r.code)}</span> ${copyBtn(`/vincular_comunidad codigo:${r.code}`, 'Copiar comando')}`;
       } catch (e) { toast(e.message, 'error'); }
     },
     botreload: () => run(async () => {}),
+    copy: async (d) => {
+      try { await navigator.clipboard.writeText(d.text); toast('Copiado'); } catch { toast('No se pudo copiar: seleccionalo a mano', 'error'); }
+    },
+    revoke: (d) => run(() => api(`${path}/invites/${enc(d.id)}`, 'DELETE'), 'Enlace anulado'),
+    ics: (d) => { const e = expeditions.find((x) => x.id === d.id); if (e) calendarFile(e); },
+    repeat: (d) => { const e = expeditions.find((x) => x.id === d.id); if (e) repeatExpedition(e); },
     unlink: async () => {
       const r = await ask('Desvincular el servidor', { body: 'El bot deja de atender a tu comunidad ahí. Podés vincularlo de nuevo con otro código.', danger: true, confirmLabel: 'Desvincular' });
       if (r.ok) run(() => api(`${path}/discord`, 'DELETE'), 'Servidor desvinculado');
@@ -615,6 +754,7 @@
     expedition: (f) => {
       const d = Object.fromEntries(new FormData(f));
       for (const k of ['durationMin', 'slots', 'minLevel', 'maxLevel']) d[k] = Number(d[k]);
+      if (d.minLevel > d.maxLevel) return toast('El nivel mínimo no puede superar al máximo', 'error');
       d.startsAt = new Date(d.startsAt).toISOString();
       return run(async () => {
         const e = await api('/expeditions', 'POST', d);
@@ -639,6 +779,7 @@
       commands: Object.fromEntries(Object.keys(BOT_COMMANDS).map((k) => [k, f.elements[k].checked])),
       announceChannelId: f.elements.announceChannelId.value,
       pingRoleId: f.elements.pingRoleId.value,
+      reminderHours: Number(f.elements.reminderHours.value),
       dmRoleId: f.elements.dmRoleId.value
     }), 'Ajustes guardados'),
     settings: (f) => run(() => api(path, 'PATCH', Object.fromEntries(new FormData(f))), 'Cambios guardados')
@@ -652,6 +793,7 @@
   });
   let typing;
   pageEl.addEventListener('input', (e) => {
+    if (e.target.matches('textarea[maxlength]')) tally(e.target);
     const f = e.target.closest('[data-form="look"]');
     if (f) return preview(f);
     const key = e.target.dataset.search;
@@ -670,7 +812,31 @@
     const f = e.target.closest('[data-form]');
     if (!f) return;
     e.preventDefault();
-    FORMS[f.dataset.form](f);
+    if (f.dataset.busy) return; // evita publicar o guardar dos veces
+    const button = e.submitter;
+    f.dataset.busy = '1';
+    if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+    Promise.resolve(FORMS[f.dataset.form](f)).finally(() => {
+      delete f.dataset.busy;
+      if (button) { button.disabled = false; button.removeAttribute('aria-busy'); }
+    });
+  });
+  // Atajo para guardar la apariencia y aviso antes de perder cambios
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      const f = document.querySelector('[data-form="look"]');
+      if (f) { e.preventDefault(); f.requestSubmit(); }
+    }
+  });
+  window.addEventListener('beforeunload', (e) => { if (draft) e.preventDefault(); });
+  // Flechas para moverse entre pestañas
+  $('tabs').addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    const all = [...$('tabs').querySelectorAll('[data-tab]')];
+    const next = all[(all.indexOf(e.target) + step + all.length) % all.length];
+    show(next.dataset.tab);
+    $('tabs').querySelector('[aria-current="page"]').focus();
   });
   // Una imagen rota (enlace caído) deja ver la inicial que va detrás
   pageEl.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.remove(); }, true);

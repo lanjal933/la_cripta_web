@@ -395,7 +395,7 @@
 
   function reveals() {
     if (!window.IntersectionObserver || SIN_PIE.test(location.pathname)) return;
-    var nodes = document.querySelectorAll('[data-reveal], main:not(.home) > :not([data-ad]):not(script):not(dialog):not(.fixed), main:not(.home) .card, .site-foot__in > div');
+    var nodes = document.querySelectorAll('[data-reveal], main:not(.home) > :not([data-ad]):not([data-static]):not(script):not(dialog):not(.fixed), main:not(.home) .card, .site-foot__in > div');
     var io = new IntersectionObserver(function (entries) {
       var n = 0;
       entries.forEach(function (en) {

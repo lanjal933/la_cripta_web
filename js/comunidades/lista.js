@@ -15,11 +15,13 @@
     } catch (e) { toast(e.message, 'error'); }
   }
 
-  const card = (c) => `<li>
-      <span class="com-badge" style="--com:${esc(c.color || '#7b5ce8')}" aria-hidden="true">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : esc(c.name.charAt(0).toUpperCase())}</span>
-      <span><strong>${esc(c.name)}</strong><br><small>${esc(ROLE[c.myRole] || '')}${c.visibility === 'PRIVADA' ? ' · privada' : ''}</small></span>
-      <a class="btn-secondary" href="comunidad.html?c=${encodeURIComponent(c.slug)}">Abrir</a>
-    </li>`;
+  // Toda la tarjeta es el enlace; el color de cada comunidad la distingue
+  const card = (c) => `<li><a href="comunidad.html?c=${encodeURIComponent(c.slug)}" style="--com:${esc(c.color || '#7b5ce8')}">
+      <span class="com-tile__art"></span>
+      <span class="com-badge" aria-hidden="true">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : esc(c.name.charAt(0).toUpperCase())}</span>
+      <strong>${esc(c.name)}</strong>
+      <small>${esc(ROLE[c.myRole] || '')}${c.visibility === 'PRIVADA' ? ' · Privada' : ' · Abierta'}</small>
+    </a></li>`;
 
   async function load() {
     const invite = new URLSearchParams(location.search).get('invitacion');
@@ -36,7 +38,7 @@
     $('mineBox').hidden = false;
     $('joinBox').hidden = false;
     $('newBtn').hidden = !data.canCreate;
-    $('mine').innerHTML = mine.length ? mine.map(card).join('') : '<li><span>Todavía no sos parte de otra comunidad.</span></li>';
+    $('mine').innerHTML = mine.length ? mine.map(card).join('') : '<li class="com-tiles__empty">Todavía no sos parte de otra comunidad. Pedí una invitación o entrá con un enlace.</li>';
     if (invite) $('joinBox').scrollIntoView({ block: 'center' });
   }
 
@@ -50,6 +52,7 @@
   let typedSlug = false;
   $('createForm').addEventListener('input', (e) => {
     const f = $('createForm').elements;
+    queueMicrotask(() => { $('slugHint').textContent = f.slug.value ? `Tu enlace: cripta20.lat/pages/comunidad.html?c=${f.slug.value}` : ''; });
     if (e.target === f.slug) typedSlug = true;
     if (e.target === f.name && !typedSlug) {
       f.slug.value = f.name.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30).replace(/-+$/, '');
