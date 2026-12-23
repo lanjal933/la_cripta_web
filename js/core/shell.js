@@ -7,22 +7,6 @@
 
   root.setAttribute('data-theme', localStorage.getItem(KEY) === 'light' ? 'light' : 'dark');
 
-  // Los colores de Tailwind de cada página pasan a seguir el tema
-  var v = function (name) { return 'rgb(var(--c-' + name + ') / <alpha-value>)'; };
-  var COLORS = {
-    'bg-deep': v('bg'), 'bg-violet': v('bg'), 'bg-panel': v('panel'), 'bg-card': v('panel'), 'bg-hover': v('hover'),
-    'violet-soft': v('link'), 'violet-bright': v('link'), 'silver-soft': v('ink-2'), 'silver-muted': v('ink-3'), 'white-warm': v('ink')
-  };
-  function themeTailwind() {
-    if (!window.tailwind) return;
-    var cfg = window.tailwind.config || {};
-    var theme = cfg.theme || {};
-    var extend = theme.extend || {};
-    window.tailwind.config = Object.assign({}, cfg, {
-      theme: Object.assign({}, theme, { extend: Object.assign({}, extend, { colors: Object.assign({}, extend.colors, COLORS) }) })
-    });
-  }
-
   var svg = function (d) {
     return '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   };
@@ -34,7 +18,6 @@
     campanas: '<path d="M12 6C10 4.500 7 4 3 4.500v14C7 18 10 18.500 12 20c2-1.500 5-2 9-1.500v-14C17 4 14 4.500 12 6z"/><path d="M12 6v14"/>',
     libros: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5 3.500-.800 3 15.600-3.500.700z"/>',
     admin: '<path d="M12 3 4 6v6c0 4.500 3.500 7.500 8 9 4.500-1.500 8-4.500 8-9V6z"/>',
-    vtt: '<path d="m12 3 8 4.500v9L12 21l-8-4.500v-9z"/><path d="m4 7.500 8 4.500 8-4.500M12 12v9"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19"/>',
     moon: '<path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/>'
   };
@@ -76,7 +59,7 @@
     var items = nav.querySelectorAll('.nav-link:not([data-icon])');
     for (var i = 0; i < items.length; i++) {
       var el = items[i];
-      var key = el.id === 'navVtt' ? 'vtt' : el.id === 'navCampanas' ? 'campanas' : ((el.getAttribute('href') || '').split('/').pop() || '').replace('.html', '');
+      var key = el.id === 'navCampanas' ? 'campanas' : ((el.getAttribute('href') || '').split('/').pop() || '').replace('.html', '');
       el.setAttribute('data-icon', key);
       if (ICONS[key]) el.insertAdjacentHTML('afterbegin', svg(ICONS[key]));
     }
@@ -113,12 +96,12 @@
     // Ícono de la pestaña en todas las páginas
     var icon = document.querySelector('link[rel="icon"]') || document.head.appendChild(document.createElement('link'));
     icon.rel = 'icon';
-    icon.href = base + 'images/logo-cripta.png';
+    icon.href = base + 'images/logo-cripta.webp';
 
     var brand = links.parentElement.querySelector('a');
     if (brand) {
       brand.classList.add('site-brand');
-      brand.innerHTML = '<img src="' + base + 'images/logo-cripta.png" alt="" width="34" height="34"><span>La Cripta</span>';
+      brand.innerHTML = '<img src="' + base + 'images/logo-cripta.webp" alt="" width="34" height="34"><span>La Cripta</span>';
     }
     if (!links.querySelector('a[href$="index.html"]')) {
       var home = document.createElement('a');
@@ -162,7 +145,7 @@
     }
     nav.insertBefore(top, nav.firstChild);
     addIcons(nav);
-    // La cuenta y el VTT se agregan después: cada vez que aparecen, reciben su ícono
+    // La cuenta y Campañas se agregan después: cada vez que aparecen, reciben su ícono
     new MutationObserver(function () { addIcons(nav); }).observe(nav, { childList: true, subtree: true });
   }
 
@@ -179,7 +162,7 @@
     };
     foot.className = 'site-foot';
     foot.innerHTML = '<div class="site-foot__in">' +
-      '<div class="site-foot__brand"><img src="' + base + 'images/logo-cripta.png" alt="" width="40" height="40">' +
+      '<div class="site-foot__brand"><img src="' + base + 'images/logo-cripta.webp" alt="" width="40" height="40">' +
       '<div><p><strong>La Cripta</strong>Comunidad de Dungeons &amp; Dragons 5e en español, jugada como West Marches.</p>' + socialRow() + '</div></div>' +
       '<div><h2>En el sitio</h2>' + list([['index.html', 'Inicio'], ['pages/personajes.html', 'Personajes'], ['pages/cripta.html', 'La Cripta'], ['pages/campanas.html', 'Campañas'], ['pages/blog.html', 'Blog']]) + '</div>' +
       '<div><h2>Comunidad</h2>' + list([['https://discord.gg/gsdHM8fDeB', 'Discord'], ['https://www.instagram.com/lacriptacomunidad', 'Instagram'], ['pages/mas-informacion.html', 'Planes del Panteón'], ['pages/legal.html', 'Legal'], ['pages/licencias.html', 'Licencias y créditos'], ['pages/privacidad.html', 'Privacidad']]) + '</div>' +
@@ -508,7 +491,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    themeTailwind();
     decorateNav();
     siteFooter();
     mountAds();

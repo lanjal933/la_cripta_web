@@ -1,7 +1,7 @@
 /**
  * Acceso al mundo de La Cripta.
  * Mapa, facciones, ciudades, lore, juegos, mercado y guía solo se muestran a cuentas con
- * un personaje Cripta APROBADO. Sin eso, la navegación ofrece crear personaje y el VTT
+ * un personaje Cripta APROBADO. Sin eso, la navegación ofrece crear personaje
  * (próximamente).
  *
  * Va en el <head> de cada página, antes que el CSS se pinte: aplica enseguida el último
@@ -67,22 +67,16 @@
     if (login) login.addEventListener('click', function () { sessionStorage.setItem('postLoginReturn', location.href); });
   }
 
-  // Lo que todavía no está abierto se muestra en la barra, sin enlace
-  function addVttTeaser() {
+  // Campañas se suma a la barra (el tablero vive dentro de cada campaña)
+  function addCampaignsLink() {
     var links = document.querySelector('nav .flex.flex-wrap, nav [data-nav-links]');
-    if (!links || document.getElementById('navVtt')) return;
+    if (!links || document.getElementById('navCampanas')) return;
     var camp = document.createElement('a');
     camp.id = 'navCampanas';
     camp.className = 'nav-link';
     camp.href = href('campanas.html');
     camp.textContent = 'Campañas';
     links.appendChild(camp);
-    var vtt = document.createElement('span');
-    vtt.id = 'navVtt';
-    vtt.className = 'nav-link nav-soon';
-    vtt.setAttribute('aria-disabled', 'true');
-    vtt.innerHTML = 'VTT <small>próximamente</small>';
-    links.appendChild(vtt);
   }
 
   // Barra secundaria de La Cripta: segunda fila de la barra fija
@@ -128,7 +122,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     addSubnav();
     keepContentBelowNav();
-    addVttTeaser();
+    addCampaignsLink();
     check();
   });
 

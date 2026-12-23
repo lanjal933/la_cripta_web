@@ -6,7 +6,7 @@ const EMERALD_FOREST_ADVENTURE = {
     level: 5,
     tags: ['roleo', 'misterio', 'bosque', 'fey', 'decisiones', 'muchas_escenas'],
     type: 'solo',
-    coverImage: '../images/aventura_pc.png',
+    coverImage: '../images/aventura_pc.webp',
     nodes: [
         {
             id: 'start',

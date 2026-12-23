@@ -9,7 +9,7 @@ const EPIC_ADVENTURE = {
     level: 12,
     tags: ['epica', 'jefes', 'multiples_finales', 'combate'],
     type: 'solo',
-    coverImage: '../images/aventura_pc.png',
+    coverImage: '../images/aventura_pc.webp',
     
     // Party de 4 aventureros predefinidos
     party: [

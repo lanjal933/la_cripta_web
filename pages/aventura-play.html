@@ -6,41 +6,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jugar Aventura - La Cripta</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/styles.css">
     <link rel="stylesheet" href="../css/registro.css">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'bg-deep': '#120e18',
-                        'bg-violet': '#120e18',
-                        'bg-panel': '#1e1829',
-                        'bg-card': '#1e1829',
-                        'bg-hover': '#271f34',
-                        'violet-primary': '#7e5bef',
-                        'violet-soft': '#c0abff',
-                        'violet-bright': '#c0abff',
-                        'violet-deep': '#6d4bd8',
-                        'violet-glow': '#7e5bef',
-                        'arcane-blue': '#8fa7d8',
-                        'silver-soft': '#bdb2cc',
-                        'white-warm': '#ece4d3',
-                        'lavender-subtle': '#E8E0FF',
-                    },
-                    fontFamily: {
-                        'title': ['"Atkinson Hyperlegible Next"', 'Georgia', 'serif'],
-                        'body': ['"Atkinson Hyperlegible Next"', 'Georgia', 'serif'],
-                    }
-                }
-            }
-        }
-    </script>
     <style>
         .markdown-content h1 { font-size: 2rem; font-weight: bold; margin: 1rem 0; color: #8B6CFF; }
         .markdown-content h2 { font-size: 1.5rem; font-weight: bold; margin: 0.75rem 0; color: #A78BFF; }
@@ -78,6 +49,7 @@
         #minigameHeader img { max-height: 14rem; object-fit: cover; }
         .markdown-content.minigame { max-height: 60vh; overflow-y: auto; padding-right: 0.75rem; }
     </style>
+    <link rel="stylesheet" href="../css/tailwind.css">
 </head>
 <body class="font-body text-white-warm min-h-screen bg-bg-deep">
     <div class="premium-bg"></div>

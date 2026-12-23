@@ -7,7 +7,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>La Cripta · Rol en español</title>
     <link rel="icon" href="images/logo-cripta.png">
-    <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
@@ -18,36 +17,9 @@
     <script src="js/api-config.js"></script>
     <script src="js/api-client.js"></script>
     <script src="js/core/cripta-ui.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        'bg-deep': '#120e18',
-                        'bg-violet': '#120e18',
-                        'bg-panel': '#1e1829',
-                        'bg-card': '#1e1829',
-                        'bg-hover': '#271f34',
-                        'violet-primary': '#7e5bef',
-                        'violet-soft': '#c0abff',
-                        'violet-bright': '#c0abff',
-                        'violet-deep': '#6d4bd8',
-                        'violet-glow': '#7e5bef',
-                        'arcane-blue': '#8fa7d8',
-                        'silver-soft': '#bdb2cc',
-                        'silver-muted': '#978ca8',
-                        'white-warm': '#ece4d3',
-                    },
-                    fontFamily: {
-                        'title': ['"Atkinson Hyperlegible Next"', 'Georgia', 'serif'],
-                        'body': ['"Atkinson Hyperlegible Next"', 'Georgia', 'serif'],
-                    }
-                }
-            }
-        }
-    </script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3153289621679960"
         crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="css/tailwind.css">
 </head>
 <body class="font-body text-white-warm min-h-screen">
     <!-- Navigation -->
@@ -80,7 +52,7 @@
             <div class="stage" data-reveal>
                 <div class="stage-window">
                     <div class="stage-bar" aria-hidden="true"><i></i><i></i><i></i><span>cripta20.lat</span></div>
-                    <div class="stage-art"><img src="images/portada.jpg" alt="" width="1376" height="768"></div>
+                    <div class="stage-art"><img src="images/portada.webp" alt="" width="1376" height="768"></div>
                 </div>
                 <div class="float float--a" aria-hidden="true"><span class="seal" data-state="approved"></span><p><strong>Un DM lo sella</strong><small>Tu personaje entra al mundo</small></p></div>
                 <div class="float float--b" aria-hidden="true"><span class="pulse-dot"></span><p><strong>Expediciones</strong><small>Se arman en Discord</small></p></div>
@@ -120,7 +92,6 @@
                     <li data-reveal><a class="cap" href="pages/cripta.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span><strong>El mundo</strong><small>Lore, mapa y facciones</small></span></a></li>
                     <li data-reveal><a class="cap" href="pages/mercado.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span><strong>Mercado</strong><small>Gastá tus blines</small></span></a></li>
                     <li data-reveal><a class="cap" href="pages/campanas.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.5 7 4 3 4.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14C17 4 14 4.5 12 6z"/><path d="M12 6v14"/></svg><span><strong>Campañas</strong><small>Tus mesas privadas</small></span></a></li>
-                    <li data-reveal><div class="cap cap--soon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg><span><strong>VTT</strong><small>Próximamente</small></span></div></li>
                 </ul>
             </div>
         </nav>

@@ -225,10 +225,10 @@
     const toggle = (path, label, on, hint = '') => `<label class="camp-switch"><input type="checkbox" data-setting="${path}" ${on ? 'checked' : ''}><span>${esc(label)}${hint ? ` <span class="camp-hint">${esc(hint)}</span>` : ''}</span></label>`;
 
     const TABS = [
-      ['home', 'Inicio'], ['diario', 'Diario'], ['personajes', 'Personajes'], ['libros', 'Libros'],
+      ['home', 'Inicio'], ['tablero', 'Tablero'], ['diario', 'Diario'], ['personajes', 'Personajes'], ['libros', 'Libros'],
       ...(c.isDm ? [['biblioteca', 'Biblioteca'], ['config', 'Configuración']] : [])
     ];
-    const tabOf = (id) => (id !== 'libros' && TABS.some(([t]) => t === id) ? id : 'home');
+    const tabOf = (id) => (id !== 'libros' && id !== 'tablero' && TABS.some(([t]) => t === id) ? id : 'home');
     let current = tabOf(new URLSearchParams(location.search).get('s'));
     const ns = s.nextSession || {};
     const STATUS_OPTS = { ACTIVA: 'Activa', PAUSADA: 'En pausa', TERMINADA: 'Terminada' };
@@ -241,10 +241,11 @@
           <p class="camp-card__meta">DM ${esc(c.dm)} · ${esc(STATUS_OPTS[c.status] || c.status)} · creada el ${fmt(c.createdAt)}</p>
         </div>
         <a class="btn-primary camp-open" href="mesa.html?c=${esc(c.shortId)}">Entrar a la mesa →</a>
+        <a class="btn-secondary camp-open" href="tablero.html?c=${esc(c.shortId)}">Abrir el tablero →</a>
       </section>
       <nav class="camp-tabs" role="tablist" aria-label="Secciones de la campaña">
-        ${TABS.map(([id, label]) => id === 'mesa' || id === 'libros'
-          ? `<a class="camp-tab" href="${id === 'mesa' ? 'mesa.html?c=' : 'libros.html?campana='}${esc(c.shortId)}">${label} ↗</a>`
+        ${TABS.map(([id, label]) => id === 'tablero' || id === 'libros'
+          ? `<a class="camp-tab" href="${id === 'tablero' ? 'tablero.html?c=' : 'libros.html?campana='}${esc(c.shortId)}">${label}${id === 'libros' ? ' ↗' : ''}</a>`
           : `<button class="camp-tab" type="button" role="tab" id="campTab-${id}" aria-controls="campPane-${id}" aria-selected="${id === current}" data-tab="${id}">${label}</button>`).join('')}
       </nav>
 

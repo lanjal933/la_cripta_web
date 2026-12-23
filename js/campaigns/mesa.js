@@ -562,6 +562,7 @@
     const half = Math.ceil(words.length / 2);
     $('mesaTitle').innerHTML = `${esc(words.slice(0, half).join(' '))} <em>${esc(words.slice(half).join(' '))}</em>`;
     $('mesaBack').href = `campanas.html?c=${encodeURIComponent(ref)}`;
+    $('mesaBoard').href = `tablero.html?c=${encodeURIComponent(ref)}`;
     $('mesaRole').textContent = t.me.isDm ? 'DM' : 'Jugador';
     $('mesaConfigBtn').hidden = !t.me.isDm;
     // Selección por defecto: el PJ que uso (o el que tenía elegido si sigue en la mesa)

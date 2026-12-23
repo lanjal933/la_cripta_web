@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Tablero - La Cripta</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/board.css">
+</head>
+<body>
+    <canvas id="stage" tabindex="0" aria-label="Tablero de juego"></canvas>
+
+    <div class="bar bar--top-left" id="home"></div>
+    <aside class="panel players" id="players" aria-label="Fichas y jugadores"></aside>
+    <nav class="bar bar--top" id="topbar" aria-label="Herramientas de la partida"></nav>
+    <nav class="bar bar--right" id="tools" aria-label="Herramientas del tablero"></nav>
+    <div class="options" id="options" hidden></div>
+    <div class="bottom">
+        <div class="bar bar--scenes" id="scenes" aria-label="Salas"></div>
+        <div class="bar bar--floors" id="floors" aria-label="Pisos"></div>
+    </div>
+    <div class="corner" id="scale"></div>
+    <div class="timers" id="timers" aria-live="off"></div>
+    <aside class="panel sheet" id="sheet" hidden></aside>
+    <div class="dock" id="library" aria-label="Imágenes y fichas" hidden></div>
+    <div class="tm" id="tokenmenu" hidden></div>
+    <div class="dialog" id="dialog" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog class="modal" id="modal"></dialog>
+    <div class="gate" id="gate">Cargando el tablero…</div>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/character/markdown.js"></script>
+    <script src="../js/core/md-keys.js"></script>
+    <script src="../js/board/geometry.js"></script>
+    <script src="../js/board/render.js"></script>
+    <script src="../js/board/ui.js"></script>
+    <script src="../js/board/library.js"></script>
+    <script src="../js/board/tokenmenu.js"></script>
+    <script src="../js/board/table.js"></script>
+    <script src="../js/board/table.js"></script>
+    <script src="../js/board/view.js"></script>
+    <script src="../js/board/dialogs.js"></script>
+    <script src="../js/board/board.js"></script>
+</body>
+</html>
