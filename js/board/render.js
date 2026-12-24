@@ -52,10 +52,16 @@
   const RANK = { map: 0, attach: 1, status: 2, token: 3, note: 4 };
   const layerOf = (t) => RANK[t.layer || (t.prop ? 'attach' : 'token')];
   /** Imagen recortada: llena el cuadro y se centra donde diga el recorte (para enfocar la cabeza). */
-  function cropped(c, face, x, y, d, crop) {
-    const iw = face.naturalWidth || d, ih = face.naturalHeight || d;
+  function cropped(c, face, x, y, d, crop, frame = 0) {
+    let iw = face.naturalWidth || d;
+    const ih = face.naturalHeight || d;
+    // Los dibujos de la biblioteca son tiras de 12 cuadros
+    const sheet = iw === ih * 12;
+    if (sheet) iw = ih;
     const k = Math.max(d / iw, d / ih) * (crop?.z || 1);
-    c.drawImage(face, x - (0.5 + (crop?.x || 0)) * iw * k, y - (0.5 + (crop?.y || 0)) * ih * k, iw * k, ih * k);
+    const left = x - (0.5 + (crop?.x || 0)) * iw * k, top = y - (0.5 + (crop?.y || 0)) * ih * k;
+    if (sheet) c.drawImage(face, frame * ih, 0, ih, ih, left, top, iw * k, ih * k);
+    else c.drawImage(face, left, top, iw * k, ih * k);
   }
   const nameStyle = (t) => ({ size: t.label?.size || 10, fg: t.label?.color || '#fff' });
 
@@ -156,10 +162,56 @@
   }
 
   // ── Fichas ──
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const RINGS = { dorado: ['#8a5a12', '#f4c869', '#fff3cf'], arcano: ['#3b1d8f', '#8b5cf6', '#e2d6ff'], fuego: ['#8f1d0c', '#ff6a2b', '#ffd35c'], escarcha: ['#0f4c75', '#58b8e8', '#eafaff'], veneno: ['#14532d', '#4ade80', '#e5ffd0'], sangre: ['#3f0610', '#c81e3a', '#ff8a9b'] };
+  /** Marco animado del dueño de la ficha. */
+  function cosmeticRing(c, name, x, y, r) {
+    const [a, b, d] = RINGS[name];
+    let paint = b;
+    if (c.createConicGradient) {
+      paint = c.createConicGradient(still ? 0 : (Date.now() / 900) % (Math.PI * 2), x, y);
+      [a, b, d, b, a].forEach((col, i) => paint.addColorStop(i / 4, col));
+    }
+    c.save();
+    c.shadowColor = b; c.shadowBlur = 12; c.strokeStyle = paint; c.lineWidth = Math.max(3, r * 0.13);
+    dot(c, x, y, r - 1); c.stroke();
+    c.restore();
+  }
+
+  function weather(c, kind, w, h, dpr) {
+    const t = still ? 0 : Date.now();
+    const rand = (n) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
+    c.save();
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (kind === 'niebla') {
+      for (let i = 0; i < 9; i++) {
+        const x = ((rand(i) * w + (t / 60) * (0.3 + rand(i + 1))) % (w + 500)) - 250, y = rand(i + 2) * h;
+        const g = c.createRadialGradient(x, y, 0, x, y, 250);
+        g.addColorStop(0, 'rgba(200,200,220,.16)'); g.addColorStop(1, 'rgba(200,200,220,0)');
+        c.fillStyle = g; c.fillRect(x - 250, y - 250, 500, 500);
+      }
+    } else {
+      const rain = kind === 'lluvia', up = kind === 'brasas';
+      const n = Math.min(260, Math.round((w * h) / (rain ? 4500 : 7000)));
+      for (let i = 0; i < n; i++) {
+        const speed = (rain ? 0.7 : up ? 0.05 : 0.04) * (0.6 + rand(i + 3));
+        const fall = (rand(i + 1) * h + t * speed) % h;
+        const y = up ? h - fall : fall;
+        const x = (rand(i) * w + (rain ? fall * 0.18 : Math.sin(t / 900 + i) * 14) + w) % w;
+        if (rain) { c.strokeStyle = 'rgba(160,190,255,.45)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 3, y - 16); c.stroke(); continue; }
+        c.fillStyle = up ? `rgba(255,${110 + Math.round(rand(i) * 110)},40,${0.4 + rand(i + 5) * 0.5})` : `rgba(255,255,255,${0.35 + rand(i + 5) * 0.5})`;
+        dot(c, x, y, 1 + rand(i + 7) * 2.4); c.fill();
+      }
+    }
+    c.restore();
+  }
+
   function token(c, state, t, floor, z) {
     const g = state.scene.grid, r = tokenRadius(g, t);
     const active = state.selected === t.id, over = state.hover === t.id;
     const face = img(t.img, state.redraw);
+    // Al DM le llegan los dueños; al jugador, el dueño viene en «by» (para él, «by» no es quien creó la ficha)
+    const ownerId = t.owners?.[0] || (state.dm ? null : t.by);
     if (t.layer === 'note') return sticky(c, t, z, active);
     const turn = ((t.rot || 0) * Math.PI) / 180;
     c.save();
@@ -185,7 +237,11 @@
     dot(c, t.x, t.y, r - 3); c.clip();
     if (face) {
       c.translate(t.x, t.y); c.rotate(turn); c.scale(t.flip ? -1 : 1, 1); c.translate(-t.x, -t.y);
-      cropped(c, face, t.x, t.y, r * 2, t.crop);
+      // Se anima lo del jugador que lo eligió; las criaturas, si el DM tiene el Estudio
+      const owner = ownerId;
+      const animate = !still && face.naturalWidth === face.naturalHeight * 12 && (owner ? !!state.styles?.[owner]?.animated : !!state.animate);
+      if (animate) state.moving = true;
+      cropped(c, face, t.x, t.y, r * 2, t.crop, animate ? Math.floor(Date.now() / 200) % 12 : 0);
     } else {
       const shade = c.createRadialGradient(t.x - r / 3, t.y - r / 3, 0, t.x, t.y, r * 1.2);
       shade.addColorStop(0, 'rgba(255,255,255,.28)'); shade.addColorStop(1, 'rgba(0,0,0,.25)');
@@ -195,6 +251,8 @@
     }
     c.restore();
     c.strokeStyle = active ? '#fff' : 'rgba(255,255,255,.75)'; c.lineWidth = active ? 2.5 : 1.2; dot(c, t.x, t.y, r - 2.5); c.stroke();
+    const frameRing = state.styles?.[ownerId]?.ring;
+    if (frameRing && RINGS[frameRing]) { cosmeticRing(c, frameRing, t.x, t.y, r); if (!still) state.moving = true; }
     // Estados: un anillo de color por cada uno
     (t.status || []).forEach((x, i) => { c.strokeStyle = x.color; c.lineWidth = 3.5; dot(c, t.x, t.y, r + 8 + i * 5); c.stroke(); });
     // Vida: un arco fino por debajo de la ficha
@@ -491,6 +549,8 @@
       c.globalAlpha = 1;
     }
     for (const l of state.lasers) if (l.floor === floor.id) laser(c, l, z);
+    if (scene.weather) { weather(c, scene.weather, w, h, dpr); if (!still) state.moving = true; }
+    return !!state.moving;
   }
 
   window.BoardRender = { draw, tokenRadius, dims, layerOf, img };

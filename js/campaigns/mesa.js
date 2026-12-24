@@ -39,6 +39,15 @@
 
   function initials(name) { return String(name).split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase(); }
 
+  // Estética de cada persona de la mesa (dados, marcos, fichas)
+  const S = window.CriptaStudio;
+  let styles = null;
+  const styleOf = (userId) => styles?.[userId] || {};
+  const face = (cd) => S.portrait(cd.character.portrait, cd.character.shortId, styleOf(cd.userId));
+  async function loadStyles() {
+    try { styles = Object.fromEntries((await apiClient.get(`/campaigns/${encodeURIComponent(ref)}/styles`)).users.map((u) => [u.id, u])); } catch { styles = {}; }
+  }
+
   function handSlot(h, label) {
     if (!h) return `<span class="mc-hand mc-hand--empty" title="${label}: vacía"><span class="mc-hand__icon" aria-hidden="true">—</span><span class="sr-only">${label}: vacía</span></span>`;
     const detail = h.weapon ? ` (${h.weapon.dice} ${h.weapon.type})` : '';
@@ -57,8 +66,8 @@
   function rollPortrait(r) {
     if (!r.character) return '';
     const cd = state.table?.cards.find((x) => x.linkId === r.character.linkId || x.character.shortId === r.character.shortId);
-    const pic = cd?.character.portrait;
-    return `<span class="roll__pic" aria-hidden="true">${pic ? `<img src="${esc(pic)}" alt="">` : esc(initials(r.character.name || ''))}</span>`;
+    const style = styleOf(r.userId);
+    return `<span class="roll__pic${S.ring(style)}" aria-hidden="true">${cd ? face(cd) : S.portrait('', r.character.shortId, style)}</span>`;
   }
 
   /** La barra de vida. Si el DM no comparte los números, solo el estado aproximado (o nada). */
@@ -77,10 +86,10 @@
   function compactHtml(cd, turn) {
     const ch = cd.character;
     return `
-      <article class="mc mc--mini ${state.selected === cd.linkId ? 'is-selected' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
+      <article class="mc${S.card(styleOf(cd.userId))} mc--mini ${state.selected === cd.linkId ? 'is-selected' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
         <header class="mc__head">
-          <button class="mc__portrait" type="button" data-select="${cd.linkId}" title="${isDm() ? 'Jugar con este personaje' : esc(ch.name)}">
-            ${ch.portrait ? `<img src="${esc(ch.portrait)}" alt="">` : `<span aria-hidden="true">${esc(initials(ch.name))}</span>`}
+          <button class="mc__portrait${S.ring(styleOf(cd.userId))}" type="button" data-select="${cd.linkId}" title="${isDm() ? 'Jugar con este personaje' : esc(ch.name)}">
+            ${face(cd)}
           </button>
           <div class="mc__id"><h3 class="mc__name">${esc(ch.name)}</h3><p class="mc__sub">${turn ? '▶ Su turno' : esc(ch.className || cd.player || '')}</p></div>
           <button class="mc-mini mc-mini--open" type="button" data-expand="${cd.linkId}" aria-label="Ver la ficha de ${esc(ch.name)}" title="Ver la ficha"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M15 9h3M15 13h3"/></svg></button>
@@ -98,10 +107,10 @@
     const editHands = canEdit(cd, 'hands');
     const turn = window.MesaCombat?.turnLinkId() === cd.linkId;
     return `
-      <article class="mc ${selected ? 'is-selected' : ''} ${cd.active ? 'is-active' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
+      <article class="mc${S.card(styleOf(cd.userId))} ${selected ? 'is-selected' : ''} ${cd.active ? 'is-active' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
         <header class="mc__head">
-          <button class="mc__portrait" type="button" data-select="${cd.linkId}" aria-pressed="${selected}" title="${selected ? 'Tirando con este personaje' : 'Tirar con este personaje'}">
-            ${ch.portrait ? `<img src="${esc(ch.portrait)}" alt="">` : `<span aria-hidden="true">${esc(initials(ch.name))}</span>`}
+          <button class="mc__portrait${S.ring(styleOf(cd.userId))}" type="button" data-select="${cd.linkId}" aria-pressed="${selected}" title="${selected ? 'Tirando con este personaje' : 'Tirar con este personaje'}">
+            ${face(cd)}
           </button>
           <div class="mc__id">
             <h3 class="mc__name">${esc(ch.name)}</h3>
@@ -375,7 +384,7 @@
     $('mesaTray').scrollIntoView({ block: 'nearest' });
     let shown = false;
     const show = () => { if (!shown && seq === throwSeq) { shown = true; writeResult(rolls); } };
-    window.MesaDados.roll(list).then(show);
+    window.MesaDados.roll(list, styleOf(rolls[0]?.userId)).then(show);
     setTimeout(show, 2500); // en una pestaña en segundo plano la animación no avanza
   }
 
@@ -555,7 +564,7 @@
   // ─────────────── Carga y eventos ───────────────
 
   async function loadTable() {
-    const t = await A.table(ref);
+    const [t] = await Promise.all([A.table(ref), styles || loadStyles()]);
     state.table = t;
     document.title = `Mesa · ${t.campaign.name} - La Cripta`;
     const words = String(t.campaign.name).split(' ');
@@ -730,7 +739,7 @@
     });
     try {
       await loadTable();
-      if (settings().dice3d !== false) window.MesaDados?.roll([{ sides: 8, value: 7 }, { sides: 20, value: 17 }, { sides: 6, value: 5 }]);
+      if (settings().dice3d !== false) window.MesaDados?.roll([{ sides: 8, value: 7 }, { sides: 20, value: 17 }, { sides: 6, value: 5 }], styleOf(state.table.me.id));
       await window.MesaCombat?.init({
         ref, dialog,
         cards: () => state.table?.cards || [],

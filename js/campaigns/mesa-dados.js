@@ -76,6 +76,113 @@
 
   const TONES = { base: [[38, 24, 86], [150, 116, 255]], crit: [[92, 66, 18], [244, 205, 112]], fumble: [[74, 22, 28], [214, 108, 104]], drop: [[28, 30, 40], [92, 98, 118]] };
 
+  // ── Estilo de quien tira (js/core/studio.js). Sin estilo, los dados violetas de siempre. ──
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const SKINS = {
+    metal: { tone: [[60, 62, 74], [235, 238, 250]], edge: '255,255,255', power: 3.2 },
+    obsidiana: { tone: [[8, 6, 14], [70, 52, 110]], edge: '190,140,255', power: 2 },
+    marmol: { tone: [[150, 146, 160], [250, 248, 244]], edge: '120,110,130', text: '#3a2f45', veins: 'rgba(90,80,110,.45)' },
+    galaxia: { tone: [[12, 10, 48], [96, 58, 190]], edge: '150,200,255', stars: '#ffffff' },
+    lava: { tone: [[40, 8, 4], [255, 122, 30]], edge: '255,210,90', veins: 'rgba(255,190,60,.75)' },
+    hielo: { tone: [[40, 100, 150], [228, 250, 255]], edge: '255,255,255', text: '#0e3550', alpha: .86, veins: 'rgba(255,255,255,.5)' }
+  };
+  /** Azar repetible por cara, para que las vetas y estrellas no titilen. */
+  const noise = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+  function paintSkin(skin, pts, seed, r) {
+    ctx.save(); ctx.clip();
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    const at = (n) => [x0 + noise(seed * 31 + n) * w, y0 + noise(seed * 57 + n * 3) * h];
+    if (skin.veins) {
+      ctx.strokeStyle = skin.veins; ctx.lineWidth = Math.max(1, r * 0.03);
+      for (let i = 0; i < 2; i++) { ctx.beginPath(); ctx.moveTo(...at(i)); ctx.quadraticCurveTo(...at(i + 9), ...at(i + 17)); ctx.stroke(); }
+    }
+    if (skin.stars) {
+      ctx.fillStyle = skin.stars;
+      for (let i = 0; i < 7; i++) { const [px, py] = at(i); ctx.beginPath(); ctx.arc(px, py, r * (0.01 + noise(seed + i) * 0.025), 0, 7); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+
+  // Partículas: estela, crítico y pifia
+  let bits = [], flash = null;
+  const TRAIL = { chispas: ['#ffe08a', '#ffb020'], llamas: ['#ff6a2b', '#ffd35c'], nieve: ['#ffffff', '#bfe9ff'], runas: ['#c4a8ff', '#7df0ff'] };
+  const RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹ';
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  function emit(kind, x, y, extra) {
+    if (bits.length < 500) bits.push({ kind, x, y, vx: 0, vy: 0, life: 1, fade: 0.03, size: 3, g: 0, ...extra });
+  }
+  function trail(fx, x, y, r) {
+    const up = fx === 'llamas' ? -1.4 : fx === 'nieve' ? 0.8 : 0;
+    emit(fx === 'runas' ? 'rune' : 'dot', x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r,
+      { vx: (Math.random() - 0.5) * 1.2, vy: up + (Math.random() - 0.5), color: pick(TRAIL[fx]), size: fx === 'runas' ? r * 0.3 : 1.5 + Math.random() * 3, text: pick(RUNES) });
+  }
+  function burst(kind, d, crit) {
+    const x = d.x, y = d.y;
+    if (kind === 'relampago') flash = { x, y, life: 1, color: crit ? '#fff3a8' : '#ff5d73' };
+    const colors = crit ? ['#f4cd70', '#fff3cf', '#c4a8ff', '#7df0ff'] : ['#ff5d73', '#8a1c2c', '#6b6b80'];
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * (kind === 'almas' ? 2 : 6);
+      emit(kind === 'almas' ? 'soul' : 'dot', x, y, { vx: Math.cos(a) * v, vy: kind === 'almas' ? -Math.random() * 2.4 : Math.sin(a) * v, g: kind === 'fuegos' ? 0.09 : 0, color: pick(colors), size: 2 + Math.random() * 4, fade: 0.012 + Math.random() * 0.012 });
+    }
+    emit('word', Math.max(80, Math.min(W - 80, x)), Math.max(48, y - d.r * 1.3), { vy: -0.5, fade: 0.009, color: crit ? '#ffe08a' : '#ff8a9b', text: crit ? '¡CRÍTICO!' : 'PIFIA', size: Math.max(18, d.r * 0.8) });
+  }
+  function paintBits() {
+    for (const b of bits) {
+      b.x += b.vx; b.y += b.vy; b.vy += b.g; b.life -= b.fade;
+      ctx.globalAlpha = Math.max(0, Math.min(1, b.life * 1.4));
+      ctx.fillStyle = b.color;
+      if (b.kind === 'word') { ctx.font = `800 ${b.size}px Sora, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#140d1c'; ctx.strokeText(b.text, b.x, b.y); ctx.fillText(b.text, b.x, b.y); }
+      else if (b.kind === 'rune') { ctx.font = `700 ${b.size}px serif`; ctx.fillText(b.text, b.x, b.y); }
+      else { ctx.beginPath(); ctx.arc(b.x, b.y, b.size * (b.kind === 'soul' ? 1.6 : 1) * Math.max(0, b.life), 0, 7); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    bits = bits.filter((b) => b.life > 0);
+    if (flash) {
+      ctx.strokeStyle = flash.color; ctx.lineWidth = 3; ctx.globalAlpha = Math.max(0, flash.life);
+      for (let k = 0; k < 3; k++) {
+        let x = flash.x + (k - 1) * 60, y = 0;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        while (y < flash.y) { y += 18; x += (Math.random() - 0.5) * 34; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if ((flash.life -= 0.04) <= 0) flash = null;
+    }
+  }
+
+  const TRAYS = {
+    fieltro: ['#0f3d2b', '#06170f'], piedra: ['#3a3846', '#17161d'], lava: ['#3a0d06', '#120302'],
+    estrellas: ['#151050', '#05041a'], bosque: ['#16301c', '#07100a']
+  };
+  function paintTray(tray, t) {
+    const colors = TRAYS[tray];
+    if (!colors) return;
+    const g = ctx.createRadialGradient(W / 2, H * 0.4, 10, W / 2, H * 0.4, Math.max(W, H) * 0.75);
+    g.addColorStop(0, colors[0]); g.addColorStop(1, colors[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    if (tray === 'lava') {
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = `rgba(255,${90 + i * 30},20,${0.22 + 0.1 * Math.sin(t / 420 + i)})`; ctx.lineWidth = 9 - i;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 24) ctx.lineTo(x, H * (0.2 + i * 0.22) + Math.sin(x / 55 + t / 600 + i * 2) * 12);
+        ctx.stroke();
+      }
+    } else {
+      const n = tray === 'estrellas' ? 90 : 45;
+      for (let i = 0; i < n; i++) {
+        const x = noise(i) * W, drift = tray === 'bosque' ? (t / 90 + i * 37) % H : 0;
+        const y = (noise(i + 99) * H + drift) % H;
+        const a = tray === 'estrellas' ? 0.3 + 0.7 * Math.abs(Math.sin(t / 700 + i)) : 0.16;
+        ctx.fillStyle = tray === 'bosque' ? `rgba(150,220,110,${a + 0.15})` : tray === 'fieltro' ? 'rgba(180,255,220,.07)' : `rgba(225,225,255,${a})`;
+        ctx.beginPath(); ctx.arc(x, y, tray === 'piedra' ? 3 + noise(i * 7) * 5 : 0.8 + noise(i * 5) * 1.6, 0, 7); ctx.fill();
+      }
+    }
+  }
+  let look = {};
+
   function draw(d, t) {
     const S = get(d.sides);
     const k = Math.min(1, Math.max(0, (t - d.delay) / d.dur));
@@ -86,7 +193,11 @@
     const y = d.y - hop;
     const landed = k >= 1;
     const r = d.r * (d.dropped && landed ? 0.82 : 1) * (1 + 0.08 * Math.sin(Math.min(1, Math.max(0, (k - 0.92) / 0.08)) * Math.PI));
-    const tone = TONES[k < 1 ? 'base' : d.tone];
+    const skin = SKINS[look.skin];
+    const state = k < 1 ? 'base' : d.tone;
+    // Los colores elegidos (gratis) mandan salvo que haya material; crítico y pifia se ven siempre
+    const own = skin ? skin.tone : look.body ? [rgb(look.body).map((c) => Math.round(c * 0.3)), rgb(look.body)] : TONES.base;
+    const tone = state === 'base' ? own : TONES[state];
 
     // Sombra apoyada en la bandeja
     const sw = r * (1.05 - hop / H);
@@ -95,6 +206,8 @@
     g.addColorStop(0, `rgba(0,0,0,${0.55 - hop / H})`); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, sw, 0, 7); ctx.fill(); ctx.restore();
 
+    if (look.fx && !landed && t > d.delay && !reduce.matches) trail(look.fx, x, y, r);
+    if (landed && !d.burst && look.burst && !reduce.matches && (d.tone === 'crit' || d.tone === 'fumble')) { d.burst = true; burst(look.burst, d, d.tone === 'crit'); }
     const V = S.V.map((v) => rot(q, v));
     ctx.save();
     if (landed && d.dropped) ctx.globalAlpha = 0.45;
@@ -103,14 +216,17 @@
     for (const f of S.faces) {
       const n = rot(q, f.n);
       if (n[2] <= 0) continue;
-      const lit = Math.pow(Math.max(0, dot(n, LIGHT)), 1.4);
+      const lit = Math.pow(Math.max(0, dot(n, LIGHT)), (state === 'base' && skin?.power) || 1.4);
       const col = tone[0].map((c, i) => Math.round(c + (tone[1][i] - c) * lit));
       ctx.beginPath();
-      f.ids.forEach((id, i) => { const [px, py] = project(V[id]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+      const pts = f.ids.map((id) => project(V[id]));
+      pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
       ctx.closePath();
-      ctx.fillStyle = `rgb(${col})`; ctx.fill();
+      ctx.fillStyle = `rgb(${col})`; ctx.globalAlpha = (skin?.alpha || 1) * (landed && d.dropped ? 0.45 : 1); ctx.fill();
+      if (skin && state === 'base') { paintSkin(skin, pts, S.faces.indexOf(f) + d.sides, r); ctx.beginPath(); pts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath(); }
+      ctx.globalAlpha = landed && d.dropped ? 0.45 : 1;
       ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, r * 0.025);
-      ctx.strokeStyle = landed && d.kept ? '#f4cd70' : `rgba(230,220,255,${0.22 + lit * 0.35})`; ctx.stroke();
+      ctx.strokeStyle = landed && d.kept ? '#f4cd70' : `rgba(${(state === 'base' && skin?.edge) || '230,220,255'},${0.22 + lit * 0.35})`; ctx.stroke();
 
       // Número pegado a la cara (proyección paralela: basta una transformación afín)
       const c = project(rot(q, f.c)), rx = rot(q, f.right), ry = rot(q, f.up);
@@ -118,7 +234,8 @@
       ctx.save();
       ctx.translate(c[0], c[1]);
       ctx.transform(rx[0], -rx[1], -ry[0], ry[1], 0, 0);
-      ctx.fillStyle = `rgba(255,255,255,${0.35 + Math.min(1, n[2]) * 0.65})`;
+      const ink = state === 'base' ? skin?.text || (!skin && look.text) : null;
+      ctx.fillStyle = ink || `rgba(255,255,255,${0.35 + Math.min(1, n[2]) * 0.65})`;
       ctx.font = `700 ${scale}px Sora, system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const label = d.labels[S.faces.indexOf(f)];
       ctx.fillText(label, 0, scale * 0.05);
@@ -132,15 +249,22 @@
   function frame(start, done) {
     const now = performance.now() - start;
     ctx.clearRect(0, 0, W, H);
+    paintTray(look.tray, now);
     let all = true;
     for (const d of dice) all = draw(d, reduce.matches ? 1e9 : now) && all;
-    if (all) { raf = 0; done(); } else raf = requestAnimationFrame(() => frame(start, done));
+    paintBits();
+    if (all) done();
+    // Sigue hasta que se apaguen las partículas; el fondo queda dibujado
+    raf = !all || bits.length || flash ? requestAnimationFrame(() => frame(start, done)) : 0;
   }
 
   /** list: [{ sides, value, dropped }] → se resuelve cuando todos frenan. */
-  function roll(list) {
+  function roll(list, style) {
     size();
     cancelAnimationFrame(raf);
+    look = style || {};
+    bits = []; flash = null;
+    let finished = false;
     const items = list.slice(0, 24);
     const perRow = items.length > 8 ? (W < 420 ? 5 : 6) : W < 420 ? 3 : 4;
     const rows = Math.ceil(items.length / perRow);
@@ -162,7 +286,7 @@
         tone: it.dropped ? 'drop' : sides === 20 && it.value === 20 ? 'crit' : sides === 20 && it.value === 1 ? 'fumble' : 'base'
       };
     });
-    return new Promise((done) => frame(performance.now(), done));
+    return new Promise((done) => frame(performance.now(), () => { if (!finished) { finished = true; done(); } }));
   }
 
   // Al cambiar el tamaño se redibujan los mismos dados, recentrados (el resultado no se pierde)
@@ -172,7 +296,7 @@
     if (!old || !W) return;
     const dx = (W - old) / 2;
     for (const d of dice) { d.x += dx; d.x0 += dx; }
-    if (!raf) { ctx.clearRect(0, 0, W, H); for (const d of dice) draw(d, 1e9); }
+    if (!raf) { ctx.clearRect(0, 0, W, H); paintTray(look.tray, 0); for (const d of dice) draw(d, 1e9); }
   }).observe(canvas);
   window.MesaDados = { roll };
 })();

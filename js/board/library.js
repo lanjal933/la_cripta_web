@@ -20,8 +20,10 @@
   const PAGE = 60;
   let icons = null, shown = PAGE;
   const svg = (folder, name) => ({ id: `site:images/${folder}/${name}.svg`, name: name[0].toUpperCase() + name.slice(1), builtin: true });
+  const art = (name) => ({ id: `site:images/biblio/${name}.webp`, name: name.replace(/-/g, ' '), builtin: true });
+  const ART = ['enano-artillero', 'barbara-goliat', 'monje-tortuga', 'fauno-bardo', 'exploradora-halcon', 'brujo-pacto', 'gnoma-artificiera', 'cleriga-anciana', 'tiefling-duelista', 'draconido-escarcha', 'ogro', 'dragon-rojo', 'dragon-hielo', 'goblin', 'hombre-lobo', 'troll', 'grifo', 'hidra', 'minotauro', 'esqueleto', 'zombi', 'liche', 'fantasma', 'golem', 'arana-gigante', 'slime', 'mimico', 'elemental-fuego', 'kraken', 'demonio-alado'];
   const BUILTIN = {
-    token: [...['guerrero', 'mago', 'clerigo', 'picaro', 'barbaro', 'bardo', 'druida', 'explorador', 'elfo', 'enano', 'mediano', 'draconido'].map((n) => svg('heritage', n)),
+    token: [...ART.map(art), ...['guerrero', 'mago', 'clerigo', 'picaro', 'barbaro', 'bardo', 'druida', 'explorador', 'elfo', 'enano', 'mediano', 'draconido'].map((n) => svg('heritage', n)),
       ...['goblin', 'orco', 'kobold', 'momia', 'sombra', 'gigante', 'arana', 'calavera'].map((n) => svg('retratos', n))],
     mount: [svg('heritage', 'caballo'), svg('heritage', 'ave'), svg('heritage', 'felino'), svg('retratos', 'perro')]
   };

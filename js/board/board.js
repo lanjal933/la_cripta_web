@@ -14,6 +14,7 @@
   let viewAs = '';          // el DM mirando como un jugador
   let players = null;       // solo el DM: se guarda para poder volver de la vista de un jugador
   let sceneId = null, floorId = null;
+  let tick = 0;
   let selected = null, mode = 'move', drag = null, preview = null, measure = null, chain = [];
   let picking = null, pings = [], lasers = [], socket = null, hover = null, highlight = null, laserAt = 0, connected = false, frame = 0, typed = { id: '', n: 0 };
   const camera = { x: 560, y: 400, zoom: 0.8 };
@@ -90,8 +91,10 @@
     frame = requestAnimationFrame(() => {
       frame = 0;
       if (!view) return;
-      R.draw(canvas, { scene: scene(), floor: floor(), camera, dm: dm(), selected, hover, highlight, lasers, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
+      const moving = R.draw(canvas, { styles: view.styles, animate: view.dmStudio, scene: scene(), floor: floor(), camera, dm: dm(), selected, hover, highlight, lasers, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
       window.BoardMenu.place();
+      // Los marcos, el clima y las fichas animadas se redibujan a unos 15 cuadros por segundo
+      if (moving && !tick && !document.hidden) tick = setTimeout(() => { tick = 0; redraw(); }, 66);
       if (pings.length || lasers.length) {
         pings = pings.filter((p) => Date.now() - p.at < 1500);
         lasers = lasers.filter((l) => Date.now() - l.pts[l.pts.length - 1].at < 700);
@@ -336,11 +339,64 @@
     ['reveal', 'Revelar al acercarse', 'Escondé una ficha, un cofre o un cartel hasta que alguien llegue cerca.']
   ];
 
+  /** Sin apoyo activo se explica qué es en vez de dejar usarlo. */
+  const locked = () => {
+    if (view.studio) return false;
+    form({ title: 'Parte del Estudio', help: 'Los enemigos automáticos y el clima vienen con el Estudio de la Cripta (US$6 por mes).', ok: 'Ver el Estudio' })
+      .then((v) => v && window.open('estudio.html', '_blank', 'noopener'));
+    return true;
+  };
+
+  async function autoDialog() {
+    if (locked()) return;
+    const v = await form({
+      title: 'Enemigos automáticos', help: 'Configurá cada enemigo y después tocá «Juegan los enemigos». Vienen apagados.',
+      fields: [{ name: 'on', label: 'Prendidos', type: 'checkbox', value: view.auto?.on }, { name: 'damage', label: 'Restar el daño a los personajes automáticamente', type: 'checkbox', value: view.auto?.damage }],
+      extra: [['one', 'Configurar un enemigo']]
+    });
+    if (!v) return;
+    if (v.extra === 'one') return pick('Tocá el enemigo que querés configurar.', enemyDialog);
+    await send({ t: 'auto.set', on: v.on, damage: v.damage });
+  }
+
+  async function enemyDialog(t) {
+    if (!t || t.prop || t.linkId) return toast('Eso no es un enemigo.');
+    const a = t.auto || { on: true, target: 'cerca', style: 'cuerpo', name: 'Ataque', speed: 30, range: 60, bonus: 4, damage: '1d6+2' };
+    const v = await form({
+      title: `Turno de ${t.name}`,
+      fields: [{ name: 'on', label: 'Juega solo', type: 'checkbox', value: a.on },
+        { name: 'target', label: 'A quién elige', type: 'select', value: a.target, options: [['cerca', 'El más cercano'], ['debil', 'El que tiene menos vida'], ['azar', 'Al azar entre los que alcanza']] },
+        { name: 'style', label: 'Cómo pelea', type: 'select', value: a.style, options: [['cuerpo', 'Se acerca y golpea'], ['distancia', 'Se aleja y dispara'], ['quieto', 'No se mueve']] },
+        { name: 'name', label: 'Ataque o habilidad', value: a.name }, { name: 'bonus', label: 'Bono al ataque', type: 'number', value: a.bonus },
+        { name: 'damage', label: 'Daño (ej. 2d6+3)', value: a.damage }, { name: 'range', label: 'Alcance a distancia (pies)', type: 'number', value: a.range }, { name: 'speed', label: 'Velocidad (pies)', type: 'number', value: a.speed }]
+    });
+    if (!v) return;
+    await send({ t: 'token.update', id: t.id, auto: v });
+    if (!view.auto?.on) await send({ t: 'auto.set', on: true });
+    toast('Listo: tocá «Juegan los enemigos» cuando sea su turno.');
+  }
+
+  async function weatherDialog() {
+    if (locked()) return;
+    const v = await form({ title: 'Clima de la sala', fields: [{ name: 'weather', label: 'Lo ven todos', type: 'select', value: scene().weather || '', options: [['', 'Despejado'], ['lluvia', 'Lluvia'], ['nieve', 'Nieve'], ['brasas', 'Brasas'], ['niebla', 'Niebla']] }] });
+    if (v) send({ t: 'scene.update', id: scene().id, weather: v.weather });
+  }
+
+  async function playEnemies() {
+    const before = view.log.at(-1)?.id;
+    if (!(await send({ t: 'auto.run' }))) return;
+    const from = view.log.findIndex((l) => l.id === before);
+    toast(view.log.slice(from + 1).map((l) => l.text).join(' · '));
+  }
+
   function toolbox() {
     const modal = $('modal');
-    modal.innerHTML = `<form method="dialog"><h2>Caja del DM</h2><ul class="toolbox">${TOOLS.map(([id, name, help]) => `<li><button type="button" data-tool="${id}"><b>${name}</b><span>${help}</span></button></li>`).join('')}</ul><div class="btns"><button class="btn">Cerrar</button></div></form>`;
+    modal.innerHTML = `<form method="dialog"><h2>Caja del DM</h2><ul class="toolbox">${TOOLS.map(([id, name, help]) => `<li><button type="button" data-tool="${id}"><b>${name}</b><span>${help}</span></button></li>`).join('')}${[['auto', 'Enemigos automáticos', 'Cada enemigo elige objetivo, se mueve y ataca cuando vos lo pedís.'], ['weather', 'Clima', 'Lluvia, nieve, brasas o niebla sobre la sala.']].map(([id, name, help]) => `<li><button type="button" data-studio-tool="${id}"><b>${name}${view.studio ? '' : ' · Estudio'}</b><span>${help}</span></button></li>`).join('')}</ul><div class="btns"><button class="btn">Cerrar</button></div></form>`;
     modal.onclose = null;
     modal.showModal();
+    modal.querySelectorAll('[data-studio-tool]').forEach((b) => b.addEventListener('click', () => {
+      (b.dataset.studioTool === 'auto' ? autoDialog : weatherDialog)();
+    }));
     modal.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => {
       modal.close();
       setMode(b.dataset.tool);
@@ -661,7 +717,7 @@
     $('topbar').innerHTML = !dm() ? everyone.join('') : [
       ...everyone, tool('rules', 'shield', 'Permisos de los jugadores'), '<span class="sep"></span>',
       tool('timer', 'clock', 'Reloj compartido'), tool('speak', 'talk', 'Diálogo para todos'), tool('loot', 'loot', 'Cofre con botín', { pressed: mode === 'loot' }),
-      tool('toolbox', 'tools', 'Caja del DM', { pressed: ['poi', 'trap', 'keydoor', 'reveal'].includes(mode) }), tool('note', 'note', 'Cartel o nota', { pressed: mode === 'note' }), tool('lever', 'lever', 'Palanca', { pressed: mode === 'lever' }), tool('pad', 'pad', 'Teleport (entrada y salida)', { pressed: mode === 'pad' }),
+      tool('toolbox', 'tools', 'Caja del DM', { pressed: ['poi', 'trap', 'keydoor', 'reveal'].includes(mode) }), ...(view.auto?.on && view.studio ? [tool('autorun', 'play', 'Juegan los enemigos')] : []), tool('note', 'note', 'Cartel o nota', { pressed: mode === 'note' }), tool('lever', 'lever', 'Palanca', { pressed: mode === 'lever' }), tool('pad', 'pad', 'Teleport (entrada y salida)', { pressed: mode === 'pad' }),
       '<span class="sep"></span>', tool('map', 'map', 'Poner mapa'), tool('grid', 'grid', 'Editar la cuadrícula'), tool('sync', 'sync', 'Traer a todos a lo que estoy mirando'), tool('room', 'gear', 'Configurar la sala')
     ].join('');
   }
@@ -887,6 +943,7 @@
     loot: () => { setMode('loot'); renderTop(); toast('Tocá dónde va el cofre.'); },
     note: () => { setMode('note'); renderTop(); toast('Tocá dónde va la nota.'); },
     toolbox,
+    autorun: playEnemies,
     dice: () => window.BoardTable.toggleDice(),
     bag: () => window.BoardTable.openBag(),
     rules: () => window.BoardTable.openRules(),

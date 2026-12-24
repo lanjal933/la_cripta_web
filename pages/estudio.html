@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/shell.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estudio de la Cripta: dados, marcos y fichas animadas</title>
+    <meta name="description" content="Personalizá tus dados, marcos, fichas y retratos en La Cripta. Los colores de los dados son gratis.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/cripta.css">
+    <link rel="stylesheet" href="../css/tailwind.css">
+    <link rel="stylesheet" href="../css/studio.css">
+    <link rel="stylesheet" href="../css/estudio.css">
+</head>
+<body class="font-body text-white-warm min-h-screen">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider">La Cripta</a>
+                    <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
+                    <a href="mercado.html" class="nav-link text-sm uppercase tracking-wider">Mercado</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <main class="est">
+        <header class="est__head">
+            <h1>Estudio de la Cripta</h1>
+            <p>Cómo se ven tus dados, tu retrato y tu ficha. Los colores de los dados son gratis; el resto se ve en la mesa mientras tu apoyo esté activo.</p>
+        </header>
+        <aside class="est__plan" id="plan" aria-live="polite"></aside>
+        <div class="est__grid">
+            <form id="form" class="est__form"></form>
+            <section class="est__preview" aria-label="Vista previa">
+                <div class="est__tray"><canvas id="mesaCanvas" aria-hidden="true"></canvas></div>
+                <div class="est__throws">
+                    <button type="button" class="btn-secondary" data-throw="normal">Tirar</button>
+                    <button type="button" class="btn-secondary" data-throw="crit">Probar crítico</button>
+                    <button type="button" class="btn-secondary" data-throw="fumble">Probar pifia</button>
+                </div>
+                <div class="est__card" id="sample"></div>
+                <button type="button" class="btn-primary" id="save">Guardar</button>
+                <p id="msg" role="status"></p>
+            </section>
+        </div>
+    </main>
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/studio.js"></script>
+    <script src="../js/campaigns/mesa-dados.js"></script>
+    <script src="../js/core/estudio-page.js"></script>
+</body>
+</html>

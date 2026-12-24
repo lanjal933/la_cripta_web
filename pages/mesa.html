@@ -16,6 +16,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/mesa.css">
     <link rel="stylesheet" href="../css/tailwind.css">
+    <link rel="stylesheet" href="../css/studio.css">
 </head>
 <body class="font-body text-white-warm mesa-body">
     <div class="absolute inset-0 -z-10" style="background-image: url('../images/mundo_pc.webp'); background-size: cover; background-position: center center; background-repeat: no-repeat; background-attachment: fixed; filter: contrast(1.05) saturate(1.05) brightness(0.92) hue-rotate(5deg);"></div>
@@ -63,6 +64,7 @@
             <div class="mesa-console">
                 <div class="mesa-tray" id="mesaTray">
                     <canvas id="mesaCanvas" aria-hidden="true"></canvas>
+                    <a class="mesa-link mesa-style" href="estudio.html">Personalizar dados</a>
                     <div class="mesa-result" id="mesaResult" aria-live="polite"><p class="res__hint">Elegí una acción o tocá un dado.</p></div>
                 </div>
                 <div class="mesa-traytools">
@@ -144,6 +146,7 @@
 
     <script src="../js/api-config.js"></script>
     <script src="../js/api-client.js"></script>
+    <script src="../js/core/studio.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
     <script src="../js/character/item-icons.js"></script>
     <script src="../js/character/sheet/table.js"></script>

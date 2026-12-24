@@ -91,7 +91,7 @@
       }
       out.textContent = '…';
       await load3d();
-      if (window.MesaDados && !panel.hidden) await window.MesaDados.roll(faces);
+      if (window.MesaDados && !panel.hidden) await window.MesaDados.roll(faces, await window.CriptaStudio.worn());
       out.textContent = `${r.formula} = ${num(r.total)}`;
       addRoll(r);
     } catch (e) { out.textContent = e.message; }

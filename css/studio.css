@@ -1,0 +1,44 @@
+/* Retratos de la biblioteca: la imagen es una tira de 12 cuadros; se muestra uno. */
+img.art { object-fit: cover !important; object-position: 0 50%; }
+img.art--anim { animation: art-idle 2.4s steps(12, jump-none) infinite; }
+@keyframes art-idle { from { object-position: 0% 50%; } to { object-position: 100% 50%; } }
+
+/* Marcos del retrato: un aro de colores que gira por detrás de la imagen. */
+@property --ring-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.ring { border: 3px solid transparent !important; border-radius: 50% !important; overflow: hidden;
+  background: linear-gradient(#1a1526, #1a1526) padding-box, conic-gradient(from var(--ring-turn), var(--r1), var(--r2), var(--r3), var(--r2), var(--r1)) border-box !important;
+  box-shadow: 0 0 12px var(--r2); animation: ring-turn 3.5s linear infinite; }
+.ring img { border-radius: 50%; }
+@keyframes ring-turn { to { --ring-turn: 360deg; } }
+.ring--dorado { --r1: #8a5a12; --r2: #f4c869; --r3: #fff3cf; }
+.ring--arcano { --r1: #3b1d8f; --r2: #8b5cf6; --r3: #e2d6ff; }
+.ring--fuego { --r1: #8f1d0c; --r2: #ff6a2b; --r3: #ffd35c; }
+.ring--escarcha { --r1: #0f4c75; --r2: #58b8e8; --r3: #eafaff; }
+.ring--veneno { --r1: #14532d; --r2: #4ade80; --r3: #e5ffd0; }
+.ring--sangre { --r1: #3f0610; --r2: #c81e3a; --r3: #ff8a9b; }
+
+/* Fichas especiales del grupo */
+.skin-card { position: relative; border: 2px solid transparent !important;
+  background: linear-gradient(var(--c-bg), var(--c-bg)) padding-box, linear-gradient(var(--card-turn, 120deg), var(--c1), var(--c2), var(--c1)) border-box !important;
+  box-shadow: 0 6px 24px -10px var(--c2); animation: card-turn 8s linear infinite; }
+@property --card-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes card-turn { to { --card-turn: 360deg; } }
+.skin-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .09) 50%, transparent 60%) 200% 0 / 250% 100%; animation: card-shine 5s ease-in-out infinite; }
+@keyframes card-shine { 0%, 55% { background-position: 200% 0; } 100% { background-position: -100% 0; } }
+.skin-card--realeza { --c-bg: #1f1830; --c1: #8a5a12; --c2: #f4c869; }
+.skin-card--arcana { --c-bg: #1b1533; --c1: #3b1d8f; --c2: #a78bfa; }
+.skin-card--forja { --c-bg: #241414; --c1: #7c2d12; --c2: #ff7a2b; }
+.skin-card--glaciar { --c-bg: #111f2e; --c1: #164e63; --c2: #7dd3fc; }
+.skin-card--selva { --c-bg: #12211a; --c1: #14532d; --c2: #4ade80; }
+
+@media (prefers-reduced-motion: reduce) { img.art--anim, .ring, .skin-card, .skin-card::after { animation: none; } }
+
+/* Retrato dentro de las tarjetas de Personajes */
+.pj-face--pic { overflow: hidden; padding: 0; }
+.pj-face--pic img { width: 100%; height: 100%; border-radius: inherit; }
+.roll__pic img.art, .mc__portrait img.art { width: 100%; height: 100%; }
+.mesa-style { position: absolute; right: .6rem; top: .5rem; z-index: 2; font-size: .75rem; }
+
+/* Miniaturas de la biblioteca en cualquier lado: primer cuadro */
+img[src*="images/biblio/"] { object-fit: cover !important; object-position: 0 50%; }
