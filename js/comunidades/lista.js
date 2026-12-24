@@ -38,8 +38,21 @@
     $('mineBox').hidden = false;
     $('joinBox').hidden = false;
     $('newBtn').hidden = !data.canCreate;
+    $('askBox').hidden = data.canCreate;
     $('mine').innerHTML = mine.length ? mine.map(card).join('') : '<li class="com-tiles__empty">Todavía no sos parte de otra comunidad. Pedí una invitación o entrá con un enlace.</li>';
     if (invite) $('joinBox').scrollIntoView({ block: 'center' });
+    loadAll();
+  }
+
+  // Solo responde a la administración de Cripta20: para el resto la sección no aparece
+  async function loadAll() {
+    const me = await window.CriptaUI.getMe().catch(() => null);
+    if (me?.role !== 'ADMIN') return;
+    const all = await apiClient.get('/communities/all').catch(() => null);
+    if (!all?.length) return;
+    $('allBox').hidden = false;
+    $('all').innerHTML = all.map((c) => `<li><a href="comunidad.html?c=${encodeURIComponent(c.slug)}">${esc(c.name)}</a>
+      <small>${c.members} ${c.members === 1 ? 'miembro' : 'miembros'} · ${c.visibility === 'PRIVADA' ? 'privada' : 'abierta'} · plan ${esc(c.plan)}</small></li>`).join('');
   }
 
   $('newBtn').addEventListener('click', () => {

@@ -410,6 +410,8 @@
   const BOT_COMMANDS = { ver_pj: ['/ver_pj', 'Ver las fichas de la comunidad'], dar_xp: ['/dar_xp', 'Los DMs dan experiencia'], expediciones: ['/expediciones', 'Lista de próximas expediciones'], unirme: ['/unirme', 'Entrar a la comunidad sin invitación'] };
   const REMINDERS = { 0: 'No recordar', 1: '1 hora antes', 3: '3 horas antes', 24: '1 día antes' };
 
+  const DAYS = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+
   function discordPanel() {
     const bot = data.discord;
     if (!bot) return '<p class="craft-hint">No se pudo cargar el estado del bot.</p>';
@@ -425,23 +427,73 @@
     }
     const { guildName, channels, roles, seenAt, settings } = bot.link;
     const select = (name, label, items, prefix, none, hint) => `<label class="com-field">${label}<select name="${name}"><option value="">${none}</option>
-      ${items.map((i) => `<option value="${esc(i.id)}" ${settings[name] === i.id ? 'selected' : ''}>${prefix}${esc(i.name)}</option>`).join('')}</select><small>${hint}</small></label>`;
+      ${items.map((i) => `<option value="${esc(i.id)}" ${settings[name] === i.id ? 'selected' : ''}>${prefix}${esc(i.name)}${i.send === false ? ' (el bot no puede escribir)' : ''}</option>`).join('')}</select><small>${hint}</small></label>`;
+    // Lo de plan pago se ve siempre; se bloquea solo si no hay plan ni algo guardado para quitar
+    const locked = (saved) => (bot.extras || saved ? '' : 'disabled');
+    const paidNote = bot.extras ? '' : ' <em class="com-tag">Plan Gremio</em>';
+    const mute = [settings.announceChannelId, settings.reminderChannelId].some((id) => channels.find((c) => c.id === id)?.send === false);
     // El bot pasa cada minuto: si hace rato que no aparece, está apagado o sin permisos
     const stale = seenAt && Date.now() - new Date(seenAt).getTime() > 5 * 60000;
     const warn = stale ? '<p class="com-warn" role="status">El bot no responde hace rato. Puede estar apagado o ya no estar en tu servidor.</p>' : '';
     const head = `${warn}<p class="com-linked"><b>${esc(guildName || 'Servidor vinculado')}</b> ${seenAt
       ? `<small>El bot lo vio ${esc(fmtDateTime(seenAt))}</small>`
       : '<small>Esperando al bot: tarda hasta un minuto.</small>'}</p>`;
+    const cannot = mute ? '<p class="com-warn" role="status">Al bot le faltan permisos en un canal elegido. Dale “Ver canal”, “Enviar mensajes” e “Insertar enlaces”.</p>' : '';
     const form = !seenAt ? `<div class="com-row">${btn('botreload', 'Actualizar')}</div>` : `<form class="com-fields" data-form="bot">
         <fieldset class="com-checks"><legend>Comandos activos</legend>
           ${Object.entries(BOT_COMMANDS).map(([key, [name, what]]) => `<label><input type="checkbox" name="${key}" ${settings.commands[key] ? 'checked' : ''}><span><code>${name}</code> ${what}</span></label>`).join('')}</fieldset>
         ${select('announceChannelId', 'Canal de anuncios', channels, '#', 'No anunciar', 'Las expediciones publicadas en la web se anuncian acá.')}
         ${select('pingRoleId', 'Rol a mencionar', roles, '@', 'Nadie', 'Se menciona en cada anuncio.')}
-        <label class="com-field">Recordatorio<select name="reminderHours">${Object.entries(REMINDERS).map(([h, label]) => `<option value="${h}" ${settings.reminderHours === Number(h) ? 'selected' : ''}>${label}</option>`).join('')}</select><small>Avisa en el canal de anuncios y menciona a quienes van.</small></label>
+        <label class="com-field"><span>Mensaje del anuncio${paidNote}</span><input name="announceText" maxlength="200" value="${esc(settings.announceText)}" placeholder="Ej.: Nueva misión en el tablón: {titulo}" ${locked(settings.announceText)}><small>Va arriba de la tarjeta. {titulo} se cambia por el nombre de la expedición.</small></label>
+        <label class="com-field">Recordatorio<select name="reminderHours">${Object.entries(REMINDERS).map(([h, label]) => `<option value="${h}" ${settings.reminderHours === Number(h) ? 'selected' : ''}>${label}</option>`).join('')}</select><small>Cuánto antes de empezar avisa el bot.</small></label>
+        ${select('reminderChannelId', 'Canal de recordatorios', channels, '#', 'El de anuncios', 'Para no llenar el canal de anuncios.')}
+        <fieldset class="com-checks"><legend>En los recordatorios</legend>
+          <label><input type="checkbox" name="mentionPlayers" ${settings.mentionPlayers ? 'checked' : ''}><span>Mencionar a quienes van</span></label></fieldset>
+        <label class="com-field"><span>Resumen semanal${paidNote}</span><select name="summaryDay" ${locked(settings.summaryDay !== null)}><option value="">No enviar</option>
+          ${DAYS.map((d, i) => `<option value="${i}" ${settings.summaryDay === i ? 'selected' : ''}>Los ${d}</option>`).join('')}</select><small>Las expediciones de los próximos 7 días, al mediodía de Argentina.</small></label>
         ${select('dmRoleId', 'Rol de DM', roles, '@', 'Ninguno', 'Los miembros con este rol pueden usar los comandos de DM desde Discord.')}
-        <div class="com-row"><button type="submit" class="btn-primary">Guardar ajustes</button></div>
-        <p class="craft-hint">El bot aplica los cambios en un minuto.</p></form>`;
-    return `${head}${form}<div class="com-row">${btn('unlink', 'Desvincular servidor', {}, 'com-link')}</div>`;
+        <div class="com-row"><button type="submit" class="btn-primary">Guardar ajustes</button>
+          ${settings.announceChannelId ? btn('bottest', bot.link.testPending ? 'Prueba en camino' : 'Enviar mensaje de prueba') : ''}</div>
+        <p class="craft-hint">El bot aplica los cambios en un minuto.</p></form>
+        <details class="com-does"><summary>Qué hace y qué no hace el bot en tu servidor</summary>
+          <ul><li>Responde solo los comandos que dejás activos.</li>
+            <li>Publica anuncios, recordatorios y resumen en los canales que elegís.</li>
+            <li>Lee los nombres de canales y roles para que puedas elegirlos acá.</li>
+            <li>No lee ni guarda conversaciones, no modera, no crea ni borra canales o roles.</li>
+            <li>No toca nada de La Cripta ni de otras comunidades.</li></ul></details>`;
+    return `${head}${cannot}${form}<div class="com-row">${btn('unlink', 'Desvincular servidor', {}, 'com-link')}</div>`;
+  }
+
+  const LIMITS = { members: 'Miembros', openExpeditions: 'Expediciones abiertas', scenes: 'Escenas compartidas' };
+  const day = (iso) => new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
+  const perks = (p) => [`${p.members} miembros`, `${p.openExpeditions} expediciones abiertas a la vez`, `${p.scenes} escenas compartidas`, `${p.gallery} fotos de portada`,
+    ...(p.botExtras ? ['Mensaje propio en los anuncios', 'Resumen semanal del bot'] : ['Anuncios y recordatorios del bot'])];
+
+  function planPanel() {
+    const p = data.plan;
+    if (!p) return '<p class="craft-hint">No se pudo cargar el plan.</p>';
+    const names = Object.fromEntries(p.catalog.map((c) => [c.id, c.name]));
+    const current = names[p.plan] || 'Sin límites';
+    const lapsed = p.plan === 'libre' && p.paidPlan !== 'libre' && p.until;
+    const meters = Object.entries(LIMITS).map(([k, label]) => {
+      const max = p.limits[k], used = p.usage[k];
+      return `<li><span>${label}</span><span class="com-meter" aria-hidden="true"><i style="width:${max ? Math.min(100, (used / max) * 100) : 0}%"></i></span><span>${used}${max ? ` de ${max}` : ''}</span></li>`;
+    }).join('');
+    const offer = p.plan === 'global' ? '' : `<div class="com-plans">${p.catalog.map((c) => `<article ${c.id === p.plan ? 'aria-current="true"' : ''}>
+        <h3>${esc(c.name)}</h3><p class="com-price">${c.id === 'libre' ? 'Gratis' : esc(c.price || 'Precio a definir')}</p>
+        <ul>${perks(c).map((x) => `<li>${x}</li>`).join('')}</ul>
+        ${c.id === p.plan ? '<p class="craft-hint">Tu plan actual</p>' : c.id === 'libre' ? '' : c.checkoutUrl
+    ? `<a class="btn-secondary" href="${esc(c.checkoutUrl)}" target="_blank" rel="noopener">Contratar ${esc(c.name)}</a>`
+    : '<p class="craft-hint">Todavía no se puede contratar desde la web.</p>'}</article>`).join('')}</div>`;
+    const manual = data.platformAdmin && p.plan !== 'global' ? `<form class="com-row com-manual" data-form="plan">
+        <label>Plan<select name="plan">${p.catalog.map((c) => `<option value="${c.id}" ${c.id === p.plan ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+        <label>Meses<input name="months" type="number" min="1" max="24" value="1"></label>
+        <button type="submit" class="btn-secondary">Activar a mano</button></form>` : '';
+    const history = p.payments.length ? `<h3>Movimientos</h3><ul class="g-list small">${p.payments.map((m) => `<li><span>${esc(names[m.plan] || m.plan)}${m.months ? ` · ${m.months} ${m.months === 1 ? 'mes' : 'meses'}` : ''}
+        <small>${esc(day(m.createdAt))} · ${m.provider === 'manual' ? 'activado por Cripta20' : esc(m.provider)}</small></span></li>`).join('')}</ul>` : '';
+    return `<p class="com-linked"><b>${esc(current)}</b> ${p.plan !== 'libre' && p.until ? `<small>Hasta el ${esc(day(p.until))}</small>` : ''}</p>
+      ${lapsed ? `<p class="com-warn" role="status">Tu plan venció el ${esc(day(p.until))}. No se borró nada; los extras están en pausa.</p>` : ''}
+      <ul class="com-usage">${meters}</ul>${offer}${manual}${history}`;
   }
 
   const inviteUrl = (code) => new URL(`comunidades.html?invitacion=${enc(code)}`, location.href).href;
@@ -449,13 +501,31 @@
       <span>…${esc(i.code.slice(-5))} <small>${i.uses} ${i.uses === 1 ? 'uso' : 'usos'}${i.maxUses ? ` de ${i.maxUses}` : ''} · vence ${esc(fmtDateTime(i.expiresAt))}</small></span>
       <span class="com-tools">${copyBtn(inviteUrl(i.code), 'Copiar enlace')}${btn('revoke', 'Anular', { id: i.id }, 'com-link')}</span></li>`).join('')}</ul>` : '');
 
+  // Lo que le falta a una comunidad nueva para que la gente pueda jugar. Se va solo al completarlo.
+  function firstSteps() {
+    const bot = data.discord?.link;
+    const steps = [
+      ['textos', 'Contá de qué va tu mesa', !!(com.description || look().about)],
+      ['discord', 'Sumá el bot a tu servidor', !!bot],
+      ['discord', 'Elegí el canal de anuncios', !!bot?.settings.announceChannelId],
+      ['invitar', 'Invitá a tu gente', data.people > 1],
+      [null, 'Publicá la primera expedición', data.exps.length > 0]
+    ];
+    const done = steps.filter(([, , ok]) => ok).length;
+    if (done === steps.length) return '';
+    return `<section class="com-first" aria-labelledby="firstTitle"><h2 id="firstTitle">Primeros pasos <small>${done} de ${steps.length}</small></h2>
+      <ul>${steps.map(([to, label, ok]) => `<li class="${ok ? 'is-done' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span>
+        ${ok ? `<span>${label}<em class="com-sr"> (listo)</em></span>` : to ? btn('jump', label, { to }, 'com-link') : btn('tab', label, { tab: 'expediciones' }, 'com-link')}</li>`).join('')}</ul></section>`;
+  }
+
   function admin() {
     const l = look();
     const color = com.color || '#7b5ce8';
-    const index = [['imagenes', 'Imágenes'], ['estilo', 'Estilo'], ['textos', 'Textos'], ['invitar', 'Invitar'], ['discord', 'Discord'], ['datos', 'Acceso'], ...(is('OWNER') ? [['riesgo', 'Borrar']] : [])];
+    const index = [['imagenes', 'Imágenes'], ['estilo', 'Estilo'], ['textos', 'Textos'], ['invitar', 'Invitar'], ['discord', 'Discord'], ['plan', 'Plan'], ['datos', 'Acceso'], ...(is('OWNER') ? [['riesgo', 'Borrar']] : [])];
     return `<div class="com-admin">
       <nav class="com-index" aria-label="Apartados de administración">${index.map(([to, label]) => btn('jump', label, { to }, 'com-link')).join('')}</nav>
       <div class="com-sets">
+      ${firstSteps()}
       ${block('imagenes', 'Imágenes', 'Tocá una para cambiarla. Se guardan al instante.', `
         <div class="com-photos">${picture('banner', com.banner, 'Banner')}${picture('logo', com.logo, 'Logo')}</div>
         <h3>Fotos de la portada <small>${l.gallery.length} de 4</small></h3>
@@ -476,6 +546,7 @@
       </form>
       ${block('invitar', 'Invitar', 'El enlace dura 7 días.', `<div class="com-row">${btn('invite', 'Crear enlace de invitación')}</div><p id="inviteOut" class="craft-hint"></p>${inviteList()}`)}
       ${block('discord', 'Bot de Discord', 'Sumá el bot a tu servidor y decidí qué hace ahí.', discordPanel())}
+      ${block('plan', 'Plan', 'Lo que entra en tu comunidad. Lo paga la comunidad, no cada jugador.', planPanel())}
       ${block('datos', 'Acceso', 'Nombre y quién puede entrar.', `<form class="com-fields" data-form="settings">
           <label class="com-field">Nombre<input name="name" maxlength="60" minlength="3" required value="${esc(com.name)}"></label>
           <label class="com-field">Quién puede entrar<select name="visibility">
@@ -592,17 +663,19 @@
       return;
     }
     try {
-      const [chars, exps, roster, camps, pending, discord, invites, members] = await Promise.all([
+      const [chars, exps, roster, camps, pending, discord, invites, members, plan, me] = await Promise.all([
         apiClient.listCharacters(), api('/expeditions?scope=upcoming'), api(`${path}/characters?limit=8`), api(`${path}/campaigns`),
         is('DM') ? api('/characters/review/pending') : null,
         is('ADMIN') ? api(`${path}/discord`).catch(() => null) : null,
         is('ADMIN') ? api(`${path}/invites`).catch(() => null) : null,
-        api(`${path}/members?limit=1`).catch(() => null)
+        api(`${path}/members?limit=1`).catch(() => null),
+        is('ADMIN') ? api(`${path}/plan`).catch(() => null) : null,
+        is('ADMIN') ? CriptaUI.getMe().catch(() => null) : null
       ]);
       mine = chars.filter((c) => c.community?.slug === slug);
       expeditions = exps;
       const people = members?.counts ? Object.values(members.counts).reduce((a, b) => a + b, 0) : null;
-      data = { exps, roster, camps, pending, discord, invites, people, when: data.when, onlyMine: data.onlyMine };
+      data = { exps, roster, camps, pending, discord, invites, people, plan, platformAdmin: me?.role === 'ADMIN', when: data.when, onlyMine: data.onlyMine };
       if (data.when === 'past') data.past = await api('/expeditions?scope=past');
       show(tab);
     } catch (e) { fail(e.message, true); }
@@ -721,6 +794,7 @@
       } catch (e) { toast(e.message, 'error'); }
     },
     botreload: () => run(async () => {}),
+    bottest: () => run(() => api(`${path}/discord/test`, 'POST', {}), 'El bot publica la prueba en menos de un minuto'),
     copy: async (d) => {
       try { await navigator.clipboard.writeText(d.text); toast('Copiado'); } catch { toast('No se pudo copiar: seleccionalo a mano', 'error'); }
     },
@@ -780,8 +854,18 @@
       announceChannelId: f.elements.announceChannelId.value,
       pingRoleId: f.elements.pingRoleId.value,
       reminderHours: Number(f.elements.reminderHours.value),
-      dmRoleId: f.elements.dmRoleId.value
+      dmRoleId: f.elements.dmRoleId.value,
+      reminderChannelId: f.elements.reminderChannelId.value,
+      mentionPlayers: f.elements.mentionPlayers.checked,
+      // Un campo bloqueado por el plan no se manda: queda como estaba
+      ...(f.elements.announceText.disabled ? {} : { announceText: f.elements.announceText.value }),
+      ...(f.elements.summaryDay.disabled ? {} : { summaryDay: f.elements.summaryDay.value === '' ? null : Number(f.elements.summaryDay.value) })
     }), 'Ajustes guardados'),
+    plan: async (f) => {
+      const { plan, months } = f.elements;
+      const r = await ask('Cambiar el plan a mano', { body: `${com.name} pasa a ${plan.selectedOptions[0].textContent}. Queda anotado en los movimientos.`, confirmLabel: 'Activar' });
+      if (r.ok) await run(() => api(`${path}/plan`, 'POST', { plan: plan.value, months: Number(months.value) }), 'Plan actualizado');
+    },
     settings: (f) => run(() => api(path, 'PATCH', Object.fromEntries(new FormData(f))), 'Cambios guardados')
   };
 

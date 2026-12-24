@@ -395,3 +395,33 @@ body:has(.com-modal[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .com-tiles a { transition: none; } }
 /* El menú del sitio se esconde al bajar: las pestañas suben con él */
 body:has(> nav.is-hidden) .com-tabs { top: 0; }
+
+/* ── Plan de la comunidad y ajustes del bot ── */
+.com-usage { list-style: none; padding: 0; margin: 1.2rem 0 1.8rem; display: grid; gap: 0.7rem; max-width: 34rem; }
+.com-usage li { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 6rem; gap: 1rem; align-items: center; font-variant-numeric: tabular-nums; }
+.com-usage li > :last-child { text-align: right; color: var(--ink-3); }
+.com-usage .com-meter { width: 100%; }
+.com-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); border-top: 1px solid var(--rule); }
+.com-plans article { padding: 1.4rem 1.2rem 1.4rem 0; display: flex; flex-direction: column; gap: 0.6rem; align-items: flex-start; }
+.com-plans article[aria-current] { box-shadow: inset 0 3px 0 var(--com); }
+.com-plans h3 { margin: 0; }
+.com-price { font-size: 1.25rem; margin: 0; }
+.com-plans ul { margin: 0; padding-left: 1.1rem; color: var(--ink-3); font-size: 0.92rem; line-height: 1.7; }
+.com-plans :is(a, .craft-hint) { margin-top: auto; }
+.com-manual { align-items: flex-end; margin-top: 1.6rem; }
+.com-manual label { display: grid; gap: 0.35rem; font-size: 0.9rem; font-weight: 600; }
+.com-manual input { width: 6rem; }
+.com-tag { font-style: normal; font-weight: 400; font-size: 0.82rem; color: var(--ink-3); margin-left: 0.4rem; }
+.com-does { margin: 1.4rem 0; max-width: 34rem; }
+.com-does summary { cursor: pointer; font-weight: 600; }
+.com-does ul { color: var(--ink-3); line-height: 1.7; padding-left: 1.1rem; }
+.com-page .com-field :is(input, select):disabled { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 40rem) { .com-usage li { grid-template-columns: minmax(0, 1fr) 4rem 5rem; } }
+
+/* Primeros pasos de una comunidad nueva */
+.com-first { border-left: 3px solid var(--com, #7b5ce8); padding: 0.25rem 0 0.25rem 1rem; margin-bottom: 2rem; }
+.com-first h2 small { font-weight: 400; opacity: 0.7; }
+.com-first ul { display: grid; gap: 0.4rem; margin-top: 0.5rem; }
+.com-first li { display: flex; gap: 0.6rem; align-items: baseline; }
+.com-first .is-done { opacity: 0.6; }
+.com-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

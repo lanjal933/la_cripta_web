@@ -54,6 +54,8 @@
             <div class="craft-actions"><button type="button" class="btn-primary" id="newBtn" hidden>+ Comunidad</button></div>
         </section>
 
+        <p data-static class="craft-hint" id="askBox" hidden>¿Querés una para tu servidor? Pedila en el <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener">Discord de La Cripta</a>.</p>
+
         <section data-static class="g-panel" id="joinBox" hidden aria-labelledby="joinTitle">
             <h2 class="craft-h" id="joinTitle">Unirme con una invitación</h2>
             <form class="g-inline" id="joinForm"><input id="joinCode" placeholder="Código o enlace de invitación" autocomplete="off" required><button type="submit" class="btn-secondary">Unirme</button></form>
@@ -68,8 +70,14 @@
                 <label>Quién puede entrar<select name="visibility"><option value="PRIVADA">Solo con invitación</option><option value="PUBLICA">Cualquiera con el enlace</option></select></label>
                 <label class="wide">Descripción<textarea name="description" maxlength="500"></textarea></label>
                 <p class="craft-hint wide" id="slugHint" aria-live="polite"></p>
+                <p class="craft-hint wide">Al crearla aceptás las <a href="legal.html#comunidades">condiciones para comunidades</a>.</p>
                 <div class="craft-actions wide"><button type="submit" class="btn-primary">Crear comunidad</button></div>
             </form>
+        </section>
+
+        <section data-static class="g-panel" id="allBox" hidden aria-labelledby="allTitle">
+            <h2 class="craft-h" id="allTitle">Todas las comunidades (administración)</h2>
+            <ul class="g-list small" id="all"></ul>
         </section>
     </main>
 
