@@ -129,6 +129,57 @@
       (it.why ? '<p class="rv-why"><b>Por qué:</b> ' + md(it.why) + '</p>' : '') + fix(it) + '</article>';
   }
 
+  var HOLD_MS = 5000;
+
+  function closeBlock(d) {
+    if (d.closedAt) {
+      return '<aside class="rv-close is-closed" role="status"><h3>\u2705 Revisión cerrada</h3><p>Ya podés mandar otro personaje: andá al canal de revisión en Discord y tocá <b>Iniciar revisión automática</b>.</p></aside>';
+    }
+    return '<aside class="rv-close"><h3>¿Querés revisar otro personaje?</h3><p class="rv-muted">Solo se puede tener una revisión abierta por vez. Cerrá esta para mandar otra.</p>' +
+      '<button type="button" class="btn-secondary" id="rv-close-open">Cerrar esta revisión</button></aside>' +
+      '<dialog class="rv-dialog" id="rv-dialog" aria-labelledby="rv-dialog-title"><h3 id="rv-dialog-title">\u26A0\uFE0F ¿Cerrar la revisión de ' + esc(d.name) + '?</h3>' +
+      '<p>El bot deja de revisar este hilo y los guías no la van a mirar. No se puede deshacer, pero tu personaje <b>no se borra</b>.</p>' +
+      '<button type="button" class="rv-hold" id="rv-hold"><span>Mantené apretado 5 s para cerrar</span></button>' +
+      '<p class="rv-muted" id="rv-close-msg" aria-live="polite"></p>' +
+      '<button type="button" class="btn-secondary" id="rv-close-cancel">Cancelar</button></dialog>';
+  }
+
+  // Confirmar y mantener apretado 5 segundos: soltar antes lo cancela
+  function bindClose() {
+    var open = document.getElementById('rv-close-open');
+    if (!open) return;
+    var dlg = document.getElementById('rv-dialog'), hold = document.getElementById('rv-hold'), msg = document.getElementById('rv-close-msg');
+    var label = hold.firstChild, idle = label.textContent, timer = null, tick = null, busy = false;
+    function reset() {
+      clearTimeout(timer); clearInterval(tick); timer = null;
+      hold.classList.remove('holding'); label.textContent = idle;
+    }
+    function start() {
+      if (timer || busy) return;
+      var left = HOLD_MS / 1000;
+      msg.textContent = '';
+      hold.classList.add('holding');
+      label.textContent = 'Seguí apretando… ' + left;
+      tick = setInterval(function () { left -= 1; if (left > 0) label.textContent = 'Seguí apretando… ' + left; }, 1000);
+      timer = setTimeout(send, HOLD_MS);
+    }
+    function send() {
+      reset(); busy = true; hold.disabled = true; label.textContent = 'Cerrando…';
+      fetch(API + '/public/reviews/' + encodeURIComponent(token) + '/close', { method: 'POST' })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function () { dlg.close(); lastStamp = null; load(true); })
+        .catch(function () { busy = false; hold.disabled = false; label.textContent = idle; msg.textContent = '\u274C No pude cerrarla. Probá de nuevo en un rato.'; });
+    }
+    open.addEventListener('click', function () { msg.textContent = ''; dlg.showModal(); });
+    document.getElementById('rv-close-cancel').addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('close', reset);
+    hold.addEventListener('pointerdown', function (e) { if (e.button === 0) start(); });
+    ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(function (n) { hold.addEventListener(n, reset); });
+    hold.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) start(); } });
+    hold.addEventListener('keyup', reset);
+    hold.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+
   function render(d) {
     var done = doneSet();
     document.title = 'Revisión de ' + clean(d.name) + ' · La Cripta';
@@ -168,7 +219,9 @@
       (d.sections.length ? '<nav class="rv-nav" aria-label="Secciones">' + nav + '</nav>' : '<p class="rv-empty">\u2705 No encontré nada para corregir.</p>') +
       sections +
       howTo(d) +
+      closeBlock(d) +
       '<p class="rv-foot">Cripta20 es la ficha oficial: Nivel20 tiene que quedar igual a ella. La revisión del bot no reemplaza al revisor oficial.</p>';
+    bindClose();
 
     root.querySelectorAll('input[data-k]').forEach(function (cb) {
       cb.addEventListener('change', function () {
@@ -188,6 +241,8 @@
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (d) {
         if (d.updatedAt === lastStamp) return;
+        var dlg = document.getElementById('rv-dialog');
+        if (dlg && dlg.open && !first) return; // no redibujar mientras está confirmando
         var updated = lastStamp !== null;
         lastStamp = d.updatedAt;
         render(d);
