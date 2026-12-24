@@ -1535,3 +1535,13 @@ html[data-gate="world"]:not(.cripta-world) body > *:not(nav):not(.world-lock):no
 .cripta-subnav a { font-family: var(--font-ui, system-ui, sans-serif); font-weight: 700; letter-spacing: 0.06em; font-size: 1rem; color: var(--ink-2, #bdb2cc); text-decoration: none; padding: 0.15rem 0; border-bottom: 2px solid transparent; transition: color 0.15s ease, border-color 0.15s ease; }
 .cripta-subnav a:hover { color: var(--ink, #ece4d3); }
 .cripta-subnav a.is-active { color: var(--ink, #ece4d3); border-bottom-color: var(--seal, #7e5bef); }
+
+/* Aviso para mandar el personaje a revisar en Discord */
+.review-call { color: var(--seal-ink, #a78bfa); font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; }
+.review-banner { grid-column: 1 / -1; margin: 0 0 0.75rem; padding: 0.75rem 1rem; border-left: 3px solid var(--seal-hi, #7b5ce8); background: rgba(123, 92, 232, 0.1); }
+
+/* Aviso: falta vincular Discord */
+.link-notice { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; width: min(22rem, calc(100vw - 2rem)); padding: 1rem 1.15rem; background: var(--bg-card); border: 1px solid var(--violet-primary); border-radius: var(--radius-md); box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7); }
+.link-notice p { margin: 0 0 0.6rem; font-size: 0.95rem; }
+.link-notice .link-notice__title { font-weight: 700; font-size: 1.05rem; }
+.link-notice__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }

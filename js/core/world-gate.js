@@ -52,7 +52,7 @@
       '<div class="world-lock__folio">' +
         '<h1 id="worldLockTitle" class="world-lock__title">Tenés que tener un personaje activo</h1>' +
         '<p class="world-lock__text">' + (page === 'market' || page === 'mercado' ? 'El Mercado' : 'La Cripta (lore, mapa, ciudades, facciones y juegos)') +
-          ' se abre cuando tenés un <strong>personaje aprobado</strong>. Crealo y pedí que lo verifiquen en el Discord.</p>' +
+          ' se abre cuando tenés un <strong>personaje aprobado</strong>. Crealo y <a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">ponelo a revisar acá</a>.</p>' +
         '<div class="world-lock__actions">' +
           '<a class="btn-primary" href="' + href('creacion-personaje.html') + '">Crear mi personaje</a>' +
           (loggedIn

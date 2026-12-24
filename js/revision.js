@@ -7,6 +7,7 @@
   var root = document.getElementById('rv-root');
   // Iconos de línea, como los del resto de la web. Los únicos emojis son ❌ ✅ ⚠️
   var PATHS = {
+    inicio: '<path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h6M9 16h6"/>',
     caracteristicas: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     equipo: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
     trasfondo: '<path d="M5 4h13a1 1 0 0 1 1 1v15H6a1 1 0 0 1-1-1zM5 19a1 1 0 0 1 1-1h13"/>',
@@ -92,6 +93,28 @@
     return '<dl class="rv-vs"><div><dt>En Nivel20</dt><dd>' + md(c.n20) + '</dd></div><div><dt>En Cripta20</dt><dd>' + md(c.c20) + '</dd></div></dl>';
   }
 
+  // Fases: en cuál está, qué viene después y la diapositiva con el pato
+  var SLIDES = location.pathname.replace(/[^/]*$/, '') + '../images/revision/';
+  var BOOKS = 'https://discord.com/channels/1467738240567083133/1467936484123349115';
+  var STATE = { done: ['\u2705', 'completa'], now: ['', 'estás acá'], locked: ['', 'bloqueada'] };
+  function phases(d) {
+    if (!d.phases) return '';
+    var file = d.phase.number ? 'fase-' + d.phase.number + '.png' : 'fase-lista.png';
+    var list = d.phases.map(function (p, i) {
+      return '<li class="' + esc(p.state) + '"><span class="rv-step">' + (STATE[p.state][0] || (i + 1)) + '</span><span>' + esc(p.title) +
+        '<small>' + STATE[p.state][1] + '</small></span></li>';
+    }).join('');
+    var tips = d.phase.tips && d.phase.tips.length ? '<ul class="rv-tips">' + d.phase.tips.map(function (t) { return '<li>' + md(t) + '</li>'; }).join('') + '</ul>' : '';
+    var books = d.phase.key === 'inicio' ? '<p><a class="btn-secondary" target="_blank" rel="noopener" href="' + BOOKS + '">Abrir los links de los libros ' + ico('out') + '</a></p>' : '';
+    return '<section class="rv-phases"><h2>' + esc(d.phase.title) + '</h2><ol class="rv-path">' + list + '</ol>' +
+      '<img class="rv-slide" src="' + SLIDES + file + '?v=1" width="1200" height="630" alt="Diapositiva de ' + esc(d.phase.title) + '">' + tips + books + '</section>';
+  }
+  function howTo(d) {
+    var steps = d.next ? d.next.map(function (s) { return '<li>' + md(s) + '</li>'; }).join('')
+      : '<li>Corregí lo de arriba.</li><li>En Nivel20 tocá <b>Imprimir en PDF</b>, hoja <b>Clásica</b>.</li><li>Volvé a tu hilo de Discord y tocá <b>Subir PJ arreglado</b>.</li>';
+    return '<aside class="rv-how"><h3>' + ico('upload') + 'Cómo seguir</h3><ol>' + steps + '</ol><p class="rv-muted">Esta página se actualiza sola.</p></aside>';
+  }
+
   function doneSet() { try { return JSON.parse(localStorage.getItem('rv-done-' + token) || '{}'); } catch (e) { return {}; } }
   function saveDone(set) { try { localStorage.setItem('rv-done-' + token, JSON.stringify(set)); } catch (e) { /* sin almacenamiento */ } }
 
@@ -106,10 +129,61 @@
       (it.why ? '<p class="rv-why"><b>Por qué:</b> ' + md(it.why) + '</p>' : '') + fix(it) + '</article>';
   }
 
+  var HOLD_MS = 5000;
+
+  function closeBlock(d) {
+    if (d.closedAt) {
+      return '<aside class="rv-close is-closed" role="status"><h3>\u2705 Revisión cerrada</h3><p>Ya podés mandar otro personaje: andá al canal de revisión en Discord y tocá <b>Iniciar revisión automática</b>.</p></aside>';
+    }
+    return '<aside class="rv-close"><h3>¿Querés revisar otro personaje?</h3><p class="rv-muted">Solo se puede tener una revisión abierta por vez. Cerrá esta para mandar otra.</p>' +
+      '<button type="button" class="btn-secondary" id="rv-close-open">Cerrar esta revisión</button></aside>' +
+      '<dialog class="rv-dialog" id="rv-dialog" aria-labelledby="rv-dialog-title"><h3 id="rv-dialog-title">\u26A0\uFE0F ¿Cerrar la revisión de ' + esc(d.name) + '?</h3>' +
+      '<p>El bot deja de revisar este hilo y los guías no la van a mirar. No se puede deshacer, pero tu personaje <b>no se borra</b>.</p>' +
+      '<button type="button" class="rv-hold" id="rv-hold"><span>Mantené apretado 5 s para cerrar</span></button>' +
+      '<p class="rv-muted" id="rv-close-msg" aria-live="polite"></p>' +
+      '<button type="button" class="btn-secondary" id="rv-close-cancel">Cancelar</button></dialog>';
+  }
+
+  // Confirmar y mantener apretado 5 segundos: soltar antes lo cancela
+  function bindClose() {
+    var open = document.getElementById('rv-close-open');
+    if (!open) return;
+    var dlg = document.getElementById('rv-dialog'), hold = document.getElementById('rv-hold'), msg = document.getElementById('rv-close-msg');
+    var label = hold.firstChild, idle = label.textContent, timer = null, tick = null, busy = false;
+    function reset() {
+      clearTimeout(timer); clearInterval(tick); timer = null;
+      hold.classList.remove('holding'); label.textContent = idle;
+    }
+    function start() {
+      if (timer || busy) return;
+      var left = HOLD_MS / 1000;
+      msg.textContent = '';
+      hold.classList.add('holding');
+      label.textContent = 'Seguí apretando… ' + left;
+      tick = setInterval(function () { left -= 1; if (left > 0) label.textContent = 'Seguí apretando… ' + left; }, 1000);
+      timer = setTimeout(send, HOLD_MS);
+    }
+    function send() {
+      reset(); busy = true; hold.disabled = true; label.textContent = 'Cerrando…';
+      fetch(API + '/public/reviews/' + encodeURIComponent(token) + '/close', { method: 'POST' })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+        .then(function () { dlg.close(); lastStamp = null; load(true); })
+        .catch(function () { busy = false; hold.disabled = false; label.textContent = idle; msg.textContent = '\u274C No pude cerrarla. Probá de nuevo en un rato.'; });
+    }
+    open.addEventListener('click', function () { msg.textContent = ''; dlg.showModal(); });
+    document.getElementById('rv-close-cancel').addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('close', reset);
+    hold.addEventListener('pointerdown', function (e) { if (e.button === 0) start(); });
+    ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach(function (n) { hold.addEventListener(n, reset); });
+    hold.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) start(); } });
+    hold.addEventListener('keyup', reset);
+    hold.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+
   function render(d) {
     var done = doneSet();
     document.title = 'Revisión de ' + clean(d.name) + ' · La Cripta';
-    var delta = d.delta ? '<ul class="rv-facts"><li>Corregidos: <b>' + d.delta.fixed + '</b></li><li>Pendientes: <b>' + d.delta.pending + '</b></li><li>Nuevos: <b>' + d.delta.new + '</b></li></ul>' : '';
+    var delta = d.delta ? '<ul class="rv-facts"><li>Corregidos: <b>' + d.delta.fixed + '</b></li><li>Pendientes: <b>' + d.delta.pending + '</b></li></ul>' : '';
     var links = '';
     if (safeUrl(d.links && d.links.nivel20)) links += '<a class="btn-primary" target="_blank" rel="noopener" href="' + safeUrl(d.links.nivel20) + '">Abrir mi ficha en Nivel20 ' + ico('out') + '</a>';
     if (safeUrl(d.links && d.links.cripta20)) links += '<a class="btn-secondary" target="_blank" rel="noopener" href="' + safeUrl(d.links.cripta20) + '">Abrir mi personaje en Cripta20 ' + ico('out') + '</a>';
@@ -137,16 +211,17 @@
       '<p class="rv-kicker">Revisión n.º ' + d.number + ' · reglas D&amp;D ' + esc(d.edition) + '</p>' +
       '<h1>' + esc(d.name) + '</h1><p class="rv-verdict">' + md(d.verdict) + '</p>' + delta +
       '<div class="rv-links">' + links + '</div>' +
-      '<div class="rv-progress"><p>' + d.progress.ok + ' de ' + d.progress.total + ' secciones bien \u2705</p><div aria-hidden="true">' + segs + '</div></div></div></header>' +
+      '<div class="rv-progress"><p>' + d.progress.ok + ' de ' + d.progress.total + ' ' + (d.phases ? 'fases completas' : 'secciones bien') + ' \u2705</p><div aria-hidden="true">' + segs + '</div></div></div></header>' +
       '<div class="rv-counts"><div class="bad"><strong>' + d.bad + '</strong>obligatorios \u274C</div><div class="warn"><strong>' + d.warn + '</strong>a revisar \u26A0\uFE0F</div>' +
-      '<div class="ok"><strong>' + d.progress.okSections.length + '</strong>secciones bien \u2705</div></div>' +
+      '<div class="ok"><strong>' + d.progress.okSections.length + '</strong>' + (d.phases ? 'fases completas' : 'secciones bien') + ' \u2705</div></div>' +
+      phases(d) +
       (d.first ? '<p class="rv-first">' + md(d.first) + '</p>' : '') +
       (d.sections.length ? '<nav class="rv-nav" aria-label="Secciones">' + nav + '</nav>' : '<p class="rv-empty">\u2705 No encontré nada para corregir.</p>') +
       sections +
-      '<aside class="rv-how"><h3>' + ico('upload') + 'Cuando termines</h3><ol><li>Corregí lo de arriba. Podés tildar <b>Ya lo corregí</b> para no perderte.</li>' +
-      '<li>En Nivel20 tocá <b>Imprimir en PDF</b> (el ícono de la impresora), dejá la hoja <b>Clásica</b> y descargalo.</li>' +
-      '<li>Volvé a tu hilo de Discord y tocá <b>Subir PJ arreglado</b>. Esta página se actualiza sola.</li></ol></aside>' +
+      howTo(d) +
+      closeBlock(d) +
       '<p class="rv-foot">Cripta20 es la ficha oficial: Nivel20 tiene que quedar igual a ella. La revisión del bot no reemplaza al revisor oficial.</p>';
+    bindClose();
 
     root.querySelectorAll('input[data-k]').forEach(function (cb) {
       cb.addEventListener('change', function () {
@@ -166,6 +241,8 @@
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
       .then(function (d) {
         if (d.updatedAt === lastStamp) return;
+        var dlg = document.getElementById('rv-dialog');
+        if (dlg && dlg.open && !first) return; // no redibujar mientras está confirmando
         var updated = lastStamp !== null;
         lastStamp = d.updatedAt;
         render(d);
