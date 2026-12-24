@@ -16,11 +16,11 @@
   function syncButtons() {
     const mode = characterState.mode;
     const illegal = mode === 'CRIPTA' && criptaErrors().length > 0;
-    $('saveSubmitBtn').textContent = mode === 'CRIPTA' ? 'Guardar y enviar a revisión' : 'Guardar personaje';
+    $('saveSubmitBtn').textContent = mode === 'CRIPTA' ? 'Guardar y mandar a revisión' : 'Guardar personaje';
     $('saveDraftBtn').classList.toggle('hidden', mode !== 'CRIPTA');
     if (editing) {
       const canSubmit = mode === 'CRIPTA' && editing.status !== 'PENDIENTE';
-      $('saveSubmitBtn').textContent = canSubmit ? 'Guardar y enviar a revisión' : 'Guardar cambios';
+      $('saveSubmitBtn').textContent = canSubmit ? 'Guardar y mandar a revisión' : 'Guardar cambios';
       $('saveDraftBtn').textContent = 'Guardar cambios';
       $('saveDraftBtn').classList.toggle('hidden', !canSubmit);
     }
@@ -61,6 +61,7 @@
 
     const buttons = [$('saveSubmitBtn'), $('saveDraftBtn')];
     const original = event.submitter?.textContent;
+    const tab = mode === 'CRIPTA' && intent === 'submit' && editing?.status !== 'PENDIENTE' ? CriptaUI.reviewTab() : null;
     buttons.forEach((b) => (b.disabled = true));
     if (event.submitter) event.submitter.textContent = 'Guardando…';
 
@@ -81,7 +82,9 @@
         try {
           await apiClient.characterAction(created.shortId, 'submit');
           sent = true;
+          tab?.go();
         } catch (e) {
+          tab?.close();
           // Quedó guardado como borrador aunque falle el envío.
           CriptaUI.toast(`Se guardó como borrador, pero no se pudo enviar: ${e.message}`, 'error');
         }
@@ -95,6 +98,7 @@
       const params = new URLSearchParams({ nuevo: created.shortId, ...(sent ? { enviado: '1' } : {}) });
       window.location.href = `mis-personajes.html?${params}`;
     } catch (e) {
+      tab?.close();
       if (e.status === 401) {
         CriptaUI.toast('Tu sesión venció. Entrá de nuevo para guardar.', 'error');
         refreshSaveBlock();

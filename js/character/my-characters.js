@@ -35,7 +35,8 @@
   // Qué puede hacer el dueño según modo y estado (espejo de las reglas del backend)
   function actionsFor(c) {
     const a = [];
-    if (c.mode === 'CRIPTA' && ['BORRADOR', 'SIN_APROBAR'].includes(c.status)) a.push(['submit', 'Enviar a revisión', 'primary']);
+    if (c.mode === 'CRIPTA' && ['BORRADOR', 'SIN_APROBAR'].includes(c.status)) a.push(['submit', 'Mandar a revisión', 'primary']);
+    if (c.mode === 'CRIPTA' && c.status === 'PENDIENTE') a.push(['review', 'Mandar a revisión', 'primary']);
     if (c.status === 'PENDIENTE') a.push(['withdraw', 'Retirar de revisión', 'secondary']);
     if (c.status === 'ARCHIVADO') a.push(['unarchive', 'Restaurar', 'secondary']);
     if (c.status !== 'ARCHIVADO' && c.mode !== 'CAMPANA') a.push(['copy', 'Duplicar', 'ghost']);
@@ -44,9 +45,9 @@
   }
 
   const STATUS_HINT = {
-    BORRADOR: 'Cuando esté listo, tocá «Enviar a revisión» y después <a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">ponelo a revisar acá</a>.',
-    PENDIENTE: '<a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">Poné tu PJ a revisar acá</a> (canal de Discord). Podés seguir editándolo con lo que te recomienden.',
-    SIN_APROBAR: 'Es una copia: necesita su propia aprobación.',
+    BORRADOR: 'Tocá «Mandar a revisión»: se abre el canal de Discord donde lo revisan.',
+    PENDIENTE: 'Si todavía no lo publicaste en el canal de Discord, tocá «Mandar a revisión». Podés seguir editándolo con lo que te recomienden.',
+    SIN_APROBAR: 'Es una copia: tocá «Mandar a revisión» para que la aprueben.',
     SUSPENDIDO: 'Está suspendido. Hablá con la administración.'
   };
 
@@ -91,7 +92,7 @@
       <button type="button" class="pj-row" data-open="${esc(c.shortId)}" aria-haspopup="dialog">
         ${c.portrait ? `<img src="${esc(c.portrait)}" alt="" class="pj-face">` : `<span class="pj-face" aria-hidden="true">${initial}</span>`}
         <span class="pj-id"><strong>${esc(c.name)}</strong><span>Nivel ${c.level}${meta ? ` · ${meta}` : ''}</span>${window.CriptaPantheon.chip(c)}</span>
-        <span class="pj-state">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status)}</span>
+        <span class="pj-state">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status, c.mode)}</span>
         <span class="pj-stats">
           ${d ? d.abilities.map((a) => stat(esc(a.key), `${a.score} <i>${signed(a.mod)}</i>`, 'pj-ability')).join('') : ''}
           ${d ? stat('PG', esc(d.hp)) + stat('CA', esc(d.armorClass.ac)) + stat('Inic.', signed(d.initiative)) : ''}
@@ -124,7 +125,7 @@
             ? `<img src="${esc(c.portrait)}" alt="" class="w-16 h-16 rounded-full object-cover border border-violet-primary/40 shrink-0">`
             : `<div class="w-16 h-16 rounded-full shrink-0 grid place-items-center font-title text-2xl text-violet-bright bg-violet-primary/10 border border-violet-primary/40" aria-hidden="true">${initial}</div>`}
           <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2 mb-1">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status)} ${modeBadge(c.mode)}</div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status, c.mode)} ${modeBadge(c.mode)}</div>
             <h2 id="n-${esc(c.shortId)}" class="font-title text-2xl text-white-warm">${esc(c.name)}</h2>
             <p class="text-silver-soft text-sm">Nivel ${c.level}${meta ? ` · ${meta}` : ''}</p>
             ${window.CriptaPantheon.chip(c)}
@@ -161,7 +162,7 @@
   function render() {
     $('list').innerHTML = characters.length ? characters.map(row).join('') : emptyState();
     if (characters.some((c) => c.mode === 'CRIPTA' && c.status === 'PENDIENTE')) {
-      $('list').insertAdjacentHTML('afterbegin', '<p class="review-banner"><a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">Poné tu PJ a revisar acá</a> (canal de Discord).</p>');
+      $('list').insertAdjacentHTML('afterbegin', '<p class="review-banner"><a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">Mandar a revisión</a> (canal de Discord).</p>');
     }
   }
 
@@ -230,7 +231,7 @@
     unarchive: { title: 'Restaurar personaje', body: 'Vuelve como borrador. Si era Cripta, tendrá que pasar otra revisión.', confirmLabel: 'Restaurar' }
   };
   const DONE = {
-    submit: 'Listo. Ahora poné tu PJ a revisar en el canal de Discord.',
+    submit: 'Listo. Publicalo en el canal de revisión que se abrió.',
     withdraw: 'Retirado de revisión.',
     archive: 'Personaje archivado.',
     unarchive: 'Personaje restaurado como borrador.',
@@ -239,16 +240,20 @@
 
   async function runAction(btn) {
     const { act, ref } = btn.dataset;
+    if (act === 'review') return void window.open(CriptaUI.REVIEW_URL, '_blank', 'noopener');
     if (CONFIRM[act] && !(await CriptaUI.confirm(CONFIRM[act])).ok) return;
     btn.disabled = true;
     const label = btn.textContent;
     btn.textContent = '…';
+    const tab = act === 'submit' ? CriptaUI.reviewTab() : null;
     try {
       if (act === 'copy') await apiClient.copyCharacter(ref);
       else await apiClient.characterAction(ref, act);
+      tab?.go();
       toast(DONE[act]);
       await load();
     } catch (e) {
+      tab?.close();
       toast(e.message, 'error');
       btn.disabled = false;
       btn.textContent = label;
@@ -267,7 +272,7 @@
 
     const qs = new URLSearchParams(location.search);
     if (qs.get('nuevo')) {
-      toast(qs.get('enviado') ? '¡Personaje guardado! Ahora ponelo a revisar en Discord.' : '¡Personaje guardado!');
+      toast(qs.get('enviado') ? '¡Personaje guardado! Publicalo en el canal de revisión.' : '¡Personaje guardado!');
     }
 
     document.querySelectorAll('.view-tab').forEach((t) =>

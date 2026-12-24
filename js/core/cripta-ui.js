@@ -7,7 +7,7 @@
   // Estado: icono + texto + color (nunca solo color).
   const STATUS = {
     BORRADOR:    { label: 'Borrador',     icon: '✎', cls: 'border-silver-muted/40 text-silver-soft bg-white/5' },
-    PENDIENTE:   { label: 'Falta revisar',  icon: '⌛', cls: 'border-amber-400/40 text-amber-200 bg-amber-400/10' },
+    PENDIENTE:   { label: 'Falta revisión',  icon: '⌛', cls: 'border-amber-400/40 text-amber-200 bg-amber-400/10' },
     APROBADO:    { label: 'Aprobado',     icon: '✓', cls: 'border-emerald-400/40 text-emerald-200 bg-emerald-400/10' },
     SUSPENDIDO:  { label: 'Suspendido',   icon: '⛔', cls: 'border-red-400/40 text-red-200 bg-red-400/10' },
     ARCHIVADO:   { label: 'Archivado',    icon: '▣', cls: 'border-silver-muted/30 text-silver-muted bg-white/5' },
@@ -48,7 +48,17 @@
   const fmtDateTime = (d) =>
     new Date(d).toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 
-  const statusBadge = (s) => {
+  // Canal de Discord donde se revisan los personajes
+  const REVIEW_URL = 'https://discord.com/channels/1467738240567083133/1583710536544030770';
+  // Se llama dentro del clic: abre la pestaña antes de esperar al servidor para que el navegador no la bloquee.
+  const reviewTab = () => {
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    return { go: () => { if (tab) tab.location.href = REVIEW_URL; }, close: () => tab?.close() };
+  };
+
+  const statusBadge = (s, mode) => {
+    if (mode === 'CRIPTA' && ['BORRADOR', 'SIN_APROBAR'].includes(s)) s = 'PENDIENTE';
     const st = STATUS[s] || { label: s, icon: '•', cls: '' };
     return `<span class="cripta-badge border ${st.cls}"><span aria-hidden="true">${st.icon}</span>${esc(st.label)}</span>`;
   };
@@ -206,7 +216,7 @@
   document.addEventListener('DOMContentLoaded', mountAuthNav);
 
   window.CriptaUI = {
-    esc, statusBadge, modeBadge, expStatusBadge, signupBadge, fmtDateTime, toast,
+    REVIEW_URL, reviewTab, esc, statusBadge, modeBadge, expStatusBadge, signupBadge, fmtDateTime, toast,
     confirm: confirmDialog, getMe, STATUS, MODE, EXP_STATUS, SIGNUP_STATUS
   };
 })();

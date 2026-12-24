@@ -216,7 +216,10 @@
     const pending = d?.classChoice?.stylePending;
     const optBtn = d?.classChoice && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status)
       ? `<button type="button" class="${pending ? 'btn-primary' : 'btn-secondary'} !py-1.5 !px-3 text-sm" data-class-options>${pending ? 'Elegir estilo de combate' : 'Opciones de clase'}</button>` : '';
+    const sendBtn = cripta && ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status)
+      ? '<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-send-review>Mandar a revisión</button>' : '';
     return `<div class="ficha-head__actions">
+      ${sendBtn}
       ${pickSub}
       ${optBtn}
       ${featBtn}
@@ -598,6 +601,23 @@
       </div>
     </section>${medals}`;
   }
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-send-review]');
+    if (!btn) return;
+    if (character.status === 'PENDIENTE') return void window.open(CriptaUI.REVIEW_URL, '_blank', 'noopener');
+    btn.disabled = true;
+    const tab = CriptaUI.reviewTab();
+    try {
+      await apiClient.characterAction(character.shortId, 'submit');
+      tab.go();
+      location.reload();
+    } catch (err) {
+      tab.close();
+      toast(err.message, 'error');
+      btn.disabled = false;
+    }
+  });
+
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('[data-pp]');
     if (!b || !character) return;
@@ -619,7 +639,7 @@
       <div class="ficha-head__top">
         <span class="seal" ${seal ? `data-state="${seal}"` : ''} aria-hidden="true"></span>
         <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap gap-2 mb-2">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status)} ${modeBadge(c.mode)}</div>
+          <div class="flex flex-wrap gap-2 mb-2">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status, c.mode)} ${modeBadge(c.mode)}</div>
           <h1 id="charName" class="ficha-name">${esc(c.name)}</h1>
           <p class="ficha-sub">${esc(sub)} · ${d.multiclass ? 'nivel total' : 'nivel'} ${c.level}${c.mode === 'CRIPTA' ? ` · tier ${esc(c.tier || R.tierOf(c.level))}` : ''}</p>
           <div class="ficha-meta">
@@ -633,7 +653,7 @@
           ${progressHtml()}
           ${residenceHtml()}
           ${homeHtml()}
-          ${c.status === 'PENDIENTE' && isOwner() ? '<p class="ficha-review-note"><a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">Poné tu PJ a revisar acá</a> (canal de Discord). Podés seguir editando con lo que te recomienden.</p>' : ''}
+          ${c.status === 'PENDIENTE' && isOwner() ? '<p class="ficha-review-note"><a class="review-call" href="https://discord.com/channels/1467738240567083133/1583710536544030770" target="_blank" rel="noopener">Mandar a revisión</a> (canal de Discord). Podés seguir editando con lo que te recomienden.</p>' : ''}
         </div>
         ${headActions()}
       </div>`;
