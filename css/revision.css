@@ -103,3 +103,15 @@
   .rv-vs > div { grid-template-columns: 1fr; gap: 0.15rem; }
   .rv-nav { position: static; }
 }
+
+/* Fases de la revisión */
+.rv-phases { margin: 1.5rem 0; }
+.rv-phases h2 { font-size: 1.3rem; color: var(--ink); margin: 0 0 0.75rem; }
+.rv-path { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; list-style: none; margin: 0 0 1rem; padding: 0; }
+.rv-path li { display: flex; align-items: center; gap: 0.5rem; color: var(--ink); font-weight: 600; }
+.rv-path small { display: block; font-weight: 400; color: var(--ink-3); }
+.rv-path .rv-step { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border: 2px solid var(--rule-2); }
+.rv-path .now .rv-step { border-color: var(--seal-hi); background: var(--folio-2); }
+.rv-path .locked { opacity: 0.5; }
+.rv-slide { display: block; width: 100%; max-width: 640px; height: auto; border: 1px solid var(--rule-2); }
+.rv-tips { margin: 0.9rem 0; padding-left: 1.2rem; color: var(--ink-2); }
