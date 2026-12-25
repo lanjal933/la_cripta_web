@@ -6,7 +6,7 @@
     { tier: 1, id: 'plus', name: 'Plus', price: 'US$5 por mes' },
     { tier: 2, id: 'king', name: 'Plus King', price: 'US$9,99 por mes' }
   ];
-  const PATREON = 'https://www.patreon.com/LaCripta';
+  const PATREON = 'https://www.patreon.com/c/criptarol/membership';
 
   const OPTIONS = {
     sound: { title: 'Sonido de los dados', items: { material: ['Según el material', 1] } },
