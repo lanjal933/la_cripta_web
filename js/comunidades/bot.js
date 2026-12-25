@@ -252,7 +252,7 @@
     code: async () => {
       try {
         const r = await api(`${path}/discord-code`, 'POST', {});
-        $('codeOut').innerHTML = `<span class="com-code">${esc(r.code)}</span> <button type="button" class="com-link" data-do="copy" data-text="/vincular_comunidad codigo:${esc(r.code)}">Copiar comando</button>`;
+        $('codeOut').innerHTML = `<span class="com-code">${esc(r.code)}</span> <button type="button" class="com-link" data-do="copy" data-text="${esc(r.code)}">Copiar código</button>`;
       } catch (e) { toast(e.message, 'error'); }
     },
     copy: async (d) => {
