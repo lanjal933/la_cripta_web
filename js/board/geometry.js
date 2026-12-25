@@ -18,7 +18,7 @@
 
   // Una pared tapa la vista y el paso; una ventana deja ver pero no pasar; una puerta abierta no tapa nada.
   const blocksSight = (w) => w.kind === 'wall' || (w.kind === 'door' && !w.open);
-  const blocksMove = (w) => w.kind === 'wall' || w.kind === 'window' || (w.kind === 'door' && !w.open);
+  const blocksMove = (w) => w.kind === 'wall' || w.kind === 'low' || w.kind === 'window' || (w.kind === 'door' && !w.open);
 
   const pathBlocked = (path, walls) => {
     const solid = walls.filter(blocksMove);

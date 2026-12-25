@@ -200,6 +200,8 @@
     });
   }
 
+  let mineStyle = null;
+  CriptaStudio.worn().then((s) => { mineStyle = s; });
   function headActions() {
     if (shared) return '<div class="ficha-head__actions"><span class="ficha-tag">Vista compartida · solo lectura</span></div>';
     if (!isOwner()) return '';
@@ -817,7 +819,7 @@
           ${LONG_KEYS.map(longBlock).join('')}
         </div>
         <aside class="bg-side">
-          <figure class="bg-portrait">${character.portrait ? `<img src="${esc(character.portrait)}" alt="Retrato de ${esc(character.name)}" loading="lazy">` : `<span aria-hidden="true">${esc((character.name || '?').trim().charAt(0).toUpperCase())}</span><figcaption class="text-xs text-silver-muted">Sin retrato</figcaption>`}</figure>
+          <figure class="bg-portrait">${CriptaStudio.portrait(character.portrait, character.shortId, shared ? null : mineStyle)}</figure>
           <div class="ficha-folio">
             <h2 class="!text-xl">Competencias</h2>
             <ul class="ficha-rows text-sm">

@@ -1,0 +1,106 @@
+/* Retratos de la biblioteca: la imagen es una tira de 12 cuadros; se muestra uno. */
+img.art { object-fit: cover !important; object-position: 0 50%; }
+img.art--anim { animation: art-idle 2.4s steps(12, jump-none) infinite; }
+@keyframes art-idle { from { object-position: 0% 50%; } to { object-position: 100% 50%; } }
+
+/* Marcos del retrato: un aro de colores que gira por detrás de la imagen. */
+@property --ring-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.ring { border: 3px solid transparent !important; border-radius: 50% !important; overflow: hidden;
+  background: linear-gradient(#1a1526, #1a1526) padding-box, conic-gradient(from var(--ring-turn), var(--r1), var(--r2), var(--r3), var(--r2), var(--r1)) border-box !important;
+  box-shadow: 0 0 12px var(--r2); animation: ring-turn 3.5s linear infinite; }
+.ring img { border-radius: 50%; }
+@keyframes ring-turn { to { --ring-turn: 360deg; } }
+.ring--dorado { --r1: #8a5a12; --r2: #f4c869; --r3: #fff3cf; }
+.ring--arcano { --r1: #3b1d8f; --r2: #8b5cf6; --r3: #e2d6ff; }
+.ring--fuego { --r1: #8f1d0c; --r2: #ff6a2b; --r3: #ffd35c; }
+.ring--escarcha { --r1: #0f4c75; --r2: #58b8e8; --r3: #eafaff; }
+.ring--veneno { --r1: #14532d; --r2: #4ade80; --r3: #e5ffd0; }
+.ring--sangre { --r1: #3f0610; --r2: #c81e3a; --r3: #ff8a9b; }
+
+/* Fichas especiales del grupo */
+.skin-card { position: relative; border: 2px solid transparent !important;
+  background: linear-gradient(var(--c-bg), var(--c-bg)) padding-box, linear-gradient(var(--card-turn, 120deg), var(--c1), var(--c2), var(--c1)) border-box !important;
+  box-shadow: 0 6px 24px -10px var(--c2); animation: card-turn 8s linear infinite; }
+@property --card-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes card-turn { to { --card-turn: 360deg; } }
+.skin-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .09) 50%, transparent 60%) 200% 0 / 250% 100%; animation: card-shine 5s ease-in-out infinite; }
+@keyframes card-shine { 0%, 55% { background-position: 200% 0; } 100% { background-position: -100% 0; } }
+.skin-card--realeza { --c-bg: #1f1830; --c1: #8a5a12; --c2: #f4c869; }
+.skin-card--arcana { --c-bg: #1b1533; --c1: #3b1d8f; --c2: #a78bfa; }
+.skin-card--forja { --c-bg: #241414; --c1: #7c2d12; --c2: #ff7a2b; }
+.skin-card--glaciar { --c-bg: #111f2e; --c1: #164e63; --c2: #7dd3fc; }
+.skin-card--selva { --c-bg: #12211a; --c1: #14532d; --c2: #4ade80; }
+
+.ring--sombra { --r1: #050308; --r2: #4b2a6b; --r3: #9a7bb8; }
+.ring--arcoiris { --r1: #ff5d73; --r2: #4ade80; --r3: #58b8e8; animation-duration: 1.6s; }
+.ring--arcoiris { background: linear-gradient(#1a1526, #1a1526) padding-box, conic-gradient(from var(--ring-turn), #ff5d73, #ffd35c, #4ade80, #58b8e8, #a855f7, #ff5d73) border-box !important; }
+.ring--real { --r1: #b8860b; --r2: #fff1b8; --r3: #ffffff; animation: ring-turn 2.4s linear infinite, ring-glow 2s ease-in-out infinite; }
+@keyframes ring-glow { 50% { box-shadow: 0 0 24px 4px #f4c869; } }
+.skin-card--mitica { --c-bg: #160f26; --c1: #ff5d73; --c2: #ffd35c; animation-duration: 3s;
+  background: linear-gradient(var(--c-bg), var(--c-bg)) padding-box, conic-gradient(from var(--card-turn), #ff5d73, #ffd35c, #4ade80, #58b8e8, #a855f7, #ff5d73) border-box !important; box-shadow: 0 0 26px -6px #a855f7; }
+
+/* Fondo de la ficha: las escenas de tablero */
+.skin-bg { background-image: linear-gradient(rgba(14, 9, 26, .72), rgba(14, 9, 26, .9)), var(--scene) !important; background-size: cover !important; background-position: center 30% !important; }
+.skin-card.skin-bg { background: linear-gradient(rgba(14, 9, 26, .68), rgba(14, 9, 26, .9)) padding-box, var(--scene) center 30% / cover padding-box, linear-gradient(var(--card-turn, 120deg), var(--c1), var(--c2), var(--c1)) border-box !important; }
+.skin-card--mitica.skin-bg { background: linear-gradient(rgba(14, 9, 26, .68), rgba(14, 9, 26, .9)) padding-box, var(--scene) center 30% / cover padding-box, conic-gradient(from var(--card-turn), #ff5d73, #ffd35c, #4ade80, #58b8e8, #a855f7, #ff5d73) border-box !important; }
+.skin-bg--bosque { --scene: url(../images/escenas/bosque.webp); }
+.skin-bg--taberna { --scene: url(../images/escenas/taberna.webp); }
+.skin-bg--mazmorra { --scene: url(../images/escenas/mazmorra.webp); }
+.skin-bg--cripta { --scene: url(../images/escenas/cripta.webp); }
+.skin-bg--guarida { --scene: url(../images/escenas/guarida.webp); }
+.skin-bg--volcan { --scene: url(../images/escenas/volcan.webp); }
+.skin-bg--trono { --scene: url(../images/escenas/trono.webp); }
+.skin-bg--puerto { --scene: url(../images/escenas/puerto.webp); }
+.skin-bg--nieve { --scene: url(../images/escenas/nieve.webp); }
+.skin-bg--biblioteca { --scene: url(../images/escenas/biblioteca.webp); }
+.skin-bg--ciudad { --scene: url(../images/escenas/ciudad.webp); }
+.skin-bg--pantano { --scene: url(../images/escenas/pantano.webp); }
+
+/* Título bajo el nombre */
+.skin-title { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #c4b5fd; }
+.skin-title--1 { color: #7dd3fc; }
+.skin-title--2 { width: fit-content; background: linear-gradient(100deg, #f4c869 20%, #fff8e0 40%, #f4c869 60%, #ff8a5c) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: title-shine 3.5s linear infinite; }
+@keyframes title-shine { to { background-position: -250% 0; } }
+@media (prefers-reduced-motion: reduce) { .skin-title--2, .ring--real { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { img.art--anim, .ring, .skin-card, .skin-card::after { animation: none; } }
+
+/* Retrato dentro de las tarjetas de Personajes */
+.pj-face--pic { overflow: hidden; padding: 0; }
+.pj-face--pic img { width: 100%; height: 100%; border-radius: inherit; }
+.roll__pic img.art, .mc__portrait img.art { width: 100%; height: 100%; }
+.mesa-style { position: absolute; right: .6rem; top: .5rem; z-index: 2; font-size: .75rem; }
+
+/* Miniaturas de la biblioteca en cualquier lado: primer cuadro */
+img[src*="images/biblio/"] { object-fit: cover !important; object-position: 0 50%; }
+
+/* Efectos: botón, reacciones y presentaciones (js/core/fx.js) */
+#fxDock { position: fixed; right: 12px; bottom: 84px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; color: #f1ecff; }
+.fx-dock__open { padding: .55rem 1rem; border-radius: 12px; border: 1px solid rgba(167, 139, 250, .55); background: #1d1533; color: inherit; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px -10px #000; }
+.fx-dock__panel { width: min(19rem, 88vw); max-height: 60vh; overflow: auto; padding: .8rem; border-radius: 14px; border: 1px solid rgba(167, 139, 250, .4); background: #171128; box-shadow: 0 18px 40px -16px #000; }
+.fx-dock__panel[hidden] { display: none; }
+.fx-dock__panel p { font-size: .75rem; opacity: .75; margin: .2rem 0 .35rem; }
+.fx-dock__panel a { text-decoration: underline; }
+.fx-dock__panel div { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .6rem; }
+.fx-dock__panel button { display: flex; align-items: center; gap: .35rem; padding: .35rem .6rem; border-radius: 9px; border: 1px solid rgba(160, 150, 200, .35); background: none; color: inherit; font: inherit; font-size: .82rem; cursor: pointer; }
+.fx-dock__panel button:disabled { opacity: .4; cursor: default; }
+.fx-dock__panel button img { width: 1.6rem; height: 1.6rem; }
+.fx-dock__panel label { display: flex; gap: .4rem; font-size: .82rem; }
+.fx-react { position: fixed; left: var(--x, 40vw); bottom: 2rem; z-index: 90; display: flex; flex-direction: column; align-items: center; pointer-events: none; color: #fff; text-shadow: 0 2px 8px #000; animation: fx-float 2.8s ease-out both; }
+.fx-react img { width: 7rem; height: 7rem; }
+.fx-react strong { font-size: 1.25rem; }
+@keyframes fx-float { 0% { translate: 0 40px; opacity: 0; scale: .6; } 15% { opacity: 1; scale: 1.1; } 25% { scale: 1; } 80% { opacity: 1; } 100% { translate: 0 -38vh; opacity: 0; } }
+.fx-intro { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(6, 3, 12, .9); color: #fff; text-align: center; cursor: pointer; animation: fx-veil 3.2s both; }
+.fx-intro__card { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1rem; animation: fx-pop .6s cubic-bezier(.2, 1.5, .4, 1) both; }
+.fx-intro__card img { width: min(18rem, 60vw); aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 5px solid #f4c869; box-shadow: 0 0 60px #f4c86988; }
+.fx-intro--boss .fx-intro__card img { border-color: #e5304f; box-shadow: 0 0 70px #e5304f99; }
+.fx-intro__card h2 { font-size: clamp(2rem, 8vw, 4.5rem); font-weight: 800; letter-spacing: .02em; text-shadow: 0 4px 18px #000; }
+.fx-intro__card p { text-transform: uppercase; letter-spacing: .22em; font-size: .9rem; color: #f4c869; }
+.fx-intro--boss .fx-intro__card p { color: #ff8a9b; }
+@keyframes fx-veil { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fx-pop { from { scale: 2.2; opacity: 0; } to { scale: 1; opacity: 1; } }
+.aura--fuego { box-shadow: 0 0 22px 7px #ff6a2b !important; }
+.aura--sombra { box-shadow: 0 0 22px 8px #5b2a86 !important; }
+.aura--luz { box-shadow: 0 0 22px 7px #ffe9a0 !important; }
+@media (prefers-reduced-motion: reduce) { .fx-react, .fx-intro__card { animation: none; } }

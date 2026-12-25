@@ -14,10 +14,11 @@
   let viewAs = '';          // el DM mirando como un jugador
   let players = null;       // solo el DM: se guarda para poder volver de la vista de un jugador
   let sceneId = new URLSearchParams(location.search).get('sala'), floorId = null;
+  let tick = 0;
   let selected = null, mode = 'move', drag = null, preview = null, measure = null, chain = [];
-  let picking = null, pings = [], lasers = [], socket = null, hover = null, highlight = null, laserAt = 0, connected = false, frame = 0, typed = { id: '', n: 0 };
+  let picking = null, pings = [], lasers = [], spells = [], casting = '', socket = null, hover = null, highlight = null, laserAt = 0, connected = false, frame = 0, typed = { id: '', n: 0 };
   const camera = { x: 560, y: 400, zoom: 0.8 };
-  const opts = { brush: 'reveal', wall: 'wall', draw: '#f5d76e', shape: 'free', width: 4, fill: false, feet: 10, light: { feet: 20, color: '#ffc773', soft: true } };
+  const opts = { brush: 'reveal', wall: 'wall', draw: '#f5d76e', shape: 'free', wallShape: 'line', deco: 'silla', house: 'casa-roja', width: 4, fill: false, feet: 10, light: { feet: 20, color: '#ffc773', soft: true } };
 
   const dm = () => !!view?.dm && !viewAs;
   const scene = () => view?.scenes.find((s) => s.id === sceneId) || view?.scenes.find((s) => s.id === view.active) || view?.scenes[0];
@@ -35,6 +36,7 @@
 
   function apply(data) {
     view = data;
+    keepSteps();
     clock = data.serverNow - Date.now();
     if (data.dm) players = data.players;
     if (!data.scenes.some((s) => s.id === sceneId) || !data.dm) sceneId = data.dm ? (data.scenes.find((s) => s.id === data.active) || data.scenes[0]).id : data.scenes[0].id;
@@ -42,6 +44,49 @@
     if (selected && !tokenById(selected)) selected = null;
     document.title = `${data.campaignName} · Tablero`;
     renderAll();
+  }
+
+  // ── Mover sin esperar ──
+  // La ficha se mueve en pantalla al instante; los pasos que llegan mientras el servidor contesta van juntos en el siguiente envío.
+  const steps = new Map(); // ficha → { scene, sent, next }
+  function keepSteps() {
+    for (const [id, q] of steps) {
+      const t = tokenById(id), last = q.next[q.next.length - 1] || q.sent[q.sent.length - 1];
+      if (t && last) [t.x, t.y] = last;
+    }
+  }
+  function walk(t, points) {
+    if (viewAs) return toast('Estás mirando como un jugador: volvé a tu vista para cambiar algo.');
+    [t.x, t.y] = points[points.length - 1];
+    redraw();
+    const q = steps.get(t.id);
+    if (q) return void q.next.push(...points);
+    const fresh = { scene: sceneId, sent: [], next: [...points] };
+    steps.set(t.id, fresh);
+    flush(t.id, fresh);
+  }
+  async function flush(id, q) {
+    const post = (list) => apiClient.post(`${url}/ops`, { ops: [{ t: 'token.move', scene: q.scene, id, path: list }] });
+    let res = null;
+    while (q.next.length) {
+      q.sent = q.next.splice(0, 60);
+      try { res = await post(q.sent); } catch (e) {
+        // Algo frenó el recorrido: se avanza de a un paso hasta donde se pueda
+        const list = [...q.sent, ...q.next];
+        q.sent = []; q.next = [];
+        if (list.length > 1) for (const p of list) { try { await post([p]); } catch { break; } }
+        steps.delete(id);
+        toast(e.message);
+        return void load().catch(() => {});
+      }
+      // Si una escalera o un teleport la llevó a otro lado, lo que quedaba ya no vale
+      const now = res.view?.scenes.flatMap((s) => s.tokens).find((x) => x.id === id);
+      const end = q.sent[q.sent.length - 1];
+      q.sent = [];
+      if (now && !near([now.x, now.y], end, 2)) q.next = [];
+    }
+    steps.delete(id);
+    if (res?.view) apply(res.view);
   }
 
   /** Manda operaciones; si el servidor las rechaza, muestra por qué y vuelve a lo guardado. */
@@ -74,9 +119,15 @@
         focus(p);
       });
       socket.on('roll:new', (p) => window.BoardTable.onRoll(p));
+      socket.on('fx', (fx) => {
+        if (fx.campaign !== view.campaign) return;
+        window.CriptaFX.receive(fx);
+        if (fx.type === 'spell' && fx.scene === scene().id) { spells.push({ ...fx, at: Date.now() }); redraw(); }
+      });
       socket.on('board:ping', (p) => { if (p.campaign === view.campaign) addPing(p); });
-      socket.on('board:laser', (p) => { if (p.campaign === view.campaign) addLaser(p.id, p.by, p.floor, p.pts); });
+      socket.on('board:laser', (p) => { if (p.campaign === view.campaign) addLaser(p.id, p.by, p.floor, p.pts, p); });
       socket.emit('campaign:join', view.campaign);
+      effectsDock();
       socket.on('connect', () => socket.emit('campaign:join', view.campaign));
     };
     document.head.appendChild(s);
@@ -90,9 +141,13 @@
     frame = requestAnimationFrame(() => {
       frame = 0;
       if (!view) return;
-      R.draw(canvas, { scene: scene(), floor: floor(), camera, dm: dm(), selected, hover, highlight, lasers, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
+      const X = window.BoardExtras, pref = X.prefs();
+      const moving = R.draw(canvas, { quality: pref.quality, calm: !pref.motion, roofDoors: pref.roofDoors, mapSel, styles: view.styles, animate: view.dmStudio && pref.motion, scene: scene(), floor: floor(), camera, dm: dm(), selected, hover, highlight, lasers, spells, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
       window.BoardMenu.place();
-      if (pings.length || lasers.length) {
+      // Los marcos, el clima y las fichas animadas se redibujan a unos 15 cuadros por segundo
+      if (moving && !tick && !document.hidden) tick = setTimeout(() => { tick = 0; redraw(); }, pref.quality === 'baja' ? 160 : 66);
+      if (pings.length || lasers.length || spells.length) {
+        spells = spells.filter((s) => Date.now() - s.at < window.CriptaFX.SPELL_MS);
         pings = pings.filter((p) => Date.now() - p.at < 1500);
         lasers = lasers.filter((l) => Date.now() - l.pts[l.pts.length - 1].at < 700);
         redraw();
@@ -101,9 +156,11 @@
   }
   const addPing = (p) => { pings.push({ ...p, at: Date.now() }); redraw(); };
   const COLORS = ['#ff5d73', '#ffd35c', '#63d69a', '#58b8e8', '#c084fc', '#ff9f43'];
-  function addLaser(id, by, floorRef, pts) {
+  function addLaser(id, by, floorRef, pts, look = {}) {
     let l = lasers.find((x) => x.id === id && x.floor === floorRef);
     if (!l) { l = { id, by: by || '', floor: floorRef, color: COLORS[[...String(id)].reduce((s, ch) => s + ch.charCodeAt(0), 0) % COLORS.length], pts: [] }; lasers.push(l); }
+    if (look.color) l.color = look.color;
+    l.tip = look.tip || l.tip;
     const now = Date.now();
     l.pts = l.pts.filter((q) => now - q.at < 700).concat(pts.map(([x, y]) => ({ x, y, at: now })));
     redraw();
@@ -111,7 +168,7 @@
   function sendLaser(force) {
     if (!drag?.pts?.length || (!force && Date.now() - laserAt < 60)) return;
     laserAt = Date.now();
-    socket?.emit('board:laser', { campaign: view.campaign, scene: scene().id, floor: floor().id, by: view.myName, pts: drag.pts.splice(0).slice(-20) });
+    socket?.emit('board:laser', { campaign: view.campaign, scene: scene().id, floor: floor().id, by: view.myName, ...window.BoardExtras.pointer(), pts: drag.pts.splice(0).slice(-20) });
   }
 
   function focus({ floor: f, x, y, zoom }) {
@@ -183,10 +240,11 @@
     const a = d.pts[0], b = d.pts[d.pts.length - 1], reach = 10 / camera.zoom;
     if (d.text) return near(p, a, 30);
     if (d.shape === 'circle') return Math.abs(Math.hypot(p[0] - a[0], p[1] - a[1]) - Math.hypot(b[0] - a[0], b[1] - a[1])) <= reach;
-    const pts = d.shape === 'rect' ? [a, [b[0], a[1]], b, [a[0], b[1]], a] : d.pts;
+    const poly = ['diamond', 'triangle', 'hex', 'star'].includes(d.shape) && window.BoardExtras.shapePoints(d.shape, a, b);
+    const pts = poly ? [...poly, poly[0]] : d.shape === 'rect' ? [a, [b[0], a[1]], b, [a[0], b[1]], a] : d.pts;
     return pts.some((q, i) => i && G.distToSegment(p, pts[i - 1], q) <= reach);
   });
-  const hitDoor = (p) => floor().walls.find((w) => w.kind === 'door' && near(p, [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], 14 / Math.min(1, camera.zoom)));
+  const hitDoor = (p) => floor().walls.find((w) => (w.kind === 'door' || w.kind === 'window') && near(p, [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], 14 / Math.min(1, camera.zoom)));
 
   // ─────────────── Herramientas ───────────────
 
@@ -252,6 +310,7 @@
   async function openThing(thing) {
     if (!thing) return;
     if (thing.kind === 'loot') return openLoot(thing.id);
+    if (thing.kind === 'deco') return dm() ? decoDialog(thing) : useDeco(thing);
     if (thing.kind === 'poi') return dm() ? editPoi(thing) : readPoi(thing);
     if (!dm()) {
       if (thing.near === false) return toast('Acercate para verlo.');
@@ -336,19 +395,120 @@
     ['reveal', 'Revelar al acercarse', 'Escondé una ficha, un cofre o un cartel hasta que alguien llegue cerca.']
   ];
 
-  function toolbox() {
-    const modal = $('modal');
-    modal.innerHTML = `<form method="dialog"><h2>Caja del DM</h2><ul class="toolbox">${TOOLS.map(([id, name, help]) => `<li><button type="button" data-tool="${id}"><b>${name}</b><span>${help}</span></button></li>`).join('')}</ul><div class="btns"><button class="btn">Cerrar</button></div></form>`;
-    modal.onclose = null;
-    modal.showModal();
-    modal.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => {
-      modal.close();
-      setMode(b.dataset.tool);
-      renderTop();
-      toast({ poi: 'Tocá dónde va el punto de interés.', trap: 'Tocá dónde está la trampa.', keydoor: 'Tocá la puerta.', reveal: 'Tocá la ficha, el cofre o el cartel.' }[b.dataset.tool]);
-    }));
+  /** Sin apoyo activo se explica qué es en vez de dejar usarlo. */
+  const locked = () => {
+    if (view.studio) return false;
+    form({ title: 'Parte del Estudio', help: 'Los enemigos automáticos y el clima vienen con el Estudio de la Cripta (desde US$5 por mes).', ok: 'Ver el Estudio' })
+      .then((v) => v && window.open('estudio.html', '_blank', 'noopener'));
+    return true;
+  };
+
+  async function autoDialog() {
+    if (locked()) return;
+    const v = await form({
+      title: 'Enemigos automáticos', help: 'Configurá cada enemigo y después tocá «Juegan los enemigos». Vienen apagados.',
+      fields: [{ name: 'on', label: 'Prendidos', type: 'checkbox', value: view.auto?.on }, { name: 'damage', label: 'Restar el daño a los personajes automáticamente', type: 'checkbox', value: view.auto?.damage }],
+      extra: [['one', 'Configurar un enemigo']]
+    });
+    if (!v) return;
+    if (v.extra === 'one') return pick('Tocá el enemigo que querés configurar.', enemyDialog);
+    await send({ t: 'auto.set', on: v.on, damage: v.damage });
   }
 
+  async function enemyDialog(t) {
+    if (!t || t.prop || t.linkId) return toast('Eso no es un enemigo.');
+    const a = t.auto || { on: true, target: 'cerca', style: 'cuerpo', name: 'Ataque', speed: 30, range: 60, bonus: 4, damage: '1d6+2' };
+    const v = await form({
+      title: `Turno de ${t.name}`,
+      fields: [{ name: 'on', label: 'Juega solo', type: 'checkbox', value: a.on },
+        { name: 'target', label: 'A quién elige', type: 'select', value: a.target, options: [['cerca', 'El más cercano'], ['debil', 'El que tiene menos vida'], ['azar', 'Al azar entre los que alcanza']] },
+        { name: 'style', label: 'Cómo pelea', type: 'select', value: a.style, options: [['cuerpo', 'Se acerca y golpea'], ['distancia', 'Se aleja y dispara'], ['quieto', 'No se mueve']] },
+        { name: 'name', label: 'Ataque o habilidad', value: a.name }, { name: 'bonus', label: 'Bono al ataque', type: 'number', value: a.bonus },
+        { name: 'damage', label: 'Daño (ej. 2d6+3)', value: a.damage }, { name: 'range', label: 'Alcance a distancia (pies)', type: 'number', value: a.range }, { name: 'speed', label: 'Velocidad (pies)', type: 'number', value: a.speed }]
+    });
+    if (!v) return;
+    await send({ t: 'token.update', id: t.id, auto: v });
+    if (!view.auto?.on) await send({ t: 'auto.set', on: true });
+    toast('Listo: tocá «Juegan los enemigos» cuando sea su turno.');
+  }
+
+  /** Efectos: reacciones, hechizos y (DM King) presentación de un jefe. */
+  function effectsDock() {
+    window.CriptaFX.dock({
+      ref: view.campaign,
+      onSound: () => window.CriptaFX.ambience(scene().ambience),
+      onSpell: (kind) => { casting = kind; toast('Tocá el mapa para lanzarlo.'); },
+      onBoss: !dm() ? null : () => pick('Tocá la ficha del jefe.', async (t) => {
+        if (!t || t.prop) return toast('Eso no es una ficha con personaje o criatura.');
+        try { await window.CriptaFX.send(view.campaign, { type: 'boss', name: t.name, img: t.img || '' }); } catch (err) { toast(err.message); }
+      })
+    });
+  }
+  addEventListener('pointerdown', () => { if (view) window.CriptaFX.ambience(scene().ambience); });
+
+  async function weatherDialog() {
+    if (locked()) return;
+    const v = await form({ title: 'Clima y sonido de la sala', fields: [{ name: 'ambience', label: 'Sonido ambiente', type: 'select', value: scene().ambience || '', options: [['', 'Silencio'], ['taberna', 'Taberna'], ['bosque', 'Bosque'], ['mazmorra', 'Mazmorra']] }, { name: 'weather', label: 'Lo ven todos', type: 'select', value: scene().weather || '', options: [['', 'Despejado'], ['lluvia', 'Lluvia'], ['nieve', 'Nieve'], ['brasas', 'Brasas'], ['niebla', 'Niebla']] }] });
+    if (v) send({ t: 'scene.update', id: scene().id, weather: v.weather, ambience: v.ambience });
+  }
+
+  async function playEnemies() {
+    const before = view.log.at(-1)?.id;
+    if (!(await send({ t: 'auto.run' }))) return;
+    const from = view.log.findIndex((l) => l.id === before);
+    toast(view.log.slice(from + 1).map((l) => l.text).join(' · '));
+  }
+
+  const xy = ([x, y]) => ({ x, y });
+  const hitSheet = (p) => [...(floor().maps || [])].reverse().find((m) => !m.roof && G.inRect(p, m));
+
+  /** Una casa del pack: interior, paredes, puertas, ventanas y techo de una vez. */
+  async function placeHouse([x, y]) {
+    const pack = await window.BoardPack.load();
+    const h = pack.edificios.find((e) => e.id === opts.house);
+    if (!h) return;
+    await send({ t: 'house.add', x, y, w: h.w, h: h.h, margin: h.margenCasillas, walls: h.paredes, doors: h.puertas, windows: h.ventanas, interior: window.BoardPack.ref(h.interior), img: window.BoardPack.ref(h.techo) });
+  }
+
+  async function sheetDialog(m) {
+    const v = await form({ title: 'Cuadro de mapa', fields: [{ name: 'url', label: 'Link de la imagen (https)', value: m.url?.startsWith('https') ? m.url : '' }, { name: 'w', label: 'Ancho en casilleros', type: 'number', value: Math.round(m.w / scene().grid.size), min: 1 }, { name: 'h', label: 'Alto en casilleros', type: 'number', value: Math.round(m.h / scene().grid.size), min: 1 }], extra: [['del', 'Borrar cuadro', true]] });
+    if (!v) return;
+    if (v.extra === 'del') return send({ t: 'sheet.remove', id: m.id });
+    await send({ t: 'sheet.update', id: m.id, url: v.url || (m.url?.startsWith('https') ? '' : m.url), w: v.w * scene().grid.size, h: v.h * scene().grid.size });
+  }
+
+  async function decoDialog(thing) {
+    const { DECOS } = window.BoardExtras;
+    const v = await form({ title: thing.name || DECOS[thing.deco]?.[0] || 'Objeto', fields: [
+      { name: 'deco', label: 'Qué es', type: 'select', value: thing.deco || 'silla', options: Object.entries(DECOS).map(([k, d]) => [k, d[0]]) },
+      { name: 'name', label: 'Nombre', value: thing.name }, { name: 'text', label: 'Qué ven al acercarse', type: 'textarea', value: thing.text },
+      { name: 'use', label: 'Al usarlo se anota «Nombre…» (ej. se sienta)', value: thing.use || '' }, { name: 'rot', label: 'Giro en grados', type: 'number', value: thing.rot || 0 },
+      { name: 'color', label: 'Color', type: 'color', value: thing.color || '#d6a96a' }, { name: 'hidden', label: 'Invisible para los jugadores', type: 'checkbox', value: thing.hidden }], extra: [['del', 'Borrar', true]] });
+    if (!v) return;
+    send(v.extra === 'del' ? { t: 'thing.remove', id: thing.id } : { t: 'thing.update', id: thing.id, ...v });
+  }
+
+  async function useDeco(thing) {
+    if (thing.near === false) return toast('Acercate para verlo.');
+    if (thing.use && await send({ t: 'thing.use', id: thing.id })) return toast(thing.text || `Usaste ${thing.name}.`);
+    toast(thing.text || thing.name);
+  }
+
+  const arm = (next, help) => () => { setMode(next); renderTop(); toast(help); };
+  /** Todo lo que el DM puede poner en el mapa. */
+  function toolList() {
+    const t = (id, name, help, icon, run) => ({ id, name, help, icon, run });
+    return [
+      ['Objetos y botín', [t('loot', 'Cofre', 'Con botín en casilleros.', 'loot', arm('loot', 'Tocá dónde va el cofre.')), t('deco', 'Mobiliario', 'Sillas, mesas, camas, fogatas… visibles o invisibles.', 'zone', arm('deco', 'Elegí el mueble en el panel y tocá el mapa.')), t('note', 'Cartel o placa', 'Se lee al acercarse.', 'note', arm('note', 'Tocá dónde va la nota.')), t('poi', 'Punto de interés', 'Marcador con nombre, imagen y texto.', 'eye', arm('poi', 'Tocá dónde va el punto de interés.'))]],
+      ['Movimiento', [t('stairs', 'Escaleras', 'Un toque y quedan la subida y la bajada.', 'layers', arm('stairs', 'Tocá dónde va la escalera.')), t('pad', 'Portal', 'Entrada y salida, incluso entre pisos.', 'sync', arm('pad', 'Tocá la entrada del portal.')), t('lever', 'Palanca', 'Abre o cierra una puerta.', 'move', arm('lever', 'Tocá dónde va la palanca.')), t('keydoor', 'Puerta con llave', 'Decí qué objeto la abre.', 'locked', arm('keydoor', 'Tocá la puerta.'))]],
+      ['Interiores', [t('house', 'Casas con techo', 'Once casas de ejemplo: abrí una puerta o ventana y se ve adentro.', 'map', arm('house', 'Elegí la casa en el panel y tocá el mapa.')), t('roof', 'Techo a medida', 'Arrastrá un rectángulo para taparlo hasta que entren.', 'layers', arm('roof', 'Arrastrá sobre lo que querés techar.'))]],
+      ['Mapas', [t('mapmove', 'Mover mapas', 'Arrastrá un mapa: se lleva sus paredes, techos, luces y fichas.', 'map', arm('mapmove', 'Arrastrá el mapa que quieras mover.'))]],
+      ['Escena', [t('sheet', 'Cuadros de mapa', 'Varios mapas o cuadros blancos en la misma sala.', 'map', arm('sheet', 'Tocá para agregar un cuadro; arrastrá para moverlo.')), t('trap', 'Trampa o evento', 'Invisible hasta que alguien se acerca.', 'draw', arm('trap', 'Tocá dónde está la trampa.')), t('reveal', 'Revelar al acercarse', 'Escondé algo hasta que lleguen.', 'vision', arm('reveal', 'Tocá la ficha, el cofre o el cartel.'))]],
+      ['Estudio', [t('auto', 'Enemigos automáticos', 'Atacan solos según lo que configures.', 'play', autoDialog), t('weather', 'Clima y sonido', 'Lluvia, niebla, taberna, bosque…', 'ring', weatherDialog)]]
+    ];
+  }
+
+  function toolbox() { window.BoardExtras.toolbox(toolList(), renderTop); }
   async function lockDoor(door) {
     if (!door) return toast('Tocá sobre una puerta (Esc para salir).');
     setMode('move');
@@ -437,6 +597,35 @@
   const pointers = new Map();
   let pinch = 0;
 
+  // ── Elegir un mapa con doble clic (o doble toque) ──
+  let mapSel = null, lastTap = null;
+  const chosenMap = () => (mapSel === 'main' ? floor().map : (floor().maps || []).find((m) => m.id === mapSel && !m.roof));
+  const mapAt = (p) => hitSheet(p) || (floor().map && G.inRect(p, floor().map) ? floor().map : null);
+  const mapDrag = (m, p) => ({ kind: 'mapmove', id: m.id || 'main', from: p, x: m.x, y: m.y, w: m.w, h: m.h, by: [0, 0] });
+  const mapBar = Object.assign(document.createElement('div'), { id: 'mapbar', hidden: true });
+  canvas.parentElement.append(mapBar);
+  function renderMapBar() {
+    const m = view && dm() && mapSel && chosenMap();
+    if (!m) { mapSel = null; mapBar.hidden = true; return; }
+    const off = m.locked ? ' disabled' : '';
+    mapBar.hidden = false;
+    mapBar.innerHTML = `<strong>Mapa</strong><button type="button" class="btn" data-map="lock" aria-pressed="${!!m.locked}">${m.locked ? 'Desbloquear' : 'Bloquear'}</button>
+      <button type="button" class="btn" data-map="smaller" aria-label="Achicar"${off}>−</button><button type="button" class="btn" data-map="bigger" aria-label="Agrandar"${off}>+</button>
+      <button type="button" class="btn" data-map="rotate"${off}>Girar 90°</button><button type="button" class="btn btn--danger" data-map="remove"${off}>Eliminar</button>
+      <button type="button" class="btn" data-map="close">Listo</button>`;
+  }
+  async function mapAction(action) {
+    const m = chosenMap();
+    if (!m || action === 'close') { mapSel = null; renderMapBar(); return redraw(); }
+    if (action === 'remove' && !confirm('¿Eliminar este mapa con sus paredes, techos y luces?')) return;
+    // De a una casilla de ancho, sin deformarlo
+    const g = scene().grid.size, cells = m.w / g;
+    const op = action === 'bigger' || action === 'smaller' ? { action: 'scale', k: (cells + (action === 'bigger' ? 1 : -1)) / cells } : { action };
+    await send({ t: 'map.edit', id: mapSel, ...op });
+    renderMapBar(); redraw();
+  }
+  mapBar.addEventListener('click', (e) => { const b = e.target.closest('[data-map]'); if (b) mapAction(b.dataset.map); });
+
   canvas.addEventListener('pointerdown', (e) => {
     if (!view) return;
     canvas.setPointerCapture(e.pointerId);
@@ -449,10 +638,39 @@
     // Botón derecho (o la herramienta de señalar): puntero en vivo; un toque sin mover marca el punto
     if (e.button === 2 || mode === 'ping') {
       drag = { kind: 'laser', from: p, sx: e.clientX, sy: e.clientY, pts: [p], moved: false };
-      addLaser(view.me, 'Vos', floor().id, [p]);
+      addLaser(view.me, 'Vos', floor().id, [p], window.BoardExtras.pointer());
       return;
     }
     const free = isFree(e);
+    if (dm() && e.button === 0 && (mode === 'move' || mode === 'mapmove') && !hitToken(p) && !hitDoor(p)) {
+      const m = mapAt(p), id = m && (m.id || 'main');
+      const double = m && lastTap && lastTap.id === id && Date.now() - lastTap.at < 400 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24;
+      lastTap = m ? { id, at: Date.now(), x: e.clientX, y: e.clientY } : null;
+      if (double) { mapSel = id; lastTap = null; renderMapBar(); redraw(); return; }
+      // El elegido se arrastra directamente
+      if (mapSel && id === mapSel && !m.locked) { drag = mapDrag(m, p); return; }
+      if (mapSel && id !== mapSel) { mapSel = null; renderMapBar(); redraw(); }
+    }
+    if (mode === 'sheet') {
+      const m = hitSheet(p);
+      drag = m ? { kind: 'sheet', id: m.id, from: p, x: m.x, y: m.y, moved: false } : { kind: 'newsheet', from: p };
+      return;
+    }
+    if (mode === 'stairs') { send({ t: 'stairs.add', ...xy(snapSpot(p, free)) }).then((r) => r && toast('Escalera lista: también quedó la bajada en el otro piso.')); setMode('move'); return; }
+    if (mode === 'mapmove') {
+      const m = hitSheet(p) || (floor().map && G.inRect(p, floor().map) ? floor().map : null);
+      drag = m && !m.locked ? mapDrag(m, p) : pan;
+      if (m?.locked) toast('Ese mapa está bloqueado: doble clic para desbloquearlo.');
+      return;
+    }
+    if (mode === 'house') { placeHouse(snapCorner(p, free)); return; }
+    if (mode === 'roof') { drag = { kind: 'roof', from: snapCorner(p, free) }; return; }
+    if (mode === 'deco') { send({ t: 'thing.add', kind: 'deco', deco: opts.deco, name: window.BoardExtras.DECOS[opts.deco][0], ...xy(snapSpot(p, free)) }); return; }
+    if (casting) {
+      const kind = casting; casting = '';
+      window.CriptaFX.send(view.campaign, { type: 'spell', kind, x: p[0], y: p[1], scene: scene().id, floor: floor().id }).catch((err) => toast(err.message));
+      return;
+    }
     if (picking) { const done = picking; picking = null; done(hitToken(p)); redraw(); return; }
 
     if (mode === 'move') {
@@ -492,6 +710,7 @@
     } else if (mode === 'draw') drag = { kind: 'draw', pts: [p] };
     
     else if (mode === 'fog' || mode === 'zone') drag = { kind: 'rect', from: p };
+    else if (mode === 'wall' && opts.wall === 'wall' && opts.wallShape !== 'line') drag = { kind: 'shape', from: snapCorner(p, free) };
     else if (mode === 'wall') {
       const q = snapCorner(p, free);
       const last = chain[chain.length - 1];
@@ -541,7 +760,7 @@
     else if (drag.kind === 'laser') {
       if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
       drag.pts.push(p);
-      addLaser(view.me, 'Vos', floor().id, [p]);
+      addLaser(view.me, 'Vos', floor().id, [p], window.BoardExtras.pointer());
       sendLaser();
     } else if (drag.kind === 'light') {
       const l = floor().lights.find((x) => x.id === drag.id);
@@ -555,6 +774,16 @@
     } else if (drag.kind === 'ruler') { const to = hitToken(p); measure.b = to ? [to.x, to.y] : snapToken(p, 1, free); measure.fb = to?.fly || 0; }
     else if (drag.kind === 'draw') { if (opts.shape === 'free') drag.pts.push(p); else drag.pts = [drag.pts[0], p]; preview = { drawing: { pts: drag.pts, shape: opts.shape, color: opts.draw, width: opts.width, fill: opts.fill } }; }
     else if (drag.kind === 'rect') preview = { rect: cellRect(drag.from, p, free) };
+    else if (drag.kind === 'roof') preview = { rect: cellRect(drag.from, p, free) };
+    else if (drag.kind === 'shape') { drag.pts = window.BoardExtras.shapePoints(opts.wallShape, drag.from, snapCorner(p, free)); preview = { line: [...drag.pts, drag.pts[0]] }; }
+    else if (drag.kind === 'mapmove') {
+      const step = scene().grid.snap && !free ? scene().grid.size : 1;
+      drag.by = [Math.round((p[0] - drag.from[0]) / step) * step, Math.round((p[1] - drag.from[1]) / step) * step];
+      preview = { rect: { x: drag.x + drag.by[0], y: drag.y + drag.by[1], w: drag.w, h: drag.h } };
+    } else if (drag.kind === 'sheet') {
+      const m = floor().maps.find((x) => x.id === drag.id);
+      if (m && (drag.moved || Math.hypot(p[0] - drag.from[0], p[1] - drag.from[1]) * camera.zoom > 6)) { drag.moved = true; [m.x, m.y] = snapCorner([drag.x + p[0] - drag.from[0], drag.y + p[1] - drag.from[1]], free); }
+    }
     redraw();
   });
 
@@ -573,16 +802,30 @@
     } else if (d.kind === 'token' && d.moved) {
       const to = snapSpot([d.x, d.y], d.free || isFree(e));
       const t = tokenById(d.id);
-      if (t && !near(to, [t.x, t.y], 1)) {
-        t.x = to[0]; t.y = to[1];
-        redraw();
-        await send({ t: 'token.move', id: d.id, path: [...d.path.slice(1), to] });
-      }
+      if (t && !near(to, [t.x, t.y], 1)) walk(t, [...d.path.slice(1), to]);
     } else if (d.kind === 'draw') {
       preview = null;
       const step = Math.ceil(d.pts.length / 190) || 1;
       const pts = d.pts.filter((_, i) => i % step === 0 || i === d.pts.length - 1);
       if (pts.length > 1 && !near(pts[0], pts[pts.length - 1], 4 / camera.zoom) || pts.length > 3) await send({ t: 'draw.add', points: pts, color: opts.draw, shape: opts.shape, width: opts.width, fill: opts.fill });
+    } else if (d.kind === 'mapmove') {
+      preview = null;
+      if (d.by[0] || d.by[1]) await send({ t: 'map.move', id: d.id, dx: d.by[0], dy: d.by[1] });
+      redraw();
+    } else if (d.kind === 'roof') {
+      const r = preview?.rect;
+      preview = null;
+      if (r && r.w > 20 && r.h > 20) await send({ t: 'roof.add', ...r });
+    } else if (d.kind === 'shape') {
+      preview = null;
+      if (d.pts && !near(d.pts[0], d.pts[1], 4 / camera.zoom)) await send({ t: 'wall.add', kind: 'wall', points: [...d.pts, d.pts[0]] });
+    } else if (d.kind === 'sheet') {
+      const m = floor().maps.find((x) => x.id === d.id);
+      if (m) await (d.moved ? send({ t: 'sheet.update', id: m.id, x: m.x, y: m.y }) : sheetDialog(m));
+    } else if (d.kind === 'newsheet') {
+      const [x, y] = snapCorner(d.from, isFree(e));
+      const res = await send({ t: 'sheet.add', x, y });
+      if (res?.sheet) toast('Cuadro agregado: arrastralo para moverlo, tocalo para ponerle imagen.');
     } else if (d.kind === 'rect') {
       const r = preview?.rect || cellRect(d.from, d.from, isFree(e));
       preview = null;
@@ -614,11 +857,13 @@
       return;
     }
     if (e.altKey) return;
+    if (mapSel && key === 'escape') { e.preventDefault(); return void mapAction('close'); }
+    if (mapSel && (key === 'delete' || key === 'backspace')) { e.preventDefault(); return void mapAction('remove'); }
     const dir = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
     if (dir) {
       e.preventDefault();
       const t = tokenById(selected);
-      if (canControl(t)) { const g = scene().grid.size; send({ t: 'token.move', id: t.id, path: [[t.x + dir[0] * g, t.y + dir[1] * g]] }); }
+      if (canControl(t)) { const g = scene().grid.size; walk(t, [[t.x + dir[0] * g, t.y + dir[1] * g]]); }
       else { camera.x += dir[0] * 70; camera.y += dir[1] * 70; redraw(); }
     } else if (key === 'd') window.BoardTable.toggleDice();
     else if (key === 'h') window.BoardView.toggleAll();
@@ -634,6 +879,8 @@
   function renderAll() {
     renderHome(); window.BoardTable.refresh(); renderPlayers(); renderTop(); renderTools(); renderScenes(); renderSheet(); renderTimers(); renderDialog(); window.BoardLibrary.render();
     $('scale').textContent = `${scene().grid.feet} pies`;
+    renderExtras();
+    renderMapBar();
     redraw();
   }
 
@@ -658,17 +905,34 @@
 
   function renderTop() {
     const everyone = [tool('dice', 'dice', 'Tiradas de dados (tecla D)', { pressed: window.BoardTable.isDiceOpen() }), tool('bag', 'bag', 'Mochila de campaña y peso')];
+    everyone.push(tool('prefs', 'gear', 'Ajustes de vista y rendimiento'));
+    const all = toolList().flatMap(([, list]) => list);
+    const favs = dm() ? window.BoardExtras.favorites().map((id) => all.find((t) => t.id === id)).filter(Boolean).map((t) => tool('fav', t.icon, t.name, { pressed: mode === t.id, data: `data-fav-id="${t.id}"` })) : [];
     $('topbar').innerHTML = !dm() ? everyone.join('') : [
       ...everyone, tool('rules', 'shield', 'Permisos de los jugadores'), '<span class="sep"></span>',
-      tool('timer', 'clock', 'Reloj compartido'), tool('speak', 'talk', 'Diálogo para todos'), tool('loot', 'loot', 'Cofre con botín', { pressed: mode === 'loot' }),
-      tool('toolbox', 'tools', 'Caja del DM', { pressed: ['poi', 'trap', 'keydoor', 'reveal'].includes(mode) }), tool('note', 'note', 'Cartel o nota', { pressed: mode === 'note' }), tool('lever', 'lever', 'Palanca', { pressed: mode === 'lever' }), tool('pad', 'pad', 'Teleport (entrada y salida)', { pressed: mode === 'pad' }),
+      tool('timer', 'clock', 'Reloj compartido'), tool('speak', 'talk', 'Diálogo para todos'),
+      tool('toolbox', 'tools', 'Caja de herramientas'), ...favs, tool('seeas', 'vision', 'Ver como un jugador'), ...(view.auto?.on && view.studio ? [tool('autorun', 'play', 'Juegan los enemigos')] : []), tool('lever', 'lever', 'Palanca', { pressed: mode === 'lever' }), tool('pad', 'pad', 'Teleport (entrada y salida)', { pressed: mode === 'pad' }),
       '<span class="sep"></span>', tool('map', 'map', 'Poner mapa'), tool('grid', 'grid', 'Editar la cuadrícula'), tool('sync', 'sync', 'Traer a todos a lo que estoy mirando'), tool('room', 'gear', 'Configurar la sala')
     ].join('');
   }
 
+  /** Aviso de «estás viendo como…» y flechas para mover en el celular. */
+  function renderExtras() {
+    let bar = document.querySelector('.as-bar');
+    if (viewAs) {
+      if (!bar) { bar = document.createElement('div'); bar.className = 'as-bar'; document.body.append(bar); }
+      bar.innerHTML = `Viendo como <b>${esc(players?.find((p) => p.id === viewAs)?.name || 'jugador')}</b><button type="button" class="btn" data-do="unsee">Volver a mi vista</button>`;
+    } else bar?.remove();
+    const mover = () => { const t = tokenById(selected); return canControl(t) ? t : myToken(); };
+    window.BoardExtras.dpad(canControl(mover()), (x, y) => {
+      const t = mover(), g = scene().grid.size;
+      if (canControl(t)) walk(t, [[t.x + x * g, t.y + y * g]]);
+    });
+  }
+
   function renderTools() {
     const p = (m) => ({ pressed: mode === m });
-    const list = [tool('mode', 'move', 'Mover', { ...p('move'), data: 'data-mode="move"' }), tool('mode', 'ping', 'Señalar un punto', { ...p('ping'), data: 'data-mode="ping"' }),
+    const list = [tool('mode', 'move', 'Mover', { ...p('move'), data: 'data-mode="move"' }), tool('mode', 'ping', 'Señalar un punto (tocalo dos veces para personalizarlo)', { ...p('ping'), data: 'data-mode="ping"' }),
       tool('mode', 'ruler', 'Regla', { ...p('ruler'), data: 'data-mode="ruler"' }), tool('mode', 'draw', 'Dibujar', { ...p('draw'), data: 'data-mode="draw"' }),
       tool('mode', 'text', 'Escribir en el mapa', { ...p('text'), data: 'data-mode="text"' }), tool('mode', 'erase', 'Borrar', { ...p('erase'), data: 'data-mode="erase"' })];
     if (!dm()) list.push('<span class="sep"></span>', ...history());
@@ -699,12 +963,21 @@
         <label class="field">Color<input type="color" data-change="ocolor" value="${opts.light.color}"></label>
         <label class="check"><input type="checkbox" data-change="osoft"${opts.light.soft ? ' checked' : ''}> Degradada en los bordes</label>
         ${floor().fog.on ? '' : '<p>La niebla está apagada: la luz solo da color.</p>'}${inventory('lights')}`;
-    } else if (mode === 'wall') html = `<h3>Paredes</h3><p>${opts.wall === 'wall' ? 'Tocá punto por punto. Terminá con Enter o doble toque.' : 'Tocá los dos extremos.'}</p>${free}${inventory('walls')}`;
+    } else if (mode === 'wall') html = `<h3>Paredes</h3>${opts.wall === 'wall' ? `<div class="btns">${Object.entries(window.BoardExtras.SHAPES).map(([k, n]) => seg('wallShape', k, n)).join('')}</div>` : ''}<p>${opts.wall !== 'wall' ? 'Tocá los dos extremos.' : opts.wallShape === 'line' ? 'Tocá punto por punto. Terminá con Enter o doble toque.' : 'Arrastrá para dibujar la forma.'}</p>${free}${inventory('walls')}`;
+    else if (mode === 'deco') html = `<h3>Mobiliario</h3><div class="btns">${Object.entries(window.BoardExtras.DECOS).map(([k, d]) => seg('deco', k, d[0])).join('')}</div><p>Tocá el mapa para colocar. Con «Mover», tocalo para editarlo o esconderlo.</p>`;
+    else if (mode === 'mapmove') html = '<h3>Mover mapas</h3><p>Arrastrá un mapa: se lleva todo lo que tiene encima. Con Ctrl lo movés sin ajustar a la cuadrícula. Para terminar, elegí «Mover».</p>';
+    else if (mode === 'house' || mode === 'roof') {
+      const houses = window.BoardPack.data?.edificios || [];
+      if (!window.BoardPack.data) window.BoardPack.load().then(renderOptions);
+      const list = (floor().roofs || []).map((r, i) => `<li data-hl="${r.id}"><span>Techo ${i + 1}</span><select data-change="roofmode" data-id="${r.id}" aria-label="Cómo se ve el techo ${i + 1}">${[['auto', 'Automático'], ['show', 'Abierto'], ['hide', 'Cerrado']].map(([v, n]) => `<option value="${v}"${r.mode === v ? ' selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="btn btn--danger" data-do="roofdel" data-id="${r.id}">Quitar</button></li>`).join('');
+      html = mode === 'house' ? `<h3>Casas con techo</h3><div class="btns">${houses.map((h) => seg('house', h.id, h.nombre)).join('') || 'Cargando…'}</div><p>Tocá el mapa para colocarla. Con «Mover», tocá una puerta o ventana para abrirla.</p>` : `<h3>Techo a medida</h3><p>Arrastrá sobre lo que querés techar. Las puertas y ventanas que dibujes en su borde dejan ver adentro cuando están abiertas.</p>`;
+      if (list) html += `<ul class="rooflist">${list}</ul>`;
+    } else if (mode === 'sheet') html = `<h3>Cuadros de mapa</h3><p>Tocá un espacio libre para agregar un cuadro blanco. Arrastrá para moverlo y tocalo para ponerle una imagen o borrarlo.</p>${free}`;
     else if (mode === 'draw') {
-      html = `<h3>Dibujar</h3><div class="btns">${seg('shape', 'free', 'Libre')}${seg('shape', 'line', 'Línea')}${seg('shape', 'arrow', 'Flecha')}${seg('shape', 'rect', 'Rect.')}${seg('shape', 'circle', 'Círculo')}</div>
+      html = `<h3>Dibujar</h3><div class="btns">${seg('shape', 'free', 'Libre')}${seg('shape', 'line', 'Línea')}${seg('shape', 'arrow', 'Flecha')}${seg('shape', 'rect', 'Rect.')}${seg('shape', 'circle', 'Círculo')}${seg('shape', 'diamond', 'Rombo')}${seg('shape', 'triangle', 'Triángulo')}${seg('shape', 'hex', 'Hexágono')}${seg('shape', 'star', 'Estrella')}</div>
         <div class="swatches">${['#f5d76e', '#ff5d73', '#63d69a', '#58b8e8', '#c084fc', '#ffffff'].map((c) => `<button type="button" class="swatch" data-do="swatch" data-kind="${c}" style="background:${c}" aria-pressed="${opts.draw === c}" aria-label="Color ${c}"></button>`).join('')}<input type="color" data-change="color" value="${opts.draw}" aria-label="Otro color"></div>
         <label class="field">Grosor<input type="range" min="2" max="16" data-change="width" value="${opts.width}"></label>
-        <label class="check"><input type="checkbox" data-change="fill"${opts.fill ? ' checked' : ''}> Rellenar rectángulos y círculos</label>${inventory('drawings')}`;
+        <label class="check"><input type="checkbox" data-change="fill"${opts.fill ? ' checked' : ''}> Rellenar las formas</label>${inventory('drawings')}`;
     } else if (mode === 'zone') html = `<h3>Alturas</h3><p>Arrastrá sobre el terreno y después poné la altura.</p>${free}${inventory('zones')}`;
     else if (mode === 'pad') html = `<h3>Teleport</h3><p>Tocá la entrada y después la salida. Sirve entre pisos.</p>${inventory('pads')}`;
     else if (mode === 'erase') html = `<h3>Borrar</h3><p>Tocá algo del mapa, o borrá por categoría en este piso.</p>${dm() ? `<div class="btns">${Object.keys(CATS).filter((c) => listOf(c).length).map((c) => `<button type="button" class="btn btn--danger" data-do="clear" data-what="${c}">${CATS[c].title} (${listOf(c).length})</button>`).join('') || '<p>El piso está limpio.</p>'}</div>` : inventory('drawings')}`;
@@ -714,9 +987,13 @@
     box.hidden = !html;
   }
 
+  /** Las salas, para la barra de abajo. */
+  const roomsHtml = () => view.scenes.map((s) => tool('scene', '', s.id === view.active ? `${s.name} (los jugadores están acá)` : s.name, { text: `${s.id === view.active && view.scenes.length > 1 ? '● ' : ''}${s.name}`, pressed: s.id === scene().id, data: `data-id="${s.id}"` })).join('')
+    + tool('sceneadd', 'plus', 'Nueva sala') + (scene().id !== view.active ? tool('activate', '', 'Llevar a los jugadores a esta sala', { text: 'Traer jugadores' }) : '');
+
   function renderScenes() {
-    const scenes = $('scenes');
-    scenes.innerHTML = view.scenes.map((s) => tool('scene', '', s.id === view.active ? `${s.name} (los jugadores están acá)` : s.name, { text: `${s.id === view.active && view.scenes.length > 1 ? '● ' : ''}${s.name}`, pressed: s.id === scene().id, data: `data-id="${s.id}"` })).join('')
+    $('scenes').hidden = dm(); // el DM las tiene en la barra de abajo
+    $('scenes').innerHTML = view.scenes.map((s) => tool('scene', '', s.id === view.active ? `${s.name} (los jugadores están acá)` : s.name, { text: `${s.id === view.active && view.scenes.length > 1 ? '● ' : ''}${s.name}`, pressed: s.id === scene().id, data: `data-id="${s.id}"` })).join('')
       + (dm() ? `${tool('sceneadd', 'plus', 'Nueva sala')}${scene().id !== view.active ? tool('activate', '', 'Llevar a los jugadores a esta sala', { text: 'Traer jugadores' }) : ''}` : '');
     const floors = scene().floors;
     $('floors').innerHTML = floors.length > 1 || dm()
@@ -730,7 +1007,7 @@
     zones: { title: 'Alturas de terreno', del: 'zone.remove', name: (z) => `${z.label || 'Zona'} (${z.feet > 0 ? '+' : ''}${z.feet} pies)` },
     lights: { title: 'Luces', del: 'light.remove', name: (l, i) => `Luz ${i + 1} (${l.feet} pies)` },
     fog: { title: 'Zonas pintadas de niebla', del: 'fog.remove', name: (s, i) => `${s.show ? 'Revelado' : 'Tapado'} ${i + 1}` },
-    drawings: { title: 'Dibujos y textos', del: 'draw.remove', name: (d, i) => d.text || `${{ free: 'Trazo', line: 'Línea', arrow: 'Flecha', rect: 'Rectángulo', circle: 'Círculo' }[d.shape || 'free']} ${i + 1}` },
+    drawings: { title: 'Dibujos y textos', del: 'draw.remove', name: (d, i) => d.text || `${{ free: 'Trazo', line: 'Línea', arrow: 'Flecha', rect: 'Rectángulo', circle: 'Círculo', diamond: 'Rombo', triangle: 'Triángulo', hex: 'Hexágono', star: 'Estrella' }[d.shape || 'free']} ${i + 1}` },
     pads: { title: 'Teleports', del: 'pad.remove', name: (p) => p.name },
     things: { title: 'Cofres, notas y palancas', del: 'thing.remove', name: (t) => t.name || { loot: 'Cofre', text: 'Nota', lever: 'Palanca', poi: 'Punto de interés' }[t.kind] }
   };
@@ -872,7 +1149,12 @@
   const actions = {
     exit: () => { location.href = `campanas.html?c=${encodeURIComponent(code)}`; },
     players: () => $('players').classList.toggle('open'),
-    mode: (el) => { setMode(el.dataset.mode); renderTop(); renderSheet(); },
+    // Tocar otra vez el puntero abre su personalización
+    mode: (el) => { if (el.dataset.mode === 'ping' && mode === 'ping') return window.BoardExtras.pointerDialog(); setMode(el.dataset.mode); renderTop(); renderSheet(); },
+    wallShape: (el) => { opts.wallShape = el.dataset.kind; chain = []; preview = null; renderOptions(); redraw(); },
+    deco: (el) => { opts.deco = el.dataset.kind; renderOptions(); },
+    house: (el) => { opts.house = el.dataset.kind; renderOptions(); },
+    roofdel: (el) => send({ t: 'roof.remove', id: el.dataset.id }),
     wallkind: (el) => { opts.wall = el.dataset.kind; setMode('wall'); renderTop(); renderSheet(); },
     brush: (el) => { opts.brush = el.dataset.kind; renderOptions(); },
     shape: (el) => { opts.shape = el.dataset.kind; renderOptions(); },
@@ -884,9 +1166,18 @@
     pnoimg: () => send({ t: 'pad.update', id: selected, img: '' }),
     noextra: () => send({ t: 'token.update', id: selected, fly: 0, auras: [] }),
     undo: () => send({ t: 'undo' }),
+    fav: (el) => toolList().flatMap(([, list]) => list).find((t) => t.id === el.dataset.favId)?.run(),
+    prefs: () => window.BoardExtras.settings(renderAll),
+    seeas: async () => {
+      if (!players?.length) return toast('Todavía no hay jugadores en la campaña.');
+      const v = await form({ title: 'Ver como un jugador', help: 'Ves exactamente lo que ve esa persona.', ok: 'Ver', fields: [{ name: 'as', label: 'Jugador', type: 'select', value: players[0].id, options: players.map((p) => [p.id, p.name]) }] });
+      if (v?.as) changes.as({ value: v.as });
+    },
+    unsee: () => changes.as({ value: '' }),
     loot: () => { setMode('loot'); renderTop(); toast('Tocá dónde va el cofre.'); },
     note: () => { setMode('note'); renderTop(); toast('Tocá dónde va la nota.'); },
     toolbox,
+    autorun: playEnemies,
     dice: () => window.BoardTable.toggleDice(),
     bag: () => window.BoardTable.openBag(),
     rules: () => window.BoardTable.openRules(),
@@ -926,6 +1217,7 @@
   };
 
   const changes = {
+    roofmode: (el) => send({ t: 'roof.update', id: el.dataset.id, mode: el.value }),
     zfeet: (el) => send({ t: 'zone.update', id: selected, feet: Number(el.value) }),
     zlabel: (el) => send({ t: 'zone.update', id: selected, label: el.value }),
     zhidden: (el) => send({ t: 'zone.update', id: selected, hidden: el.checked }),
@@ -962,6 +1254,7 @@
     if (id !== highlight) { highlight = id; redraw(); }
   });
 
+  window.BoardRooms = { floor: () => floor(), moveMaps: () => { setMode('mapmove'); toast('Arrastrá el mapa que quieras mover.'); }, html: roomsHtml, open: (id) => { sceneId = id; floorId = null; selected = null; const g = scene().floors[0].map; if (g) { camera.x = g.x + g.w / 2; camera.y = g.y + g.h / 2; camera.zoom = Math.max(0.1, Math.min(canvas.clientWidth / g.w, canvas.clientHeight / g.h)); } renderAll(); } };
   window.BoardDialogs.init({ send, dm, view: () => view, redraw });
   window.BoardView.init({ refresh: () => { if (view) renderAll(); } });
   window.BoardTable.init({ code, send, dm, view: () => view, scene, pickItem, refresh: () => renderTop() });

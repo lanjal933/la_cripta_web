@@ -59,6 +59,90 @@
       </li>`;
   }
 
+  // Criaturas iguales: una sola ficha con cada una adentro
+  const mates = (cb) => (cb.group ? st.combat.combatants.filter((x) => x.group === cb.group) : [cb]);
+  const baseName = (n) => String(n).replace(/( \(\d+\))+$/, '').replace(/ \d+$/, '');
+  const hurt = (hp) => (hp.current * 2 > hp.max ? '' : hp.current * 4 > hp.max ? 'mid' : 'low');
+
+  function groupChip(list) {
+    const first = list[0];
+    const now = list.some((x) => x.current);
+    return `<li class="ci ci--cr ci--group ${now ? 'is-current' : ''}">
+      <p class="grp__head"><strong>${esc(baseName(first.name))} ×${list.length}</strong><span>${first.initiative != null ? `Inic. ${first.initiative}` : ''}${now ? ' · ▶ Turno' : ''}</span></p>
+      <ul class="grp__list">${list.map((cb) => `<li class="${cb.life?.id === 'caido' ? 'is-down' : ''}">
+        <button type="button" data-cb="${cb.id}">${esc(cb.name)}${cb.hidden ? ' · oculta' : ''}${cb.conditions?.length ? ` ${condChips(cb.conditions)}` : ''}</button>
+        <span>${cb.hp ? `♥ ${cb.hp.current}/${cb.hp.max}` : esc(cb.life?.label || '')}</span>
+        ${cb.hp?.max ? `<span class="grp__bar"><i class="${hurt(cb.hp)}" style="width:${Math.max(0, Math.min(100, Math.round(cb.hp.current / cb.hp.max * 100)))}%"></i></span>` : ''}</li>`).join('')}</ul>
+      ${isDm() ? `<span class="ci__tools"><button type="button" data-grp="sheet" data-id="${first.id}">Acciones</button><button type="button" data-grp="hp" data-id="${first.id}">Daño a todos</button><button type="button" data-grp="hide" data-id="${first.id}">${list.every((x) => x.hidden) ? 'Mostrar' : 'Ocultar'}</button><button type="button" data-grp="remove" data-id="${first.id}">Sacar</button></span>` : ''}
+    </li>`;
+  }
+
+  function lineHtml(list) {
+    const done = new Set();
+    return list.map((cb) => {
+      if (!cb.group) return chip(cb);
+      if (done.has(cb.group)) return '';
+      done.add(cb.group);
+      const all = list.filter((x) => x.group === cb.group);
+      return all.length > 1 ? groupChip(all) : chip(cb);
+    }).join('');
+  }
+
+  async function groupDo(what, id) {
+    const list = mates(cbOf(id));
+    if (what === 'sheet') return openCombatant(list.find((x) => x.current) || list.find((x) => x.life?.id !== 'caido') || list[0]);
+    let amount = 0;
+    if (what === 'hp') {
+      amount = Math.trunc(Number(prompt(`¿Cuánto daño recibe cada ${baseName(list[0].name)}? (número negativo para curar)`)) || 0);
+      if (!amount) return;
+    }
+    if (what === 'remove' && !confirm(`¿Sacar a los ${list.length} del combate?`)) return;
+    const hide = !list.every((x) => x.hidden);
+    st.busy = true;
+    try {
+      for (const cb of list) {
+        if (what === 'hp') await A.combatHp(st.ref, cb.id, amount > 0 ? 'damage' : 'heal', Math.abs(amount));
+        else if (what === 'hide') await A.combatEdit(st.ref, cb.id, { hidden: hide });
+        else await A.combatRemove(st.ref, cb.id);
+      }
+    } catch (ex) { toast(errText(ex), 'error'); }
+    st.busy = false;
+    await load();
+  }
+
+  /** Lo que la criatura puede hacer, a mano: acciones, adicionales, reacciones y rasgos. */
+  function quickHtml(cb) {
+    const s = cb.data?.sheet;
+    if (!s) return '';
+    const tabs = [['actions', 'Acciones'], ['bonusActions', 'Adicionales'], ['reactions', 'Reacciones'], ['traits', 'Rasgos']].filter(([k]) => s[k]?.length);
+    if (!tabs.length) return '';
+    const alive = mates(cb).filter((x) => x.life?.id !== 'caido').length;
+    const btn = (kind, key, i, label) => `<button type="button" data-cr-roll='${esc(JSON.stringify({ kind, section: key, index: i }))}'>${label}</button>`;
+    return `<div class="qk"><div class="qk__tabs">${tabs.map(([k, l], i) => `<button type="button" data-qk="${k}" aria-pressed="${!i}">${l}</button>`).join('')}</div>
+      ${tabs.map(([k], i) => `<div class="qk__list" data-qkl="${k}" ${i ? 'hidden' : ''}>${s[k].map((b, n) => `<div class="qk__item"><strong>${esc(b.name)}</strong>${b.recharge ? ` <small>Recarga ${esc(b.recharge)}</small>` : ''}
+        ${b.text ? `<p>${esc(b.text)}</p>` : ''}<div class="qk__btns">${b.attack ? btn('attack', k, n, `Atacar ${b.attack.bonus >= 0 ? '+' : ''}${b.attack.bonus}`) : ''}${b.damage?.length ? btn('damage', k, n, `Daño ${esc(b.damage.map((d) => d.dice).join(' + '))}`) : ''}
+        ${b.attack && alive > 1 ? `<button type="button" data-horde="${k}:${n}">Ataque en horda ×${alive}</button>` : ''}</div></div>`).join('')}</div>`).join('')}
+      ${alive > 1 ? '<label class="qk__horde">CA del objetivo (para la horda) <input type="number" data-ac min="1" max="40" style="width:4rem"></label>' : ''}</div>`;
+  }
+
+  /** Todas las del grupo atacan a la vez. */
+  async function horde(cb, spec, d) {
+    const [section, index] = spec.split(':');
+    const ac = Number(d.querySelector('[data-ac]')?.value) || 0;
+    const list = mates(cb).filter((x) => x.life?.id !== 'caido');
+    const lines = [];
+    let hits = 0, damage = 0;
+    for (const one of list) {
+      const r = await A.combatRoll(st.ref, one.id, { kind: 'attack', section, index: Number(index), mode: d.querySelector('[data-rmode]').value, visibility: d.querySelector('[data-rvis]').value });
+      const atk = r.rolls[0];
+      const hit = atk.context?.crit || (!atk.context?.fumble && (!ac || atk.total >= ac));
+      const dmg = r.rolls.slice(1).reduce((n, x) => n + x.total, 0);
+      if (hit) { hits++; damage += dmg; }
+      lines.push(`${one.name}: ${atk.total}${ac ? (hit ? ' acierta' : ' falla') : ''}${hit && dmg ? ` · ${dmg} de daño` : ''}`);
+    }
+    d.querySelector('[data-rolls]').innerHTML = `<li class="mc-roll is-crit"><span class="mc-roll__label">Horda: ${ac ? `${hits} de ${list.length} aciertan · ` : ''}${damage} de daño en total</span></li>${lines.map((l) => `<li class="mc-roll"><span class="mc-roll__label">${esc(l)}</span></li>`).join('')}`;
+  }
+
   function render() {
     const box = $('mesaCombat');
     const c = st.combat;
@@ -87,7 +171,7 @@
           ${isDm() ? dmTools(c, pending) : ''}
         </span>
       </div>
-      <ol class="ci-line" aria-label="Orden de iniciativa">${c.combatants.map(chip).join('') || '<li class="mesa-empty">Sin participantes.</li>'}</ol>
+      <ol class="ci-line" aria-label="Orden de iniciativa">${lineHtml(c.combatants) || '<li class="mesa-empty">Sin participantes.</li>'}</ol>
       ${isDm() ? savedHtml() : ''}`;
     st.shared.onChange?.();
   }
@@ -148,9 +232,11 @@
         <button type="button" class="cmb-btn" data-do="add">＋ Criatura</button>
         ${c.available?.length ? '<button type="button" class="cmb-btn" data-do="addpc">＋ Personaje</button>' : ''}
         <button type="button" class="cmb-btn cmb-btn--hi" data-do="start">ACTIVAR TURNOS</button>
+        <button type="button" class="cmb-btn" data-do="keep">Guardar combate</button>
         <button type="button" class="cmb-btn cmb-btn--ghost" data-do="end">Descartar</button>`;
     }
     return `
+      <button type="button" class="cmb-btn" data-do="keep" title="Lo deja en «Preparados» para usarlo otra vez">Guardar combate</button>
       <button type="button" class="cmb-btn cmb-btn--hi" data-turn="next" title="Termina el turno actual y pasa al siguiente">Siguiente ▶</button>
       ${pending ? `<button type="button" class="cmb-btn cmb-btn--alert" data-do="review">Por revisar <span class="mtab__n">${pending}</span></button>` : ''}
       <details class="cmb-more"><summary class="cmb-btn">Más</summary><div>
@@ -451,8 +537,9 @@
           <label>Tirada<select data-rmode><option value="normal">Normal</option><option value="ventaja">Con ventaja</option><option value="desventaja">Con desventaja</option></select></label>
           <label>La ven<select data-rvis><option value="DM">Solo el DM</option><option value="PUBLICA">Todos${cb.hidden ? ' (sin el nombre)' : ''}</option></select></label>
         </div>
-        <div data-sheet>${window.CreatureSheet.html({ data: cb.data.sheet, source: cb.data.source, license: cb.data.license, attribution: cb.data.attribution }, { roll: true })}</div>
-        <ul class="mc-sheet__rolls" data-rolls aria-live="polite"></ul>` : cb.creatureRef ? '<p class="mesa-note" data-libsheet>Cargando la ficha de la biblioteca…</p>' : '<p class="mesa-note">Criatura cargada a mano: no tiene ficha. Podés armarle una en Campaña → Biblioteca → Criaturas.</p>'}
+        ${quickHtml(cb)}
+        <ul class="mc-sheet__rolls" data-rolls aria-live="polite"></ul>
+        <details><summary>Ficha completa</summary><div data-sheet>${window.CreatureSheet.html({ data: cb.data.sheet, source: cb.data.source, license: cb.data.license, attribution: cb.data.attribution }, { roll: true })}</div></details>` : cb.creatureRef ? '<p class="mesa-note" data-libsheet>Cargando la ficha de la biblioteca…</p>' : '<p class="mesa-note">Criatura cargada a mano: no tiene ficha. Podés armarle una en Campaña → Biblioteca → Criaturas.</p>'}
       </section>` : ''}
       ${dm ? `
       <div class="hpd__btns">
@@ -481,6 +568,14 @@
     const err = d.querySelector('[data-err]');
     const run = async (fn) => { try { await fn(); await load(); return true; } catch (ex) { err.textContent = errText(ex); return false; } };
     d.addEventListener('click', async (e) => {
+      const tab = e.target.closest('[data-qk]');
+      if (tab) {
+        d.querySelectorAll('[data-qk]').forEach((x) => x.setAttribute('aria-pressed', String(x === tab)));
+        d.querySelectorAll('[data-qkl]').forEach((x) => { x.hidden = x.dataset.qkl !== tab.dataset.qk; });
+        return;
+      }
+      const h = e.target.closest('[data-horde]');
+      if (h) { h.disabled = true; try { await horde(cb, h.dataset.horde, d); } catch (ex) { err.textContent = errText(ex); } h.disabled = false; return; }
       const rbtn = e.target.closest('[data-cr-roll]');
       if (rbtn) {
         rbtn.disabled = true;
@@ -633,6 +728,7 @@
     $('mesaCombat').addEventListener('click', async (e) => {
       const b = e.target.closest('button');
       if (!b || st.busy) return;
+      if (b.dataset.grp) return groupDo(b.dataset.grp, b.dataset.id);
       if (b.dataset.edit) return openSaved(b.dataset.edit);
       if (b.dataset.use) { st.busy = true; try { await A.combatUse(st.ref, b.dataset.use); await load(); toast('Listo: tocá «Activar turnos» cuando empiece.'); } catch (ex) { toast(errText(ex), 'error'); } finally { st.busy = false; } return; }
       if (b.dataset.cb) return openCombatant(cbOf(b.dataset.cb));
@@ -646,6 +742,7 @@
       if (b.dataset.roll) return run(() => A.combatInitiative(st.ref, b.dataset.roll), 'Iniciativa tirada.');
       if (b.dataset.turn) return run(() => A.combatTurn(st.ref, { op: b.dataset.turn }));
       const x = b.dataset.do;
+      if (x === 'keep') { const name = prompt('Nombre para guardarlo', st.combat.name); return name ? run(() => A.combatSave(st.ref, { name }), 'Combate guardado en «Preparados».') : undefined; }
       if (x === 'create') return openCreate();
       if (x === 'begin') return run(() => A.combatCreate(st.ref, { name: 'Combate', rollAll: true }), 'Combate iniciado: iniciativas tiradas.');
       if (x === 'add') return openAddCreature();

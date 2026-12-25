@@ -1545,3 +1545,7 @@ html[data-gate="world"]:not(.cripta-world) body > *:not(nav):not(.world-lock):no
 .link-notice p { margin: 0 0 0.6rem; font-size: 0.95rem; }
 .link-notice .link-notice__title { font-weight: 700; font-size: 1.05rem; }
 .link-notice__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.vtt-badge { display: inline-flex; align-items: center; gap: .55rem; padding: .45rem .9rem; border-radius: 999px; border: 1px solid rgb(147 112 255 / .55); background: rgb(147 112 255 / .12); font-size: .9rem; }
+.vtt-badge b { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: rgb(178 156 255); }
+.vtt-badge:hover { background: rgb(147 112 255 / .24); }

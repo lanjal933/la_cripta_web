@@ -29,6 +29,10 @@
     portrait: (c, linkId, image) => post(`${base(c)}/characters/${enc(linkId)}/portrait`, { image }),
     history: (c, linkId) => apiClient.get(`${base(c)}/characters/${enc(linkId)}/history`),
     roll: (c, data) => post(`${base(c)}/rolls`, data),
+    joint: (c, data) => post(`${base(c)}/joint`, data),
+    say: (c, link, id) => post(`${base(c)}/characters/${enc(link)}/say`, { id }),
+    saveActions: (c, link, data) => apiClient.put(`${base(c)}/characters/${enc(link)}/actions`, data),
+    combatSave: (c, data) => post(`${base(c)}/combat/save`, data),
     voidRoll: (c, id) => post(`${base(c)}/rolls/${enc(id)}/void`, {}),
     deathSave: (c, linkId) => post(`${base(c)}/characters/${enc(linkId)}/death-save`, {}),
     console: (c, linkId) => apiClient.get(`${base(c)}/characters/${enc(linkId)}/console`),
@@ -108,6 +112,7 @@
         socket.on('disconnect', () => { state.ok = false; handlers.status?.(false); });
         socket.on('roll:new', (p) => p.campaign === campaign && handlers.roll?.(p.roll));
         socket.on('table:update', (p) => p.campaign === campaign && handlers.table?.(p));
+        socket.on('fx', (p) => p.campaign === campaign && handlers.fx?.(p));
         socket.on('combat:update', (p) => p.campaign === campaign && handlers.combat?.(p));
       };
       if (window.io) start();

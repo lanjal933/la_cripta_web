@@ -1,0 +1,8644 @@
+{
+ "version": 1,
+ "unidad": {
+  "svgPorCasilla": 100,
+  "piesPorCasilla": 5
+ },
+ "personajes": [
+  {
+   "id": "aasimar-barbara",
+   "nombre": "Aasimar bárbara",
+   "raza": "aasimar",
+   "clase": "barbaro",
+   "cuerpo": "personajes/aasimar-barbara.webp",
+   "retrato": "tokens/retrato/aasimar-barbara.webp",
+   "cenital": "tokens/cenital/heroes/aasimar-barbara.svg"
+  },
+  {
+   "id": "aasimar-clerigo",
+   "nombre": "Aasimar clérigo",
+   "raza": "aasimar",
+   "clase": "clerigo",
+   "cuerpo": "personajes/aasimar-clerigo.webp",
+   "retrato": "tokens/retrato/aasimar-clerigo.webp",
+   "cenital": "tokens/cenital/heroes/aasimar-clerigo.svg"
+  },
+  {
+   "id": "aasimar-guerrera",
+   "nombre": "Aasimar guerrera",
+   "raza": "aasimar",
+   "clase": "guerrero",
+   "cuerpo": "personajes/aasimar-guerrera.webp",
+   "retrato": "tokens/retrato/aasimar-guerrera.webp",
+   "cenital": "tokens/cenital/heroes/aasimar-guerrera.svg"
+  },
+  {
+   "id": "barbara-goliat",
+   "nombre": "barbara-goliat",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/barbara-goliat.webp",
+   "retrato": "tokens/retrato/barbara-goliat.webp",
+   "cenital": null
+  },
+  {
+   "id": "brujo-pacto",
+   "nombre": "brujo-pacto",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/brujo-pacto.webp",
+   "retrato": "tokens/retrato/brujo-pacto.webp",
+   "cenital": null
+  },
+  {
+   "id": "cleriga-anciana",
+   "nombre": "cleriga-anciana",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/cleriga-anciana.webp",
+   "retrato": "tokens/retrato/cleriga-anciana.webp",
+   "cenital": null
+  },
+  {
+   "id": "draconido-barbaro",
+   "nombre": "Dracónido bárbaro",
+   "raza": "draconido",
+   "clase": "barbaro",
+   "cuerpo": "personajes/draconido-barbaro.webp",
+   "retrato": "tokens/retrato/draconido-barbaro.webp",
+   "cenital": "tokens/cenital/heroes/draconido-barbaro.svg"
+  },
+  {
+   "id": "draconido-escarcha",
+   "nombre": "draconido-escarcha",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/draconido-escarcha.webp",
+   "retrato": "tokens/retrato/draconido-escarcha.webp",
+   "cenital": null
+  },
+  {
+   "id": "draconido-hechicera",
+   "nombre": "Dracónida hechicera",
+   "raza": "draconido",
+   "clase": "hechicero",
+   "cuerpo": "personajes/draconido-hechicera.webp",
+   "retrato": "tokens/retrato/draconido-hechicera.webp",
+   "cenital": "tokens/cenital/heroes/draconido-hechicera.svg"
+  },
+  {
+   "id": "draconido-paladin",
+   "nombre": "Dracónido paladín",
+   "raza": "draconido",
+   "clase": "paladin",
+   "cuerpo": "personajes/draconido-paladin.webp",
+   "retrato": "tokens/retrato/draconido-paladin.webp",
+   "cenital": "tokens/cenital/heroes/draconido-paladin.svg"
+  },
+  {
+   "id": "elfo-exploradora",
+   "nombre": "Elfa exploradora",
+   "raza": "elfo",
+   "clase": "explorador",
+   "cuerpo": "personajes/elfo-exploradora.webp",
+   "retrato": "tokens/retrato/elfo-exploradora.webp",
+   "cenital": "tokens/cenital/heroes/elfo-exploradora.svg"
+  },
+  {
+   "id": "elfo-hechicero",
+   "nombre": "Elfo hechicero",
+   "raza": "elfo",
+   "clase": "hechicero",
+   "cuerpo": "personajes/elfo-hechicero.webp",
+   "retrato": "tokens/retrato/elfo-hechicero.webp",
+   "cenital": "tokens/cenital/heroes/elfo-hechicero.svg"
+  },
+  {
+   "id": "elfo-monja",
+   "nombre": "Elfa monja",
+   "raza": "elfo",
+   "clase": "monje",
+   "cuerpo": "personajes/elfo-monja.webp",
+   "retrato": "tokens/retrato/elfo-monja.webp",
+   "cenital": "tokens/cenital/heroes/elfo-monja.svg"
+  },
+  {
+   "id": "enano-artillero",
+   "nombre": "enano-artillero",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/enano-artillero.webp",
+   "retrato": "tokens/retrato/enano-artillero.webp",
+   "cenital": null
+  },
+  {
+   "id": "enano-barbara",
+   "nombre": "Enana bárbara",
+   "raza": "enano",
+   "clase": "barbaro",
+   "cuerpo": "personajes/enano-barbara.webp",
+   "retrato": "tokens/retrato/enano-barbara.webp",
+   "cenital": "tokens/cenital/heroes/enano-barbara.svg"
+  },
+  {
+   "id": "enano-brujo",
+   "nombre": "Enano brujo",
+   "raza": "enano",
+   "clase": "brujo",
+   "cuerpo": "personajes/enano-brujo.webp",
+   "retrato": "tokens/retrato/enano-brujo.webp",
+   "cenital": "tokens/cenital/heroes/enano-brujo.svg"
+  },
+  {
+   "id": "enano-clerigo",
+   "nombre": "Enano clérigo",
+   "raza": "enano",
+   "clase": "clerigo",
+   "cuerpo": "personajes/enano-clerigo.webp",
+   "retrato": "tokens/retrato/enano-clerigo.webp",
+   "cenital": "tokens/cenital/heroes/enano-clerigo.svg"
+  },
+  {
+   "id": "exploradora-halcon",
+   "nombre": "exploradora-halcon",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/exploradora-halcon.webp",
+   "retrato": "tokens/retrato/exploradora-halcon.webp",
+   "cenital": null
+  },
+  {
+   "id": "fauno-bardo",
+   "nombre": "fauno-bardo",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/fauno-bardo.webp",
+   "retrato": "tokens/retrato/fauno-bardo.webp",
+   "cenital": null
+  },
+  {
+   "id": "gnoma-artificiera",
+   "nombre": "gnoma-artificiera",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/gnoma-artificiera.webp",
+   "retrato": "tokens/retrato/gnoma-artificiera.webp",
+   "cenital": null
+  },
+  {
+   "id": "gnomo-druida",
+   "nombre": "Gnomo druida",
+   "raza": "gnomo",
+   "clase": "druida",
+   "cuerpo": "personajes/gnomo-druida.webp",
+   "retrato": "tokens/retrato/gnomo-druida.webp",
+   "cenital": "tokens/cenital/heroes/gnomo-druida.svg"
+  },
+  {
+   "id": "gnomo-maga",
+   "nombre": "Gnoma maga",
+   "raza": "gnomo",
+   "clase": "mago",
+   "cuerpo": "personajes/gnomo-maga.webp",
+   "retrato": "tokens/retrato/gnomo-maga.webp",
+   "cenital": "tokens/cenital/heroes/gnomo-maga.svg"
+  },
+  {
+   "id": "gnomo-monje",
+   "nombre": "Gnomo monje",
+   "raza": "gnomo",
+   "clase": "monje",
+   "cuerpo": "personajes/gnomo-monje.webp",
+   "retrato": "tokens/retrato/gnomo-monje.webp",
+   "cenital": "tokens/cenital/heroes/gnomo-monje.svg"
+  },
+  {
+   "id": "humano-druida",
+   "nombre": "Humana druida",
+   "raza": "humano",
+   "clase": "druida",
+   "cuerpo": "personajes/humano-druida.webp",
+   "retrato": "tokens/retrato/humano-druida.webp",
+   "cenital": "tokens/cenital/heroes/humano-druida.svg"
+  },
+  {
+   "id": "humano-guerrera",
+   "nombre": "Humana guerrera",
+   "raza": "humano",
+   "clase": "guerrero",
+   "cuerpo": "personajes/humano-guerrera.webp",
+   "retrato": "tokens/retrato/humano-guerrera.webp",
+   "cenital": "tokens/cenital/heroes/humano-guerrera.svg"
+  },
+  {
+   "id": "humano-mago",
+   "nombre": "Humano mago",
+   "raza": "humano",
+   "clase": "mago",
+   "cuerpo": "personajes/humano-mago.webp",
+   "retrato": "tokens/retrato/humano-mago.webp",
+   "cenital": "tokens/cenital/heroes/humano-mago.svg"
+  },
+  {
+   "id": "mediano-barbara",
+   "nombre": "Mediana bárbara",
+   "raza": "mediano",
+   "clase": "barbaro",
+   "cuerpo": "personajes/mediano-barbara.webp",
+   "retrato": "tokens/retrato/mediano-barbara.webp",
+   "cenital": "tokens/cenital/heroes/mediano-barbara.svg"
+  },
+  {
+   "id": "mediano-barda",
+   "nombre": "Mediana barda",
+   "raza": "mediano",
+   "clase": "bardo",
+   "cuerpo": "personajes/mediano-barda.webp",
+   "retrato": "tokens/retrato/mediano-barda.webp",
+   "cenital": "tokens/cenital/heroes/mediano-barda.svg"
+  },
+  {
+   "id": "mediano-picaro",
+   "nombre": "Mediano pícaro",
+   "raza": "mediano",
+   "clase": "picaro",
+   "cuerpo": "personajes/mediano-picaro.webp",
+   "retrato": "tokens/retrato/mediano-picaro.webp",
+   "cenital": "tokens/cenital/heroes/mediano-picaro.svg"
+  },
+  {
+   "id": "monje-tortuga",
+   "nombre": "monje-tortuga",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/monje-tortuga.webp",
+   "retrato": "tokens/retrato/monje-tortuga.webp",
+   "cenital": null
+  },
+  {
+   "id": "semielfo-bardo",
+   "nombre": "Semielfo bardo",
+   "raza": "semielfo",
+   "clase": "bardo",
+   "cuerpo": "personajes/semielfo-bardo.webp",
+   "retrato": "tokens/retrato/semielfo-bardo.webp",
+   "cenital": "tokens/cenital/heroes/semielfo-bardo.svg"
+  },
+  {
+   "id": "semielfo-druida",
+   "nombre": "Semielfa druida",
+   "raza": "semielfo",
+   "clase": "druida",
+   "cuerpo": "personajes/semielfo-druida.webp",
+   "retrato": "tokens/retrato/semielfo-druida.webp",
+   "cenital": "tokens/cenital/heroes/semielfo-druida.svg"
+  },
+  {
+   "id": "semielfo-paladina",
+   "nombre": "Semielfa paladina",
+   "raza": "semielfo",
+   "clase": "paladin",
+   "cuerpo": "personajes/semielfo-paladina.webp",
+   "retrato": "tokens/retrato/semielfo-paladina.webp",
+   "cenital": "tokens/cenital/heroes/semielfo-paladina.svg"
+  },
+  {
+   "id": "semiorco-bruja",
+   "nombre": "Semiorca bruja",
+   "raza": "semiorco",
+   "clase": "brujo",
+   "cuerpo": "personajes/semiorco-bruja.webp",
+   "retrato": "tokens/retrato/semiorco-bruja.webp",
+   "cenital": "tokens/cenital/heroes/semiorco-bruja.svg"
+  },
+  {
+   "id": "semiorco-exploradora",
+   "nombre": "Semiorca exploradora",
+   "raza": "semiorco",
+   "clase": "explorador",
+   "cuerpo": "personajes/semiorco-exploradora.webp",
+   "retrato": "tokens/retrato/semiorco-exploradora.webp",
+   "cenital": "tokens/cenital/heroes/semiorco-exploradora.svg"
+  },
+  {
+   "id": "semiorco-monje",
+   "nombre": "Semiorco monje",
+   "raza": "semiorco",
+   "clase": "monje",
+   "cuerpo": "personajes/semiorco-monje.webp",
+   "retrato": "tokens/retrato/semiorco-monje.webp",
+   "cenital": "tokens/cenital/heroes/semiorco-monje.svg"
+  },
+  {
+   "id": "tiefling-bruja",
+   "nombre": "Tiefling bruja",
+   "raza": "tiefling",
+   "clase": "brujo",
+   "cuerpo": "personajes/tiefling-bruja.webp",
+   "retrato": "tokens/retrato/tiefling-bruja.webp",
+   "cenital": "tokens/cenital/heroes/tiefling-bruja.svg"
+  },
+  {
+   "id": "tiefling-duelista",
+   "nombre": "tiefling-duelista",
+   "raza": null,
+   "clase": null,
+   "cuerpo": "personajes/tiefling-duelista.webp",
+   "retrato": "tokens/retrato/tiefling-duelista.webp",
+   "cenital": null
+  },
+  {
+   "id": "tiefling-monja",
+   "nombre": "Tiefling monja",
+   "raza": "tiefling",
+   "clase": "monje",
+   "cuerpo": "personajes/tiefling-monja.webp",
+   "retrato": "tokens/retrato/tiefling-monja.webp",
+   "cenital": "tokens/cenital/heroes/tiefling-monja.svg"
+  },
+  {
+   "id": "tiefling-picaro",
+   "nombre": "Tiefling pícaro",
+   "raza": "tiefling",
+   "clase": "picaro",
+   "cuerpo": "personajes/tiefling-picaro.webp",
+   "retrato": "tokens/retrato/tiefling-picaro.webp",
+   "cenital": "tokens/cenital/heroes/tiefling-picaro.svg"
+  }
+ ],
+ "npcs": [
+  {
+   "id": "tabernero",
+   "nombre": "Tabernero",
+   "raza": "humano",
+   "oficio": "tabernero",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/tabernero.webp",
+   "retrato": "tokens/retrato-npcs/tabernero.webp",
+   "cenital": "tokens/cenital/npcs/tabernero.svg"
+  },
+  {
+   "id": "posadera",
+   "nombre": "Posadera",
+   "raza": "mediano",
+   "oficio": "posadera",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/posadera.webp",
+   "retrato": "tokens/retrato-npcs/posadera.webp",
+   "cenital": "tokens/cenital/npcs/posadera.svg"
+  },
+  {
+   "id": "cocinero",
+   "nombre": "Cocinero",
+   "raza": "gnomo",
+   "oficio": "cocinero",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/cocinero.webp",
+   "retrato": "tokens/retrato-npcs/cocinero.webp",
+   "cenital": "tokens/cenital/npcs/cocinero.svg"
+  },
+  {
+   "id": "herrera",
+   "nombre": "Herrera",
+   "raza": "enano",
+   "oficio": "herrera",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/herrera.webp",
+   "retrato": "tokens/retrato-npcs/herrera.webp",
+   "cenital": "tokens/cenital/npcs/herrera.svg"
+  },
+  {
+   "id": "herrero",
+   "nombre": "Herrero",
+   "raza": "semiorco",
+   "oficio": "herrero",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/herrero.webp",
+   "retrato": "tokens/retrato-npcs/herrero.webp",
+   "cenital": "tokens/cenital/npcs/herrero.svg"
+  },
+  {
+   "id": "guardia",
+   "nombre": "Guardia",
+   "raza": "humano",
+   "oficio": "guardia",
+   "grupo": "guardia",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/guardia.webp",
+   "retrato": "tokens/retrato-npcs/guardia.webp",
+   "cenital": "tokens/cenital/npcs/guardia.svg"
+  },
+  {
+   "id": "guardia-nocturna",
+   "nombre": "Guardia nocturna",
+   "raza": "semielfo",
+   "oficio": "sereno",
+   "grupo": "guardia",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/guardia-nocturna.webp",
+   "retrato": "tokens/retrato-npcs/guardia-nocturna.webp",
+   "cenital": "tokens/cenital/npcs/guardia-nocturna.svg"
+  },
+  {
+   "id": "capitana-guardia",
+   "nombre": "Capitana de la guardia",
+   "raza": "humano",
+   "oficio": "capitana",
+   "grupo": "guardia",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/capitana-guardia.webp",
+   "retrato": "tokens/retrato-npcs/capitana-guardia.webp",
+   "cenital": "tokens/cenital/npcs/capitana-guardia.svg"
+  },
+  {
+   "id": "comerciante",
+   "nombre": "Comerciante",
+   "raza": "tiefling",
+   "oficio": "comerciante",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/comerciante.webp",
+   "retrato": "tokens/retrato-npcs/comerciante.webp",
+   "cenital": "tokens/cenital/npcs/comerciante.svg"
+  },
+  {
+   "id": "florista",
+   "nombre": "Florista",
+   "raza": "elfo",
+   "oficio": "florista",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/florista.webp",
+   "retrato": "tokens/retrato-npcs/florista.webp",
+   "cenital": "tokens/cenital/npcs/florista.svg"
+  },
+  {
+   "id": "noble",
+   "nombre": "Noble",
+   "raza": "elfo",
+   "oficio": "noble",
+   "grupo": "corte",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/noble.webp",
+   "retrato": "tokens/retrato-npcs/noble.webp",
+   "cenital": "tokens/cenital/npcs/noble.svg"
+  },
+  {
+   "id": "condesa",
+   "nombre": "Condesa",
+   "raza": "aasimar",
+   "oficio": "condesa",
+   "grupo": "corte",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/condesa.webp",
+   "retrato": "tokens/retrato-npcs/condesa.webp",
+   "cenital": "tokens/cenital/npcs/condesa.svg"
+  },
+  {
+   "id": "rey",
+   "nombre": "Rey",
+   "raza": "humano",
+   "oficio": "rey",
+   "grupo": "corte",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/rey.webp",
+   "retrato": "tokens/retrato-npcs/rey.webp",
+   "cenital": "tokens/cenital/npcs/rey.svg"
+  },
+  {
+   "id": "reina",
+   "nombre": "Reina",
+   "raza": "humano",
+   "oficio": "reina",
+   "grupo": "corte",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/reina.webp",
+   "retrato": "tokens/retrato-npcs/reina.webp",
+   "cenital": "tokens/cenital/npcs/reina.svg"
+  },
+  {
+   "id": "campesino",
+   "nombre": "Campesino",
+   "raza": "humano",
+   "oficio": "campesino",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/campesino.webp",
+   "retrato": "tokens/retrato-npcs/campesino.webp",
+   "cenital": "tokens/cenital/npcs/campesino.svg"
+  },
+  {
+   "id": "campesina",
+   "nombre": "Campesina",
+   "raza": "semiorco",
+   "oficio": "campesina",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/campesina.webp",
+   "retrato": "tokens/retrato-npcs/campesina.webp",
+   "cenital": "tokens/cenital/npcs/campesina.svg"
+  },
+  {
+   "id": "pescador",
+   "nombre": "Pescador",
+   "raza": "humano",
+   "oficio": "pescador",
+   "grupo": "puerto",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/pescador.webp",
+   "retrato": "tokens/retrato-npcs/pescador.webp",
+   "cenital": "tokens/cenital/npcs/pescador.svg"
+  },
+  {
+   "id": "cazadora",
+   "nombre": "Cazadora",
+   "raza": "enano",
+   "oficio": "cazadora",
+   "grupo": "aventura",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/cazadora.webp",
+   "retrato": "tokens/retrato-npcs/cazadora.webp",
+   "cenital": "tokens/cenital/npcs/cazadora.svg"
+  },
+  {
+   "id": "sacerdote",
+   "nombre": "Sacerdote",
+   "raza": "draconido",
+   "oficio": "sacerdote",
+   "grupo": "templo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/sacerdote.webp",
+   "retrato": "tokens/retrato-npcs/sacerdote.webp",
+   "cenital": "tokens/cenital/npcs/sacerdote.svg"
+  },
+  {
+   "id": "bibliotecaria",
+   "nombre": "Bibliotecaria",
+   "raza": "gnomo",
+   "oficio": "bibliotecaria",
+   "grupo": "templo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/bibliotecaria.webp",
+   "retrato": "tokens/retrato-npcs/bibliotecaria.webp",
+   "cenital": "tokens/cenital/npcs/bibliotecaria.svg"
+  },
+  {
+   "id": "alquimista",
+   "nombre": "Alquimista",
+   "raza": "tiefling",
+   "oficio": "alquimista",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/alquimista.webp",
+   "retrato": "tokens/retrato-npcs/alquimista.webp",
+   "cenital": "tokens/cenital/npcs/alquimista.svg"
+  },
+  {
+   "id": "ladron-callejero",
+   "nombre": "Ladrón callejero",
+   "raza": "mediano",
+   "oficio": "ladron",
+   "grupo": "bajos",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/ladron-callejero.webp",
+   "retrato": "tokens/retrato-npcs/ladron-callejero.webp",
+   "cenital": "tokens/cenital/npcs/ladron-callejero.svg"
+  },
+  {
+   "id": "bandida",
+   "nombre": "Bandida",
+   "raza": "humano",
+   "oficio": "bandido",
+   "grupo": "bajos",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/bandida.webp",
+   "retrato": "tokens/retrato-npcs/bandida.webp",
+   "cenital": "tokens/cenital/npcs/bandida.svg"
+  },
+  {
+   "id": "cultista",
+   "nombre": "Cultista",
+   "raza": "semielfo",
+   "oficio": "cultista",
+   "grupo": "bajos",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/cultista.webp",
+   "retrato": "tokens/retrato-npcs/cultista.webp",
+   "cenital": "tokens/cenital/npcs/cultista.svg"
+  },
+  {
+   "id": "capitana-pirata",
+   "nombre": "Capitana pirata",
+   "raza": "semielfo",
+   "oficio": "pirata",
+   "grupo": "puerto",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/capitana-pirata.webp",
+   "retrato": "tokens/retrato-npcs/capitana-pirata.webp",
+   "cenital": "tokens/cenital/npcs/capitana-pirata.svg"
+  },
+  {
+   "id": "marinero",
+   "nombre": "Marinero",
+   "raza": "draconido",
+   "oficio": "marinero",
+   "grupo": "puerto",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/marinero.webp",
+   "retrato": "tokens/retrato-npcs/marinero.webp",
+   "cenital": "tokens/cenital/npcs/marinero.svg"
+  },
+  {
+   "id": "mendigo",
+   "nombre": "Mendigo",
+   "raza": "humano",
+   "oficio": "mendigo",
+   "grupo": "bajos",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/mendigo.webp",
+   "retrato": "tokens/retrato-npcs/mendigo.webp",
+   "cenital": "tokens/cenital/npcs/mendigo.svg"
+  },
+  {
+   "id": "nino",
+   "nombre": "Niño",
+   "raza": "humano",
+   "oficio": "nino",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/nino.webp",
+   "retrato": "tokens/retrato-npcs/nino.webp",
+   "cenital": "tokens/cenital/npcs/nino.svg"
+  },
+  {
+   "id": "nina",
+   "nombre": "Niña",
+   "raza": "tiefling",
+   "oficio": "nina",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/nina.webp",
+   "retrato": "tokens/retrato-npcs/nina.webp",
+   "cenital": "tokens/cenital/npcs/nina.svg"
+  },
+  {
+   "id": "anciano",
+   "nombre": "Anciano",
+   "raza": "humano",
+   "oficio": "anciano",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/anciano.webp",
+   "retrato": "tokens/retrato-npcs/anciano.webp",
+   "cenital": "tokens/cenital/npcs/anciano.svg"
+  },
+  {
+   "id": "curandera",
+   "nombre": "Curandera",
+   "raza": "elfo",
+   "oficio": "curandera",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/curandera.webp",
+   "retrato": "tokens/retrato-npcs/curandera.webp",
+   "cenital": "tokens/cenital/npcs/curandera.svg"
+  },
+  {
+   "id": "minero",
+   "nombre": "Minero",
+   "raza": "enano",
+   "oficio": "minero",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/minero.webp",
+   "retrato": "tokens/retrato-npcs/minero.webp",
+   "cenital": "tokens/cenital/npcs/minero.svg"
+  },
+  {
+   "id": "mensajera",
+   "nombre": "Mensajera",
+   "raza": "mediano",
+   "oficio": "mensajera",
+   "grupo": "aventura",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/mensajera.webp",
+   "retrato": "tokens/retrato-npcs/mensajera.webp",
+   "cenital": "tokens/cenital/npcs/mensajera.svg"
+  },
+  {
+   "id": "verdugo",
+   "nombre": "Verdugo",
+   "raza": "semiorco",
+   "oficio": "verdugo",
+   "grupo": "bajos",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/verdugo.webp",
+   "retrato": "tokens/retrato-npcs/verdugo.webp",
+   "cenital": "tokens/cenital/npcs/verdugo.svg"
+  },
+  {
+   "id": "nigromante",
+   "nombre": "Nigromante",
+   "raza": "humano",
+   "oficio": "nigromante",
+   "grupo": "bajos",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/nigromante.webp",
+   "retrato": "tokens/retrato-npcs/nigromante.webp",
+   "cenital": "tokens/cenital/npcs/nigromante.svg"
+  },
+  {
+   "id": "adivina",
+   "nombre": "Adivina",
+   "raza": "draconido",
+   "oficio": "adivina",
+   "grupo": "pueblo",
+   "casillas": 1,
+   "cuerpo": "personajes/npcs/adivina.webp",
+   "retrato": "tokens/retrato-npcs/adivina.webp",
+   "cenital": "tokens/cenital/npcs/adivina.svg"
+  }
+ ],
+ "tokensCenitales": [
+  {
+   "raza": "humano",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/humano_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/humano_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/humano_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/humano_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/humano_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/humano_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/humano_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/humano_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/humano_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/humano_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/humano_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "humano",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/humano_picaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/elfo_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/elfo_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/elfo_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/elfo_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/elfo_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/elfo_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/elfo_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/elfo_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/elfo_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/elfo_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/elfo_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "elfo",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/elfo_picaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/enano_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/enano_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/enano_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/enano_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/enano_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/enano_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/enano_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/enano_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/enano_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/enano_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/enano_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "enano",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/enano_picaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/mediano_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/mediano_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/mediano_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/mediano_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/mediano_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/mediano_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/mediano_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/mediano_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/mediano_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/mediano_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/mediano_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "mediano",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/mediano_picaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/gnomo_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/gnomo_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/gnomo_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/gnomo_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/gnomo_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/gnomo_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/gnomo_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/gnomo_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/gnomo_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/gnomo_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/gnomo_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "gnomo",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/gnomo_picaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/semielfo_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/semielfo_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/semielfo_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/semielfo_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/semielfo_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/semielfo_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/semielfo_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/semielfo_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/semielfo_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/semielfo_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/semielfo_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semielfo",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/semielfo_picaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/semiorco_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/semiorco_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/semiorco_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/semiorco_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/semiorco_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/semiorco_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/semiorco_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/semiorco_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/semiorco_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/semiorco_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/semiorco_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "semiorco",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/semiorco_picaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/draconido_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/draconido_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/draconido_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/draconido_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/draconido_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/draconido_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/draconido_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/draconido_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/draconido_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/draconido_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/draconido_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "draconido",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/draconido_picaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/tiefling_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/tiefling_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/tiefling_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/tiefling_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/tiefling_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/tiefling_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/tiefling_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/tiefling_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/tiefling_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/tiefling_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/tiefling_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "tiefling",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/tiefling_picaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "barbaro",
+   "archivo": "tokens/cenital/raza-clase/aasimar_barbaro.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "bardo",
+   "archivo": "tokens/cenital/raza-clase/aasimar_bardo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "brujo",
+   "archivo": "tokens/cenital/raza-clase/aasimar_brujo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "clerigo",
+   "archivo": "tokens/cenital/raza-clase/aasimar_clerigo.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "druida",
+   "archivo": "tokens/cenital/raza-clase/aasimar_druida.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "explorador",
+   "archivo": "tokens/cenital/raza-clase/aasimar_explorador.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "guerrero",
+   "archivo": "tokens/cenital/raza-clase/aasimar_guerrero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "hechicero",
+   "archivo": "tokens/cenital/raza-clase/aasimar_hechicero.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "mago",
+   "archivo": "tokens/cenital/raza-clase/aasimar_mago.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "monje",
+   "archivo": "tokens/cenital/raza-clase/aasimar_monje.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "paladin",
+   "archivo": "tokens/cenital/raza-clase/aasimar_paladin.svg",
+   "casillas": 1
+  },
+  {
+   "raza": "aasimar",
+   "clase": "picaro",
+   "archivo": "tokens/cenital/raza-clase/aasimar_picaro.svg",
+   "casillas": 1
+  }
+ ],
+ "monstruos": [
+  {
+   "id": "goblin",
+   "nombre": "Goblin",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/goblin.svg"
+  },
+  {
+   "id": "orco",
+   "nombre": "Orco",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/orco.svg"
+  },
+  {
+   "id": "esqueleto",
+   "nombre": "Esqueleto",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/esqueleto.svg"
+  },
+  {
+   "id": "zombi",
+   "nombre": "Zombi",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/zombi.svg"
+  },
+  {
+   "id": "lobo",
+   "nombre": "Lobo",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/lobo.svg"
+  },
+  {
+   "id": "rata-gigante",
+   "nombre": "Rata gigante",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/rata-gigante.svg"
+  },
+  {
+   "id": "mimico",
+   "nombre": "Mímico",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/mimico.svg"
+  },
+  {
+   "id": "slime",
+   "nombre": "Cubo gelatinoso",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/slime.svg"
+  },
+  {
+   "id": "arana",
+   "nombre": "Araña gigante",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/arana.svg"
+  },
+  {
+   "id": "ogro",
+   "nombre": "Ogro",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/ogro.svg"
+  },
+  {
+   "id": "golem",
+   "nombre": "Gólem de piedra",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/golem.svg"
+  },
+  {
+   "id": "dragon",
+   "nombre": "Dragón rojo",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/dragon.svg"
+  },
+  {
+   "id": "kobold",
+   "nombre": "Kobold",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/kobold.svg"
+  },
+  {
+   "id": "gnoll",
+   "nombre": "Gnoll",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/gnoll.svg"
+  },
+  {
+   "id": "hobgoblin",
+   "nombre": "Hobgoblin",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/hobgoblin.svg"
+  },
+  {
+   "id": "bugbear",
+   "nombre": "Osgo",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/bugbear.svg"
+  },
+  {
+   "id": "bandido",
+   "nombre": "Bandido",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/bandido.svg"
+  },
+  {
+   "id": "cultista",
+   "nombre": "Cultista",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/cultista.svg"
+  },
+  {
+   "id": "guardia",
+   "nombre": "Guardia",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/guardia.svg"
+  },
+  {
+   "id": "hombre-lobo",
+   "nombre": "Hombre lobo",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/hombre-lobo.svg"
+  },
+  {
+   "id": "ciclope",
+   "nombre": "Cíclope",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/ciclope.svg"
+  },
+  {
+   "id": "gigante-colina",
+   "nombre": "Gigante de las colinas",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/gigante-colina.svg"
+  },
+  {
+   "id": "gigante-escarcha",
+   "nombre": "Gigante de escarcha",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/gigante-escarcha.svg"
+  },
+  {
+   "id": "gigante-fuego",
+   "nombre": "Gigante de fuego",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/gigante-fuego.svg"
+  },
+  {
+   "id": "troll",
+   "nombre": "Troll",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/troll.svg"
+  },
+  {
+   "id": "minotauro",
+   "nombre": "Minotauro",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/minotauro.svg"
+  },
+  {
+   "id": "centauro",
+   "nombre": "Centauro",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/centauro.svg"
+  },
+  {
+   "id": "arpia",
+   "nombre": "Arpía",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/arpia.svg"
+  },
+  {
+   "id": "medusa",
+   "nombre": "Medusa",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/medusa.svg"
+  },
+  {
+   "id": "vampiro",
+   "nombre": "Vampiro",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/vampiro.svg"
+  },
+  {
+   "id": "fantasma",
+   "nombre": "Fantasma",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/fantasma.svg"
+  },
+  {
+   "id": "espectro",
+   "nombre": "Espectro",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/espectro.svg"
+  },
+  {
+   "id": "liche",
+   "nombre": "Liche",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/liche.svg"
+  },
+  {
+   "id": "momia",
+   "nombre": "Momia",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/momia.svg"
+  },
+  {
+   "id": "necrofago",
+   "nombre": "Necrófago",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/necrofago.svg"
+  },
+  {
+   "id": "elemental-fuego",
+   "nombre": "Elemental de fuego",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/elemental-fuego.svg"
+  },
+  {
+   "id": "elemental-agua",
+   "nombre": "Elemental de agua",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/elemental-agua.svg"
+  },
+  {
+   "id": "elemental-aire",
+   "nombre": "Elemental de aire",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/elemental-aire.svg"
+  },
+  {
+   "id": "elemental-tierra",
+   "nombre": "Elemental de tierra",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/elemental-tierra.svg"
+  },
+  {
+   "id": "golem-hierro",
+   "nombre": "Gólem de hierro",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/golem-hierro.svg"
+  },
+  {
+   "id": "golem-carne",
+   "nombre": "Gólem de carne",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/golem-carne.svg"
+  },
+  {
+   "id": "limo-ocre",
+   "nombre": "Limo ocre",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/limo-ocre.svg"
+  },
+  {
+   "id": "pudin-negro",
+   "nombre": "Pudin negro",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/pudin-negro.svg"
+  },
+  {
+   "id": "oso",
+   "nombre": "Oso",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/oso.svg"
+  },
+  {
+   "id": "oso-lechuza",
+   "nombre": "Bestia búho",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/oso-lechuza.svg"
+  },
+  {
+   "id": "jabali",
+   "nombre": "Jabalí",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/jabali.svg"
+  },
+  {
+   "id": "caballo",
+   "nombre": "Caballo",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/caballo.svg"
+  },
+  {
+   "id": "tiburon",
+   "nombre": "Tiburón",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/tiburon.svg"
+  },
+  {
+   "id": "cocodrilo",
+   "nombre": "Cocodrilo",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/cocodrilo.svg"
+  },
+  {
+   "id": "serpiente",
+   "nombre": "Serpiente gigante",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/serpiente.svg"
+  },
+  {
+   "id": "escorpion",
+   "nombre": "Escorpión gigante",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/escorpion.svg"
+  },
+  {
+   "id": "murcielago",
+   "nombre": "Murciélago gigante",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/murcielago.svg"
+  },
+  {
+   "id": "cuervo",
+   "nombre": "Cuervo",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/cuervo.svg"
+  },
+  {
+   "id": "sapo-gigante",
+   "nombre": "Sapo gigante",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/sapo-gigante.svg"
+  },
+  {
+   "id": "ciempies",
+   "nombre": "Ciempiés gigante",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/ciempies.svg"
+  },
+  {
+   "id": "grifo",
+   "nombre": "Grifo",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/grifo.svg"
+  },
+  {
+   "id": "wyvern",
+   "nombre": "Wyvern",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/wyvern.svg"
+  },
+  {
+   "id": "hidra",
+   "nombre": "Hidra",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/hidra.svg"
+  },
+  {
+   "id": "quimera",
+   "nombre": "Quimera",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/quimera.svg"
+  },
+  {
+   "id": "basilisco",
+   "nombre": "Basilisco",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/basilisco.svg"
+  },
+  {
+   "id": "manticora",
+   "nombre": "Mantícora",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/manticora.svg"
+  },
+  {
+   "id": "unicornio",
+   "nombre": "Unicornio",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/unicornio.svg"
+  },
+  {
+   "id": "diablillo",
+   "nombre": "Diablillo",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/diablillo.svg"
+  },
+  {
+   "id": "demonio-alado",
+   "nombre": "Demonio de las llamas",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/demonio-alado.svg"
+  },
+  {
+   "id": "diablo-cornudo",
+   "nombre": "Diablo cornudo",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/diablo-cornudo.svg"
+  },
+  {
+   "id": "angel",
+   "nombre": "Ángel",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/angel.svg"
+  },
+  {
+   "id": "driade",
+   "nombre": "Dríade",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/driade.svg"
+  },
+  {
+   "id": "hombre-arbol",
+   "nombre": "Hombre árbol",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/hombre-arbol.svg"
+  },
+  {
+   "id": "kraken",
+   "nombre": "Kraken",
+   "casillas": 4,
+   "archivo": "tokens/cenital/monstruos/kraken.svg"
+  },
+  {
+   "id": "dragon-cria-verde",
+   "nombre": "Cría de dragón verde",
+   "casillas": 1,
+   "archivo": "tokens/cenital/monstruos/dragon-cria-verde.svg"
+  },
+  {
+   "id": "dragon-joven-blanco",
+   "nombre": "Dragón blanco joven",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/dragon-joven-blanco.svg"
+  },
+  {
+   "id": "dragon-joven-cobre",
+   "nombre": "Dragón de cobre joven",
+   "casillas": 2,
+   "archivo": "tokens/cenital/monstruos/dragon-joven-cobre.svg"
+  },
+  {
+   "id": "dragon-azul",
+   "nombre": "Dragón azul",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/dragon-azul.svg"
+  },
+  {
+   "id": "dragon-verde",
+   "nombre": "Dragón verde",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/dragon-verde.svg"
+  },
+  {
+   "id": "dragon-negro",
+   "nombre": "Dragón negro",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/dragon-negro.svg"
+  },
+  {
+   "id": "dragon-plata",
+   "nombre": "Dragón de plata",
+   "casillas": 3,
+   "archivo": "tokens/cenital/monstruos/dragon-plata.svg"
+  },
+  {
+   "id": "dragon-dorado",
+   "nombre": "Dragón dorado anciano",
+   "casillas": 4,
+   "archivo": "tokens/cenital/monstruos/dragon-dorado.svg"
+  },
+  {
+   "id": "dragon-rojo-anciano",
+   "nombre": "Dragón rojo anciano",
+   "casillas": 4,
+   "archivo": "tokens/cenital/monstruos/dragon-rojo-anciano.svg"
+  }
+ ],
+ "objetos": [
+  {
+   "id": "arbol-roble",
+   "nombre": "Roble",
+   "categoria": "vegetacion",
+   "w": 3,
+   "h": 3,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/vegetacion/arbol-roble.svg"
+  },
+  {
+   "id": "arbol-otono",
+   "nombre": "Árbol de otoño",
+   "categoria": "vegetacion",
+   "w": 3,
+   "h": 3,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/vegetacion/arbol-otono.svg"
+  },
+  {
+   "id": "arbol-cerezo",
+   "nombre": "Cerezo",
+   "categoria": "vegetacion",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/arbol-cerezo.svg"
+  },
+  {
+   "id": "pino",
+   "nombre": "Pino",
+   "categoria": "vegetacion",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/vegetacion/pino.svg"
+  },
+  {
+   "id": "pino-nevado",
+   "nombre": "Pino nevado",
+   "categoria": "vegetacion",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/vegetacion/pino-nevado.svg"
+  },
+  {
+   "id": "arbol-seco",
+   "nombre": "Árbol seco",
+   "categoria": "vegetacion",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/arbol-seco.svg"
+  },
+  {
+   "id": "palmera",
+   "nombre": "Palmera",
+   "categoria": "vegetacion",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/palmera.svg"
+  },
+  {
+   "id": "cactus",
+   "nombre": "Cactus",
+   "categoria": "vegetacion",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/cactus.svg"
+  },
+  {
+   "id": "arbusto",
+   "nombre": "Arbusto",
+   "categoria": "vegetacion",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/arbusto.svg"
+  },
+  {
+   "id": "arbusto-bayas",
+   "nombre": "Arbusto con bayas",
+   "categoria": "vegetacion",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/arbusto-bayas.svg"
+  },
+  {
+   "id": "flores",
+   "nombre": "Flores",
+   "categoria": "vegetacion",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/vegetacion/flores.svg"
+  },
+  {
+   "id": "hierba-alta",
+   "nombre": "Hierba alta",
+   "categoria": "vegetacion",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/vegetacion/hierba-alta.svg"
+  },
+  {
+   "id": "hongos",
+   "nombre": "Hongos",
+   "categoria": "vegetacion",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/vegetacion/hongos.svg"
+  },
+  {
+   "id": "tronco-caido",
+   "nombre": "Tronco caído",
+   "categoria": "vegetacion",
+   "w": 3,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/tronco-caido.svg"
+  },
+  {
+   "id": "tocon",
+   "nombre": "Tocón",
+   "categoria": "vegetacion",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/tocon.svg"
+  },
+  {
+   "id": "roca-pequena",
+   "nombre": "Roca pequeña",
+   "categoria": "vegetacion",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/roca-pequena.svg"
+  },
+  {
+   "id": "roca",
+   "nombre": "Roca",
+   "categoria": "vegetacion",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/vegetacion/roca.svg"
+  },
+  {
+   "id": "roca-grande",
+   "nombre": "Peñasco",
+   "categoria": "vegetacion",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/vegetacion/roca-grande.svg"
+  },
+  {
+   "id": "barril",
+   "nombre": "Barril",
+   "categoria": "pueblo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/barril.svg"
+  },
+  {
+   "id": "barriles",
+   "nombre": "Barriles apilados",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/barriles.svg"
+  },
+  {
+   "id": "caja",
+   "nombre": "Caja",
+   "categoria": "pueblo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/caja.svg"
+  },
+  {
+   "id": "cajas",
+   "nombre": "Cajas apiladas",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/cajas.svg"
+  },
+  {
+   "id": "sacos",
+   "nombre": "Sacos",
+   "categoria": "pueblo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/sacos.svg"
+  },
+  {
+   "id": "pozo",
+   "nombre": "Pozo",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/pozo.svg"
+  },
+  {
+   "id": "fuente",
+   "nombre": "Fuente",
+   "categoria": "pueblo",
+   "w": 3,
+   "h": 3,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/fuente.svg"
+  },
+  {
+   "id": "farola",
+   "nombre": "Farola",
+   "categoria": "pueblo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": {
+    "radio": 20,
+    "color": "#ffcf6a"
+   },
+   "archivo": "objetos/pueblo/farola.svg"
+  },
+  {
+   "id": "banco",
+   "nombre": "Banco",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/banco.svg"
+  },
+  {
+   "id": "puesto-rojo",
+   "nombre": "Puesto de mercado rojo",
+   "categoria": "pueblo",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/puesto-rojo.svg"
+  },
+  {
+   "id": "puesto-azul",
+   "nombre": "Puesto de mercado azul",
+   "categoria": "pueblo",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/puesto-azul.svg"
+  },
+  {
+   "id": "puesto-verde",
+   "nombre": "Puesto de mercado verde",
+   "categoria": "pueblo",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/puesto-verde.svg"
+  },
+  {
+   "id": "puesto-violeta",
+   "nombre": "Puesto de mercado violeta",
+   "categoria": "pueblo",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/puesto-violeta.svg"
+  },
+  {
+   "id": "carreta",
+   "nombre": "Carreta",
+   "categoria": "pueblo",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/carreta.svg"
+  },
+  {
+   "id": "valla",
+   "nombre": "Valla",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/valla.svg"
+  },
+  {
+   "id": "muralla",
+   "nombre": "Tramo de muralla",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/muralla.svg"
+  },
+  {
+   "id": "porton",
+   "nombre": "Portón",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/porton.svg"
+  },
+  {
+   "id": "puente",
+   "nombre": "Puente de madera",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 3,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/pueblo/puente.svg"
+  },
+  {
+   "id": "muelle",
+   "nombre": "Muelle",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 3,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/pueblo/muelle.svg"
+  },
+  {
+   "id": "bote",
+   "nombre": "Bote de remos",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 3,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/bote.svg"
+  },
+  {
+   "id": "silla",
+   "nombre": "Silla",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/interior/silla.svg"
+  },
+  {
+   "id": "mesa-redonda",
+   "nombre": "Mesa redonda con sillas",
+   "categoria": "interior",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/mesa-redonda.svg"
+  },
+  {
+   "id": "mesa-larga",
+   "nombre": "Mesa larga",
+   "categoria": "interior",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/mesa-larga.svg"
+  },
+  {
+   "id": "barra",
+   "nombre": "Barra de taberna",
+   "categoria": "interior",
+   "w": 4,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/barra.svg"
+  },
+  {
+   "id": "estanteria",
+   "nombre": "Estantería",
+   "categoria": "interior",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/interior/estanteria.svg"
+  },
+  {
+   "id": "cama",
+   "nombre": "Cama",
+   "categoria": "interior",
+   "w": 1,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/cama.svg"
+  },
+  {
+   "id": "cama-doble",
+   "nombre": "Cama doble",
+   "categoria": "interior",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/cama-doble.svg"
+  },
+  {
+   "id": "cofre",
+   "nombre": "Cofre",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/cofre.svg"
+  },
+  {
+   "id": "cofre-abierto",
+   "nombre": "Cofre abierto",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/cofre-abierto.svg"
+  },
+  {
+   "id": "chimenea",
+   "nombre": "Chimenea",
+   "categoria": "interior",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": null,
+   "luz": {
+    "radio": 25,
+    "color": "#ff9a3a"
+   },
+   "archivo": "objetos/interior/chimenea.svg"
+  },
+  {
+   "id": "alfombra",
+   "nombre": "Alfombra",
+   "categoria": "interior",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/interior/alfombra.svg"
+  },
+  {
+   "id": "yunque",
+   "nombre": "Yunque",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/yunque.svg"
+  },
+  {
+   "id": "forja",
+   "nombre": "Forja",
+   "categoria": "interior",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": {
+    "radio": 20,
+    "color": "#ff7a2a"
+   },
+   "archivo": "objetos/interior/forja.svg"
+  },
+  {
+   "id": "altar",
+   "nombre": "Altar",
+   "categoria": "interior",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": {
+    "radio": 10,
+    "color": "#ffe08a"
+   },
+   "archivo": "objetos/interior/altar.svg"
+  },
+  {
+   "id": "trono",
+   "nombre": "Trono",
+   "categoria": "interior",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/trono.svg"
+  },
+  {
+   "id": "columna",
+   "nombre": "Columna",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/interior/columna.svg"
+  },
+  {
+   "id": "escaleras",
+   "nombre": "Escaleras",
+   "categoria": "interior",
+   "w": 1,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/interior/escaleras.svg"
+  },
+  {
+   "id": "antorcha",
+   "nombre": "Antorcha de pared",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": {
+    "radio": 20,
+    "color": "#ffb04a"
+   },
+   "archivo": "objetos/interior/antorcha.svg"
+  },
+  {
+   "id": "sarcofago",
+   "nombre": "Sarcófago",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/mazmorra/sarcofago.svg"
+  },
+  {
+   "id": "huesos",
+   "nombre": "Huesos",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/huesos.svg"
+  },
+  {
+   "id": "trampa-pinchos",
+   "nombre": "Trampa de pinchos",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/trampa-pinchos.svg"
+  },
+  {
+   "id": "foso",
+   "nombre": "Foso",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/foso.svg"
+  },
+  {
+   "id": "jaula",
+   "nombre": "Jaula",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/mazmorra/jaula.svg"
+  },
+  {
+   "id": "cristales",
+   "nombre": "Cristales",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": {
+    "radio": 10,
+    "color": "#7ac8ff"
+   },
+   "archivo": "objetos/mazmorra/cristales.svg"
+  },
+  {
+   "id": "caldero",
+   "nombre": "Caldero",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": {
+    "radio": 10,
+    "color": "#8cff6a"
+   },
+   "archivo": "objetos/mazmorra/caldero.svg"
+  },
+  {
+   "id": "portal",
+   "nombre": "Portal mágico",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": {
+    "radio": 20,
+    "color": "#a86aff"
+   },
+   "archivo": "objetos/mazmorra/portal.svg"
+  },
+  {
+   "id": "telarana",
+   "nombre": "Telaraña",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/telarana.svg"
+  },
+  {
+   "id": "fogata",
+   "nombre": "Fogata",
+   "categoria": "campamento",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": {
+    "radio": 20,
+    "color": "#ffa04a"
+   },
+   "archivo": "objetos/campamento/fogata.svg"
+  },
+  {
+   "id": "carpa-roja",
+   "nombre": "Tienda roja",
+   "categoria": "campamento",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/campamento/carpa-roja.svg"
+  },
+  {
+   "id": "carpa-verde",
+   "nombre": "Tienda verde",
+   "categoria": "campamento",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/campamento/carpa-verde.svg"
+  },
+  {
+   "id": "carpa-azul",
+   "nombre": "Tienda azul",
+   "categoria": "campamento",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/campamento/carpa-azul.svg"
+  },
+  {
+   "id": "saco-dormir",
+   "nombre": "Saco de dormir",
+   "categoria": "campamento",
+   "w": 1,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/campamento/saco-dormir.svg"
+  },
+  {
+   "id": "bandera",
+   "nombre": "Estandarte",
+   "categoria": "campamento",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/campamento/bandera.svg"
+  },
+  {
+   "id": "almenas",
+   "nombre": "Adarve con almenas",
+   "categoria": "castillo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/castillo/almenas.svg"
+  },
+  {
+   "id": "torre-esquina",
+   "nombre": "Torre de esquina",
+   "categoria": "castillo",
+   "w": 3,
+   "h": 3,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/castillo/torre-esquina.svg"
+  },
+  {
+   "id": "rastrillo",
+   "nombre": "Rastrillo bajado",
+   "categoria": "castillo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/castillo/rastrillo.svg"
+  },
+  {
+   "id": "rastrillo-abierto",
+   "nombre": "Rastrillo levantado",
+   "categoria": "castillo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/castillo/rastrillo-abierto.svg"
+  },
+  {
+   "id": "puente-levadizo",
+   "nombre": "Puente levadizo",
+   "categoria": "castillo",
+   "w": 2,
+   "h": 3,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/castillo/puente-levadizo.svg"
+  },
+  {
+   "id": "catapulta",
+   "nombre": "Catapulta",
+   "categoria": "castillo",
+   "w": 2,
+   "h": 3,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/castillo/catapulta.svg"
+  },
+  {
+   "id": "balista",
+   "nombre": "Balista",
+   "categoria": "castillo",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/castillo/balista.svg"
+  },
+  {
+   "id": "ariete",
+   "nombre": "Ariete",
+   "categoria": "castillo",
+   "w": 2,
+   "h": 3,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/castillo/ariete.svg"
+  },
+  {
+   "id": "escalera-asedio",
+   "nombre": "Escalera de asedio",
+   "categoria": "castillo",
+   "w": 1,
+   "h": 3,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/castillo/escalera-asedio.svg"
+  },
+  {
+   "id": "armero",
+   "nombre": "Armero con armas",
+   "categoria": "castillo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/castillo/armero.svg"
+  },
+  {
+   "id": "panoplia",
+   "nombre": "Escudo con espadas cruzadas",
+   "categoria": "castillo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/castillo/panoplia.svg"
+  },
+  {
+   "id": "maniqui",
+   "nombre": "Maniquí de entrenamiento",
+   "categoria": "castillo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/castillo/maniqui.svg"
+  },
+  {
+   "id": "diana",
+   "nombre": "Diana de tiro",
+   "categoria": "castillo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/castillo/diana.svg"
+  },
+  {
+   "id": "barricada",
+   "nombre": "Barricada de estacas",
+   "categoria": "castillo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/castillo/barricada.svg"
+  },
+  {
+   "id": "brasero",
+   "nombre": "Brasero",
+   "categoria": "castillo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": {
+    "radio": 20,
+    "color": "#ffa04a"
+   },
+   "archivo": "objetos/castillo/brasero.svg"
+  },
+  {
+   "id": "tapiz-real",
+   "nombre": "Estandarte real",
+   "categoria": "castillo",
+   "w": 1,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/castillo/tapiz-real.svg"
+  },
+  {
+   "id": "barco-proa",
+   "nombre": "Cubierta de barco: proa",
+   "categoria": "barco",
+   "w": 5,
+   "h": 5,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/barco/barco-proa.svg"
+  },
+  {
+   "id": "barco-centro",
+   "nombre": "Cubierta de barco: centro",
+   "categoria": "barco",
+   "w": 5,
+   "h": 4,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/barco/barco-centro.svg"
+  },
+  {
+   "id": "barco-popa",
+   "nombre": "Cubierta de barco: popa",
+   "categoria": "barco",
+   "w": 5,
+   "h": 3,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/barco/barco-popa.svg"
+  },
+  {
+   "id": "velero",
+   "nombre": "Velero completo",
+   "categoria": "barco",
+   "w": 5,
+   "h": 12,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/barco/velero.svg"
+  },
+  {
+   "id": "mastil",
+   "nombre": "Mástil",
+   "categoria": "barco",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/barco/mastil.svg"
+  },
+  {
+   "id": "vela",
+   "nombre": "Vela desplegada",
+   "categoria": "barco",
+   "w": 5,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/barco/vela.svg"
+  },
+  {
+   "id": "timon",
+   "nombre": "Timón",
+   "categoria": "barco",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/barco/timon.svg"
+  },
+  {
+   "id": "canon",
+   "nombre": "Cañón",
+   "categoria": "barco",
+   "w": 1,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/barco/canon.svg"
+  },
+  {
+   "id": "balas-canon",
+   "nombre": "Balas de cañón",
+   "categoria": "barco",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/barco/balas-canon.svg"
+  },
+  {
+   "id": "ancla",
+   "nombre": "Ancla",
+   "categoria": "barco",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/barco/ancla.svg"
+  },
+  {
+   "id": "red-pesca",
+   "nombre": "Red de pesca con peces",
+   "categoria": "barco",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/barco/red-pesca.svg"
+  },
+  {
+   "id": "pasarela",
+   "nombre": "Pasarela",
+   "categoria": "barco",
+   "w": 1,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/barco/pasarela.svg"
+  },
+  {
+   "id": "escotilla",
+   "nombre": "Escotilla con reja",
+   "categoria": "barco",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/barco/escotilla.svg"
+  },
+  {
+   "id": "cuerda",
+   "nombre": "Rollo de cuerda",
+   "categoria": "barco",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/barco/cuerda.svg"
+  },
+  {
+   "id": "cabrestante",
+   "nombre": "Cabrestante",
+   "categoria": "barco",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/barco/cabrestante.svg"
+  },
+  {
+   "id": "molino-viento",
+   "nombre": "Molino de viento",
+   "categoria": "granja",
+   "w": 4,
+   "h": 4,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/granja/molino-viento.svg"
+  },
+  {
+   "id": "aspas-molino",
+   "nombre": "Aspas de molino",
+   "categoria": "granja",
+   "w": 5,
+   "h": 5,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/granja/aspas-molino.svg"
+  },
+  {
+   "id": "piedra-molino",
+   "nombre": "Muela de molino",
+   "categoria": "granja",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/piedra-molino.svg"
+  },
+  {
+   "id": "pajar",
+   "nombre": "Pajar con horca",
+   "categoria": "granja",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/granja/pajar.svg"
+  },
+  {
+   "id": "fardo-heno",
+   "nombre": "Fardo de heno",
+   "categoria": "granja",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/fardo-heno.svg"
+  },
+  {
+   "id": "surcos-brotes",
+   "nombre": "Surcos con brotes",
+   "categoria": "granja",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/granja/surcos-brotes.svg"
+  },
+  {
+   "id": "trigal",
+   "nombre": "Trigo maduro",
+   "categoria": "granja",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/trigal.svg"
+  },
+  {
+   "id": "huerto-repollos",
+   "nombre": "Huerto de repollos",
+   "categoria": "granja",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/granja/huerto-repollos.svg"
+  },
+  {
+   "id": "calabazas",
+   "nombre": "Calabazas",
+   "categoria": "granja",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/calabazas.svg"
+  },
+  {
+   "id": "espantapajaros",
+   "nombre": "Espantapájaros",
+   "categoria": "granja",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/espantapajaros.svg"
+  },
+  {
+   "id": "corral",
+   "nombre": "Corral",
+   "categoria": "granja",
+   "w": 4,
+   "h": 4,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/granja/corral.svg"
+  },
+  {
+   "id": "abrevadero",
+   "nombre": "Abrevadero",
+   "categoria": "granja",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/abrevadero.svg"
+  },
+  {
+   "id": "gallinas",
+   "nombre": "Gallinas",
+   "categoria": "granja",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/granja/gallinas.svg"
+  },
+  {
+   "id": "vaca",
+   "nombre": "Vaca",
+   "categoria": "granja",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/vaca.svg"
+  },
+  {
+   "id": "caballo",
+   "nombre": "Caballo",
+   "categoria": "granja",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/caballo.svg"
+  },
+  {
+   "id": "cerdo",
+   "nombre": "Cerdo",
+   "categoria": "granja",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/cerdo.svg"
+  },
+  {
+   "id": "oveja",
+   "nombre": "Oveja",
+   "categoria": "granja",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/oveja.svg"
+  },
+  {
+   "id": "perro",
+   "nombre": "Perro pastor",
+   "categoria": "granja",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/granja/perro.svg"
+  },
+  {
+   "id": "gallinero",
+   "nombre": "Gallinero",
+   "categoria": "granja",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/granja/gallinero.svg"
+  },
+  {
+   "id": "arado",
+   "nombre": "Arado",
+   "categoria": "granja",
+   "w": 1,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/arado.svg"
+  },
+  {
+   "id": "colmena",
+   "nombre": "Colmena",
+   "categoria": "granja",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/granja/colmena.svg"
+  },
+  {
+   "id": "cartel",
+   "nombre": "Cartel de madera",
+   "categoria": "pueblo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/pueblo/cartel.svg"
+  },
+  {
+   "id": "tablon-anuncios",
+   "nombre": "Tablón de misiones",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/tablon-anuncios.svg"
+  },
+  {
+   "id": "tendedero",
+   "nombre": "Tendedero con ropa",
+   "categoria": "pueblo",
+   "w": 3,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/pueblo/tendedero.svg"
+  },
+  {
+   "id": "horno-pan",
+   "nombre": "Horno de pan",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": {
+    "radio": 10,
+    "color": "#ff9a3a"
+   },
+   "archivo": "objetos/pueblo/horno-pan.svg"
+  },
+  {
+   "id": "cadalso",
+   "nombre": "Cadalso",
+   "categoria": "pueblo",
+   "w": 3,
+   "h": 3,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/cadalso.svg"
+  },
+  {
+   "id": "cepo",
+   "nombre": "Cepo",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/cepo.svg"
+  },
+  {
+   "id": "estatua",
+   "nombre": "Estatua de caballero",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/estatua.svg"
+  },
+  {
+   "id": "carruaje",
+   "nombre": "Carruaje",
+   "categoria": "pueblo",
+   "w": 4,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/pueblo/carruaje.svg"
+  },
+  {
+   "id": "jardinera",
+   "nombre": "Jardinera con flores",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/jardinera.svg"
+  },
+  {
+   "id": "lena",
+   "nombre": "Pila de leña",
+   "categoria": "pueblo",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/lena.svg"
+  },
+  {
+   "id": "lapida",
+   "nombre": "Lápida",
+   "categoria": "pueblo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/pueblo/lapida.svg"
+  },
+  {
+   "id": "alcantarilla",
+   "nombre": "Alcantarilla",
+   "categoria": "pueblo",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/pueblo/alcantarilla.svg"
+  },
+  {
+   "id": "escritorio",
+   "nombre": "Escritorio",
+   "categoria": "interior",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/escritorio.svg"
+  },
+  {
+   "id": "mesa-mapa",
+   "nombre": "Mesa con mapa",
+   "categoria": "interior",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/mesa-mapa.svg"
+  },
+  {
+   "id": "banera",
+   "nombre": "Bañera",
+   "categoria": "interior",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/banera.svg"
+  },
+  {
+   "id": "telar",
+   "nombre": "Telar",
+   "categoria": "interior",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/telar.svg"
+  },
+  {
+   "id": "armario",
+   "nombre": "Armario",
+   "categoria": "interior",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/interior/armario.svg"
+  },
+  {
+   "id": "globo-terraqueo",
+   "nombre": "Globo terráqueo",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/globo-terraqueo.svg"
+  },
+  {
+   "id": "mesa-alquimia",
+   "nombre": "Mesa de alquimia",
+   "categoria": "interior",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": {
+    "radio": 5,
+    "color": "#8cff9a"
+   },
+   "archivo": "objetos/interior/mesa-alquimia.svg"
+  },
+  {
+   "id": "biblioteca-larga",
+   "nombre": "Biblioteca larga",
+   "categoria": "interior",
+   "w": 4,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/interior/biblioteca-larga.svg"
+  },
+  {
+   "id": "clavecin",
+   "nombre": "Clavecín",
+   "categoria": "interior",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/clavecin.svg"
+  },
+  {
+   "id": "instrumentos",
+   "nombre": "Laúd y tambor",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/interior/instrumentos.svg"
+  },
+  {
+   "id": "arpa",
+   "nombre": "Arpa",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/arpa.svg"
+  },
+  {
+   "id": "sofa",
+   "nombre": "Sofá",
+   "categoria": "interior",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/sofa.svg"
+  },
+  {
+   "id": "candelabro",
+   "nombre": "Candelabro de pie",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": {
+    "radio": 15,
+    "color": "#ffe08a"
+   },
+   "archivo": "objetos/interior/candelabro.svg"
+  },
+  {
+   "id": "piel-oso",
+   "nombre": "Alfombra de oso",
+   "categoria": "interior",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/interior/piel-oso.svg"
+  },
+  {
+   "id": "cocina",
+   "nombre": "Cocina de leña",
+   "categoria": "interior",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": {
+    "radio": 10,
+    "color": "#ff9a3a"
+   },
+   "archivo": "objetos/interior/cocina.svg"
+  },
+  {
+   "id": "cuna",
+   "nombre": "Cuna",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/cuna.svg"
+  },
+  {
+   "id": "ajedrez",
+   "nombre": "Mesa de ajedrez",
+   "categoria": "interior",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/interior/ajedrez.svg"
+  },
+  {
+   "id": "puerta-cerrada",
+   "nombre": "Puerta cerrada",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/mazmorra/puerta-cerrada.svg"
+  },
+  {
+   "id": "puerta-abierta",
+   "nombre": "Puerta abierta",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/puerta-abierta.svg"
+  },
+  {
+   "id": "puerta-doble-cerrada",
+   "nombre": "Puerta doble cerrada",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/mazmorra/puerta-doble-cerrada.svg"
+  },
+  {
+   "id": "puerta-doble-abierta",
+   "nombre": "Puerta doble abierta",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/puerta-doble-abierta.svg"
+  },
+  {
+   "id": "puerta-hierro",
+   "nombre": "Puerta de hierro con candado",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/mazmorra/puerta-hierro.svg"
+  },
+  {
+   "id": "palanca",
+   "nombre": "Palanca",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/palanca.svg"
+  },
+  {
+   "id": "placa-presion",
+   "nombre": "Placa de presión",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/placa-presion.svg"
+  },
+  {
+   "id": "grilletes",
+   "nombre": "Grilletes",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/grilletes.svg"
+  },
+  {
+   "id": "reja",
+   "nombre": "Reja de barrotes",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/mazmorra/reja.svg"
+  },
+  {
+   "id": "celda",
+   "nombre": "Celda",
+   "categoria": "mazmorra",
+   "w": 3,
+   "h": 3,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/celda.svg"
+  },
+  {
+   "id": "charco-lava",
+   "nombre": "Charco de lava",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": {
+    "radio": 15,
+    "color": "#ff7a2a"
+   },
+   "archivo": "objetos/mazmorra/charco-lava.svg"
+  },
+  {
+   "id": "charco-acido",
+   "nombre": "Charco de ácido",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": {
+    "radio": 5,
+    "color": "#a8ff4a"
+   },
+   "archivo": "objetos/mazmorra/charco-acido.svg"
+  },
+  {
+   "id": "puente-colgante",
+   "nombre": "Puente colgante",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 4,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/puente-colgante.svg"
+  },
+  {
+   "id": "circulo-runas",
+   "nombre": "Círculo de runas",
+   "categoria": "mazmorra",
+   "w": 3,
+   "h": 3,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": {
+    "radio": 10,
+    "color": "#40e0ff"
+   },
+   "archivo": "objetos/mazmorra/circulo-runas.svg"
+  },
+  {
+   "id": "idolo",
+   "nombre": "Ídolo de piedra",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": {
+    "radio": 5,
+    "color": "#ff4a4a"
+   },
+   "archivo": "objetos/mazmorra/idolo.svg"
+  },
+  {
+   "id": "huevos",
+   "nombre": "Nidada de huevos",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/mazmorra/huevos.svg"
+  },
+  {
+   "id": "trampilla",
+   "nombre": "Trampilla",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/trampilla.svg"
+  },
+  {
+   "id": "escalera-caracol",
+   "nombre": "Escalera de caracol",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/escalera-caracol.svg"
+  },
+  {
+   "id": "tesoro",
+   "nombre": "Montaña de oro",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/mazmorra/tesoro.svg"
+  },
+  {
+   "id": "escombros",
+   "nombre": "Escombros",
+   "categoria": "mazmorra",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/mazmorra/escombros.svg"
+  },
+  {
+   "id": "columna-rota",
+   "nombre": "Columna rota",
+   "categoria": "mazmorra",
+   "w": 3,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/mazmorra/columna-rota.svg"
+  },
+  {
+   "id": "mancha-sangre",
+   "nombre": "Mancha de sangre",
+   "categoria": "mazmorra",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/mazmorra/mancha-sangre.svg"
+  },
+  {
+   "id": "nenufares",
+   "nombre": "Nenúfares",
+   "categoria": "naturaleza",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/naturaleza/nenufares.svg"
+  },
+  {
+   "id": "juncos",
+   "nombre": "Juncos",
+   "categoria": "naturaleza",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/naturaleza/juncos.svg"
+  },
+  {
+   "id": "geiser",
+   "nombre": "Géiser",
+   "categoria": "naturaleza",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/naturaleza/geiser.svg"
+  },
+  {
+   "id": "estalagmitas",
+   "nombre": "Estalagmitas",
+   "categoria": "naturaleza",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/naturaleza/estalagmitas.svg"
+  },
+  {
+   "id": "estalagmita-grande",
+   "nombre": "Estalagmita grande",
+   "categoria": "naturaleza",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/naturaleza/estalagmita-grande.svg"
+  },
+  {
+   "id": "placa-hielo",
+   "nombre": "Placa de hielo",
+   "categoria": "naturaleza",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/naturaleza/placa-hielo.svg"
+  },
+  {
+   "id": "picos-hielo",
+   "nombre": "Picos de hielo",
+   "categoria": "naturaleza",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/naturaleza/picos-hielo.svg"
+  },
+  {
+   "id": "nido",
+   "nombre": "Nido con huevos",
+   "categoria": "naturaleza",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/naturaleza/nido.svg"
+  },
+  {
+   "id": "nido-gigante",
+   "nombre": "Nido gigante",
+   "categoria": "naturaleza",
+   "w": 3,
+   "h": 3,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/naturaleza/nido-gigante.svg"
+  },
+  {
+   "id": "ruina-muro",
+   "nombre": "Muro en ruinas",
+   "categoria": "naturaleza",
+   "w": 3,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/naturaleza/ruina-muro.svg"
+  },
+  {
+   "id": "ruina-esquina",
+   "nombre": "Esquina en ruinas",
+   "categoria": "naturaleza",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "tres cuartos",
+   "luz": null,
+   "archivo": "objetos/naturaleza/ruina-esquina.svg"
+  },
+  {
+   "id": "menhir",
+   "nombre": "Menhir",
+   "categoria": "naturaleza",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/naturaleza/menhir.svg"
+  },
+  {
+   "id": "circulo-menhires",
+   "nombre": "Círculo de menhires",
+   "categoria": "naturaleza",
+   "w": 5,
+   "h": 5,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/naturaleza/circulo-menhires.svg"
+  },
+  {
+   "id": "dolmen",
+   "nombre": "Dolmen",
+   "categoria": "naturaleza",
+   "w": 3,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "total",
+   "luz": null,
+   "archivo": "objetos/naturaleza/dolmen.svg"
+  },
+  {
+   "id": "charco",
+   "nombre": "Charco",
+   "categoria": "naturaleza",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/naturaleza/charco.svg"
+  },
+  {
+   "id": "helecho",
+   "nombre": "Helecho",
+   "categoria": "naturaleza",
+   "w": 1,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/naturaleza/helecho.svg"
+  },
+  {
+   "id": "raices",
+   "nombre": "Raíces retorcidas",
+   "categoria": "naturaleza",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/naturaleza/raices.svg"
+  },
+  {
+   "id": "crater",
+   "nombre": "Cráter humeante",
+   "categoria": "naturaleza",
+   "w": 3,
+   "h": 3,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/naturaleza/crater.svg"
+  },
+  {
+   "id": "seta-gigante",
+   "nombre": "Seta gigante",
+   "categoria": "naturaleza",
+   "w": 2,
+   "h": 2,
+   "bloqueaPaso": true,
+   "bloqueaVista": true,
+   "cobertura": "tres cuartos",
+   "luz": {
+    "radio": 10,
+    "color": "#8ae0ff"
+   },
+   "archivo": "objetos/naturaleza/seta-gigante.svg"
+  },
+  {
+   "id": "tronco-hueco",
+   "nombre": "Tronco hueco",
+   "categoria": "naturaleza",
+   "w": 3,
+   "h": 1,
+   "bloqueaPaso": true,
+   "bloqueaVista": false,
+   "cobertura": "media",
+   "luz": null,
+   "archivo": "objetos/naturaleza/tronco-hueco.svg"
+  },
+  {
+   "id": "enredadera",
+   "nombre": "Enredadera con flores",
+   "categoria": "naturaleza",
+   "w": 2,
+   "h": 1,
+   "bloqueaPaso": false,
+   "bloqueaVista": false,
+   "cobertura": null,
+   "luz": null,
+   "archivo": "objetos/naturaleza/enredadera.svg"
+  }
+ ],
+ "suelos": [
+  {
+   "id": "hierba",
+   "nombre": "Hierba",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/hierba.svg"
+  },
+  {
+   "id": "hierba-oscura",
+   "nombre": "Hierba de bosque",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/hierba-oscura.svg"
+  },
+  {
+   "id": "tierra",
+   "nombre": "Tierra",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/tierra.svg"
+  },
+  {
+   "id": "arena",
+   "nombre": "Arena",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/arena.svg"
+  },
+  {
+   "id": "nieve",
+   "nombre": "Nieve",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/nieve.svg"
+  },
+  {
+   "id": "agua",
+   "nombre": "Agua",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/agua.svg"
+  },
+  {
+   "id": "lava",
+   "nombre": "Lava",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/lava.svg"
+  },
+  {
+   "id": "adoquin",
+   "nombre": "Adoquín",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/adoquin.svg"
+  },
+  {
+   "id": "ladrillo",
+   "nombre": "Ladrillo de plaza",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/ladrillo.svg"
+  },
+  {
+   "id": "piedra",
+   "nombre": "Losas de piedra",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/piedra.svg"
+  },
+  {
+   "id": "mazmorra",
+   "nombre": "Losas de mazmorra",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/mazmorra.svg"
+  },
+  {
+   "id": "cueva",
+   "nombre": "Roca de cueva",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/cueva.svg"
+  },
+  {
+   "id": "madera",
+   "nombre": "Piso de madera",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/madera.svg"
+  },
+  {
+   "id": "madera-oscura",
+   "nombre": "Madera oscura",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/madera-oscura.svg"
+  },
+  {
+   "id": "pantano",
+   "nombre": "Pantano",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/pantano.svg"
+  },
+  {
+   "id": "barro",
+   "nombre": "Barro",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/barro.svg"
+  },
+  {
+   "id": "ceniza",
+   "nombre": "Ceniza",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/ceniza.svg"
+  },
+  {
+   "id": "marmol",
+   "nombre": "Mármol",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/marmol.svg"
+  },
+  {
+   "id": "tejas",
+   "nombre": "Tejas",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/tejas.svg"
+  },
+  {
+   "id": "cubierta-barco",
+   "nombre": "Cubierta de barco",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/cubierta-barco.svg"
+  },
+  {
+   "id": "cultivo",
+   "nombre": "Tierra de cultivo",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/cultivo.svg"
+  },
+  {
+   "id": "hielo",
+   "nombre": "Hielo",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/hielo.svg"
+  },
+  {
+   "id": "raices",
+   "nombre": "Suelo de raíces",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/raices.svg"
+  },
+  {
+   "id": "hojarasca",
+   "nombre": "Hojas de otoño",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/hojarasca.svg"
+  },
+  {
+   "id": "alfombra-roja",
+   "nombre": "Alfombra de salón roja",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/alfombra-roja.svg"
+  },
+  {
+   "id": "alfombra-azul",
+   "nombre": "Alfombra de salón azul",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/alfombra-azul.svg"
+  },
+  {
+   "id": "abismo",
+   "nombre": "Abismo",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/abismo.svg"
+  },
+  {
+   "id": "roca-maciza",
+   "nombre": "Roca maciza",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/roca-maciza.svg"
+  },
+  {
+   "id": "agua-sucia",
+   "nombre": "Agua sucia",
+   "casillas": 2,
+   "repetible": true,
+   "archivo": "suelos/agua-sucia.svg"
+  }
+ ],
+ "calles": [
+  {
+   "id": "adoquin-recta",
+   "nombre": "Calle de adoquín (recta)",
+   "casillas": 2,
+   "archivo": "calles/adoquin-recta.svg"
+  },
+  {
+   "id": "adoquin-curva",
+   "nombre": "Calle de adoquín (curva)",
+   "casillas": 2,
+   "archivo": "calles/adoquin-curva.svg"
+  },
+  {
+   "id": "adoquin-te",
+   "nombre": "Calle de adoquín (te)",
+   "casillas": 2,
+   "archivo": "calles/adoquin-te.svg"
+  },
+  {
+   "id": "adoquin-cruce",
+   "nombre": "Calle de adoquín (cruce)",
+   "casillas": 2,
+   "archivo": "calles/adoquin-cruce.svg"
+  },
+  {
+   "id": "adoquin-fin",
+   "nombre": "Calle de adoquín (fin)",
+   "casillas": 2,
+   "archivo": "calles/adoquin-fin.svg"
+  },
+  {
+   "id": "tierra-recta",
+   "nombre": "Calle de tierra (recta)",
+   "casillas": 2,
+   "archivo": "calles/tierra-recta.svg"
+  },
+  {
+   "id": "tierra-curva",
+   "nombre": "Calle de tierra (curva)",
+   "casillas": 2,
+   "archivo": "calles/tierra-curva.svg"
+  },
+  {
+   "id": "tierra-te",
+   "nombre": "Calle de tierra (te)",
+   "casillas": 2,
+   "archivo": "calles/tierra-te.svg"
+  },
+  {
+   "id": "tierra-cruce",
+   "nombre": "Calle de tierra (cruce)",
+   "casillas": 2,
+   "archivo": "calles/tierra-cruce.svg"
+  },
+  {
+   "id": "tierra-fin",
+   "nombre": "Calle de tierra (fin)",
+   "casillas": 2,
+   "archivo": "calles/tierra-fin.svg"
+  }
+ ],
+ "edificios": [
+  {
+   "id": "casa-roja",
+   "nombre": "Casa roja",
+   "w": 5,
+   "h": 4,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     2,
+     0
+    ],
+    [
+     3,
+     0,
+     5,
+     0
+    ],
+    [
+     0,
+     4,
+     2,
+     4
+    ],
+    [
+     3,
+     4,
+     5,
+     4
+    ],
+    [
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     2,
+     0,
+     4
+    ],
+    [
+     5,
+     0,
+     5,
+     2
+    ],
+    [
+     5,
+     3,
+     5,
+     4
+    ]
+   ],
+   "puertas": [
+    [
+     2,
+     4,
+     3,
+     4
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     1,
+     0,
+     2
+    ],
+    [
+     5,
+     2,
+     5,
+     3
+    ],
+    [
+     2,
+     0,
+     3,
+     0
+    ]
+   ],
+   "interior": "edificios/casa-roja_interior.svg",
+   "techo": "edificios/casa-roja_techo.svg"
+  },
+  {
+   "id": "casa-azul",
+   "nombre": "Casa azul",
+   "w": 4,
+   "h": 4,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     4,
+     0
+    ],
+    [
+     0,
+     4,
+     1,
+     4
+    ],
+    [
+     2,
+     4,
+     4,
+     4
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     4
+    ],
+    [
+     4,
+     0,
+     4,
+     1
+    ],
+    [
+     4,
+     2,
+     4,
+     4
+    ]
+   ],
+   "puertas": [
+    [
+     1,
+     4,
+     2,
+     4
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     2,
+     0,
+     3
+    ],
+    [
+     4,
+     1,
+     4,
+     2
+    ]
+   ],
+   "interior": "edificios/casa-azul_interior.svg",
+   "techo": "edificios/casa-azul_techo.svg"
+  },
+  {
+   "id": "casa-verde",
+   "nombre": "Casa verde",
+   "w": 6,
+   "h": 4,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     2,
+     0,
+     4,
+     0
+    ],
+    [
+     5,
+     0,
+     6,
+     0
+    ],
+    [
+     0,
+     4,
+     2,
+     4
+    ],
+    [
+     3,
+     4,
+     6,
+     4
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     4
+    ],
+    [
+     6,
+     0,
+     6,
+     2
+    ],
+    [
+     6,
+     3,
+     6,
+     4
+    ],
+    [
+     4,
+     0,
+     4,
+     2
+    ]
+   ],
+   "puertas": [
+    [
+     2,
+     4,
+     3,
+     4
+    ],
+    [
+     6,
+     2,
+     6,
+     3
+    ]
+   ],
+   "ventanas": [
+    [
+     1,
+     0,
+     2,
+     0
+    ],
+    [
+     4,
+     0,
+     5,
+     0
+    ],
+    [
+     0,
+     2,
+     0,
+     3
+    ]
+   ],
+   "interior": "edificios/casa-verde_interior.svg",
+   "techo": "edificios/casa-verde_techo.svg"
+  },
+  {
+   "id": "casa-amarilla",
+   "nombre": "Casa amarilla",
+   "w": 4,
+   "h": 5,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     2,
+     0,
+     4,
+     0
+    ],
+    [
+     0,
+     5,
+     2,
+     5
+    ],
+    [
+     3,
+     5,
+     4,
+     5
+    ],
+    [
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     2,
+     0,
+     5
+    ],
+    [
+     4,
+     0,
+     4,
+     3
+    ],
+    [
+     4,
+     4,
+     4,
+     5
+    ],
+    [
+     0,
+     2.5,
+     1.5,
+     2.5
+    ],
+    [
+     2.5,
+     2.5,
+     4,
+     2.5
+    ]
+   ],
+   "puertas": [
+    [
+     2,
+     5,
+     3,
+     5
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     1,
+     0,
+     2
+    ],
+    [
+     4,
+     3,
+     4,
+     4
+    ],
+    [
+     1,
+     0,
+     2,
+     0
+    ]
+   ],
+   "interior": "edificios/casa-amarilla_interior.svg",
+   "techo": "edificios/casa-amarilla_techo.svg"
+  },
+  {
+   "id": "casa-violeta",
+   "nombre": "Casa de la bruja",
+   "w": 5,
+   "h": 5,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     5,
+     0
+    ],
+    [
+     0,
+     5,
+     2,
+     5
+    ],
+    [
+     3,
+     5,
+     5,
+     5
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     5
+    ],
+    [
+     5,
+     0,
+     5,
+     2
+    ],
+    [
+     5,
+     3,
+     5,
+     5
+    ]
+   ],
+   "puertas": [
+    [
+     2,
+     5,
+     3,
+     5
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     2,
+     0,
+     3
+    ],
+    [
+     5,
+     2,
+     5,
+     3
+    ]
+   ],
+   "interior": "edificios/casa-violeta_interior.svg",
+   "techo": "edificios/casa-violeta_techo.svg"
+  },
+  {
+   "id": "casa-naranja",
+   "nombre": "Casa del leñador",
+   "w": 5,
+   "h": 4,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     2,
+     0,
+     5,
+     0
+    ],
+    [
+     0,
+     4,
+     3,
+     4
+    ],
+    [
+     4,
+     4,
+     5,
+     4
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     4
+    ],
+    [
+     5,
+     0,
+     5,
+     1
+    ],
+    [
+     5,
+     2,
+     5,
+     4
+    ]
+   ],
+   "puertas": [
+    [
+     0,
+     2,
+     0,
+     3
+    ]
+   ],
+   "ventanas": [
+    [
+     1,
+     0,
+     2,
+     0
+    ],
+    [
+     3,
+     4,
+     4,
+     4
+    ],
+    [
+     5,
+     1,
+     5,
+     2
+    ]
+   ],
+   "interior": "edificios/casa-naranja_interior.svg",
+   "techo": "edificios/casa-naranja_techo.svg"
+  },
+  {
+   "id": "taberna",
+   "nombre": "Taberna El Dragón Dormido",
+   "w": 10,
+   "h": 8,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     7,
+     0
+    ],
+    [
+     8,
+     0,
+     10,
+     0
+    ],
+    [
+     0,
+     8,
+     1,
+     8
+    ],
+    [
+     2,
+     8,
+     4,
+     8
+    ],
+    [
+     6,
+     8,
+     8,
+     8
+    ],
+    [
+     9,
+     8,
+     10,
+     8
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     5
+    ],
+    [
+     0,
+     6,
+     0,
+     8
+    ],
+    [
+     10,
+     0,
+     10,
+     1
+    ],
+    [
+     10,
+     2,
+     10,
+     5
+    ],
+    [
+     10,
+     6,
+     10,
+     8
+    ],
+    [
+     7,
+     0,
+     7,
+     3
+    ]
+   ],
+   "puertas": [
+    [
+     4,
+     8,
+     5,
+     8
+    ],
+    [
+     5,
+     8,
+     6,
+     8
+    ],
+    [
+     10,
+     1,
+     10,
+     2
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     2,
+     0,
+     3
+    ],
+    [
+     0,
+     5,
+     0,
+     6
+    ],
+    [
+     10,
+     5,
+     10,
+     6
+    ],
+    [
+     1,
+     8,
+     2,
+     8
+    ],
+    [
+     8,
+     8,
+     9,
+     8
+    ],
+    [
+     7,
+     0,
+     8,
+     0
+    ]
+   ],
+   "interior": "edificios/taberna_interior.svg",
+   "techo": "edificios/taberna_techo.svg"
+  },
+  {
+   "id": "herreria",
+   "nombre": "Herrería",
+   "w": 7,
+   "h": 5,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     7,
+     0
+    ],
+    [
+     0,
+     5,
+     2,
+     5
+    ],
+    [
+     4,
+     5,
+     7,
+     5
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     5
+    ],
+    [
+     7,
+     0,
+     7,
+     1
+    ],
+    [
+     7,
+     2,
+     7,
+     5
+    ],
+    [
+     5,
+     0,
+     5,
+     3
+    ]
+   ],
+   "puertas": [
+    [
+     2,
+     5,
+     3,
+     5
+    ],
+    [
+     3,
+     5,
+     4,
+     5
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     2,
+     0,
+     3
+    ],
+    [
+     7,
+     1,
+     7,
+     2
+    ]
+   ],
+   "interior": "edificios/herreria_interior.svg",
+   "techo": "edificios/herreria_techo.svg"
+  },
+  {
+   "id": "tienda",
+   "nombre": "Tienda de curiosidades",
+   "w": 6,
+   "h": 5,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     6,
+     0
+    ],
+    [
+     1,
+     5,
+     2,
+     5
+    ],
+    [
+     3,
+     5,
+     4,
+     5
+    ],
+    [
+     5,
+     5,
+     6,
+     5
+    ],
+    [
+     0,
+     0,
+     0,
+     5
+    ],
+    [
+     6,
+     0,
+     6,
+     2
+    ],
+    [
+     6,
+     3,
+     6,
+     5
+    ]
+   ],
+   "puertas": [
+    [
+     2,
+     5,
+     3,
+     5
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     5,
+     1,
+     5
+    ],
+    [
+     4,
+     5,
+     5,
+     5
+    ],
+    [
+     6,
+     2,
+     6,
+     3
+    ]
+   ],
+   "interior": "edificios/tienda_interior.svg",
+   "techo": "edificios/tienda_techo.svg"
+  },
+  {
+   "id": "templo",
+   "nombre": "Templo",
+   "w": 8,
+   "h": 11,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     8,
+     0
+    ],
+    [
+     0,
+     11,
+     3,
+     11
+    ],
+    [
+     5,
+     11,
+     8,
+     11
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     5
+    ],
+    [
+     0,
+     6,
+     0,
+     8
+    ],
+    [
+     0,
+     9,
+     0,
+     11
+    ],
+    [
+     8,
+     0,
+     8,
+     2
+    ],
+    [
+     8,
+     3,
+     8,
+     5
+    ],
+    [
+     8,
+     6,
+     8,
+     8
+    ],
+    [
+     8,
+     9,
+     8,
+     11
+    ]
+   ],
+   "puertas": [
+    [
+     3,
+     11,
+     4,
+     11
+    ],
+    [
+     4,
+     11,
+     5,
+     11
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     2,
+     0,
+     3
+    ],
+    [
+     0,
+     5,
+     0,
+     6
+    ],
+    [
+     0,
+     8,
+     0,
+     9
+    ],
+    [
+     8,
+     2,
+     8,
+     3
+    ],
+    [
+     8,
+     5,
+     8,
+     6
+    ],
+    [
+     8,
+     8,
+     8,
+     9
+    ]
+   ],
+   "interior": "edificios/templo_interior.svg",
+   "techo": "edificios/templo_techo.svg"
+  },
+  {
+   "id": "torre",
+   "nombre": "Torre del mago",
+   "w": 7,
+   "h": 7,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     7,
+     3.5,
+     6.88,
+     4.41
+    ],
+    [
+     6.88,
+     4.41,
+     6.53,
+     5.25
+    ],
+    [
+     6.53,
+     5.25,
+     5.97,
+     5.97
+    ],
+    [
+     5.97,
+     5.97,
+     5.25,
+     6.53
+    ],
+    [
+     5.25,
+     6.53,
+     4.41,
+     6.88
+    ],
+    [
+     2.59,
+     6.88,
+     1.75,
+     6.53
+    ],
+    [
+     1.75,
+     6.53,
+     1.03,
+     5.97
+    ],
+    [
+     1.03,
+     5.97,
+     0.47,
+     5.25
+    ],
+    [
+     0.47,
+     5.25,
+     0.12,
+     4.41
+    ],
+    [
+     0.12,
+     4.41,
+     0,
+     3.5
+    ],
+    [
+     0,
+     3.5,
+     0.12,
+     2.59
+    ],
+    [
+     0.12,
+     2.59,
+     0.47,
+     1.75
+    ],
+    [
+     0.47,
+     1.75,
+     1.03,
+     1.03
+    ],
+    [
+     1.03,
+     1.03,
+     1.75,
+     0.47
+    ],
+    [
+     1.75,
+     0.47,
+     2.59,
+     0.12
+    ],
+    [
+     2.59,
+     0.12,
+     3.5,
+     0
+    ],
+    [
+     3.5,
+     0,
+     4.41,
+     0.12
+    ],
+    [
+     4.41,
+     0.12,
+     5.25,
+     0.47
+    ],
+    [
+     5.25,
+     0.47,
+     5.97,
+     1.03
+    ],
+    [
+     5.97,
+     1.03,
+     6.53,
+     1.75
+    ],
+    [
+     6.53,
+     1.75,
+     6.88,
+     2.59
+    ],
+    [
+     6.88,
+     2.59,
+     7,
+     3.5
+    ]
+   ],
+   "puertas": [
+    [
+     2.5,
+     6.9,
+     4.5,
+     6.9
+    ]
+   ],
+   "ventanas": [],
+   "interior": "edificios/torre_interior.svg",
+   "techo": "edificios/torre_techo.svg"
+  },
+  {
+   "id": "establo",
+   "nombre": "Establo",
+   "w": 8,
+   "h": 6,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     2,
+     0,
+     5,
+     0
+    ],
+    [
+     6,
+     0,
+     8,
+     0
+    ],
+    [
+     0,
+     6,
+     3,
+     6
+    ],
+    [
+     5,
+     6,
+     8,
+     6
+    ],
+    [
+     0,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     4,
+     0,
+     6
+    ],
+    [
+     8,
+     0,
+     8,
+     3
+    ],
+    [
+     8,
+     4,
+     8,
+     6
+    ],
+    [
+     2,
+     0,
+     2,
+     2.4
+    ],
+    [
+     4,
+     0,
+     4,
+     2.4
+    ],
+    [
+     6,
+     0,
+     6,
+     2.4
+    ]
+   ],
+   "puertas": [
+    [
+     3,
+     6,
+     4,
+     6
+    ],
+    [
+     4,
+     6,
+     5,
+     6
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     3,
+     0,
+     4
+    ],
+    [
+     8,
+     3,
+     8,
+     4
+    ],
+    [
+     1,
+     0,
+     2,
+     0
+    ],
+    [
+     5,
+     0,
+     6,
+     0
+    ]
+   ],
+   "interior": "edificios/establo_interior.svg",
+   "techo": "edificios/establo_techo.svg"
+  },
+  {
+   "id": "molino",
+   "nombre": "Molino harinero",
+   "w": 7,
+   "h": 7,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     7,
+     3.5,
+     6.88,
+     4.41
+    ],
+    [
+     6.88,
+     4.41,
+     6.53,
+     5.25
+    ],
+    [
+     6.53,
+     5.25,
+     5.97,
+     5.97
+    ],
+    [
+     5.97,
+     5.97,
+     5.25,
+     6.53
+    ],
+    [
+     5.25,
+     6.53,
+     4.41,
+     6.88
+    ],
+    [
+     2.59,
+     6.88,
+     1.75,
+     6.53
+    ],
+    [
+     1.75,
+     6.53,
+     1.03,
+     5.97
+    ],
+    [
+     1.03,
+     5.97,
+     0.47,
+     5.25
+    ],
+    [
+     0.47,
+     5.25,
+     0.12,
+     4.41
+    ],
+    [
+     0.12,
+     4.41,
+     0,
+     3.5
+    ],
+    [
+     0,
+     3.5,
+     0.12,
+     2.59
+    ],
+    [
+     0.12,
+     2.59,
+     0.47,
+     1.75
+    ],
+    [
+     0.47,
+     1.75,
+     1.03,
+     1.03
+    ],
+    [
+     1.03,
+     1.03,
+     1.75,
+     0.47
+    ],
+    [
+     1.75,
+     0.47,
+     2.59,
+     0.12
+    ],
+    [
+     2.59,
+     0.12,
+     3.5,
+     0
+    ],
+    [
+     3.5,
+     0,
+     4.41,
+     0.12
+    ],
+    [
+     4.41,
+     0.12,
+     5.25,
+     0.47
+    ],
+    [
+     5.25,
+     0.47,
+     5.97,
+     1.03
+    ],
+    [
+     5.97,
+     1.03,
+     6.53,
+     1.75
+    ],
+    [
+     6.53,
+     1.75,
+     6.88,
+     2.59
+    ],
+    [
+     6.88,
+     2.59,
+     7,
+     3.5
+    ]
+   ],
+   "puertas": [
+    [
+     2.5,
+     6.9,
+     4.5,
+     6.9
+    ]
+   ],
+   "ventanas": [],
+   "interior": "edificios/molino_interior.svg",
+   "techo": "edificios/molino_techo.svg"
+  },
+  {
+   "id": "biblioteca",
+   "nombre": "Biblioteca",
+   "w": 10,
+   "h": 8,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     10,
+     0
+    ],
+    [
+     0,
+     8,
+     1,
+     8
+    ],
+    [
+     2,
+     8,
+     4,
+     8
+    ],
+    [
+     6,
+     8,
+     8,
+     8
+    ],
+    [
+     9,
+     8,
+     10,
+     8
+    ],
+    [
+     0,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     4,
+     0,
+     6
+    ],
+    [
+     0,
+     7,
+     0,
+     8
+    ],
+    [
+     10,
+     0,
+     10,
+     3
+    ],
+    [
+     10,
+     4,
+     10,
+     6
+    ],
+    [
+     10,
+     7,
+     10,
+     8
+    ]
+   ],
+   "puertas": [
+    [
+     4,
+     8,
+     5,
+     8
+    ],
+    [
+     5,
+     8,
+     6,
+     8
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     3,
+     0,
+     4
+    ],
+    [
+     10,
+     3,
+     10,
+     4
+    ],
+    [
+     0,
+     6,
+     0,
+     7
+    ],
+    [
+     10,
+     6,
+     10,
+     7
+    ],
+    [
+     1,
+     8,
+     2,
+     8
+    ],
+    [
+     8,
+     8,
+     9,
+     8
+    ]
+   ],
+   "interior": "edificios/biblioteca_interior.svg",
+   "techo": "edificios/biblioteca_techo.svg"
+  },
+  {
+   "id": "carcel",
+   "nombre": "Cárcel",
+   "w": 8,
+   "h": 7,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     8,
+     0
+    ],
+    [
+     0,
+     7,
+     1,
+     7
+    ],
+    [
+     2,
+     7,
+     3,
+     7
+    ],
+    [
+     4,
+     7,
+     6,
+     7
+    ],
+    [
+     7,
+     7,
+     8,
+     7
+    ],
+    [
+     0,
+     0,
+     0,
+     7
+    ],
+    [
+     8,
+     0,
+     8,
+     7
+    ],
+    [
+     2,
+     0,
+     2,
+     3
+    ],
+    [
+     4,
+     0,
+     4,
+     3
+    ],
+    [
+     6,
+     0,
+     6,
+     3
+    ]
+   ],
+   "puertas": [
+    [
+     3,
+     7,
+     4,
+     7
+    ]
+   ],
+   "ventanas": [
+    [
+     1,
+     7,
+     2,
+     7
+    ],
+    [
+     6,
+     7,
+     7,
+     7
+    ]
+   ],
+   "interior": "edificios/carcel_interior.svg",
+   "techo": "edificios/carcel_techo.svg"
+  },
+  {
+   "id": "cuartel",
+   "nombre": "Cuartel",
+   "w": 11,
+   "h": 7,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     2,
+     0,
+     3,
+     0
+    ],
+    [
+     4,
+     0,
+     11,
+     0
+    ],
+    [
+     0,
+     7,
+     1,
+     7
+    ],
+    [
+     2,
+     7,
+     5,
+     7
+    ],
+    [
+     6,
+     7,
+     8,
+     7
+    ],
+    [
+     9,
+     7,
+     11,
+     7
+    ],
+    [
+     0,
+     0,
+     0,
+     5
+    ],
+    [
+     0,
+     6,
+     0,
+     7
+    ],
+    [
+     11,
+     0,
+     11,
+     4
+    ],
+    [
+     11,
+     5,
+     11,
+     7
+    ],
+    [
+     7,
+     0,
+     7,
+     3
+    ],
+    [
+     7,
+     4,
+     7,
+     5
+    ]
+   ],
+   "puertas": [
+    [
+     5,
+     7,
+     6,
+     7
+    ],
+    [
+     11,
+     4,
+     11,
+     5
+    ]
+   ],
+   "ventanas": [
+    [
+     1,
+     0,
+     2,
+     0
+    ],
+    [
+     3,
+     0,
+     4,
+     0
+    ],
+    [
+     1,
+     7,
+     2,
+     7
+    ],
+    [
+     8,
+     7,
+     9,
+     7
+    ],
+    [
+     0,
+     5,
+     0,
+     6
+    ]
+   ],
+   "interior": "edificios/cuartel_interior.svg",
+   "techo": "edificios/cuartel_techo.svg"
+  },
+  {
+   "id": "panaderia",
+   "nombre": "Panadería",
+   "w": 7,
+   "h": 5,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     7,
+     0
+    ],
+    [
+     0,
+     5,
+     1,
+     5
+    ],
+    [
+     2,
+     5,
+     3,
+     5
+    ],
+    [
+     4,
+     5,
+     5,
+     5
+    ],
+    [
+     6,
+     5,
+     7,
+     5
+    ],
+    [
+     0,
+     0,
+     0,
+     5
+    ],
+    [
+     7,
+     0,
+     7,
+     3
+    ],
+    [
+     7,
+     4,
+     7,
+     5
+    ],
+    [
+     4.6,
+     0,
+     4.6,
+     2
+    ]
+   ],
+   "puertas": [
+    [
+     3,
+     5,
+     4,
+     5
+    ]
+   ],
+   "ventanas": [
+    [
+     1,
+     5,
+     2,
+     5
+    ],
+    [
+     5,
+     5,
+     6,
+     5
+    ],
+    [
+     7,
+     3,
+     7,
+     4
+    ]
+   ],
+   "interior": "edificios/panaderia_interior.svg",
+   "techo": "edificios/panaderia_techo.svg"
+  },
+  {
+   "id": "casa-rosa",
+   "nombre": "Casa rosa",
+   "w": 5,
+   "h": 4,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     5,
+     0
+    ],
+    [
+     1,
+     4,
+     2,
+     4
+    ],
+    [
+     3,
+     4,
+     4,
+     4
+    ],
+    [
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     2,
+     0,
+     4
+    ],
+    [
+     5,
+     0,
+     5,
+     2
+    ],
+    [
+     5,
+     3,
+     5,
+     4
+    ]
+   ],
+   "puertas": [
+    [
+     2,
+     4,
+     3,
+     4
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     1,
+     0,
+     2
+    ],
+    [
+     5,
+     2,
+     5,
+     3
+    ],
+    [
+     0,
+     4,
+     1,
+     4
+    ],
+    [
+     4,
+     4,
+     5,
+     4
+    ]
+   ],
+   "interior": "edificios/casa-rosa_interior.svg",
+   "techo": "edificios/casa-rosa_techo.svg"
+  },
+  {
+   "id": "casa-turquesa",
+   "nombre": "Casa del músico",
+   "w": 5,
+   "h": 5,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     3,
+     0
+    ],
+    [
+     4,
+     0,
+     5,
+     0
+    ],
+    [
+     0,
+     5,
+     2,
+     5
+    ],
+    [
+     3,
+     5,
+     5,
+     5
+    ],
+    [
+     0,
+     0,
+     0,
+     3
+    ],
+    [
+     0,
+     4,
+     0,
+     5
+    ],
+    [
+     5,
+     0,
+     5,
+     1
+    ],
+    [
+     5,
+     2,
+     5,
+     5
+    ],
+    [
+     2,
+     0,
+     2,
+     2
+    ]
+   ],
+   "puertas": [
+    [
+     2,
+     5,
+     3,
+     5
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     3,
+     0,
+     4
+    ],
+    [
+     5,
+     1,
+     5,
+     2
+    ],
+    [
+     3,
+     0,
+     4,
+     0
+    ]
+   ],
+   "interior": "edificios/casa-turquesa_interior.svg",
+   "techo": "edificios/casa-turquesa_techo.svg"
+  },
+  {
+   "id": "mansion",
+   "nombre": "Mansión",
+   "w": 14,
+   "h": 10,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     2,
+     0,
+     6,
+     0
+    ],
+    [
+     8,
+     0,
+     12,
+     0
+    ],
+    [
+     13,
+     0,
+     14,
+     0
+    ],
+    [
+     0,
+     10,
+     2,
+     10
+    ],
+    [
+     3,
+     10,
+     6,
+     10
+    ],
+    [
+     8,
+     10,
+     11,
+     10
+    ],
+    [
+     12,
+     10,
+     14,
+     10
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     7
+    ],
+    [
+     0,
+     8,
+     0,
+     10
+    ],
+    [
+     14,
+     0,
+     14,
+     2
+    ],
+    [
+     14,
+     3,
+     14,
+     7
+    ],
+    [
+     14,
+     8,
+     14,
+     10
+    ],
+    [
+     4.5,
+     0,
+     4.5,
+     2
+    ],
+    [
+     4.5,
+     4,
+     4.5,
+     5
+    ],
+    [
+     0,
+     5,
+     1,
+     5
+    ],
+    [
+     3,
+     5,
+     4.5,
+     5
+    ],
+    [
+     9.5,
+     0,
+     9.5,
+     2
+    ],
+    [
+     9.5,
+     4,
+     9.5,
+     5
+    ],
+    [
+     9.5,
+     5,
+     11,
+     5
+    ],
+    [
+     13,
+     5,
+     14,
+     5
+    ],
+    [
+     4.5,
+     5,
+     4.5,
+     6
+    ],
+    [
+     4.5,
+     8,
+     4.5,
+     10
+    ],
+    [
+     9.5,
+     5,
+     9.5,
+     6
+    ],
+    [
+     9.5,
+     8,
+     9.5,
+     10
+    ]
+   ],
+   "puertas": [
+    [
+     6,
+     10,
+     7,
+     10
+    ],
+    [
+     7,
+     10,
+     8,
+     10
+    ],
+    [
+     0,
+     7,
+     0,
+     8
+    ]
+   ],
+   "ventanas": [
+    [
+     1,
+     0,
+     2,
+     0
+    ],
+    [
+     6,
+     0,
+     7,
+     0
+    ],
+    [
+     7,
+     0,
+     8,
+     0
+    ],
+    [
+     12,
+     0,
+     13,
+     0
+    ],
+    [
+     0,
+     2,
+     0,
+     3
+    ],
+    [
+     14,
+     2,
+     14,
+     3
+    ],
+    [
+     14,
+     7,
+     14,
+     8
+    ],
+    [
+     2,
+     10,
+     3,
+     10
+    ],
+    [
+     11,
+     10,
+     12,
+     10
+    ]
+   ],
+   "interior": "edificios/mansion_interior.svg",
+   "techo": "edificios/mansion_techo.svg"
+  },
+  {
+   "id": "puesto-guardia",
+   "nombre": "Puesto de guardia",
+   "w": 4,
+   "h": 4,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     2,
+     0
+    ],
+    [
+     3,
+     0,
+     4,
+     0
+    ],
+    [
+     0,
+     4,
+     1,
+     4
+    ],
+    [
+     2,
+     4,
+     4,
+     4
+    ],
+    [
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     2,
+     0,
+     4
+    ],
+    [
+     4,
+     0,
+     4,
+     1
+    ],
+    [
+     4,
+     2,
+     4,
+     4
+    ]
+   ],
+   "puertas": [
+    [
+     1,
+     4,
+     2,
+     4
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     1,
+     0,
+     2
+    ],
+    [
+     4,
+     1,
+     4,
+     2
+    ],
+    [
+     2,
+     0,
+     3,
+     0
+    ]
+   ],
+   "interior": "edificios/puesto-guardia_interior.svg",
+   "techo": "edificios/puesto-guardia_techo.svg"
+  },
+  {
+   "id": "iglesia-pequena",
+   "nombre": "Iglesia pequeña",
+   "w": 6,
+   "h": 9,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     6,
+     0
+    ],
+    [
+     0,
+     9,
+     2,
+     9
+    ],
+    [
+     4,
+     9,
+     6,
+     9
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ],
+    [
+     0,
+     3,
+     0,
+     4
+    ],
+    [
+     0,
+     5,
+     0,
+     6
+    ],
+    [
+     0,
+     7,
+     0,
+     9
+    ],
+    [
+     6,
+     0,
+     6,
+     2
+    ],
+    [
+     6,
+     3,
+     6,
+     4
+    ],
+    [
+     6,
+     5,
+     6,
+     6
+    ],
+    [
+     6,
+     7,
+     6,
+     9
+    ]
+   ],
+   "puertas": [
+    [
+     2,
+     9,
+     3,
+     9
+    ],
+    [
+     3,
+     9,
+     4,
+     9
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     2,
+     0,
+     3
+    ],
+    [
+     0,
+     4,
+     0,
+     5
+    ],
+    [
+     0,
+     6,
+     0,
+     7
+    ],
+    [
+     6,
+     2,
+     6,
+     3
+    ],
+    [
+     6,
+     4,
+     6,
+     5
+    ],
+    [
+     6,
+     6,
+     6,
+     7
+    ]
+   ],
+   "interior": "edificios/iglesia-pequena_interior.svg",
+   "techo": "edificios/iglesia-pequena_techo.svg"
+  },
+  {
+   "id": "barco",
+   "nombre": "Barcaza con toldo",
+   "w": 6,
+   "h": 13,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     6,
+     0
+    ],
+    [
+     0,
+     13,
+     6,
+     13
+    ],
+    [
+     0,
+     0,
+     0,
+     6
+    ],
+    [
+     0,
+     7,
+     0,
+     13
+    ],
+    [
+     6,
+     0,
+     6,
+     13
+    ],
+    [
+     0,
+     9,
+     2.4,
+     9
+    ],
+    [
+     3.6,
+     9,
+     6,
+     9
+    ]
+   ],
+   "puertas": [
+    [
+     0,
+     6,
+     0,
+     7
+    ]
+   ],
+   "ventanas": [],
+   "interior": "edificios/barco_interior.svg",
+   "techo": "edificios/barco_techo.svg"
+  },
+  {
+   "id": "ruina",
+   "nombre": "Casa en ruinas",
+   "w": 7,
+   "h": 6,
+   "margenCasillas": 0.4,
+   "paredes": [
+    [
+     0,
+     0,
+     5,
+     0
+    ],
+    [
+     6,
+     0,
+     7,
+     0
+    ],
+    [
+     0,
+     6,
+     3,
+     6
+    ],
+    [
+     4,
+     6,
+     7,
+     6
+    ],
+    [
+     0,
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     2,
+     0,
+     4
+    ],
+    [
+     0,
+     5,
+     0,
+     6
+    ],
+    [
+     7,
+     0,
+     7,
+     3
+    ],
+    [
+     7,
+     4,
+     7,
+     6
+    ],
+    [
+     4,
+     0,
+     4,
+     1.4
+    ],
+    [
+     4,
+     2.8,
+     4,
+     3.6
+    ],
+    [
+     0,
+     3.6,
+     1.2,
+     3.6
+    ]
+   ],
+   "puertas": [
+    [
+     3,
+     6,
+     4,
+     6
+    ]
+   ],
+   "ventanas": [
+    [
+     0,
+     1,
+     0,
+     2
+    ],
+    [
+     0,
+     4,
+     0,
+     5
+    ],
+    [
+     7,
+     3,
+     7,
+     4
+    ],
+    [
+     5,
+     0,
+     6,
+     0
+    ]
+   ],
+   "interior": "edificios/ruina_interior.svg",
+   "techo": "edificios/ruina_techo.svg"
+  }
+ ],
+ "mapas": [
+  {
+   "id": "aldea",
+   "nombre": "Aldea de la plaza",
+   "cols": 28,
+   "filas": 20,
+   "imagen": "mapas/aldea.webp",
+   "imagenSinGrilla": "mapas/aldea_sin-grilla.webp",
+   "imagenSuelo": "mapas/aldea_suelo.webp",
+   "techos": "mapas/aldea_techos.webp",
+   "datos": "mapas/aldea.json"
+  },
+  {
+   "id": "mercado",
+   "nombre": "Calle del mercado",
+   "cols": 24,
+   "filas": 16,
+   "imagen": "mapas/mercado.webp",
+   "imagenSinGrilla": "mapas/mercado_sin-grilla.webp",
+   "imagenSuelo": "mapas/mercado_suelo.webp",
+   "techos": "mapas/mercado_techos.webp",
+   "datos": "mapas/mercado.json"
+  },
+  {
+   "id": "bosque",
+   "nombre": "Camino del bosque",
+   "cols": 26,
+   "filas": 18,
+   "imagen": "mapas/bosque.webp",
+   "imagenSinGrilla": "mapas/bosque_sin-grilla.webp",
+   "imagenSuelo": "mapas/bosque_suelo.webp",
+   "techos": null,
+   "datos": "mapas/bosque.json"
+  },
+  {
+   "id": "taberna-interior",
+   "nombre": "Taberna (interior)",
+   "cols": 16,
+   "filas": 14,
+   "imagen": "mapas/taberna-interior.webp",
+   "imagenSinGrilla": "mapas/taberna-interior_sin-grilla.webp",
+   "imagenSuelo": "mapas/taberna-interior_suelo.webp",
+   "techos": "mapas/taberna-interior_techos.webp",
+   "datos": "mapas/taberna-interior.json"
+  },
+  {
+   "id": "mazmorra",
+   "nombre": "Mazmorra de los sellos",
+   "cols": 28,
+   "filas": 20,
+   "imagen": "mapas/mazmorra.webp",
+   "imagenSinGrilla": "mapas/mazmorra_sin-grilla.webp",
+   "imagenSuelo": "mapas/mazmorra_suelo.webp",
+   "techos": null,
+   "datos": "mapas/mazmorra.json"
+  },
+  {
+   "id": "campamento",
+   "nombre": "Campamento en el claro",
+   "cols": 24,
+   "filas": 18,
+   "imagen": "mapas/campamento.webp",
+   "imagenSinGrilla": "mapas/campamento_sin-grilla.webp",
+   "imagenSuelo": "mapas/campamento_suelo.webp",
+   "techos": null,
+   "datos": "mapas/campamento.json"
+  },
+  {
+   "id": "puerto",
+   "nombre": "Puerto",
+   "cols": 24,
+   "filas": 18,
+   "imagen": "mapas/puerto.webp",
+   "imagenSinGrilla": "mapas/puerto_sin-grilla.webp",
+   "imagenSuelo": "mapas/puerto_suelo.webp",
+   "techos": "mapas/puerto_techos.webp",
+   "datos": "mapas/puerto.json"
+  },
+  {
+   "id": "cementerio",
+   "nombre": "Cementerio viejo",
+   "cols": 24,
+   "filas": 18,
+   "imagen": "mapas/cementerio.webp",
+   "imagenSinGrilla": "mapas/cementerio_sin-grilla.webp",
+   "imagenSuelo": "mapas/cementerio_suelo.webp",
+   "techos": null,
+   "datos": "mapas/cementerio.json"
+  },
+  {
+   "id": "cueva",
+   "nombre": "Cueva de cristal",
+   "cols": 24,
+   "filas": 18,
+   "imagen": "mapas/cueva.webp",
+   "imagenSinGrilla": "mapas/cueva_sin-grilla.webp",
+   "imagenSuelo": "mapas/cueva_suelo.webp",
+   "techos": null,
+   "datos": "mapas/cueva.json"
+  },
+  {
+   "id": "paso-nevado",
+   "nombre": "Paso nevado",
+   "cols": 24,
+   "filas": 16,
+   "imagen": "mapas/paso-nevado.webp",
+   "imagenSinGrilla": "mapas/paso-nevado_sin-grilla.webp",
+   "imagenSuelo": "mapas/paso-nevado_suelo.webp",
+   "techos": "mapas/paso-nevado_techos.webp",
+   "datos": "mapas/paso-nevado.json"
+  },
+  {
+   "id": "oasis",
+   "nombre": "Oasis del desierto",
+   "cols": 24,
+   "filas": 18,
+   "imagen": "mapas/oasis.webp",
+   "imagenSinGrilla": "mapas/oasis_sin-grilla.webp",
+   "imagenSuelo": "mapas/oasis_suelo.webp",
+   "techos": null,
+   "datos": "mapas/oasis.json"
+  },
+  {
+   "id": "sala-del-trono",
+   "nombre": "Sala del trono",
+   "cols": 20,
+   "filas": 22,
+   "imagen": "mapas/sala-del-trono.webp",
+   "imagenSinGrilla": "mapas/sala-del-trono_sin-grilla.webp",
+   "imagenSuelo": "mapas/sala-del-trono_suelo.webp",
+   "techos": null,
+   "datos": "mapas/sala-del-trono.json"
+  },
+  {
+   "id": "castillo",
+   "nombre": "Castillo: patio y murallas",
+   "cols": 40,
+   "filas": 31,
+   "imagen": "mapas/castillo.webp",
+   "imagenSinGrilla": "mapas/castillo_sin-grilla.webp",
+   "imagenSuelo": "mapas/castillo_suelo.webp",
+   "techos": "mapas/castillo_techos.webp",
+   "datos": "mapas/castillo.json"
+  },
+  {
+   "id": "asedio",
+   "nombre": "Asedio a la muralla",
+   "cols": 34,
+   "filas": 24,
+   "imagen": "mapas/asedio.webp",
+   "imagenSinGrilla": "mapas/asedio_sin-grilla.webp",
+   "imagenSuelo": "mapas/asedio_suelo.webp",
+   "techos": null,
+   "datos": "mapas/asedio.json"
+  },
+  {
+   "id": "barco-alta-mar",
+   "nombre": "Barco en alta mar",
+   "cols": 29,
+   "filas": 18,
+   "imagen": "mapas/barco-alta-mar.webp",
+   "imagenSinGrilla": "mapas/barco-alta-mar_sin-grilla.webp",
+   "imagenSuelo": "mapas/barco-alta-mar_suelo.webp",
+   "techos": null,
+   "datos": "mapas/barco-alta-mar.json"
+  },
+  {
+   "id": "abordaje",
+   "nombre": "Abordaje entre dos barcos",
+   "cols": 30,
+   "filas": 20,
+   "imagen": "mapas/abordaje.webp",
+   "imagenSinGrilla": "mapas/abordaje_sin-grilla.webp",
+   "imagenSuelo": "mapas/abordaje_suelo.webp",
+   "techos": null,
+   "datos": "mapas/abordaje.json"
+  },
+  {
+   "id": "granja",
+   "nombre": "Granja de los Trigales",
+   "cols": 32,
+   "filas": 24,
+   "imagen": "mapas/granja.webp",
+   "imagenSinGrilla": "mapas/granja_sin-grilla.webp",
+   "imagenSuelo": "mapas/granja_suelo.webp",
+   "techos": "mapas/granja_techos.webp",
+   "datos": "mapas/granja.json"
+  },
+  {
+   "id": "molino",
+   "nombre": "El molino del arroyo",
+   "cols": 26,
+   "filas": 20,
+   "imagen": "mapas/molino.webp",
+   "imagenSinGrilla": "mapas/molino_sin-grilla.webp",
+   "imagenSuelo": "mapas/molino_suelo.webp",
+   "techos": "mapas/molino_techos.webp",
+   "datos": "mapas/molino.json"
+  },
+  {
+   "id": "biblioteca",
+   "nombre": "Gran biblioteca",
+   "cols": 24,
+   "filas": 18,
+   "imagen": "mapas/biblioteca.webp",
+   "imagenSinGrilla": "mapas/biblioteca_sin-grilla.webp",
+   "imagenSuelo": "mapas/biblioteca_suelo.webp",
+   "techos": null,
+   "datos": "mapas/biblioteca.json"
+  },
+  {
+   "id": "carcel",
+   "nombre": "Cárcel de la guardia",
+   "cols": 26,
+   "filas": 16,
+   "imagen": "mapas/carcel.webp",
+   "imagenSinGrilla": "mapas/carcel_sin-grilla.webp",
+   "imagenSuelo": "mapas/carcel_suelo.webp",
+   "techos": null,
+   "datos": "mapas/carcel.json"
+  },
+  {
+   "id": "pantano",
+   "nombre": "Pantano de la bruja",
+   "cols": 30,
+   "filas": 22,
+   "imagen": "mapas/pantano.webp",
+   "imagenSinGrilla": "mapas/pantano_sin-grilla.webp",
+   "imagenSuelo": "mapas/pantano_suelo.webp",
+   "techos": "mapas/pantano_techos.webp",
+   "datos": "mapas/pantano.json"
+  },
+  {
+   "id": "volcan",
+   "nombre": "Corazón del volcán",
+   "cols": 30,
+   "filas": 22,
+   "imagen": "mapas/volcan.webp",
+   "imagenSinGrilla": "mapas/volcan_sin-grilla.webp",
+   "imagenSuelo": "mapas/volcan_suelo.webp",
+   "techos": null,
+   "datos": "mapas/volcan.json"
+  },
+  {
+   "id": "lago-helado",
+   "nombre": "Lago helado",
+   "cols": 30,
+   "filas": 22,
+   "imagen": "mapas/lago-helado.webp",
+   "imagenSinGrilla": "mapas/lago-helado_sin-grilla.webp",
+   "imagenSuelo": "mapas/lago-helado_suelo.webp",
+   "techos": "mapas/lago-helado_techos.webp",
+   "datos": "mapas/lago-helado.json"
+  },
+  {
+   "id": "templo-en-ruinas",
+   "nombre": "Templo en ruinas",
+   "cols": 28,
+   "filas": 24,
+   "imagen": "mapas/templo-en-ruinas.webp",
+   "imagenSinGrilla": "mapas/templo-en-ruinas_sin-grilla.webp",
+   "imagenSuelo": "mapas/templo-en-ruinas_suelo.webp",
+   "techos": null,
+   "datos": "mapas/templo-en-ruinas.json"
+  },
+  {
+   "id": "alcantarillas",
+   "nombre": "Alcantarillas de la ciudad",
+   "cols": 30,
+   "filas": 20,
+   "imagen": "mapas/alcantarillas.webp",
+   "imagenSinGrilla": "mapas/alcantarillas_sin-grilla.webp",
+   "imagenSuelo": "mapas/alcantarillas_suelo.webp",
+   "techos": null,
+   "datos": "mapas/alcantarillas.json"
+  },
+  {
+   "id": "guarida-dragon",
+   "nombre": "Guarida del dragón",
+   "cols": 34,
+   "filas": 24,
+   "imagen": "mapas/guarida-dragon.webp",
+   "imagenSinGrilla": "mapas/guarida-dragon_sin-grilla.webp",
+   "imagenSuelo": "mapas/guarida-dragon_suelo.webp",
+   "techos": null,
+   "datos": "mapas/guarida-dragon.json"
+  },
+  {
+   "id": "mina",
+   "nombre": "Mina abandonada",
+   "cols": 32,
+   "filas": 22,
+   "imagen": "mapas/mina.webp",
+   "imagenSinGrilla": "mapas/mina_sin-grilla.webp",
+   "imagenSuelo": "mapas/mina_suelo.webp",
+   "techos": null,
+   "datos": "mapas/mina.json"
+  },
+  {
+   "id": "arena-gladiadores",
+   "nombre": "Arena de gladiadores",
+   "cols": 28,
+   "filas": 28,
+   "imagen": "mapas/arena-gladiadores.webp",
+   "imagenSinGrilla": "mapas/arena-gladiadores_sin-grilla.webp",
+   "imagenSuelo": "mapas/arena-gladiadores_suelo.webp",
+   "techos": null,
+   "datos": "mapas/arena-gladiadores.json"
+  },
+  {
+   "id": "mansion",
+   "nombre": "Mansión y jardines",
+   "cols": 32,
+   "filas": 26,
+   "imagen": "mapas/mansion.webp",
+   "imagenSinGrilla": "mapas/mansion_sin-grilla.webp",
+   "imagenSuelo": "mapas/mansion_suelo.webp",
+   "techos": "mapas/mansion_techos.webp",
+   "datos": "mapas/mansion.json"
+  },
+  {
+   "id": "plaza-ejecucion",
+   "nombre": "Plaza de las ejecuciones",
+   "cols": 30,
+   "filas": 24,
+   "imagen": "mapas/plaza-ejecucion.webp",
+   "imagenSinGrilla": "mapas/plaza-ejecucion_sin-grilla.webp",
+   "imagenSuelo": "mapas/plaza-ejecucion_suelo.webp",
+   "techos": "mapas/plaza-ejecucion_techos.webp",
+   "datos": "mapas/plaza-ejecucion.json"
+  },
+  {
+   "id": "circulo-de-piedras",
+   "nombre": "Círculo de piedras",
+   "cols": 28,
+   "filas": 24,
+   "imagen": "mapas/circulo-de-piedras.webp",
+   "imagenSinGrilla": "mapas/circulo-de-piedras_sin-grilla.webp",
+   "imagenSuelo": "mapas/circulo-de-piedras_suelo.webp",
+   "techos": null,
+   "datos": "mapas/circulo-de-piedras.json"
+  },
+  {
+   "id": "bosque-de-setas",
+   "nombre": "Bosque de setas gigantes",
+   "cols": 28,
+   "filas": 22,
+   "imagen": "mapas/bosque-de-setas.webp",
+   "imagenSinGrilla": "mapas/bosque-de-setas_sin-grilla.webp",
+   "imagenSuelo": "mapas/bosque-de-setas_suelo.webp",
+   "techos": null,
+   "datos": "mapas/bosque-de-setas.json"
+  },
+  {
+   "id": "puente-sobre-el-abismo",
+   "nombre": "Puente sobre el abismo",
+   "cols": 32,
+   "filas": 20,
+   "imagen": "mapas/puente-sobre-el-abismo.webp",
+   "imagenSinGrilla": "mapas/puente-sobre-el-abismo_sin-grilla.webp",
+   "imagenSuelo": "mapas/puente-sobre-el-abismo_suelo.webp",
+   "techos": null,
+   "datos": "mapas/puente-sobre-el-abismo.json"
+  },
+  {
+   "id": "emboscada-en-el-camino",
+   "nombre": "Emboscada en el camino",
+   "cols": 34,
+   "filas": 20,
+   "imagen": "mapas/emboscada-en-el-camino.webp",
+   "imagenSinGrilla": "mapas/emboscada-en-el-camino_sin-grilla.webp",
+   "imagenSuelo": "mapas/emboscada-en-el-camino_suelo.webp",
+   "techos": null,
+   "datos": "mapas/emboscada-en-el-camino.json"
+  }
+ ],
+ "plantillas": [
+  {
+   "id": "esfera-10-fuego",
+   "nombre": "Esfera de fuego (radio 10 pies)",
+   "forma": "esfera",
+   "elemento": "fuego",
+   "pies": 10,
+   "w": 4,
+   "h": 4,
+   "origen": [
+    2,
+    2
+   ],
+   "archivo": "efectos/plantillas/esfera-10-fuego.svg"
+  },
+  {
+   "id": "esfera-10-hielo",
+   "nombre": "Esfera de hielo (radio 10 pies)",
+   "forma": "esfera",
+   "elemento": "hielo",
+   "pies": 10,
+   "w": 4,
+   "h": 4,
+   "origen": [
+    2,
+    2
+   ],
+   "archivo": "efectos/plantillas/esfera-10-hielo.svg"
+  },
+  {
+   "id": "esfera-10-rayo",
+   "nombre": "Esfera de rayo (radio 10 pies)",
+   "forma": "esfera",
+   "elemento": "rayo",
+   "pies": 10,
+   "w": 4,
+   "h": 4,
+   "origen": [
+    2,
+    2
+   ],
+   "archivo": "efectos/plantillas/esfera-10-rayo.svg"
+  },
+  {
+   "id": "esfera-10-veneno",
+   "nombre": "Esfera de veneno (radio 10 pies)",
+   "forma": "esfera",
+   "elemento": "veneno",
+   "pies": 10,
+   "w": 4,
+   "h": 4,
+   "origen": [
+    2,
+    2
+   ],
+   "archivo": "efectos/plantillas/esfera-10-veneno.svg"
+  },
+  {
+   "id": "esfera-10-necrotico",
+   "nombre": "Esfera de energía necrótica (radio 10 pies)",
+   "forma": "esfera",
+   "elemento": "necrotico",
+   "pies": 10,
+   "w": 4,
+   "h": 4,
+   "origen": [
+    2,
+    2
+   ],
+   "archivo": "efectos/plantillas/esfera-10-necrotico.svg"
+  },
+  {
+   "id": "esfera-10-radiante",
+   "nombre": "Esfera de luz radiante (radio 10 pies)",
+   "forma": "esfera",
+   "elemento": "radiante",
+   "pies": 10,
+   "w": 4,
+   "h": 4,
+   "origen": [
+    2,
+    2
+   ],
+   "archivo": "efectos/plantillas/esfera-10-radiante.svg"
+  },
+  {
+   "id": "esfera-15-fuego",
+   "nombre": "Esfera de fuego (radio 15 pies)",
+   "forma": "esfera",
+   "elemento": "fuego",
+   "pies": 15,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    3
+   ],
+   "archivo": "efectos/plantillas/esfera-15-fuego.svg"
+  },
+  {
+   "id": "esfera-15-hielo",
+   "nombre": "Esfera de hielo (radio 15 pies)",
+   "forma": "esfera",
+   "elemento": "hielo",
+   "pies": 15,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    3
+   ],
+   "archivo": "efectos/plantillas/esfera-15-hielo.svg"
+  },
+  {
+   "id": "esfera-15-rayo",
+   "nombre": "Esfera de rayo (radio 15 pies)",
+   "forma": "esfera",
+   "elemento": "rayo",
+   "pies": 15,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    3
+   ],
+   "archivo": "efectos/plantillas/esfera-15-rayo.svg"
+  },
+  {
+   "id": "esfera-15-veneno",
+   "nombre": "Esfera de veneno (radio 15 pies)",
+   "forma": "esfera",
+   "elemento": "veneno",
+   "pies": 15,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    3
+   ],
+   "archivo": "efectos/plantillas/esfera-15-veneno.svg"
+  },
+  {
+   "id": "esfera-15-necrotico",
+   "nombre": "Esfera de energía necrótica (radio 15 pies)",
+   "forma": "esfera",
+   "elemento": "necrotico",
+   "pies": 15,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    3
+   ],
+   "archivo": "efectos/plantillas/esfera-15-necrotico.svg"
+  },
+  {
+   "id": "esfera-15-radiante",
+   "nombre": "Esfera de luz radiante (radio 15 pies)",
+   "forma": "esfera",
+   "elemento": "radiante",
+   "pies": 15,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    3
+   ],
+   "archivo": "efectos/plantillas/esfera-15-radiante.svg"
+  },
+  {
+   "id": "esfera-20-fuego",
+   "nombre": "Esfera de fuego (radio 20 pies)",
+   "forma": "esfera",
+   "elemento": "fuego",
+   "pies": 20,
+   "w": 8,
+   "h": 8,
+   "origen": [
+    4,
+    4
+   ],
+   "archivo": "efectos/plantillas/esfera-20-fuego.svg"
+  },
+  {
+   "id": "esfera-20-hielo",
+   "nombre": "Esfera de hielo (radio 20 pies)",
+   "forma": "esfera",
+   "elemento": "hielo",
+   "pies": 20,
+   "w": 8,
+   "h": 8,
+   "origen": [
+    4,
+    4
+   ],
+   "archivo": "efectos/plantillas/esfera-20-hielo.svg"
+  },
+  {
+   "id": "esfera-20-rayo",
+   "nombre": "Esfera de rayo (radio 20 pies)",
+   "forma": "esfera",
+   "elemento": "rayo",
+   "pies": 20,
+   "w": 8,
+   "h": 8,
+   "origen": [
+    4,
+    4
+   ],
+   "archivo": "efectos/plantillas/esfera-20-rayo.svg"
+  },
+  {
+   "id": "esfera-20-veneno",
+   "nombre": "Esfera de veneno (radio 20 pies)",
+   "forma": "esfera",
+   "elemento": "veneno",
+   "pies": 20,
+   "w": 8,
+   "h": 8,
+   "origen": [
+    4,
+    4
+   ],
+   "archivo": "efectos/plantillas/esfera-20-veneno.svg"
+  },
+  {
+   "id": "esfera-20-necrotico",
+   "nombre": "Esfera de energía necrótica (radio 20 pies)",
+   "forma": "esfera",
+   "elemento": "necrotico",
+   "pies": 20,
+   "w": 8,
+   "h": 8,
+   "origen": [
+    4,
+    4
+   ],
+   "archivo": "efectos/plantillas/esfera-20-necrotico.svg"
+  },
+  {
+   "id": "esfera-20-radiante",
+   "nombre": "Esfera de luz radiante (radio 20 pies)",
+   "forma": "esfera",
+   "elemento": "radiante",
+   "pies": 20,
+   "w": 8,
+   "h": 8,
+   "origen": [
+    4,
+    4
+   ],
+   "archivo": "efectos/plantillas/esfera-20-radiante.svg"
+  },
+  {
+   "id": "cono-15-fuego",
+   "nombre": "Cono de fuego (15 pies)",
+   "forma": "cono",
+   "elemento": "fuego",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-15-fuego.svg"
+  },
+  {
+   "id": "cono-15-hielo",
+   "nombre": "Cono de hielo (15 pies)",
+   "forma": "cono",
+   "elemento": "hielo",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-15-hielo.svg"
+  },
+  {
+   "id": "cono-15-rayo",
+   "nombre": "Cono de rayo (15 pies)",
+   "forma": "cono",
+   "elemento": "rayo",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-15-rayo.svg"
+  },
+  {
+   "id": "cono-15-veneno",
+   "nombre": "Cono de veneno (15 pies)",
+   "forma": "cono",
+   "elemento": "veneno",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-15-veneno.svg"
+  },
+  {
+   "id": "cono-15-necrotico",
+   "nombre": "Cono de energía necrótica (15 pies)",
+   "forma": "cono",
+   "elemento": "necrotico",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-15-necrotico.svg"
+  },
+  {
+   "id": "cono-15-radiante",
+   "nombre": "Cono de luz radiante (15 pies)",
+   "forma": "cono",
+   "elemento": "radiante",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-15-radiante.svg"
+  },
+  {
+   "id": "cono-30-fuego",
+   "nombre": "Cono de fuego (30 pies)",
+   "forma": "cono",
+   "elemento": "fuego",
+   "pies": 30,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-30-fuego.svg"
+  },
+  {
+   "id": "cono-30-hielo",
+   "nombre": "Cono de hielo (30 pies)",
+   "forma": "cono",
+   "elemento": "hielo",
+   "pies": 30,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-30-hielo.svg"
+  },
+  {
+   "id": "cono-30-rayo",
+   "nombre": "Cono de rayo (30 pies)",
+   "forma": "cono",
+   "elemento": "rayo",
+   "pies": 30,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-30-rayo.svg"
+  },
+  {
+   "id": "cono-30-veneno",
+   "nombre": "Cono de veneno (30 pies)",
+   "forma": "cono",
+   "elemento": "veneno",
+   "pies": 30,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-30-veneno.svg"
+  },
+  {
+   "id": "cono-30-necrotico",
+   "nombre": "Cono de energía necrótica (30 pies)",
+   "forma": "cono",
+   "elemento": "necrotico",
+   "pies": 30,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-30-necrotico.svg"
+  },
+  {
+   "id": "cono-30-radiante",
+   "nombre": "Cono de luz radiante (30 pies)",
+   "forma": "cono",
+   "elemento": "radiante",
+   "pies": 30,
+   "w": 6,
+   "h": 6,
+   "origen": [
+    3,
+    0
+   ],
+   "archivo": "efectos/plantillas/cono-30-radiante.svg"
+  },
+  {
+   "id": "linea-30-fuego",
+   "nombre": "Línea de fuego (30 pies)",
+   "forma": "linea",
+   "elemento": "fuego",
+   "pies": 30,
+   "w": 1,
+   "h": 6,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-30-fuego.svg"
+  },
+  {
+   "id": "linea-30-hielo",
+   "nombre": "Línea de hielo (30 pies)",
+   "forma": "linea",
+   "elemento": "hielo",
+   "pies": 30,
+   "w": 1,
+   "h": 6,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-30-hielo.svg"
+  },
+  {
+   "id": "linea-30-rayo",
+   "nombre": "Línea de rayo (30 pies)",
+   "forma": "linea",
+   "elemento": "rayo",
+   "pies": 30,
+   "w": 1,
+   "h": 6,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-30-rayo.svg"
+  },
+  {
+   "id": "linea-30-veneno",
+   "nombre": "Línea de veneno (30 pies)",
+   "forma": "linea",
+   "elemento": "veneno",
+   "pies": 30,
+   "w": 1,
+   "h": 6,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-30-veneno.svg"
+  },
+  {
+   "id": "linea-30-necrotico",
+   "nombre": "Línea de energía necrótica (30 pies)",
+   "forma": "linea",
+   "elemento": "necrotico",
+   "pies": 30,
+   "w": 1,
+   "h": 6,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-30-necrotico.svg"
+  },
+  {
+   "id": "linea-30-radiante",
+   "nombre": "Línea de luz radiante (30 pies)",
+   "forma": "linea",
+   "elemento": "radiante",
+   "pies": 30,
+   "w": 1,
+   "h": 6,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-30-radiante.svg"
+  },
+  {
+   "id": "linea-60-fuego",
+   "nombre": "Línea de fuego (60 pies)",
+   "forma": "linea",
+   "elemento": "fuego",
+   "pies": 60,
+   "w": 1,
+   "h": 12,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-60-fuego.svg"
+  },
+  {
+   "id": "linea-60-hielo",
+   "nombre": "Línea de hielo (60 pies)",
+   "forma": "linea",
+   "elemento": "hielo",
+   "pies": 60,
+   "w": 1,
+   "h": 12,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-60-hielo.svg"
+  },
+  {
+   "id": "linea-60-rayo",
+   "nombre": "Línea de rayo (60 pies)",
+   "forma": "linea",
+   "elemento": "rayo",
+   "pies": 60,
+   "w": 1,
+   "h": 12,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-60-rayo.svg"
+  },
+  {
+   "id": "linea-60-veneno",
+   "nombre": "Línea de veneno (60 pies)",
+   "forma": "linea",
+   "elemento": "veneno",
+   "pies": 60,
+   "w": 1,
+   "h": 12,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-60-veneno.svg"
+  },
+  {
+   "id": "linea-60-necrotico",
+   "nombre": "Línea de energía necrótica (60 pies)",
+   "forma": "linea",
+   "elemento": "necrotico",
+   "pies": 60,
+   "w": 1,
+   "h": 12,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-60-necrotico.svg"
+  },
+  {
+   "id": "linea-60-radiante",
+   "nombre": "Línea de luz radiante (60 pies)",
+   "forma": "linea",
+   "elemento": "radiante",
+   "pies": 60,
+   "w": 1,
+   "h": 12,
+   "origen": [
+    0.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/linea-60-radiante.svg"
+  },
+  {
+   "id": "cubo-10-fuego",
+   "nombre": "Cubo de fuego (10 pies)",
+   "forma": "cubo",
+   "elemento": "fuego",
+   "pies": 10,
+   "w": 2,
+   "h": 2,
+   "origen": [
+    1,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-10-fuego.svg"
+  },
+  {
+   "id": "cubo-10-hielo",
+   "nombre": "Cubo de hielo (10 pies)",
+   "forma": "cubo",
+   "elemento": "hielo",
+   "pies": 10,
+   "w": 2,
+   "h": 2,
+   "origen": [
+    1,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-10-hielo.svg"
+  },
+  {
+   "id": "cubo-10-rayo",
+   "nombre": "Cubo de rayo (10 pies)",
+   "forma": "cubo",
+   "elemento": "rayo",
+   "pies": 10,
+   "w": 2,
+   "h": 2,
+   "origen": [
+    1,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-10-rayo.svg"
+  },
+  {
+   "id": "cubo-10-veneno",
+   "nombre": "Cubo de veneno (10 pies)",
+   "forma": "cubo",
+   "elemento": "veneno",
+   "pies": 10,
+   "w": 2,
+   "h": 2,
+   "origen": [
+    1,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-10-veneno.svg"
+  },
+  {
+   "id": "cubo-10-necrotico",
+   "nombre": "Cubo de energía necrótica (10 pies)",
+   "forma": "cubo",
+   "elemento": "necrotico",
+   "pies": 10,
+   "w": 2,
+   "h": 2,
+   "origen": [
+    1,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-10-necrotico.svg"
+  },
+  {
+   "id": "cubo-10-radiante",
+   "nombre": "Cubo de luz radiante (10 pies)",
+   "forma": "cubo",
+   "elemento": "radiante",
+   "pies": 10,
+   "w": 2,
+   "h": 2,
+   "origen": [
+    1,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-10-radiante.svg"
+  },
+  {
+   "id": "cubo-15-fuego",
+   "nombre": "Cubo de fuego (15 pies)",
+   "forma": "cubo",
+   "elemento": "fuego",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-15-fuego.svg"
+  },
+  {
+   "id": "cubo-15-hielo",
+   "nombre": "Cubo de hielo (15 pies)",
+   "forma": "cubo",
+   "elemento": "hielo",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-15-hielo.svg"
+  },
+  {
+   "id": "cubo-15-rayo",
+   "nombre": "Cubo de rayo (15 pies)",
+   "forma": "cubo",
+   "elemento": "rayo",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-15-rayo.svg"
+  },
+  {
+   "id": "cubo-15-veneno",
+   "nombre": "Cubo de veneno (15 pies)",
+   "forma": "cubo",
+   "elemento": "veneno",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-15-veneno.svg"
+  },
+  {
+   "id": "cubo-15-necrotico",
+   "nombre": "Cubo de energía necrótica (15 pies)",
+   "forma": "cubo",
+   "elemento": "necrotico",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-15-necrotico.svg"
+  },
+  {
+   "id": "cubo-15-radiante",
+   "nombre": "Cubo de luz radiante (15 pies)",
+   "forma": "cubo",
+   "elemento": "radiante",
+   "pies": 15,
+   "w": 3,
+   "h": 3,
+   "origen": [
+    1.5,
+    0
+   ],
+   "archivo": "efectos/plantillas/cubo-15-radiante.svg"
+  }
+ ],
+ "condiciones": [
+  {
+   "id": "cegado",
+   "nombre": "Cegado",
+   "color": "#4a4668",
+   "archivo": "efectos/condiciones/cegado.svg"
+  },
+  {
+   "id": "ensordecido",
+   "nombre": "Ensordecido",
+   "color": "#6a6a8a",
+   "archivo": "efectos/condiciones/ensordecido.svg"
+  },
+  {
+   "id": "hechizado",
+   "nombre": "Hechizado",
+   "color": "#d84a8a",
+   "archivo": "efectos/condiciones/hechizado.svg"
+  },
+  {
+   "id": "asustado",
+   "nombre": "Asustado",
+   "color": "#7a4ab8",
+   "archivo": "efectos/condiciones/asustado.svg"
+  },
+  {
+   "id": "agarrado",
+   "nombre": "Agarrado",
+   "color": "#b8702c",
+   "archivo": "efectos/condiciones/agarrado.svg"
+  },
+  {
+   "id": "apresado",
+   "nombre": "Apresado",
+   "color": "#8a5a34",
+   "archivo": "efectos/condiciones/apresado.svg"
+  },
+  {
+   "id": "incapacitado",
+   "nombre": "Incapacitado",
+   "color": "#9a3a44",
+   "archivo": "efectos/condiciones/incapacitado.svg"
+  },
+  {
+   "id": "aturdido",
+   "nombre": "Aturdido",
+   "color": "#d8a02c",
+   "archivo": "efectos/condiciones/aturdido.svg"
+  },
+  {
+   "id": "paralizado",
+   "nombre": "Paralizado",
+   "color": "#d8c02c",
+   "archivo": "efectos/condiciones/paralizado.svg"
+  },
+  {
+   "id": "petrificado",
+   "nombre": "Petrificado",
+   "color": "#7c7a88",
+   "archivo": "efectos/condiciones/petrificado.svg"
+  },
+  {
+   "id": "envenenado",
+   "nombre": "Envenenado",
+   "color": "#4a9a3a",
+   "archivo": "efectos/condiciones/envenenado.svg"
+  },
+  {
+   "id": "derribado",
+   "nombre": "Derribado",
+   "color": "#a85a3a",
+   "archivo": "efectos/condiciones/derribado.svg"
+  },
+  {
+   "id": "inconsciente",
+   "nombre": "Inconsciente",
+   "color": "#34407a",
+   "archivo": "efectos/condiciones/inconsciente.svg"
+  },
+  {
+   "id": "invisible",
+   "nombre": "Invisible",
+   "color": "#5aa8c8",
+   "archivo": "efectos/condiciones/invisible.svg"
+  },
+  {
+   "id": "agotamiento",
+   "nombre": "Agotamiento",
+   "color": "#5a6a7a",
+   "archivo": "efectos/condiciones/agotamiento.svg"
+  },
+  {
+   "id": "concentracion",
+   "nombre": "Concentración",
+   "color": "#3a6ac8",
+   "archivo": "efectos/condiciones/concentracion.svg"
+  },
+  {
+   "id": "muerto",
+   "nombre": "Muerto",
+   "color": "#3a2e3e",
+   "archivo": "efectos/condiciones/muerto.svg"
+  },
+  {
+   "id": "moribundo",
+   "nombre": "Moribundo (salvaciones de muerte)",
+   "color": "#a8283a",
+   "archivo": "efectos/condiciones/moribundo.svg"
+  },
+  {
+   "id": "estabilizado",
+   "nombre": "Estabilizado",
+   "color": "#3a9a7a",
+   "archivo": "efectos/condiciones/estabilizado.svg"
+  },
+  {
+   "id": "sangrando",
+   "nombre": "Malherido",
+   "color": "#c83040",
+   "archivo": "efectos/condiciones/sangrando.svg"
+  },
+  {
+   "id": "quemandose",
+   "nombre": "En llamas",
+   "color": "#e0641e",
+   "archivo": "efectos/condiciones/quemandose.svg"
+  },
+  {
+   "id": "congelado",
+   "nombre": "Congelado",
+   "color": "#4aa4d8",
+   "archivo": "efectos/condiciones/congelado.svg"
+  },
+  {
+   "id": "acelerado",
+   "nombre": "Acelerado",
+   "color": "#2ea86a",
+   "archivo": "efectos/condiciones/acelerado.svg"
+  },
+  {
+   "id": "ralentizado",
+   "nombre": "Ralentizado",
+   "color": "#6a5a9a",
+   "archivo": "efectos/condiciones/ralentizado.svg"
+  },
+  {
+   "id": "bendecido",
+   "nombre": "Bendecido",
+   "color": "#d8a83a",
+   "archivo": "efectos/condiciones/bendecido.svg"
+  },
+  {
+   "id": "maldito",
+   "nombre": "Maldito",
+   "color": "#5a2a7a",
+   "archivo": "efectos/condiciones/maldito.svg"
+  },
+  {
+   "id": "marcado",
+   "nombre": "Marcado",
+   "color": "#c84a2a",
+   "archivo": "efectos/condiciones/marcado.svg"
+  },
+  {
+   "id": "protegido",
+   "nombre": "Protegido",
+   "color": "#3a7ac8",
+   "archivo": "efectos/condiciones/protegido.svg"
+  },
+  {
+   "id": "oculto",
+   "nombre": "Oculto",
+   "color": "#2e5a48",
+   "archivo": "efectos/condiciones/oculto.svg"
+  },
+  {
+   "id": "volando",
+   "nombre": "Volando",
+   "color": "#5a9ad8",
+   "archivo": "efectos/condiciones/volando.svg"
+  },
+  {
+   "id": "enfurecido",
+   "nombre": "Enfurecido",
+   "color": "#b82a2a",
+   "archivo": "efectos/condiciones/enfurecido.svg"
+  },
+  {
+   "id": "silenciado",
+   "nombre": "Silenciado",
+   "color": "#4a6a8a",
+   "archivo": "efectos/condiciones/silenciado.svg"
+  }
+ ],
+ "retratosCriaturas": [
+  "tokens/retrato-criaturas/arana-gigante.webp",
+  "tokens/retrato-criaturas/demonio-alado.webp",
+  "tokens/retrato-criaturas/dragon-hielo.webp",
+  "tokens/retrato-criaturas/dragon-rojo.webp",
+  "tokens/retrato-criaturas/elemental-fuego.webp",
+  "tokens/retrato-criaturas/esqueleto.webp",
+  "tokens/retrato-criaturas/fantasma.webp",
+  "tokens/retrato-criaturas/goblin.webp",
+  "tokens/retrato-criaturas/golem.webp",
+  "tokens/retrato-criaturas/grifo.webp",
+  "tokens/retrato-criaturas/hidra.webp",
+  "tokens/retrato-criaturas/hombre-lobo.webp",
+  "tokens/retrato-criaturas/kraken.webp",
+  "tokens/retrato-criaturas/liche.webp",
+  "tokens/retrato-criaturas/mimico.webp",
+  "tokens/retrato-criaturas/minotauro.webp",
+  "tokens/retrato-criaturas/ogro.webp",
+  "tokens/retrato-criaturas/slime.webp",
+  "tokens/retrato-criaturas/troll.webp",
+  "tokens/retrato-criaturas/zombi.webp"
+ ]
+}

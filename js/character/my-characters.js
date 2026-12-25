@@ -93,7 +93,7 @@
     const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
     return `
       <button type="button" class="pj-row" data-open="${esc(c.shortId)}" aria-haspopup="dialog">
-        ${c.portrait ? `<img src="${esc(c.portrait)}" alt="" class="pj-face">` : `<span class="pj-face" aria-hidden="true">${initial}</span>`}
+        <span class="pj-face pj-face--pic${CriptaStudio.ring(studio)}">${CriptaStudio.portrait(c.portrait, c.shortId, studio)}</span>
         <span class="pj-id"><strong>${esc(c.name)}</strong><span>Nivel ${c.level}${meta ? ` · ${meta}` : ''}</span>${window.CriptaPantheon.chip(c)}</span>
         <span class="pj-state">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status, c.mode)}</span>
         <span class="pj-stats">
@@ -124,9 +124,7 @@
     return `
       <article class="card ${isNew ? 'ring-2 ring-violet-soft/60' : ''}" aria-labelledby="n-${esc(c.shortId)}">
         <div class="flex gap-4 items-start">
-          ${c.portrait
-            ? `<img src="${esc(c.portrait)}" alt="" class="w-16 h-16 rounded-full object-cover border border-violet-primary/40 shrink-0">`
-            : `<div class="w-16 h-16 rounded-full shrink-0 grid place-items-center font-title text-2xl text-violet-bright bg-violet-primary/10 border border-violet-primary/40" aria-hidden="true">${initial}</div>`}
+          <span class="w-16 h-16 pj-face pj-face--pic shrink-0${CriptaStudio.ring(studio)}">${CriptaStudio.portrait(c.portrait, c.shortId, studio)}</span>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2 mb-1">${c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status) ? '' : statusBadge(c.status, c.mode)} ${modeBadge(c.mode)}</div>
             <h2 id="n-${esc(c.shortId)}" class="font-title text-2xl text-white-warm">${esc(c.name)}</h2>
@@ -179,11 +177,12 @@
 
   // ─────────────── Datos ───────────────
 
+  let studio = {};
   async function load() {
     renderTabs();
     $('list').innerHTML = skeleton();
     try {
-      characters = await apiClient.listCharacters(view === 'archived' ? { status: 'ARCHIVADO' } : {});
+      [characters, studio] = await Promise.all([apiClient.listCharacters(view === 'archived' ? { status: 'ARCHIVADO' } : {}), CriptaStudio.worn()]);
       render();
     } catch (e) {
       if (e.status === 401) return showLoggedOut();

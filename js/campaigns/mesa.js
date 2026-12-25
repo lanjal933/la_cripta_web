@@ -39,6 +39,19 @@
 
   function initials(name) { return String(name).split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase(); }
 
+  // Estética de cada persona de la mesa (dados, marcos, fichas)
+  const S = window.CriptaStudio;
+  let styles = null;
+  const styleOf = (userId) => styles?.[userId] || {};
+  const face = (cd) => S.portrait(cd.character.portrait, cd.character.shortId, styleOf(cd.userId));
+  /** Los que tienen entrada cinemática (Plus King) se presentan al empezar el combate. */
+  const enter = (cards) => window.CriptaFX.intro(cards.map((cd) => ({ cd, st: styleOf(cd.userId) })).filter((x) => x.st.entrance).slice(0, 6).map(({ cd, st }) => ({
+    name: cd.character.name, img: cd.character.portrait || `site:images/biblio/${st.avatar || S.heroFor(cd.character.shortId)}.webp`, title: S.OPTIONS.title.items[st.title]?.[0], scene: st.scene
+  })));
+  async function loadStyles() {
+    try { styles = Object.fromEntries((await apiClient.get(`/campaigns/${encodeURIComponent(ref)}/styles`)).users.map((u) => [u.id, u])); } catch { styles = {}; }
+  }
+
   function handSlot(h, label) {
     if (!h) return `<span class="mc-hand mc-hand--empty" title="${label}: vacía"><span class="mc-hand__icon" aria-hidden="true">—</span><span class="sr-only">${label}: vacía</span></span>`;
     const detail = h.weapon ? ` (${h.weapon.dice} ${h.weapon.type})` : '';
@@ -57,8 +70,8 @@
   function rollPortrait(r) {
     if (!r.character) return '';
     const cd = state.table?.cards.find((x) => x.linkId === r.character.linkId || x.character.shortId === r.character.shortId);
-    const pic = cd?.character.portrait;
-    return `<span class="roll__pic" aria-hidden="true">${pic ? `<img src="${esc(pic)}" alt="">` : esc(initials(r.character.name || ''))}</span>`;
+    const style = styleOf(r.userId);
+    return `<span class="roll__pic${S.ring(style)}" aria-hidden="true">${cd ? face(cd) : S.portrait('', r.character.shortId, style)}</span>`;
   }
 
   /** La barra de vida. Si el DM no comparte los números, solo el estado aproximado (o nada). */
@@ -77,12 +90,12 @@
   function compactHtml(cd, turn) {
     const ch = cd.character;
     return `
-      <article class="mc mc--mini ${state.selected === cd.linkId ? 'is-selected' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
+      <article class="mc${S.card(styleOf(cd.userId))} mc--mini ${state.selected === cd.linkId ? 'is-selected' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
         <header class="mc__head">
-          <button class="mc__portrait" type="button" data-select="${cd.linkId}" title="${isDm() ? 'Jugar con este personaje' : esc(ch.name)}">
-            ${ch.portrait ? `<img src="${esc(ch.portrait)}" alt="">` : `<span aria-hidden="true">${esc(initials(ch.name))}</span>`}
+          <button class="mc__portrait${S.ring(styleOf(cd.userId))}" type="button" data-select="${cd.linkId}" title="${isDm() ? 'Jugar con este personaje' : esc(ch.name)}">
+            ${face(cd)}
           </button>
-          <div class="mc__id"><h3 class="mc__name">${esc(ch.name)}</h3><p class="mc__sub">${turn ? '▶ Su turno' : esc(ch.className || cd.player || '')}</p></div>
+          <div class="mc__id"><h3 class="mc__name">${esc(ch.name)}</h3>${S.title(styleOf(cd.userId))}<p class="mc__sub">${turn ? '▶ Su turno' : esc(ch.className || cd.player || '')}</p></div>
           <button class="mc-mini mc-mini--open" type="button" data-expand="${cd.linkId}" aria-label="Ver la ficha de ${esc(ch.name)}" title="Ver la ficha"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M15 9h3M15 13h3"/></svg></button>
         </header>
         ${hpHtml(cd)}
@@ -98,13 +111,14 @@
     const editHands = canEdit(cd, 'hands');
     const turn = window.MesaCombat?.turnLinkId() === cd.linkId;
     return `
-      <article class="mc ${selected ? 'is-selected' : ''} ${cd.active ? 'is-active' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
+      <article class="mc${S.card(styleOf(cd.userId))} ${selected ? 'is-selected' : ''} ${cd.active ? 'is-active' : ''} ${turn ? 'is-turn' : ''} mc--${cd.life?.id || 'vivo'}" data-link="${cd.linkId}" aria-label="${esc(ch.name)}${turn ? ' (su turno)' : ''}">
         <header class="mc__head">
-          <button class="mc__portrait" type="button" data-select="${cd.linkId}" aria-pressed="${selected}" title="${selected ? 'Tirando con este personaje' : 'Tirar con este personaje'}">
-            ${ch.portrait ? `<img src="${esc(ch.portrait)}" alt="">` : `<span aria-hidden="true">${esc(initials(ch.name))}</span>`}
+          <button class="mc__portrait${S.ring(styleOf(cd.userId))}" type="button" data-select="${cd.linkId}" aria-pressed="${selected}" title="${selected ? 'Tirando con este personaje' : 'Tirar con este personaje'}">
+            ${face(cd)}
           </button>
           <div class="mc__id">
             <h3 class="mc__name">${esc(ch.name)}</h3>
+            ${S.title(styleOf(cd.userId))}
             <p class="mc__sub">Nv ${ch.level} · ${esc(ch.className || '')}</p>
             <p class="mc__sub">${esc(cd.player || '')} · ${esc(ch.origin)} · <span class="mc__dni">${esc(ch.shortId)}</span></p>
             ${cd.mine || isDm() ? `<button class="mesa-link mc__photo" type="button" data-photo="${cd.linkId}">${ch.portrait ? 'Cambiar foto' : 'Poner foto'}</button>` : ''}
@@ -170,7 +184,10 @@
       box.innerHTML = [...t.cards].sort((a, b) => rank(a) - rank(b)).map((c) => compactHtml(c, window.MesaCombat?.turnLinkId() === c.linkId)).join('');
     }
     renderSheet();
+    window.MesaExtra.apply(t);
+    window.MesaExtra.renderCustom(cardOf(state.selected));
     const fighting = !!window.MesaCombat?.inCombat();
+    if (fighting && state.fighting === false) enter(t.cards); // recién empieza el combate (no al entrar a la página)
     if (fighting !== state.fighting) { state.fighting = fighting; $('mesaSheets').open = !fighting; } // en combate manda la lista de turnos
     renderRollingAs();
     window.MesaConsole?.setCharacter(state.selected);
@@ -262,6 +279,10 @@
 
   function rollHtml(r) {
     const [visLabel, visIcon] = VIS[r.visibility] || VIS.PUBLICA;
+    if (r.context?.kind === 'conjunta') return window.MesaExtra.jointHtml(r, state.rolls);
+    const media = window.MesaExtra.media(cardOf(r.character?.linkId), r.label);
+    const art = media ? `<img class="roll__media" src="${esc(media)}" alt="" loading="lazy">` : '';
+    if (r.context?.kind === 'canto') return `<li class="roll roll--event"><span class="roll__event"><strong>${esc(r.character?.name || '')}</strong> · ${esc(r.label)}${r.context.text ? `<br><span class="roll__chant">«${esc(r.context.text)}»</span>` : ''}${art}</span><span class="roll__time">${time(r.at)}</span></li>`;
     if (r.context?.kind === 'evento') {
       return `<li class="roll roll--event ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''}"><span class="roll__event">⚔ ${esc(r.label || '')}</span><span class="roll__time">${time(r.at)}${r.visibility !== 'PUBLICA' ? ` · ${visIcon}` : ''}</span></li>`;
     }
@@ -276,6 +297,7 @@
         <div class="roll__main">
           <p class="roll__head"><strong>${esc(who)}</strong>${r.label ? ` <span class="roll__label">${esc(r.label)}</span>` : ''}${nat === 20 ? ' <span class="roll__nat">¡Crítico!</span>' : nat === 1 ? ' <span class="roll__nat">Pifia</span>' : ''}${r.visibility !== 'PUBLICA' ? ` <span title="${visLabel}">${visIcon}</span>` : ''}</p>
           ${used ? '<p class="roll__extra">Uso registrado</p>' : `<div class="roll__terms">${termsHtml(r.terms)}</div>`}
+          ${art}
           ${extra.length ? `<p class="roll__extra">${extra.map(esc).join(' · ')}</p>` : ''}
         </div>
         <div class="roll__side">
@@ -375,7 +397,7 @@
     $('mesaTray').scrollIntoView({ block: 'nearest' });
     let shown = false;
     const show = () => { if (!shown && seq === throwSeq) { shown = true; writeResult(rolls); } };
-    window.MesaDados.roll(list).then(show);
+    window.MesaDados.roll(list, styleOf(rolls[0]?.userId)).then(show);
     setTimeout(show, 2500); // en una pestaña en segundo plano la animación no avanza
   }
 
@@ -555,7 +577,7 @@
   // ─────────────── Carga y eventos ───────────────
 
   async function loadTable() {
-    const t = await A.table(ref);
+    const [t] = await Promise.all([A.table(ref), styles || loadStyles()]);
     state.table = t;
     document.title = `Mesa · ${t.campaign.name} - La Cripta`;
     const words = String(t.campaign.name).split(' ');
@@ -730,7 +752,7 @@
     });
     try {
       await loadTable();
-      if (settings().dice3d !== false) window.MesaDados?.roll([{ sides: 8, value: 7 }, { sides: 20, value: 17 }, { sides: 6, value: 5 }]);
+      if (settings().dice3d !== false) window.MesaDados?.roll([{ sides: 8, value: 7 }, { sides: 20, value: 17 }, { sides: 6, value: 5 }], styleOf(state.table.me.id));
       await window.MesaCombat?.init({
         ref, dialog,
         cards: () => state.table?.cards || [],
@@ -751,9 +773,12 @@
     loadRolls().catch((e) => toast(errText(e), 'error'));
 
     setLive(false);
+    window.CriptaFX.dock({ ref });
+    window.MesaExtra.init({ ref, dialog, card: () => cardOf(state.selected), mode: () => $('mesaMode').value, reload: loadTable, add: (r) => { if (addRoll(r)) renderHistory(); }, show: showResult });
     A.connect(ref, {
       status: setLive,
-      roll: (r) => { if (addRoll(r)) renderHistory(); },
+      roll: (r) => { if (addRoll(r)) { renderHistory(); window.MesaExtra.onRoll(r, state.me?.id); } },
+      fx: (fx) => window.CriptaFX.receive(fx),
       table: (p) => loadTable().then(() => { if (p?.settings && !isDm()) { state.rolls = []; state.rollIds.clear(); return loadRolls(); } }).then(() => window.MesaConsole?.refresh(p?.content ? null : p?.linkId)).then(() => window.MesaCombat?.refresh()).catch(() => {}),
       // Combate: la línea, y la consola del PJ mostrado (economía del turno)
       combat: () => window.MesaCombat?.refresh().then(() => window.MesaConsole?.refresh()).catch(() => {})

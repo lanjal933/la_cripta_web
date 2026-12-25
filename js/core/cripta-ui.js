@@ -198,8 +198,11 @@
       ${me.role === 'ADMIN' ? link('admin.html', 'Panel ADMIN') : ''}`;
     account.innerHTML = `
       <span class="acct">
-        ${me.avatar ? `<img src="${esc(me.avatar)}" alt="" class="acct__pic">` : shell.avatar || ''}
-        <span class="acct__name">${esc(me.username)}</span>
+        <a class="acct__me" href="${p('perfil.html')}" title="Mi perfil" aria-label="Mi perfil${me.friendRequests ? `: ${me.friendRequests} solicitudes de amistad` : ''}">
+          ${me.avatar ? `<img src="${esc(me.avatar)}" alt="" class="acct__pic">` : shell.avatar || ''}
+          <span class="acct__name">${esc(me.username)}</span>
+          ${me.friendRequests ? `<span class="acct__count">${Number(me.friendRequests)}</span>` : ''}
+        </a>
         <button type="button" id="logoutBtn" class="acct__out" aria-label="Cerrar sesión" title="Cerrar sesión">${shell.exit || 'Salir'}</button>
       </span>`;
     // Sin Discord vinculado, un botón lleva a vincularlo
