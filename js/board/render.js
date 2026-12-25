@@ -122,6 +122,14 @@
   }
 
   function windowPane(c, w, glow) {
+    if (w.open) { // abierta: quedan las hojas a los costados
+      c.save(); c.lineCap = 'round'; c.strokeStyle = '#9fdcf5'; c.lineWidth = 5;
+      const at = (k) => [w.a[0] + (w.b[0] - w.a[0]) * k, w.a[1] + (w.b[1] - w.a[1]) * k];
+      segment(c, w.a, at(0.2)); segment(c, at(0.8), w.b);
+      c.strokeStyle = 'rgba(159,220,245,.45)'; c.setLineDash([3, 6]); c.lineWidth = 2; segment(c, at(0.2), at(0.8));
+      c.restore();
+      return;
+    }
     c.save();
     c.lineCap = 'round';
     if (glow) { c.shadowColor = '#c0abff'; c.shadowBlur = 18; }
@@ -133,10 +141,23 @@
     c.restore();
   }
 
+
+  /** Un dibujo de mapa o techo en su caja, girado de a cuartos de vuelta. */
+  function turned(c, art, x, y, w, h, rot) {
+    if (!rot) return c.drawImage(art, x, y, w, h);
+    const side = rot % 180 !== 0, iw = side ? h : w, ih = side ? w : h;
+    c.save();
+    c.translate(x + w / 2, y + h / 2);
+    c.rotate((rot * Math.PI) / 180);
+    c.drawImage(art, -iw / 2, -ih / 2, iw, ih);
+    c.restore();
+  }
+
   // ── Dibujos ──
   function drawing(c, d, z, glow) {
     const a = d.pts[0], b = d.pts[d.pts.length - 1];
     if (d.text) return pill(c, d.text, a[0], a[1], z, { size: 14, border: d.color });
+    const poly = ['diamond', 'triangle', 'hex', 'star'].includes(d.shape);
     c.save();
     c.strokeStyle = d.color; c.lineWidth = d.width || 4; c.lineJoin = c.lineCap = 'round';
     c.shadowColor = glow ? '#fff' : 'rgba(0,0,0,.35)'; c.shadowBlur = glow ? 16 : 4;
@@ -145,12 +166,13 @@
     if (shape === 'rect') rounded(c, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), 8);
     else if (shape === 'circle') c.arc(a[0], a[1], Math.hypot(b[0] - a[0], b[1] - a[1]), 0, Math.PI * 2);
     else if (shape === 'line' || shape === 'arrow') { c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); }
+    else if (poly) { window.BoardExtras.shapePoints(d.shape, a, b).forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); }
     else { // trazo libre suavizado
       c.moveTo(a[0], a[1]);
       for (let i = 1; i < d.pts.length - 1; i++) c.quadraticCurveTo(d.pts[i][0], d.pts[i][1], (d.pts[i][0] + d.pts[i + 1][0]) / 2, (d.pts[i][1] + d.pts[i + 1][1]) / 2);
       c.lineTo(b[0], b[1]);
     }
-    if (d.fill && (shape === 'rect' || shape === 'circle')) { c.fillStyle = d.color; c.globalAlpha = 0.22; c.fill(); c.globalAlpha = 1; }
+    if (d.fill && (shape === 'rect' || shape === 'circle' || poly)) { c.fillStyle = d.color; c.globalAlpha = 0.22; c.fill(); c.globalAlpha = 1; }
     c.stroke();
     if (shape === 'arrow') {
       const angle = Math.atan2(b[1] - a[1], b[0] - a[0]), size = (d.width || 4) * 3.5;
@@ -288,6 +310,32 @@
     if (up && state.show.height) pill(c, `${up > 0 ? '▲' : '▼'} ${Math.abs(up)}`, t.x + r * 0.9, t.y - r, z, { size: 10, bg: t.fly ? '#5a3fb0' : '#7a5a1e' });
   }
 
+  /** Techos: el dibujo de la casa con agujeros donde se puede mirar. */
+  function roofs(c, floor, dm, redraw, glow) {
+    for (const r of floor.roofs || []) {
+      if (r.gone) continue;
+      const m = r.margin || 0, x = r.x - m, y = r.y - m, w = r.w + m * 2, h = r.h + m * 2;
+      const k = Math.min(1.5, 1200 / Math.max(w, h));
+      const off = layer('roof', Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
+      off.globalCompositeOperation = 'source-over';
+      off.clearRect(0, 0, off.canvas.width, off.canvas.height);
+      off.setTransform(k, 0, 0, k, -x * k, -y * k);
+      const art = r.img && img(r.img, redraw);
+      if (art) turned(off, art, x, y, w, h, r.rot);
+      else {
+        off.fillStyle = '#6b3f3a'; off.fillRect(x, y, w, h);
+        off.strokeStyle = 'rgba(0,0,0,.25)'; off.lineWidth = 3;
+        for (let row = y + 18; row < y + h; row += 18) { off.beginPath(); off.moveTo(x, row); off.lineTo(x + w, row); off.stroke(); }
+      }
+      off.globalCompositeOperation = 'destination-out';
+      for (const hole of r.holes || []) { path(off, hole, true); off.fillStyle = '#000'; off.fill(); }
+      off.globalCompositeOperation = 'source-over';
+      // El DM ve a través para saber qué hay debajo
+      c.save(); c.globalAlpha = dm ? 0.45 : 1; c.drawImage(off.canvas, x, y, w, h); c.restore();
+      if (dm && glow(r.id)) { c.strokeStyle = '#a48bff'; c.lineWidth = 4; c.strokeRect(r.x, r.y, r.w, r.h); }
+    }
+  }
+
   /** Portales, cofres y carteles con imagen propia: se ven como una ficha. */
   function medal(c, face, x, y, r, ring, glow) {
     c.save();
@@ -390,8 +438,15 @@
     }
     const head = l.pts[l.pts.length - 1];
     if (head && now - head.at < 700) {
-      c.globalAlpha = 1; c.fillStyle = l.color; c.shadowColor = l.color; c.shadowBlur = 16; dot(c, head.x, head.y, 6 / z); c.fill();
-      c.shadowBlur = 0; c.fillStyle = '#fff'; dot(c, head.x, head.y, 2.5 / z); c.fill();
+      c.globalAlpha = 1; c.fillStyle = l.color; c.shadowColor = l.color; c.shadowBlur = 16;
+      const tip = l.tip || 'punto';
+      if (tip === 'punto') { dot(c, head.x, head.y, 6 / z); c.fill(); c.shadowBlur = 0; c.fillStyle = '#fff'; dot(c, head.x, head.y, 2.5 / z); c.fill(); }
+      else {
+        const k = 1 / z;
+        const shapes = { flecha: [[0, 0], [0, 18], [5, 13], [9, 21], [13, 19], [9, 12], [15, 12]], mano: [[0, 0], [4, 0], [4, 9], [13, 11], [12, 21], [2, 21], [-5, 13], [-2, 11], [0, 13]], rombo: [[0, -10], [8, 0], [0, 10], [-8, 0]], estrella: window.BoardExtras.shapePoints('star', [0, 0], [11, 0]) };
+        path(c, (shapes[tip] || shapes.rombo).map(([x, y]) => [head.x + x * k, head.y + y * k]), true);
+        c.fill(); c.shadowBlur = 0; c.strokeStyle = '#fff'; c.lineWidth = 1.5 / z; c.stroke();
+      }
       pill(c, l.by || 'DM', head.x, head.y + 12 / z, z, { size: 10 });
     }
     c.restore();
@@ -401,7 +456,8 @@
    * state: { scene, floor, camera, dm, selected, hover, highlight, preview, measure, pings, lasers, drag, mode, redraw }
    */
   function draw(canvas, state) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2); // en teléfonos 3x dibujar de más solo gasta batería
+    // Calidad elegida en Ajustes; en teléfonos 3x dibujar de más solo gasta batería
+    const dpr = Math.min(window.devicePixelRatio || 1, { alta: 2, media: 1.25, baja: 0.75 }[state.quality] || 2);
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     const c = canvas.getContext('2d');
@@ -419,11 +475,28 @@
     // Fondo: mapa o cuadro blanco
     const m = floor.map;
     const picture = m && img(m.url, redraw);
-    if (picture) c.drawImage(picture, m.x, m.y, m.w, m.h);
+    if (picture) turned(c, picture, m.x, m.y, m.w, m.h, m.rot);
     else {
       c.fillStyle = '#e9e7ee';
       c.fillRect(0, 0, m?.w || g.size * 24, m?.h || g.size * 16);
       if (m && images.get(m.url)?.failed) pill(c, 'No se pudo cargar la imagen del mapa', m.w / 2, 20, z, { bg: '#8a2430' });
+    }
+
+    // Cuadros de mapa sueltos: se suman al mapa principal del piso
+    for (const s of floor.maps || []) {
+      const art = s.url && img(s.url, redraw);
+      if (art) turned(c, art, s.x, s.y, s.w, s.h, s.rot);
+      else { c.fillStyle = '#e9e7ee'; c.fillRect(s.x, s.y, s.w, s.h); }
+      if (dm && glow(s.id)) { c.strokeStyle = '#a48bff'; c.lineWidth = 4 / z; c.strokeRect(s.x, s.y, s.w, s.h); }
+    }
+
+    // El mapa elegido con doble clic
+    const chosen = dm && state.mapSel && (state.mapSel === 'main' ? floor.map : (floor.maps || []).find((s) => s.id === state.mapSel));
+    if (chosen) {
+      c.save();
+      c.strokeStyle = chosen.locked ? '#ffb454' : '#a48bff'; c.lineWidth = 5 / z; c.setLineDash([12 / z, 7 / z]);
+      c.strokeRect(chosen.x, chosen.y, chosen.w, chosen.h);
+      c.restore();
     }
 
     if (g.show) {
@@ -462,6 +535,8 @@
     for (const wall of floor.walls) {
       if (wall.kind === 'door') door(c, wall, z, glow(wall.id));
       else if (wall.kind === 'window') windowPane(c, wall, glow(wall.id));
+      // Los muebles ya se ven dibujados: sus bordes solo aparecen al editar paredes
+      else if ((wall.prop || wall.kind === 'low') && state.mode !== 'wall' && !glow(wall.id)) continue;
       else {
         c.save();
         c.lineCap = 'round';
@@ -474,6 +549,16 @@
 
     // Teleports, interacciones y marcas de luz
     for (const p of floor.pads) {
+      if (p.stairs) {
+        const k = g.size * 0.36, up = p.stairs === 'up';
+        c.save(); c.shadowColor = glow(p.id) ? '#fff' : 'rgba(0,0,0,.4)'; c.shadowBlur = glow(p.id) ? 22 : 8;
+        c.fillStyle = '#3b2f66'; rounded(c, p.x - k, p.y - k, k * 2, k * 2, 8); c.fill(); c.shadowBlur = 0;
+        c.fillStyle = '#d9ccff';
+        for (let i = 0; i < 4; i++) { const h = ((up ? i : 3 - i) + 1) * k * 0.36; c.fillRect(p.x - k * 0.8 + i * k * 0.42, p.y + k * 0.75 - h, k * 0.34, h); }
+        c.restore();
+        state.show.names && pill(c, p.name, p.x, p.y + g.size * 0.45, z, { size: 10 });
+        continue;
+      }
       const face = img(p.img, redraw);
       if (face) { medal(c, face, p.x, p.y, g.size * 0.42, '#a48bff', glow(p.id)); state.show.names && pill(c, p.name, p.x, p.y + g.size * 0.47, z, { size: 10 }); continue; }
       c.save();
@@ -487,6 +572,18 @@
     }
     const glyph = { loot: '▣', text: '✎', lever: '⏽', poi: '★' };
     for (const th of floor.things) {
+      if (th.kind === 'deco' && !th.img) {
+        const art = window.BoardExtras.DECOS[th.deco] || window.BoardExtras.DECOS.silla;
+        const k = (g.size * 0.8) / 24;
+        c.save(); c.globalAlpha = th.hidden ? 0.45 : 1;
+        c.translate(th.x, th.y); c.rotate(((th.rot || 0) * Math.PI) / 180); c.scale(k, k); c.translate(-12, -12);
+        c.lineCap = c.lineJoin = 'round';
+        const shape = new Path2D(art[1]);
+        c.strokeStyle = glow(th.id) ? '#fff' : '#1b1330'; c.lineWidth = 4.4; c.stroke(shape);
+        c.strokeStyle = th.color || '#d6a96a'; c.lineWidth = 2; c.stroke(shape);
+        c.restore();
+        continue;
+      }
       const s = g.size * 0.27;
       const face = img(th.img, redraw);
       if (face) {
@@ -514,7 +611,9 @@
     }
 
     // Fichas: auras, y después por capas (las notas, arriba de todo)
-    const tokens = onFloor.filter((t) => layerOf(t) > 0);
+    // Lo que queda fuera de la pantalla no se dibuja
+    const pad_ = g.size * 8;
+    const tokens = onFloor.filter((t) => layerOf(t) > 0 && t.x > view.x0 - pad_ && t.x < view.x1 + pad_ && t.y > view.y0 - pad_ && t.y < view.y1 + pad_);
     for (const t of tokens) {
       for (const a of t.auras || []) {
         dot(c, t.x, t.y, tokenRadius(g, t) + (a.feet / g.feet) * g.size);
@@ -525,6 +624,21 @@
       }
     }
     for (const t of tokens) token(c, state, t, floor, z);
+    roofs(c, floor, dm, redraw, glow);
+    // Las aberturas de la fachada van encima del techo, para ubicarse
+    if (state.roofDoors) {
+      const tol = scene.grid.size * 0.3;
+      for (const r of floor.roofs || []) {
+        if (r.gone) continue;
+        for (const w of floor.walls) {
+          if (w.kind !== 'door' && w.kind !== 'window') continue;
+          const x = (w.a[0] + w.b[0]) / 2, y = (w.a[1] + w.b[1]) / 2;
+          const inBox = x >= r.x - tol && x <= r.x + r.w + tol && y >= r.y - tol && y <= r.y + r.h + tol;
+          if (!inBox || Math.min(Math.abs(x - r.x), Math.abs(x - r.x - r.w), Math.abs(y - r.y), Math.abs(y - r.y - r.h)) > tol) continue;
+          (w.kind === 'door' ? door : windowPane)(c, w, glow(w.id));
+        }
+      }
+    }
 
     if (floor.fog.on) { drawFog(c, { ...state, floor: { ...floor, lights } }, w, h, dpr); world(); }
 
@@ -559,8 +673,8 @@
       c.globalAlpha = 1;
     }
     for (const l of state.lasers) if (l.floor === floor.id) laser(c, l, z);
-    if (scene.weather) { weather(c, scene.weather, w, h, dpr); if (!still) state.moving = true; }
-    return !!state.moving;
+    if (scene.weather && !state.calm) { weather(c, scene.weather, w, h, dpr); if (!still) state.moving = true; }
+    return !state.calm && !!state.moving;
   }
 
   window.BoardRender = { draw, tokenRadius, dims, layerOf, img };

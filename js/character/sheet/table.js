@@ -201,6 +201,12 @@
     return out;
   }
 
+  /** Estilo de los avisos de la campaña (los valores posibles están en lib/campaignExtras.js). */
+  const lookOf = (raw) => ({
+    accent: ['violeta', 'carmesi', 'esmeralda', 'oceano', 'oro', 'abismo'].includes(raw?.accent) ? raw.accent : 'violeta',
+    emblem: ['cripta', 'espada', 'dragon', 'calavera', 'corona', 'luna'].includes(raw?.emblem) ? raw.emblem : 'cripta'
+  });
+
   function settingsOf(raw) {
     const s = raw && typeof raw === 'object' ? raw : {};
     const panels = { ...DEFAULT_SETTINGS.panels };
@@ -214,7 +220,9 @@
       partyLife: Object.prototype.hasOwnProperty.call(PARTY_LIFE, s.partyLife) ? s.partyLife : DEFAULT_SETTINGS.partyLife,
       panels,
       ...Object.fromEntries(Object.keys(COMBAT_OPTIONS).map((k) => [k, Object.prototype.hasOwnProperty.call(COMBAT_OPTIONS[k], s[k]) ? s[k] : DEFAULT_SETTINGS[k]])),
-      nextSession: nextSessionOf(s.nextSession)
+      nextSession: nextSessionOf(s.nextSession),
+      look: lookOf(s.look),
+      footer: typeof s.footer === 'string' ? s.footer.trim().slice(0, 200) : ''
     };
   }
 

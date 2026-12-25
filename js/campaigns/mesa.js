@@ -184,6 +184,8 @@
       box.innerHTML = [...t.cards].sort((a, b) => rank(a) - rank(b)).map((c) => compactHtml(c, window.MesaCombat?.turnLinkId() === c.linkId)).join('');
     }
     renderSheet();
+    window.MesaExtra.apply(t);
+    window.MesaExtra.renderCustom(cardOf(state.selected));
     const fighting = !!window.MesaCombat?.inCombat();
     if (fighting && state.fighting === false) enter(t.cards); // recién empieza el combate (no al entrar a la página)
     if (fighting !== state.fighting) { state.fighting = fighting; $('mesaSheets').open = !fighting; } // en combate manda la lista de turnos
@@ -277,6 +279,10 @@
 
   function rollHtml(r) {
     const [visLabel, visIcon] = VIS[r.visibility] || VIS.PUBLICA;
+    if (r.context?.kind === 'conjunta') return window.MesaExtra.jointHtml(r, state.rolls);
+    const media = window.MesaExtra.media(cardOf(r.character?.linkId), r.label);
+    const art = media ? `<img class="roll__media" src="${esc(media)}" alt="" loading="lazy">` : '';
+    if (r.context?.kind === 'canto') return `<li class="roll roll--event"><span class="roll__event"><strong>${esc(r.character?.name || '')}</strong> · ${esc(r.label)}${r.context.text ? `<br><span class="roll__chant">«${esc(r.context.text)}»</span>` : ''}${art}</span><span class="roll__time">${time(r.at)}</span></li>`;
     if (r.context?.kind === 'evento') {
       return `<li class="roll roll--event ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''}"><span class="roll__event">⚔ ${esc(r.label || '')}</span><span class="roll__time">${time(r.at)}${r.visibility !== 'PUBLICA' ? ` · ${visIcon}` : ''}</span></li>`;
     }
@@ -291,6 +297,7 @@
         <div class="roll__main">
           <p class="roll__head"><strong>${esc(who)}</strong>${r.label ? ` <span class="roll__label">${esc(r.label)}</span>` : ''}${nat === 20 ? ' <span class="roll__nat">¡Crítico!</span>' : nat === 1 ? ' <span class="roll__nat">Pifia</span>' : ''}${r.visibility !== 'PUBLICA' ? ` <span title="${visLabel}">${visIcon}</span>` : ''}</p>
           ${used ? '<p class="roll__extra">Uso registrado</p>' : `<div class="roll__terms">${termsHtml(r.terms)}</div>`}
+          ${art}
           ${extra.length ? `<p class="roll__extra">${extra.map(esc).join(' · ')}</p>` : ''}
         </div>
         <div class="roll__side">
@@ -767,9 +774,10 @@
 
     setLive(false);
     window.CriptaFX.dock({ ref });
+    window.MesaExtra.init({ ref, dialog, card: () => cardOf(state.selected), mode: () => $('mesaMode').value, reload: loadTable, add: (r) => { if (addRoll(r)) renderHistory(); }, show: showResult });
     A.connect(ref, {
       status: setLive,
-      roll: (r) => { if (addRoll(r)) renderHistory(); },
+      roll: (r) => { if (addRoll(r)) { renderHistory(); window.MesaExtra.onRoll(r, state.me?.id); } },
       fx: (fx) => window.CriptaFX.receive(fx),
       table: (p) => loadTable().then(() => { if (p?.settings && !isDm()) { state.rolls = []; state.rollIds.clear(); return loadRolls(); } }).then(() => window.MesaConsole?.refresh(p?.content ? null : p?.linkId)).then(() => window.MesaCombat?.refresh()).catch(() => {}),
       // Combate: la línea, y la consola del PJ mostrado (economía del turno)
