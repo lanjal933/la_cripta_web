@@ -95,7 +95,7 @@
       a.href = base + 'pages/comunidades.html';
       a.className = 'nav-link text-sm uppercase tracking-wider';
       a.textContent = 'Comunidades';
-      if (/\/(comunidades|comunidad|cripta|mercado)(\.html)?$/.test(location.pathname)) a.classList.add('active');
+      if (/\/(comunidades|comunidad|bot|cripta|mercado)(\.html)?$/.test(location.pathname)) a.classList.add('active');
       drop[0].parentNode.insertBefore(a, drop[0]);
       for (var i = 0; i < drop.length; i++) drop[i].remove();
     };

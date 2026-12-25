@@ -407,61 +407,12 @@
       <figcaption>${label}${src ? ` · ${btn(kind === 'logo' ? 'nologo' : 'nobanner', 'Quitar', {}, 'com-link')}` : ''}</figcaption></figure>`;
 
   // El bot de la comunidad: añadirlo, vincularlo y ajustarlo. Los canales y roles los informa el bot.
-  const BOT_COMMANDS = { ver_pj: ['/ver_pj', 'Ver las fichas de la comunidad'], dar_xp: ['/dar_xp', 'Los DMs dan experiencia'], expediciones: ['/expediciones', 'Lista de próximas expediciones'], unirme: ['/unirme', 'Entrar a la comunidad sin invitación'] };
-  const REMINDERS = { 0: 'No recordar', 1: '1 hora antes', 3: '3 horas antes', 24: '1 día antes' };
-
-  const DAYS = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
-
+  // La configuración del bot tiene su propia página; acá va el estado y el acceso
   function discordPanel() {
     const bot = data.discord;
     if (!bot) return '<p class="craft-hint">No se pudo cargar el estado del bot.</p>';
-    const add = bot.inviteUrl
-      ? `<a class="btn-secondary" href="${esc(bot.inviteUrl)}" target="_blank" rel="noopener">Añadir el bot a mi servidor</a>`
-      : '<p class="craft-hint">El enlace para añadir el bot todavía no está configurado.</p>';
-    if (!bot.link) {
-      return `<ol class="com-steps">
-          <li><h3>Añadí el bot</h3><p>Discord te pide elegir el servidor. Tenés que poder administrarlo.</p>${add}</li>
-          <li><h3>Vinculalo</h3><p>Generá un código y escribí <code>/vincular_comunidad</code> en tu servidor. Vale 15 minutos.</p>
-            <div class="com-row">${btn('discord', 'Generar código')}${btn('botreload', 'Ya lo vinculé')}</div><p id="discordOut" class="craft-hint"></p></li>
-        </ol>`;
-    }
-    const { guildName, channels, roles, seenAt, settings } = bot.link;
-    const select = (name, label, items, prefix, none, hint) => `<label class="com-field">${label}<select name="${name}"><option value="">${none}</option>
-      ${items.map((i) => `<option value="${esc(i.id)}" ${settings[name] === i.id ? 'selected' : ''}>${prefix}${esc(i.name)}${i.send === false ? ' (el bot no puede escribir)' : ''}</option>`).join('')}</select><small>${hint}</small></label>`;
-    // Lo de plan pago se ve siempre; se bloquea solo si no hay plan ni algo guardado para quitar
-    const locked = (saved) => (bot.extras || saved ? '' : 'disabled');
-    const paidNote = bot.extras ? '' : ' <em class="com-tag">Plan Gremio</em>';
-    const mute = [settings.announceChannelId, settings.reminderChannelId].some((id) => channels.find((c) => c.id === id)?.send === false);
-    // El bot pasa cada minuto: si hace rato que no aparece, está apagado o sin permisos
-    const stale = seenAt && Date.now() - new Date(seenAt).getTime() > 5 * 60000;
-    const warn = stale ? '<p class="com-warn" role="status">El bot no responde hace rato. Puede estar apagado o ya no estar en tu servidor.</p>' : '';
-    const head = `${warn}<p class="com-linked"><b>${esc(guildName || 'Servidor vinculado')}</b> ${seenAt
-      ? `<small>El bot lo vio ${esc(fmtDateTime(seenAt))}</small>`
-      : '<small>Esperando al bot: tarda hasta un minuto.</small>'}</p>`;
-    const cannot = mute ? '<p class="com-warn" role="status">Al bot le faltan permisos en un canal elegido. Dale “Ver canal”, “Enviar mensajes” e “Insertar enlaces”.</p>' : '';
-    const form = !seenAt ? `<div class="com-row">${btn('botreload', 'Actualizar')}</div>` : `<form class="com-fields" data-form="bot">
-        <fieldset class="com-checks"><legend>Comandos activos</legend>
-          ${Object.entries(BOT_COMMANDS).map(([key, [name, what]]) => `<label><input type="checkbox" name="${key}" ${settings.commands[key] ? 'checked' : ''}><span><code>${name}</code> ${what}</span></label>`).join('')}</fieldset>
-        ${select('announceChannelId', 'Canal de anuncios', channels, '#', 'No anunciar', 'Las expediciones publicadas en la web se anuncian acá.')}
-        ${select('pingRoleId', 'Rol a mencionar', roles, '@', 'Nadie', 'Se menciona en cada anuncio.')}
-        <label class="com-field"><span>Mensaje del anuncio${paidNote}</span><input name="announceText" maxlength="200" value="${esc(settings.announceText)}" placeholder="Ej.: Nueva misión en el tablón: {titulo}" ${locked(settings.announceText)}><small>Va arriba de la tarjeta. {titulo} se cambia por el nombre de la expedición.</small></label>
-        <label class="com-field">Recordatorio<select name="reminderHours">${Object.entries(REMINDERS).map(([h, label]) => `<option value="${h}" ${settings.reminderHours === Number(h) ? 'selected' : ''}>${label}</option>`).join('')}</select><small>Cuánto antes de empezar avisa el bot.</small></label>
-        ${select('reminderChannelId', 'Canal de recordatorios', channels, '#', 'El de anuncios', 'Para no llenar el canal de anuncios.')}
-        <fieldset class="com-checks"><legend>En los recordatorios</legend>
-          <label><input type="checkbox" name="mentionPlayers" ${settings.mentionPlayers ? 'checked' : ''}><span>Mencionar a quienes van</span></label></fieldset>
-        <label class="com-field"><span>Resumen semanal${paidNote}</span><select name="summaryDay" ${locked(settings.summaryDay !== null)}><option value="">No enviar</option>
-          ${DAYS.map((d, i) => `<option value="${i}" ${settings.summaryDay === i ? 'selected' : ''}>Los ${d}</option>`).join('')}</select><small>Las expediciones de los próximos 7 días, al mediodía de Argentina.</small></label>
-        ${select('dmRoleId', 'Rol de DM', roles, '@', 'Ninguno', 'Los miembros con este rol pueden usar los comandos de DM desde Discord.')}
-        <div class="com-row"><button type="submit" class="btn-primary">Guardar ajustes</button>
-          ${settings.announceChannelId ? btn('bottest', bot.link.testPending ? 'Prueba en camino' : 'Enviar mensaje de prueba') : ''}</div>
-        <p class="craft-hint">El bot aplica los cambios en un minuto.</p></form>
-        <details class="com-does"><summary>Qué hace y qué no hace el bot en tu servidor</summary>
-          <ul><li>Responde solo los comandos que dejás activos.</li>
-            <li>Publica anuncios, recordatorios y resumen en los canales que elegís.</li>
-            <li>Lee los nombres de canales y roles para que puedas elegirlos acá.</li>
-            <li>No lee ni guarda conversaciones, no modera, no crea ni borra canales o roles.</li>
-            <li>No toca nada de La Cripta ni de otras comunidades.</li></ul></details>`;
-    return `${head}${cannot}${form}<div class="com-row">${btn('unlink', 'Desvincular servidor', {}, 'com-link')}</div>`;
+    const state = bot.link ? `Conectado a <b>${esc(bot.link.guildName || 'tu servidor')}</b>.` : 'Todavía no está en ningún servidor.';
+    return `<p>${state}</p><div class="com-row"><a class="btn-primary" href="bot.html?c=${enc(slug)}">Configurar el bot</a></div>`;
   }
 
   const LIMITS = { members: 'Miembros', openExpeditions: 'Expediciones abiertas', scenes: 'Escenas compartidas' };
@@ -787,24 +738,12 @@
         $('inviteOut').innerHTML = `<span class="com-code" style="font-size:1rem">${esc(url)}</span> ${copyBtn(url)}`;
       } catch (e) { toast(e.message, 'error'); }
     },
-    discord: async () => {
-      try {
-        const r = await api(`${path}/discord-code`, 'POST', {});
-        $('discordOut').innerHTML = `<span class="com-code">${esc(r.code)}</span> ${copyBtn(`/vincular_comunidad codigo:${r.code}`, 'Copiar comando')}`;
-      } catch (e) { toast(e.message, 'error'); }
-    },
-    botreload: () => run(async () => {}),
-    bottest: () => run(() => api(`${path}/discord/test`, 'POST', {}), 'El bot publica la prueba en menos de un minuto'),
     copy: async (d) => {
       try { await navigator.clipboard.writeText(d.text); toast('Copiado'); } catch { toast('No se pudo copiar: seleccionalo a mano', 'error'); }
     },
     revoke: (d) => run(() => api(`${path}/invites/${enc(d.id)}`, 'DELETE'), 'Enlace anulado'),
     ics: (d) => { const e = expeditions.find((x) => x.id === d.id); if (e) calendarFile(e); },
     repeat: (d) => { const e = expeditions.find((x) => x.id === d.id); if (e) repeatExpedition(e); },
-    unlink: async () => {
-      const r = await ask('Desvincular el servidor', { body: 'El bot deja de atender a tu comunidad ahí. Podés vincularlo de nuevo con otro código.', danger: true, confirmLabel: 'Desvincular' });
-      if (r.ok) run(() => api(`${path}/discord`, 'DELETE'), 'Servidor desvinculado');
-    },
     delete: async () => {
       const r = await ask('Borrar la comunidad', { body: `${com.name} deja de estar disponible para todos sus miembros.`, danger: true, confirmLabel: 'Borrar' });
       if (!r.ok) return;
@@ -849,18 +788,6 @@
       await api(path, 'PATCH', { color: f.elements.color.value, description: f.elements.description.value, look: lookFrom(f) });
       draft = null;
     }, 'Cambios guardados'),
-    bot: (f) => run(() => api(`${path}/discord`, 'PATCH', {
-      commands: Object.fromEntries(Object.keys(BOT_COMMANDS).map((k) => [k, f.elements[k].checked])),
-      announceChannelId: f.elements.announceChannelId.value,
-      pingRoleId: f.elements.pingRoleId.value,
-      reminderHours: Number(f.elements.reminderHours.value),
-      dmRoleId: f.elements.dmRoleId.value,
-      reminderChannelId: f.elements.reminderChannelId.value,
-      mentionPlayers: f.elements.mentionPlayers.checked,
-      // Un campo bloqueado por el plan no se manda: queda como estaba
-      ...(f.elements.announceText.disabled ? {} : { announceText: f.elements.announceText.value }),
-      ...(f.elements.summaryDay.disabled ? {} : { summaryDay: f.elements.summaryDay.value === '' ? null : Number(f.elements.summaryDay.value) })
-    }), 'Ajustes guardados'),
     plan: async (f) => {
       const { plan, months } = f.elements;
       const r = await ask('Cambiar el plan a mano', { body: `${com.name} pasa a ${plan.selectedOptions[0].textContent}. Queda anotado en los movimientos.`, confirmLabel: 'Activar' });

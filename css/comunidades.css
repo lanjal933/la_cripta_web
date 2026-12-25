@@ -425,3 +425,43 @@ body:has(> nav.is-hidden) .com-tabs { top: 0; }
 .com-first li { display: flex; gap: 0.6rem; align-items: baseline; }
 .com-first .is-done { opacity: 0.6; }
 .com-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* Página de configuración del bot */
+.com-bot__title { font-size: clamp(2rem, 5vw, 3rem); margin: 0.6rem 0 2.5rem; overflow-wrap: anywhere; }
+.com-bot { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 3.5rem; align-items: start; }
+.com-side { display: grid; gap: 0.3rem; position: sticky; top: 6rem; }
+.com-side[hidden] { display: none; }
+.com-side > button { background: none; border: 0; border-left: 3px solid transparent; color: var(--ink-3); font: inherit; font-weight: 600; text-align: left; padding: 0.55rem 0.9rem; cursor: pointer; }
+.com-side > button:hover { color: var(--ink); }
+.com-side > button[aria-current="page"] { color: var(--ink); border-left-color: var(--com); background: color-mix(in srgb, var(--com) 12%, transparent); }
+.com-soon { margin-top: 1.5rem; padding-left: 0.9rem; color: var(--ink-3); font-size: 0.85rem; display: grid; gap: 0.4rem; }
+.com-soon span { font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; }
+.com-lead { color: var(--ink-2); max-width: 62ch; margin: -0.8rem 0 1.8rem; }
+.com-status { list-style: none; padding: 0; margin: 0 0 2rem; }
+.com-status li { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+.com-status li > div { flex: 1 1 14rem; display: grid; gap: 0.2rem; }
+.com-status small, .com-cmd small { color: var(--ink-3); display: block; }
+.com-mark { width: 1.8rem; height: 1.8rem; flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; border: 2px solid #c9892f; color: #c9892f; }
+.com-status .is-ok .com-mark { border-color: #3f9d6b; color: #3f9d6b; }
+.com-cmd { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; padding: 1.3rem 0; border-bottom: 1px solid var(--rule); }
+.com-cmd__on { display: flex; gap: 0.7rem; align-items: center; cursor: pointer; }
+.com-cmd__on input { width: 1.1rem; height: 1.1rem; flex: none; accent-color: var(--com); }
+.com-cmd:has(.com-cmd__on input:not(:checked)) .com-pick { opacity: 0.45; }
+.com-pick { min-width: 0; border: 1px solid var(--rule-2); border-radius: 8px; padding: 0.55rem 0.8rem; }
+.com-pick summary { cursor: pointer; display: grid; gap: 0.15rem; }
+.com-pick summary span { color: var(--ink-3); font-size: 0.8rem; }
+.com-pick summary b { font-weight: 600; overflow-wrap: anywhere; }
+.com-pick fieldset { border: 0; padding: 0; margin: 0.7rem 0 0; max-height: 15rem; overflow-y: auto; display: grid; gap: 0.55rem; }
+.com-pick label { display: flex; gap: 0.6rem; align-items: center; cursor: pointer; }
+.com-pick label[hidden] { display: none; }
+.com-pick label input { accent-color: var(--com); flex: none; }
+.com-pick > input[type="search"] { width: 100%; margin-top: 0.7rem; }
+.com-bot form > .com-row { margin-top: 1.6rem; }
+@media (max-width: 760px) {
+  .com-bot { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .com-side { position: static; display: flex; overflow-x: auto; }
+  .com-side > button { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
+  .com-side > button[aria-current="page"] { border-bottom-color: var(--com); }
+  .com-soon { display: none; }
+  .com-cmd { grid-template-columns: minmax(0, 1fr); }
+}
