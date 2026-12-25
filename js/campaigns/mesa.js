@@ -44,6 +44,10 @@
   let styles = null;
   const styleOf = (userId) => styles?.[userId] || {};
   const face = (cd) => S.portrait(cd.character.portrait, cd.character.shortId, styleOf(cd.userId));
+  /** Los que tienen entrada cinemática (Plus King) se presentan al empezar el combate. */
+  const enter = (cards) => window.CriptaFX.intro(cards.map((cd) => ({ cd, st: styleOf(cd.userId) })).filter((x) => x.st.entrance).slice(0, 6).map(({ cd, st }) => ({
+    name: cd.character.name, img: cd.character.portrait || `site:images/biblio/${st.avatar || S.heroFor(cd.character.shortId)}.webp`, title: S.OPTIONS.title.items[st.title]?.[0], scene: st.scene
+  })));
   async function loadStyles() {
     try { styles = Object.fromEntries((await apiClient.get(`/campaigns/${encodeURIComponent(ref)}/styles`)).users.map((u) => [u.id, u])); } catch { styles = {}; }
   }
@@ -181,6 +185,7 @@
     }
     renderSheet();
     const fighting = !!window.MesaCombat?.inCombat();
+    if (fighting && state.fighting === false) enter(t.cards); // recién empieza el combate (no al entrar a la página)
     if (fighting !== state.fighting) { state.fighting = fighting; $('mesaSheets').open = !fighting; } // en combate manda la lista de turnos
     renderRollingAs();
     window.MesaConsole?.setCharacter(state.selected);
@@ -761,9 +766,11 @@
     loadRolls().catch((e) => toast(errText(e), 'error'));
 
     setLive(false);
+    window.CriptaFX.dock({ ref });
     A.connect(ref, {
       status: setLive,
       roll: (r) => { if (addRoll(r)) renderHistory(); },
+      fx: (fx) => window.CriptaFX.receive(fx),
       table: (p) => loadTable().then(() => { if (p?.settings && !isDm()) { state.rolls = []; state.rollIds.clear(); return loadRolls(); } }).then(() => window.MesaConsole?.refresh(p?.content ? null : p?.linkId)).then(() => window.MesaCombat?.refresh()).catch(() => {}),
       // Combate: la línea, y la consola del PJ mostrado (economía del turno)
       combat: () => window.MesaCombat?.refresh().then(() => window.MesaConsole?.refresh()).catch(() => {})

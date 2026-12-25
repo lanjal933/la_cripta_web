@@ -16,7 +16,7 @@
   let sceneId = null, floorId = null;
   let tick = 0;
   let selected = null, mode = 'move', drag = null, preview = null, measure = null, chain = [];
-  let picking = null, pings = [], lasers = [], socket = null, hover = null, highlight = null, laserAt = 0, connected = false, frame = 0, typed = { id: '', n: 0 };
+  let picking = null, pings = [], lasers = [], spells = [], casting = '', socket = null, hover = null, highlight = null, laserAt = 0, connected = false, frame = 0, typed = { id: '', n: 0 };
   const camera = { x: 560, y: 400, zoom: 0.8 };
   const opts = { brush: 'reveal', wall: 'wall', draw: '#f5d76e', shape: 'free', width: 4, fill: false, feet: 10, light: { feet: 20, color: '#ffc773', soft: true } };
 
@@ -75,9 +75,15 @@
         focus(p);
       });
       socket.on('roll:new', (p) => window.BoardTable.onRoll(p));
+      socket.on('fx', (fx) => {
+        if (fx.campaign !== view.campaign) return;
+        window.CriptaFX.receive(fx);
+        if (fx.type === 'spell' && fx.scene === scene().id) { spells.push({ ...fx, at: Date.now() }); redraw(); }
+      });
       socket.on('board:ping', (p) => { if (p.campaign === view.campaign) addPing(p); });
       socket.on('board:laser', (p) => { if (p.campaign === view.campaign) addLaser(p.id, p.by, p.floor, p.pts); });
       socket.emit('campaign:join', view.campaign);
+      effectsDock();
       socket.on('connect', () => socket.emit('campaign:join', view.campaign));
     };
     document.head.appendChild(s);
@@ -91,11 +97,12 @@
     frame = requestAnimationFrame(() => {
       frame = 0;
       if (!view) return;
-      const moving = R.draw(canvas, { styles: view.styles, animate: view.dmStudio, scene: scene(), floor: floor(), camera, dm: dm(), selected, hover, highlight, lasers, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
+      const moving = R.draw(canvas, { styles: view.styles, animate: view.dmStudio, scene: scene(), floor: floor(), camera, dm: dm(), selected, hover, highlight, lasers, spells, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
       window.BoardMenu.place();
       // Los marcos, el clima y las fichas animadas se redibujan a unos 15 cuadros por segundo
       if (moving && !tick && !document.hidden) tick = setTimeout(() => { tick = 0; redraw(); }, 66);
-      if (pings.length || lasers.length) {
+      if (pings.length || lasers.length || spells.length) {
+        spells = spells.filter((s) => Date.now() - s.at < window.CriptaFX.SPELL_MS);
         pings = pings.filter((p) => Date.now() - p.at < 1500);
         lasers = lasers.filter((l) => Date.now() - l.pts[l.pts.length - 1].at < 700);
         redraw();
@@ -376,10 +383,24 @@
     toast('Listo: tocá «Juegan los enemigos» cuando sea su turno.');
   }
 
+  /** Efectos: reacciones, hechizos y (DM King) presentación de un jefe. */
+  function effectsDock() {
+    window.CriptaFX.dock({
+      ref: view.campaign,
+      onSound: () => window.CriptaFX.ambience(scene().ambience),
+      onSpell: (kind) => { casting = kind; toast('Tocá el mapa para lanzarlo.'); },
+      onBoss: !dm() ? null : () => pick('Tocá la ficha del jefe.', async (t) => {
+        if (!t || t.prop) return toast('Eso no es una ficha con personaje o criatura.');
+        try { await window.CriptaFX.send(view.campaign, { type: 'boss', name: t.name, img: t.img || '' }); } catch (err) { toast(err.message); }
+      })
+    });
+  }
+  addEventListener('pointerdown', () => { if (view) window.CriptaFX.ambience(scene().ambience); });
+
   async function weatherDialog() {
     if (locked()) return;
-    const v = await form({ title: 'Clima de la sala', fields: [{ name: 'weather', label: 'Lo ven todos', type: 'select', value: scene().weather || '', options: [['', 'Despejado'], ['lluvia', 'Lluvia'], ['nieve', 'Nieve'], ['brasas', 'Brasas'], ['niebla', 'Niebla']] }] });
-    if (v) send({ t: 'scene.update', id: scene().id, weather: v.weather });
+    const v = await form({ title: 'Clima y sonido de la sala', fields: [{ name: 'ambience', label: 'Sonido ambiente', type: 'select', value: scene().ambience || '', options: [['', 'Silencio'], ['taberna', 'Taberna'], ['bosque', 'Bosque'], ['mazmorra', 'Mazmorra']] }, { name: 'weather', label: 'Lo ven todos', type: 'select', value: scene().weather || '', options: [['', 'Despejado'], ['lluvia', 'Lluvia'], ['nieve', 'Nieve'], ['brasas', 'Brasas'], ['niebla', 'Niebla']] }] });
+    if (v) send({ t: 'scene.update', id: scene().id, weather: v.weather, ambience: v.ambience });
   }
 
   async function playEnemies() {
@@ -391,7 +412,7 @@
 
   function toolbox() {
     const modal = $('modal');
-    modal.innerHTML = `<form method="dialog"><h2>Caja del DM</h2><ul class="toolbox">${TOOLS.map(([id, name, help]) => `<li><button type="button" data-tool="${id}"><b>${name}</b><span>${help}</span></button></li>`).join('')}${[['auto', 'Enemigos automáticos', 'Cada enemigo elige objetivo, se mueve y ataca cuando vos lo pedís.'], ['weather', 'Clima', 'Lluvia, nieve, brasas o niebla sobre la sala.']].map(([id, name, help]) => `<li><button type="button" data-studio-tool="${id}"><b>${name}${view.studio ? '' : ' · Estudio'}</b><span>${help}</span></button></li>`).join('')}</ul><div class="btns"><button class="btn">Cerrar</button></div></form>`;
+    modal.innerHTML = `<form method="dialog"><h2>Caja del DM</h2><ul class="toolbox">${TOOLS.map(([id, name, help]) => `<li><button type="button" data-tool="${id}"><b>${name}</b><span>${help}</span></button></li>`).join('')}${[['auto', 'Enemigos automáticos', 'Cada enemigo elige objetivo, se mueve y ataca cuando vos lo pedís.'], ['weather', 'Clima y sonido', 'Lluvia, nieve, brasas o niebla, y sonido ambiente.']].map(([id, name, help]) => `<li><button type="button" data-studio-tool="${id}"><b>${name}${view.studio ? '' : ' · Estudio'}</b><span>${help}</span></button></li>`).join('')}</ul><div class="btns"><button class="btn">Cerrar</button></div></form>`;
     modal.onclose = null;
     modal.showModal();
     modal.querySelectorAll('[data-studio-tool]').forEach((b) => b.addEventListener('click', () => {
@@ -509,6 +530,11 @@
       return;
     }
     const free = isFree(e);
+    if (casting) {
+      const kind = casting; casting = '';
+      window.CriptaFX.send(view.campaign, { type: 'spell', kind, x: p[0], y: p[1], scene: scene().id, floor: floor().id }).catch((err) => toast(err.message));
+      return;
+    }
     if (picking) { const done = picking; picking = null; done(hitToken(p)); redraw(); return; }
 
     if (mode === 'move') {

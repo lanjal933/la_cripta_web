@@ -163,6 +163,7 @@
 
   // ── Fichas ──
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const AURAS = { fuego: 'rgba(255,106,43,.9)', sombra: 'rgba(110,50,170,.95)', luz: 'rgba(255,233,160,.9)' };
   const RINGS = { dorado: ['#8a5a12', '#f4c869', '#fff3cf'], arcano: ['#3b1d8f', '#8b5cf6', '#e2d6ff'], fuego: ['#8f1d0c', '#ff6a2b', '#ffd35c'], escarcha: ['#0f4c75', '#58b8e8', '#eafaff'], veneno: ['#14532d', '#4ade80', '#e5ffd0'], sangre: ['#3f0610', '#c81e3a', '#ff8a9b'], sombra: ['#050308', '#4b2a6b', '#9a7bb8'], arcoiris: ['#ff5d73', '#4ade80', '#58b8e8'], real: ['#b8860b', '#fff1b8', '#ffffff'] };
   /** Marco animado del dueño de la ficha. */
   function cosmeticRing(c, name, x, y, r) {
@@ -228,6 +229,14 @@
       return;
     }
     if (t.fly > 0) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(t.x + 9, t.y + r * 0.85, r * 0.75, r * 0.28, 0, 0, Math.PI * 2); c.fill(); }
+    const aura = AURAS[state.styles?.[ownerId]?.aura];
+    if (aura) {
+      const reach = r * (1.75 + (still ? 0 : Math.sin(Date.now() / 320) * 0.18));
+      const halo = c.createRadialGradient(t.x, t.y, r * 0.8, t.x, t.y, reach);
+      halo.addColorStop(0, aura); halo.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = halo; dot(c, t.x, t.y, reach); c.fill();
+      if (!still) state.moving = true;
+    }
     c.shadowColor = active ? t.color : 'rgba(0,0,0,.45)';
     c.shadowBlur = active ? 20 : 9;
     c.shadowOffsetY = active ? 0 : 3;
@@ -540,6 +549,7 @@
       const za = G.groundAt(a, floor.zones) + (state.measure.fa || 0), zb = G.groundAt(b, floor.zones) + (state.measure.fb || 0);
       ruler(c, a, b, `${G.feetBetween(a, b, za, zb, g.size, g.feet)} pies${za !== zb ? ` · desnivel ${Math.abs(zb - za)}` : ''}`, z);
     }
+    for (const s of state.spells || []) if (s.floor === floor.id) window.CriptaFX.paintSpell(c, s, Date.now() - s.at, scene.grid.size);
     for (const ping of state.pings) {
       if (ping.floor !== floor.id) continue;
       const age = (Date.now() - ping.at) / 1500;

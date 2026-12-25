@@ -108,6 +108,7 @@
         socket.on('disconnect', () => { state.ok = false; handlers.status?.(false); });
         socket.on('roll:new', (p) => p.campaign === campaign && handlers.roll?.(p.roll));
         socket.on('table:update', (p) => p.campaign === campaign && handlers.table?.(p));
+        socket.on('fx', (p) => p.campaign === campaign && handlers.fx?.(p));
         socket.on('combat:update', (p) => p.campaign === campaign && handlers.combat?.(p));
       };
       if (window.io) start();

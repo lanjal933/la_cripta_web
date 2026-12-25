@@ -74,3 +74,33 @@ img.art--anim { animation: art-idle 2.4s steps(12, jump-none) infinite; }
 
 /* Miniaturas de la biblioteca en cualquier lado: primer cuadro */
 img[src*="images/biblio/"] { object-fit: cover !important; object-position: 0 50%; }
+
+/* Efectos: botón, reacciones y presentaciones (js/core/fx.js) */
+#fxDock { position: fixed; right: 12px; bottom: 84px; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; color: #f1ecff; }
+.fx-dock__open { padding: .55rem 1rem; border-radius: 12px; border: 1px solid rgba(167, 139, 250, .55); background: #1d1533; color: inherit; font: inherit; font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px -10px #000; }
+.fx-dock__panel { width: min(19rem, 88vw); max-height: 60vh; overflow: auto; padding: .8rem; border-radius: 14px; border: 1px solid rgba(167, 139, 250, .4); background: #171128; box-shadow: 0 18px 40px -16px #000; }
+.fx-dock__panel[hidden] { display: none; }
+.fx-dock__panel p { font-size: .75rem; opacity: .75; margin: .2rem 0 .35rem; }
+.fx-dock__panel a { text-decoration: underline; }
+.fx-dock__panel div { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .6rem; }
+.fx-dock__panel button { display: flex; align-items: center; gap: .35rem; padding: .35rem .6rem; border-radius: 9px; border: 1px solid rgba(160, 150, 200, .35); background: none; color: inherit; font: inherit; font-size: .82rem; cursor: pointer; }
+.fx-dock__panel button:disabled { opacity: .4; cursor: default; }
+.fx-dock__panel button img { width: 1.6rem; height: 1.6rem; }
+.fx-dock__panel label { display: flex; gap: .4rem; font-size: .82rem; }
+.fx-react { position: fixed; left: var(--x, 40vw); bottom: 2rem; z-index: 90; display: flex; flex-direction: column; align-items: center; pointer-events: none; color: #fff; text-shadow: 0 2px 8px #000; animation: fx-float 2.8s ease-out both; }
+.fx-react img { width: 7rem; height: 7rem; }
+.fx-react strong { font-size: 1.25rem; }
+@keyframes fx-float { 0% { translate: 0 40px; opacity: 0; scale: .6; } 15% { opacity: 1; scale: 1.1; } 25% { scale: 1; } 80% { opacity: 1; } 100% { translate: 0 -38vh; opacity: 0; } }
+.fx-intro { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: rgba(6, 3, 12, .9); color: #fff; text-align: center; cursor: pointer; animation: fx-veil 3.2s both; }
+.fx-intro__card { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1rem; animation: fx-pop .6s cubic-bezier(.2, 1.5, .4, 1) both; }
+.fx-intro__card img { width: min(18rem, 60vw); aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 5px solid #f4c869; box-shadow: 0 0 60px #f4c86988; }
+.fx-intro--boss .fx-intro__card img { border-color: #e5304f; box-shadow: 0 0 70px #e5304f99; }
+.fx-intro__card h2 { font-size: clamp(2rem, 8vw, 4.5rem); font-weight: 800; letter-spacing: .02em; text-shadow: 0 4px 18px #000; }
+.fx-intro__card p { text-transform: uppercase; letter-spacing: .22em; font-size: .9rem; color: #f4c869; }
+.fx-intro--boss .fx-intro__card p { color: #ff8a9b; }
+@keyframes fx-veil { 0% { opacity: 0; } 8%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fx-pop { from { scale: 2.2; opacity: 0; } to { scale: 1; opacity: 1; } }
+.aura--fuego { box-shadow: 0 0 22px 7px #ff6a2b !important; }
+.aura--sombra { box-shadow: 0 0 22px 8px #5b2a86 !important; }
+.aura--luz { box-shadow: 0 0 22px 7px #ffe9a0 !important; }
+@media (prefers-reduced-motion: reduce) { .fx-react, .fx-intro__card { animation: none; } }

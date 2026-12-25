@@ -91,6 +91,7 @@
     vacio: { tone: [[2, 0, 6], [34, 8, 66]], edge: '214,120,255', stars: '#d9a6ff', glow: '#a855f7' },
     prisma: { hue: true, edge: '255,255,255', veins: 'rgba(255,255,255,.45)', power: 1.8, glow: '#ffffff' }
   };
+  const EMBLEMS = { espada: '⚔\uFE0E', calavera: '☠\uFE0E', corona: '♛', estrella: '★', luna: '☾' };
   const hsl = (h, l) => [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return Math.round(255 * (l - 0.85 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); });
   /** Azar repetible por cara, para que las vetas y estrellas no titilen. */
   const noise = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -284,6 +285,7 @@
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, sw, 0, 7); ctx.fill(); ctx.restore();
 
     if (skin?.glow && state === 'base') { ctx.save(); ctx.shadowColor = skin.hue ? `hsl(${hue} 90% 65%)` : skin.glow; ctx.shadowBlur = 26; ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0, 7); ctx.fill(); ctx.restore(); }
+    if (landed && !d.sounded && look.sound) { d.sounded = true; if (performance.now() - d.t0 < 6000) window.CriptaFX?.clink(look.skin); }
     if (look.fx && !landed && t > d.delay && !reduce.matches) trail(look.fx, x, y, r);
     if (landed && !d.burst && look.burst && !reduce.matches && (d.tone === 'crit' || d.tone === 'fumble')) { d.burst = true; burst(look.burst, d, d.tone === 'crit'); }
     const V = S.V.map((v) => rot(q, v));
@@ -316,7 +318,9 @@
       ctx.fillStyle = ink || `rgba(255,255,255,${0.35 + Math.min(1, n[2]) * 0.65})`;
       ctx.font = `700 ${scale}px Sora, system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const label = d.labels[S.faces.indexOf(f)];
-      ctx.fillText(label, 0, scale * 0.05);
+      const emblem = d.sides === 20 && label === '20' && EMBLEMS[look.emblem];
+      if (emblem) ctx.font = `700 ${scale * 1.7}px serif`;
+      ctx.fillText(emblem || label, 0, scale * 0.05);
       if (label === '6' || label === '9') ctx.fillRect(-scale * 0.25, scale * 0.5, scale * 0.5, scale * 0.08);
       ctx.restore();
     }
@@ -375,7 +379,7 @@
       const others = Array.from({ length: sides }, (_, n) => n + 1).filter((n) => n !== it.value).sort(() => Math.random() - 0.5);
       const labels = S.faces.map((_, n) => String(n === face ? it.value : others.pop()));
       return {
-        sides, labels, x, y, r, kept: !!it.kept, dropped: !!it.dropped, target: facing(S.faces[face]),
+        sides, labels, x, y, r, t0: performance.now(), kept: !!it.kept, dropped: !!it.dropped, target: facing(S.faces[face]),
         x0: x + (Math.random() < 0.5 ? -1 : 1) * W * (0.25 + Math.random() * 0.2),
         axis: [Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5], turns: 2.5 + Math.random() * 2,
         dur: 1050 + Math.random() * 350, delay: i * 70,

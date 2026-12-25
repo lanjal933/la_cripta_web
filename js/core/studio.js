@@ -9,6 +9,10 @@
   const PATREON = 'https://www.patreon.com/LaCripta';
 
   const OPTIONS = {
+    sound: { title: 'Sonido de los dados', items: { material: ['Según el material', 1] } },
+    emblem: { title: 'Emblema en la cara del 20', items: { espada: ['Espadas', 2], calavera: ['Calavera', 2], corona: ['Corona', 2], estrella: ['Estrella', 2], luna: ['Luna', 2] } },
+    aura: { title: 'Aura de tu ficha en el tablero', items: { fuego: ['Fuego', 2], sombra: ['Sombra', 2], luz: ['Luz', 2] } },
+    entrance: { title: 'Entrada al empezar el combate', items: { cine: ['Entrada cinemática', 2] } },
     skin: { title: 'Material del dado', items: { metal: ['Metal', 0], obsidiana: ['Obsidiana', 1], marmol: ['Mármol', 1], galaxia: ['Galaxia', 1], lava: ['Lava', 1], hielo: ['Hielo', 1], jade: ['Jade', 1], sangre: ['Sangre', 1], dragon: ['Escamas de dragón', 2], vacio: ['Vacío', 2], prisma: ['Prisma cambiante', 2] } },
     fx: { title: 'Estela al rodar', items: { chispas: ['Chispas', 0], llamas: ['Llamas', 1], nieve: ['Nieve', 1], runas: ['Runas', 1], hojas: ['Hojas', 1], petalos: ['Pétalos', 1], burbujas: ['Burbujas', 1], fenix: ['Fénix', 2], vortice: ['Vórtice', 2] } },
     tray: { title: 'Fondo de la bandeja', items: { fieltro: ['Fieltro', 0], 'e-taberna': ['Taberna', 0], piedra: ['Piedra', 1], lava: ['Río de lava', 1], estrellas: ['Cielo estrellado', 1], bosque: ['Luciérnagas', 1], 'e-bosque': ['Bosque encantado', 1], 'e-mazmorra': ['Mazmorra', 1], 'e-cripta': ['Cripta', 1], 'e-puerto': ['Puerto', 1], 'e-nieve': ['Paso nevado', 1], 'e-pantano': ['Pantano', 1], azar: ['Varía en cada tirada', 1], 'e-guarida': ['Guarida del dragón', 2], 'e-volcan': ['Volcán', 2], 'e-trono': ['Salón del trono', 2], 'e-biblioteca': ['Biblioteca arcana', 2], 'e-ciudad': ['Ciudad de noche', 2] } },

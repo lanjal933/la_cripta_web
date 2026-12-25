@@ -7,10 +7,10 @@
   let tab = 'dados';
 
   const TABS = [
-    ['dados', 'Dados', ['skin', 'fx', 'burst']],
+    ['dados', 'Dados', ['skin', 'fx', 'burst', 'sound', 'emblem']],
     ['fondos', 'Escenarios', ['tray', 'mood', 'mascot']],
-    ['retrato', 'Retrato', ['ring', 'avatar']],
-    ['ficha', 'Ficha', ['scene', 'card', 'title']]
+    ['retrato', 'Retrato', ['ring', 'aura', 'avatar']],
+    ['ficha', 'Ficha', ['scene', 'card', 'title', 'entrance']]
   ];
   const faces = { ...S.HEROES, ...S.BEASTS };
 
@@ -40,8 +40,8 @@
     const count = (tier) => all.filter((i) => i[1] === tier).length + Object.keys(faces).filter((id) => S.tierOf('avatar', id) === tier).length;
     const what = [
       ['Colores de dados a tu gusto', 'Un par de marcos, fondos y retratos', `${count(0)} piezas`],
-      ['Todo lo de Free', 'Materiales, estelas, críticos y compañeros', 'Escenarios como fondo de dados y ficha, retratos animados', 'Herramientas de DM: enemigos automáticos y clima', `${count(1)} piezas más`],
-      ['Todo lo de Plus', 'El dragón irrumpe en tus críticos', 'Dados prisma, vacío y escamas de dragón', 'Guarida, volcán, trono, biblioteca y ciudad', `${count(2)} piezas más`]
+      ['Todo lo de Free', 'Materiales, estelas, críticos y compañeros', 'Escenarios como fondo de dados y ficha, retratos animados', 'Sonidos de dados, reacciones y hechizos animados', 'Herramientas de DM: enemigos automáticos, clima y sonido ambiente', `${count(1)} piezas más`],
+      ['Todo lo de Plus', 'El dragón irrumpe en tus críticos', 'Entrada cinemática, aura y emblema en los dados', 'Presentación de jefes para el DM', 'Dados prisma, vacío y escamas de dragón', 'Guarida, volcán, trono, biblioteca y ciudad', `${count(2)} piezas más`]
     ];
     const until = state.until && new Date(state.until).toLocaleDateString('es-AR');
     $('plan').innerHTML = S.PLANS.map((p) => `<article class="est__card-plan est__card-plan--${p.id} ${state.tier === p.tier ? 'is-mine' : ''}">
@@ -98,7 +98,7 @@
   function paint() {
     const c = read();
     $('sample').className = `est__card${S.card(c)}`;
-    $('sample').innerHTML = `<span class="est__face${S.ring(c)}">${S.portrait('', 'vista-previa', c)}</span><div><strong>Tu personaje</strong>${S.title(c)}<small>Nv 3 · así te ve el grupo</small></div>`;
+    $('sample').innerHTML = `<span class="est__face${S.ring(c)}${c.aura ? ` aura--${c.aura}` : ''}">${S.portrait('', 'vista-previa', c)}</span><div><strong>Tu personaje</strong>${S.title(c)}<small>Nv 3 · así te ve el grupo</small></div>`;
     const locked = Object.entries(c).filter(([k, v]) => k !== 'body' && k !== 'text' && S.tierOf(k, v) > state.tier);
     const need = Math.max(0, ...locked.map(([k, v]) => S.tierOf(k, v)));
     $('locked').textContent = locked.length ? `${locked.length === 1 ? 'Una pieza que elegiste se ve' : `${locked.length} piezas que elegiste se ven`} recién con ${S.PLANS[need].name}.` : '';
@@ -113,7 +113,9 @@
   form.addEventListener('change', (e) => {
     paint(); $('msg').textContent = '';
     const n = e.target.name;
-    if (n === 'burst') throwDice('crit');
+    if (n === 'burst' || n === 'emblem') throwDice('crit');
+    else if (n === 'sound') throwDice('normal');
+    else if (n === 'entrance' && e.target.value) { const c = read(); window.CriptaFX.present({ name: 'Tu personaje', img: `site:images/biblio/${c.avatar || S.heroFor('vista-previa')}.webp`, title: S.OPTIONS.title.items[c.title]?.[0], scene: c.scene }); }
     else if (['skin', 'fx', 'tray', 'mood', 'mascot', 'body', 'text'].includes(n)) throwDice('normal');
   });
   form.addEventListener('click', (e) => {
