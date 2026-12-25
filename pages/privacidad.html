@@ -5,8 +5,8 @@
     <script src="../js/core/shell.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Privacidad - La Cripta</title>
-    <meta name="description" content="Qué datos guarda Cripta20, para qué se usan y qué terceros intervienen.">
+    <title>Política de Privacidad - Cripta20</title>
+    <meta name="description" content="Qué datos tratan el sitio y el bot de Discord, para qué, con quién y cómo pedir que se borren.">
     <link rel="canonical" href="https://cripta20.lat/pages/privacidad.html">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,6 +16,18 @@
     <link rel="stylesheet" href="../css/world-pages.css">
     <link rel="stylesheet" href="../css/campaigns.css">
     <link rel="stylesheet" href="../css/tailwind.css">
+<style>
+.legal-actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; margin-top: 1.25rem; }
+.legal-doc { max-width: 52rem; margin: 0 auto; }
+.legal-doc .camp-section { scroll-margin-top: 6rem; }
+.legal-doc p, .legal-doc li { line-height: 1.7; }
+.legal-doc ul, .legal-doc ol { list-style: disc; padding-left: 1.25rem; margin: .5rem 0 .75rem; }
+.legal-doc ol { list-style: decimal; }
+.legal-doc a { text-decoration: underline; overflow-wrap: anywhere; }
+.legal-table { overflow-x: auto; margin: .75rem 0; }
+.legal-table table { width: 100%; border-collapse: collapse; font-size: .95rem; min-width: 28rem; }
+.legal-table th, .legal-table td { text-align: left; vertical-align: top; padding: .6rem .75rem .6rem 0; border-bottom: 1px solid rgba(127,127,127,.3); }
+</style>
 </head>
 <body class="font-body text-white-warm min-h-screen">
     <div class="absolute inset-0 -z-10" style="background-image: url('../images/mundo_pc.webp'); background-size: cover; background-position: center center; background-repeat: no-repeat; background-attachment: fixed; filter: contrast(1.05) saturate(1.05) brightness(0.92) hue-rotate(5deg);"></div>
@@ -37,45 +49,28 @@
 
     <main class="world-page camp-page">
         <header class="world-hero">
-            <h1 class="world-hero__title">Privacidad</h1>
-            <p class="world-hero__lede">Qué datos guarda La Cripta, para qué se usan y qué terceros intervienen. Última actualización: 24 de diciembre de 2026.</p>
+            <h1 class="world-hero__title">Política de Privacidad</h1>
+            <p class="world-hero__lede">Qué datos tratan el sitio y el bot de Discord, para qué, con quién y cómo pedir que se borren. Versión vigente desde el 25 de diciembre de 2026.</p>
+            <div class="legal-actions">
+                <a class="btn-primary" href="../legal/cripta20-privacidad.pdf" target="_blank" rel="noopener">Ver PDF</a>
+                <a class="btn-secondary" href="../legal/cripta20-privacidad.pdf" download>Descargar PDF</a>
+                <a class="btn-secondary" href="privacy.html">English version</a>
+            </div>
         </header>
-        <div class="camp-root">
-            <section class="camp-section">
-                <h2>Datos que guardamos</h2>
-                <ul class="list-disc pl-5 space-y-1">
-                    <li>De tu cuenta: nombre de usuario, correo y contraseña (la contraseña se guarda cifrada, no en texto).</li>
-                    <li>Si vinculás Discord: tu identificador y tu avatar de Discord.</li>
-                    <li>Lo que creás o hacés en el sitio: personajes, campañas, tiradas, compras con blines, libros, NPCs y reseñas.</li>
-                    <li>Un registro de las acciones de administración y moderación.</li>
-                </ul>
-                <p>Usamos esos datos para que la plataforma funcione: iniciar sesión, mostrar tus fichas, jugar las mesas, mandarte los correos de verificación y de cambio de contraseña, y moderar la comunidad. No vendemos tus datos.</p>
-            </section>
-            <section class="camp-section">
-                <h2>Comunidades y bot en otros servidores</h2>
-                <ul class="list-disc pl-5 space-y-1">
-                    <li>Guardamos a qué comunidades pertenecés, tu rol en ellas y los personajes que creás ahí.</li>
-                    <li>Si se vincula un servidor: su identificador y nombre, y los identificadores y nombres de sus canales y roles, para poder elegirlos en la web.</li>
-                    <li>Cuando usás un comando, el bot nos pasa tu identificador de Discord y los roles que tenés en ese servidor, para saber qué podés hacer.</li>
-                    <li>El bot no guarda conversaciones ni mensajes privados de otros servidores.</li>
-                </ul>
-            </section>
-            <section class="camp-section">
-                <h2>Lo que queda en tu navegador</h2>
-                <p>Guardamos en el almacenamiento local tu sesión, el tema claro u oscuro y algunas preferencias. Podés borrarlo desde la configuración del navegador; vas a tener que iniciar sesión de nuevo.</p>
-            </section>
-            <section class="camp-section">
-                <h2>Publicidad</h2>
-                <p>Algunas páginas pueden mostrar anuncios de Google AdSense. El detalle está en la <a href="cookies.html">política de cookies</a>. Google y sus socios usan cookies para mostrar anuncios según tus visitas a este y a otros sitios. Podés desactivar los anuncios personalizados en <a href="https://adssettings.google.com" target="_blank" rel="noopener">la configuración de anuncios de Google</a> y leer <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">cómo usa Google los datos de los sitios asociados</a>.</p>
-            </section>
-            <section class="camp-section">
-                <h2>Servicios de terceros</h2>
-                <p>El sitio está alojado en GitHub Pages; el servidor y la base de datos, en Render. Los correos salen por un proveedor de envío. Los planes de apoyo se pagan en Patreon, que procesa el cobro; en La Cripta solo queda anotado qué título tiene cada personaje. Las tipografías y algunas librerías se cargan desde Google Fonts y redes de distribución de contenido, que reciben tu dirección IP como en cualquier visita.</p>
-            </section>
-            <section class="camp-section">
-                <h2>Tus datos</h2>
-                <p>Para pedir una copia, corregirlos o borrar tu cuenta, escribinos en el <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener">Discord de La Cripta</a>.</p>
-            </section>
+        <div class="camp-root legal-doc">
+            <nav class="camp-section" aria-label="Contenido"><h2>Contenido</h2><ol><li><a href="#s1">Quién es responsable y a qué se aplica</a></li><li><a href="#s2">Qué datos tratamos y de dónde salen</a></li><li><a href="#s3">Qué lee el bot de Discord</a></li><li><a href="#s4">Para qué los usamos y con qué base</a></li><li><a href="#s5">Con quién se comparten</a></li><li><a href="#s6">Publicidad y almacenamiento en tu navegador</a></li><li><a href="#s7">Cuánto tiempo los conservamos</a></li><li><a href="#s8">Seguridad</a></li><li><a href="#s9">Tus derechos</a></li><li><a href="#s10">Menores de edad</a></li><li><a href="#s11">Cambios a esta política</a></li></ol></nav>
+            <section class="camp-section" id="s1"><h2>1. Quién es responsable y a qué se aplica</h2><p>Cripta20 (La Cripta), creada por Roko, es responsable de los datos que trata a través del sitio <a href="https://cripta20.lat">cripta20.lat</a> y del bot de Discord de Cripta20, incluso cuando el bot está en servidores de otras comunidades.</p><p>Contacto para todo lo relacionado con tus datos: <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener">https://discord.gg/gsdHM8fDeB</a>.</p></section>
+<section class="camp-section" id="s2"><h2>2. Qué datos tratamos y de dónde salen</h2><div class="legal-table"><table><thead><tr><th>Categoría</th><th>Datos</th><th>Origen</th></tr></thead><tbody><tr><td>Cuenta web</td><td>Nombre de usuario, correo, contraseña (guardada solo como hash), fecha de alta</td><td>Vos, al registrarte</td></tr><tr><td>Cuenta de Discord</td><td>ID de usuario, nombre, nombre visible y avatar. El inicio de sesión pide solo el permiso <code>identify</code>: no recibimos tu correo de Discord ni tus mensajes</td><td>Discord, cuando vinculás o usás el bot</td></tr><tr><td>Servidores donde está el bot</td><td>ID y nombre del servidor, IDs y nombres de canales y roles, roles de quien usa un comando, configuración elegida</td><td>Discord</td></tr><tr><td>Juego</td><td>Personajes, fichas e inventario, monedas y movimientos, expediciones, inscripciones, campañas, mapas, tiradas, registros y puntajes de DM</td><td>Vos, tu comunidad o tu DM</td></tr><tr><td>Perfil y comunidad</td><td>Disponibilidad horaria, amistades, reseñas y calificaciones</td><td>Vos y otras personas</td></tr><tr><td>Pagos</td><td>ID de Patreon, nivel, estado y fechas de cobro. Nunca datos de tarjeta</td><td>Patreon, si lo conectás</td></tr><tr><td>Seguridad y moderación</td><td>Registro de acciones administrativas, registros técnicos con dirección IP</td><td>El propio Servicio y sus proveedores</td></tr></tbody></table></div></section>
+<section class="camp-section" id="s3"><h2>3. Qué lee el bot de Discord</h2><p>El bot usa los permisos e intenciones de Discord necesarios para sus funciones, incluidas dos intenciones privilegiadas:</p><ul><li><b>Miembros del servidor:</b> para dar la bienvenida, asignar roles y mostrar nombres.</li><li><b>Contenido de mensajes:</b> para leer las respuestas que le mandás por mensaje privado o en un asistente (por ejemplo, al crear una mesa), los archivos PDF que subís en un hilo de revisión de ficha y para saber si una sesión de juego sigue activa.</li></ul><p>No guardamos un historial de las conversaciones de los servidores, no leemos tus mensajes privados con otras personas y no usamos el contenido de mensajes para publicidad ni para entrenar modelos. De un PDF de ficha se guardan los datos del personaje que se extraen de él; el archivo queda en Discord. Lo que escribís en un formulario o asistente del bot (por ejemplo, la descripción de una expedición o tu registro como DM) se guarda porque es parte de esa función.</p></section>
+<section class="camp-section" id="s4"><h2>4. Para qué los usamos y con qué base</h2><ul><li><b>Prestar el Servicio</b> que pediste: cuentas, fichas, juego, comandos, anuncios y recordatorios (ejecución de estos términos).</li><li><b>Correos necesarios:</b> verificación y cambio de contraseña.</li><li><b>Seguridad y moderación:</b> prevenir abusos, investigar incidentes y dejar constancia de cambios (interés legítimo).</li><li><b>Planes pagos:</b> activar lo que pagaste y cumplir obligaciones legales.</li><li><b>Vinculaciones opcionales y publicidad</b> (Discord, Patreon, anuncios personalizados): tu consentimiento, que podés retirar.</li></ul><p>Los datos obtenidos de la API de Discord se usan únicamente para las funciones del Servicio. No los vendemos, no los licenciamos, no los entregamos a redes publicitarias ni a intermediarios de datos, no los usamos para perfilar personas ni para entrenar modelos de inteligencia artificial.</p></section>
+<section class="camp-section" id="s5"><h2>5. Con quién se comparten</h2><p>Con las personas que ya participan del juego (por ejemplo, tu comunidad y tu DM ven tu personaje según la configuración), y con proveedores que procesan datos por nuestra cuenta:</p><div class="legal-table"><table><thead><tr><th>Proveedor</th><th>Para qué</th></tr></thead><tbody><tr><td>Discord</td><td>Inicio de sesión y funcionamiento del bot</td></tr><tr><td>Render y Supabase</td><td>Servidor y base de datos</td></tr><tr><td>GitHub Pages</td><td>Alojamiento del sitio</td></tr><tr><td>Brevo</td><td>Envío de correos de la cuenta</td></tr><tr><td>Patreon</td><td>Cobro de planes</td></tr><tr><td>Google (AdSense y Google Fonts) y redes de distribución de contenido</td><td>Anuncios en algunas páginas, tipografías y librerías; reciben tu IP como en cualquier visita</td></tr></tbody></table></div><p>También podemos entregar datos si una ley o una orden válida lo exige, o para proteger la seguridad de las personas. Algunos proveedores están fuera de tu país; al usar el Servicio tus datos pueden procesarse allí con las garantías que ofrecen.</p></section>
+<section class="camp-section" id="s6"><h2>6. Publicidad y almacenamiento en tu navegador</h2><p>Guardamos en el almacenamiento local tu sesión, el tema y preferencias. Algunas páginas pueden mostrar anuncios de Google AdSense, que usa cookies; a Google no le enviamos datos de Discord ni de tus personajes. El detalle y cómo desactivarlo está en <a href="cookies.html">Cookies</a>.</p></section>
+<section class="camp-section" id="s7"><h2>7. Cuánto tiempo los conservamos</h2><ul><li><b>Cuenta y juego:</b> mientras la cuenta o la comunidad exista.</li><li><b>Al pedir el borrado:</b> eliminamos o anonimizamos tus datos dentro de los 30 días.</li><li><b>Bot expulsado o servidor desvinculado:</b> quien administra puede pedir el borrado de los datos de la comunidad, con el mismo plazo.</li><li><b>Registros de seguridad, moderación y pagos:</b> solo el tiempo necesario para prevenir abusos o cumplir la ley, reducidos al mínimo.</li><li><b>Enlaces de verificación y de contraseña:</b> vencen solos.</li><li>Las copias de respaldo se sobrescriben según su ciclo normal.</li></ul></section>
+<section class="camp-section" id="s8"><h2>8. Seguridad</h2><p>Las conexiones usan HTTPS, las contraseñas se guardan como hash con bcrypt, la base de datos está alojada en proveedores que cifran en reposo y el acceso está limitado a quienes lo necesitan. Ningún sistema es infalible. Si un incidente afecta tus datos, avisaremos a las personas afectadas, a Discord cuando involucre datos de su API y a las autoridades que corresponda, sin demoras indebidas.</p></section>
+<section class="camp-section" id="s9"><h2>9. Tus derechos</h2><p>Podés pedir acceso y copia, corrección, borrado, portabilidad, oposición o limitación, y retirar un consentimiento. Para hacerlo:</p><ul><li>Entrá a <a href="https://discord.gg/gsdHM8fDeB" target="_blank" rel="noopener">https://discord.gg/gsdHM8fDeB</a> y pedilo por privado al equipo, desde la cuenta de Discord vinculada (así verificamos que sos vos).</li><li>Respondemos dentro de los 30 días, sin costo.</li><li>Podés desconectar la app desde Discord, en Ajustes → Apps autorizadas. Eso corta el acceso nuevo; para borrar lo ya guardado, pedí el borrado.</li></ul><p>Si no quedás conforme, podés reclamar ante la autoridad de protección de datos de tu país.</p></section>
+<section class="camp-section" id="s10"><h2>10. Menores de edad</h2><p>El Servicio no está dirigido a menores de 13 años (o de la edad mínima de tu país, si es mayor) y no recolectamos sus datos a sabiendas. Si creés que un menor nos dio datos, escribinos y los borramos.</p></section>
+<section class="camp-section" id="s11"><h2>11. Cambios a esta política</h2><p>Publicamos la versión nueva en esta página con su fecha. Si el cambio es importante, lo avisamos en Discord antes de que rija.</p></section>
+
         </div>
     </main>
 
