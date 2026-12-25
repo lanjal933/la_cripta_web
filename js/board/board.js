@@ -342,7 +342,7 @@
   /** Sin apoyo activo se explica qué es en vez de dejar usarlo. */
   const locked = () => {
     if (view.studio) return false;
-    form({ title: 'Parte del Estudio', help: 'Los enemigos automáticos y el clima vienen con el Estudio de la Cripta (US$6 por mes).', ok: 'Ver el Estudio' })
+    form({ title: 'Parte del Estudio', help: 'Los enemigos automáticos y el clima vienen con el Estudio de la Cripta (desde US$5 por mes).', ok: 'Ver el Estudio' })
       .then((v) => v && window.open('estudio.html', '_blank', 'noopener'));
     return true;
   };

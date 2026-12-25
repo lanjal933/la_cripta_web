@@ -172,9 +172,9 @@
       b.disabled = true;
       try {
         const row = b.closest('[data-user]');
-        const user = await apiClient.post(`/admin/users/${encodeURIComponent(row.dataset.user)}/studio`, { months: Number(b.dataset.studio) });
+        const user = await apiClient.post(`/admin/users/${encodeURIComponent(row.dataset.user)}/studio`, { months: Number(b.dataset.studio), tier: Number(b.dataset.tier || 1) });
         row.outerHTML = userRow(user);
-        toast(studioOn(user) ? `Estudio activo hasta el ${fmt(user.studioUntil)}.` : 'Estudio quitado.');
+        toast(studioOn(user) ? `${user.studioTier === 2 ? 'Plus King' : 'Plus'} activo hasta el ${fmt(user.studioUntil)}.` : 'Estudio quitado.');
       } catch (err) { toast(errText(err), 'error'); b.disabled = false; }
     });
     function userRow(u) {
@@ -192,8 +192,8 @@
               <select id="r-${esc(u.id)}" data-new-role>${u.role === 'ADMIN' ? '<option value="ADMIN" selected disabled>ADMIN (actual)</option>' : ''}${ASSIGNABLE.map((r) => `<option value="${r}" ${r === u.role ? 'selected' : ''}>${ROLE_LABEL[r]}</option>`).join('')}</select>
               <button class="camp-btn" type="button" data-apply>Asignar</button>
               ${u.role === 'ADMIN' ? '' : '<button class="camp-btn camp-btn--ghost adm-danger" type="button" data-admin>Dar ADMIN</button>'}`}
-            <button class="camp-btn camp-btn--ghost" type="button" data-studio="1">${studioOn(u) ? 'Sumar 1 mes' : 'Activar Estudio'}</button>
-            ${studioOn(u) ? `<span class="camp-hint">Estudio hasta el ${fmt(u.studioUntil)}</span> <button class="camp-btn camp-btn--ghost adm-danger" type="button" data-studio="0">Quitar</button>` : ''}
+            <button class="camp-btn camp-btn--ghost" type="button" data-studio="1" data-tier="1">+1 mes Plus</button> <button class="camp-btn camp-btn--ghost" type="button" data-studio="1" data-tier="2">+1 mes Plus King</button>
+            ${studioOn(u) ? `<span class="camp-hint">${u.studioTier === 2 ? 'Plus King' : 'Plus'} hasta el ${fmt(u.studioUntil)}</span> <button class="camp-btn camp-btn--ghost adm-danger" type="button" data-studio="0">Quitar</button>` : ''}
             <button class="camp-btn camp-btn--ghost" type="button" data-history>Historial</button>
           </span>
         </li>`;

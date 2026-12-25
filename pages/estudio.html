@@ -33,9 +33,11 @@
     <main class="est">
         <header class="est__head">
             <h1>Estudio de la Cripta</h1>
-            <p>Cómo se ven tus dados, tu retrato y tu ficha. Los colores de los dados son gratis; el resto se ve en la mesa mientras tu apoyo esté activo.</p>
+            <p>Elegí cómo se ven tus dados, tus escenarios, tu retrato y tu ficha. Probá todo antes: en la mesa se ve lo que alcanza tu nivel.</p>
         </header>
-        <aside class="est__plan" id="plan" aria-live="polite"></aside>
+        <aside class="est__plans" id="plan" aria-label="Niveles"></aside>
+        <div class="est__link" id="link" hidden></div>
+        <p class="est__locked" id="linkMsg" role="status"></p>
         <div class="est__grid">
             <form id="form" class="est__form"></form>
             <section class="est__preview" aria-label="Vista previa">
@@ -46,6 +48,7 @@
                     <button type="button" class="btn-secondary" data-throw="fumble">Probar pifia</button>
                 </div>
                 <div class="est__card" id="sample"></div>
+                <p id="locked" class="est__locked" aria-live="polite"></p>
                 <button type="button" class="btn-primary" id="save">Guardar</button>
                 <p id="msg" role="status"></p>
             </section>

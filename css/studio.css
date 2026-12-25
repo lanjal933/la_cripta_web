@@ -32,6 +32,38 @@ img.art--anim { animation: art-idle 2.4s steps(12, jump-none) infinite; }
 .skin-card--glaciar { --c-bg: #111f2e; --c1: #164e63; --c2: #7dd3fc; }
 .skin-card--selva { --c-bg: #12211a; --c1: #14532d; --c2: #4ade80; }
 
+.ring--sombra { --r1: #050308; --r2: #4b2a6b; --r3: #9a7bb8; }
+.ring--arcoiris { --r1: #ff5d73; --r2: #4ade80; --r3: #58b8e8; animation-duration: 1.6s; }
+.ring--arcoiris { background: linear-gradient(#1a1526, #1a1526) padding-box, conic-gradient(from var(--ring-turn), #ff5d73, #ffd35c, #4ade80, #58b8e8, #a855f7, #ff5d73) border-box !important; }
+.ring--real { --r1: #b8860b; --r2: #fff1b8; --r3: #ffffff; animation: ring-turn 2.4s linear infinite, ring-glow 2s ease-in-out infinite; }
+@keyframes ring-glow { 50% { box-shadow: 0 0 24px 4px #f4c869; } }
+.skin-card--mitica { --c-bg: #160f26; --c1: #ff5d73; --c2: #ffd35c; animation-duration: 3s;
+  background: linear-gradient(var(--c-bg), var(--c-bg)) padding-box, conic-gradient(from var(--card-turn), #ff5d73, #ffd35c, #4ade80, #58b8e8, #a855f7, #ff5d73) border-box !important; box-shadow: 0 0 26px -6px #a855f7; }
+
+/* Fondo de la ficha: las escenas de tablero */
+.skin-bg { background-image: linear-gradient(rgba(14, 9, 26, .72), rgba(14, 9, 26, .9)), var(--scene) !important; background-size: cover !important; background-position: center 30% !important; }
+.skin-card.skin-bg { background: linear-gradient(rgba(14, 9, 26, .68), rgba(14, 9, 26, .9)) padding-box, var(--scene) center 30% / cover padding-box, linear-gradient(var(--card-turn, 120deg), var(--c1), var(--c2), var(--c1)) border-box !important; }
+.skin-card--mitica.skin-bg { background: linear-gradient(rgba(14, 9, 26, .68), rgba(14, 9, 26, .9)) padding-box, var(--scene) center 30% / cover padding-box, conic-gradient(from var(--card-turn), #ff5d73, #ffd35c, #4ade80, #58b8e8, #a855f7, #ff5d73) border-box !important; }
+.skin-bg--bosque { --scene: url(../images/escenas/bosque.webp); }
+.skin-bg--taberna { --scene: url(../images/escenas/taberna.webp); }
+.skin-bg--mazmorra { --scene: url(../images/escenas/mazmorra.webp); }
+.skin-bg--cripta { --scene: url(../images/escenas/cripta.webp); }
+.skin-bg--guarida { --scene: url(../images/escenas/guarida.webp); }
+.skin-bg--volcan { --scene: url(../images/escenas/volcan.webp); }
+.skin-bg--trono { --scene: url(../images/escenas/trono.webp); }
+.skin-bg--puerto { --scene: url(../images/escenas/puerto.webp); }
+.skin-bg--nieve { --scene: url(../images/escenas/nieve.webp); }
+.skin-bg--biblioteca { --scene: url(../images/escenas/biblioteca.webp); }
+.skin-bg--ciudad { --scene: url(../images/escenas/ciudad.webp); }
+.skin-bg--pantano { --scene: url(../images/escenas/pantano.webp); }
+
+/* Título bajo el nombre */
+.skin-title { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #c4b5fd; }
+.skin-title--1 { color: #7dd3fc; }
+.skin-title--2 { width: fit-content; background: linear-gradient(100deg, #f4c869 20%, #fff8e0 40%, #f4c869 60%, #ff8a5c) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: title-shine 3.5s linear infinite; }
+@keyframes title-shine { to { background-position: -250% 0; } }
+@media (prefers-reduced-motion: reduce) { .skin-title--2, .ring--real { animation: none; } }
+
 @media (prefers-reduced-motion: reduce) { img.art--anim, .ring, .skin-card, .skin-card::after { animation: none; } }
 
 /* Retrato dentro de las tarjetas de Personajes */

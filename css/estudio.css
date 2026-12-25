@@ -1,7 +1,31 @@
 .est { max-width: 68rem; margin: 0 auto; padding: 6rem 1rem 4rem; }
 .est__head h1 { font-family: var(--font-display); font-size: clamp(1.8rem, 5vw, 2.8rem); }
 .est__head p { max-width: 40rem; opacity: .8; margin-top: .4rem; }
-.est__plan { margin: 1.2rem 0; padding: 1rem 1.2rem; border: 1px solid rgba(139, 92, 246, .4); border-radius: 14px; background: rgba(139, 92, 246, .08); display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: space-between; }
+.est__plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .9rem; margin: 1.4rem 0 2rem; }
+.est__card-plan { --accent: #8b7fb0; display: flex; flex-direction: column; gap: .6rem; padding: 1.1rem 1.2rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
+.est__card-plan--plus { --accent: #8b5cf6; }
+.est__card-plan--king { --accent: #f4c869; box-shadow: 0 10px 34px -18px #f4c869; }
+.est__card-plan.is-mine { border-width: 2px; border-color: var(--accent); }
+.est__card-plan h2 { font-family: var(--font-display); font-size: 1.35rem; color: var(--accent); }
+.est__price { font-weight: 700; }
+.est__card-plan ul { flex: 1; padding-left: 1.1rem; list-style: disc; font-size: .9rem; opacity: .85; }
+.est__card-plan .btn-primary { text-align: center; }
+.est__mine { font-size: .85rem; color: var(--accent); font-weight: 600; }
+.est__link { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; justify-content: space-between; margin: -1rem 0 1.6rem; padding: .9rem 1.1rem; border: 1px solid rgba(139, 92, 246, .4); border-radius: 14px; }
+.est__link[hidden] { display: none; }
+.est__tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.2rem; }
+.est__tabs button { padding: .55rem 1.1rem; border: 1px solid rgba(160, 150, 200, .35); border-radius: 10px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.est__tabs button[aria-selected="true"] { background: rgba(139, 92, 246, .32); border-color: #a78bfa; }
+.est__tier { margin-top: .7rem; padding: .6rem .7rem; border-left: 3px solid #8b7fb0; background: rgba(160, 150, 200, .06); border-radius: 0 10px 10px 0; }
+.est__tier--plus { border-color: #8b5cf6; }
+.est__tier--king { border-color: #f4c869; background: rgba(244, 200, 105, .07); }
+.est__tier h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; margin-bottom: .45rem; }
+.est__tier h3 small { text-transform: none; letter-spacing: 0; opacity: .6; font-weight: 400; }
+.est__opts b { font-weight: inherit; }
+.est__opts .has-thumb span { display: flex; flex-direction: column; align-items: center; gap: .3rem; width: 6.2rem; padding: .35rem; text-align: center; font-size: .75rem; line-height: 1.2; height: 100%; }
+.est__thumb { display: block; width: 100%; height: 4.2rem; border-radius: 7px; background: center 62% / cover; }
+.est__thumb--face { width: 3.6rem; height: 3.6rem; background: 0 50% / auto 100%; }
+.est__locked { font-size: .85rem; color: #f4c869; }
 .est__grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .est__form fieldset { border: 0; margin: 0 0 1.4rem; padding: 0; }
 .est__form legend { font-weight: 600; margin-bottom: .5rem; }
@@ -11,8 +35,6 @@
 .est__opts span { display: inline-block; padding: .4rem .8rem; border: 1px solid rgba(160, 150, 200, .35); border-radius: 10px; font-size: .9rem; }
 .est__opts input:checked + span { border-color: #a78bfa; background: rgba(139, 92, 246, .28); }
 .est__opts input:focus-visible + span { outline: 2px solid #c4b5fd; outline-offset: 2px; }
-.est__art { width: 3.6rem; height: 3.6rem; padding: 0 !important; overflow: hidden; }
-.est__art img { width: 100%; height: 100%; display: block; }
 .est__colors { display: flex; gap: 1.5rem; }
 .est__colors input { display: block; width: 3.5rem; height: 2.4rem; background: none; border: 0; cursor: pointer; }
 .est__preview { position: sticky; top: 5.5rem; display: flex; flex-direction: column; gap: .8rem; }

@@ -163,7 +163,7 @@
 
   // ── Fichas ──
   const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const RINGS = { dorado: ['#8a5a12', '#f4c869', '#fff3cf'], arcano: ['#3b1d8f', '#8b5cf6', '#e2d6ff'], fuego: ['#8f1d0c', '#ff6a2b', '#ffd35c'], escarcha: ['#0f4c75', '#58b8e8', '#eafaff'], veneno: ['#14532d', '#4ade80', '#e5ffd0'], sangre: ['#3f0610', '#c81e3a', '#ff8a9b'] };
+  const RINGS = { dorado: ['#8a5a12', '#f4c869', '#fff3cf'], arcano: ['#3b1d8f', '#8b5cf6', '#e2d6ff'], fuego: ['#8f1d0c', '#ff6a2b', '#ffd35c'], escarcha: ['#0f4c75', '#58b8e8', '#eafaff'], veneno: ['#14532d', '#4ade80', '#e5ffd0'], sangre: ['#3f0610', '#c81e3a', '#ff8a9b'], sombra: ['#050308', '#4b2a6b', '#9a7bb8'], arcoiris: ['#ff5d73', '#4ade80', '#58b8e8'], real: ['#b8860b', '#fff1b8', '#ffffff'] };
   /** Marco animado del dueño de la ficha. */
   function cosmeticRing(c, name, x, y, r) {
     const [a, b, d] = RINGS[name];

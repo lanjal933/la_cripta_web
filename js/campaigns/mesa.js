@@ -91,7 +91,7 @@
           <button class="mc__portrait${S.ring(styleOf(cd.userId))}" type="button" data-select="${cd.linkId}" title="${isDm() ? 'Jugar con este personaje' : esc(ch.name)}">
             ${face(cd)}
           </button>
-          <div class="mc__id"><h3 class="mc__name">${esc(ch.name)}</h3><p class="mc__sub">${turn ? '▶ Su turno' : esc(ch.className || cd.player || '')}</p></div>
+          <div class="mc__id"><h3 class="mc__name">${esc(ch.name)}</h3>${S.title(styleOf(cd.userId))}<p class="mc__sub">${turn ? '▶ Su turno' : esc(ch.className || cd.player || '')}</p></div>
           <button class="mc-mini mc-mini--open" type="button" data-expand="${cd.linkId}" aria-label="Ver la ficha de ${esc(ch.name)}" title="Ver la ficha"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M15 9h3M15 13h3"/></svg></button>
         </header>
         ${hpHtml(cd)}
@@ -114,6 +114,7 @@
           </button>
           <div class="mc__id">
             <h3 class="mc__name">${esc(ch.name)}</h3>
+            ${S.title(styleOf(cd.userId))}
             <p class="mc__sub">Nv ${ch.level} · ${esc(ch.className || '')}</p>
             <p class="mc__sub">${esc(cd.player || '')} · ${esc(ch.origin)} · <span class="mc__dni">${esc(ch.shortId)}</span></p>
             ${cd.mine || isDm() ? `<button class="mesa-link mc__photo" type="button" data-photo="${cd.linkId}">${ch.portrait ? 'Cambiar foto' : 'Poner foto'}</button>` : ''}
