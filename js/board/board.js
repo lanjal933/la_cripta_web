@@ -36,6 +36,7 @@
 
   function apply(data) {
     view = data;
+    keepSteps();
     clock = data.serverNow - Date.now();
     if (data.dm) players = data.players;
     if (!data.scenes.some((s) => s.id === sceneId) || !data.dm) sceneId = data.dm ? (data.scenes.find((s) => s.id === data.active) || data.scenes[0]).id : data.scenes[0].id;
@@ -43,6 +44,49 @@
     if (selected && !tokenById(selected)) selected = null;
     document.title = `${data.campaignName} · Tablero`;
     renderAll();
+  }
+
+  // ── Mover sin esperar ──
+  // La ficha se mueve en pantalla al instante; los pasos que llegan mientras el servidor contesta van juntos en el siguiente envío.
+  const steps = new Map(); // ficha → { scene, sent, next }
+  function keepSteps() {
+    for (const [id, q] of steps) {
+      const t = tokenById(id), last = q.next[q.next.length - 1] || q.sent[q.sent.length - 1];
+      if (t && last) [t.x, t.y] = last;
+    }
+  }
+  function walk(t, points) {
+    if (viewAs) return toast('Estás mirando como un jugador: volvé a tu vista para cambiar algo.');
+    [t.x, t.y] = points[points.length - 1];
+    redraw();
+    const q = steps.get(t.id);
+    if (q) return void q.next.push(...points);
+    const fresh = { scene: sceneId, sent: [], next: [...points] };
+    steps.set(t.id, fresh);
+    flush(t.id, fresh);
+  }
+  async function flush(id, q) {
+    const post = (list) => apiClient.post(`${url}/ops`, { ops: [{ t: 'token.move', scene: q.scene, id, path: list }] });
+    let res = null;
+    while (q.next.length) {
+      q.sent = q.next.splice(0, 60);
+      try { res = await post(q.sent); } catch (e) {
+        // Algo frenó el recorrido: se avanza de a un paso hasta donde se pueda
+        const list = [...q.sent, ...q.next];
+        q.sent = []; q.next = [];
+        if (list.length > 1) for (const p of list) { try { await post([p]); } catch { break; } }
+        steps.delete(id);
+        toast(e.message);
+        return void load().catch(() => {});
+      }
+      // Si una escalera o un teleport la llevó a otro lado, lo que quedaba ya no vale
+      const now = res.view?.scenes.flatMap((s) => s.tokens).find((x) => x.id === id);
+      const end = q.sent[q.sent.length - 1];
+      q.sent = [];
+      if (now && !near([now.x, now.y], end, 2)) q.next = [];
+    }
+    steps.delete(id);
+    if (res?.view) apply(res.view);
   }
 
   /** Manda operaciones; si el servidor las rechaza, muestra por qué y vuelve a lo guardado. */
@@ -758,11 +802,7 @@
     } else if (d.kind === 'token' && d.moved) {
       const to = snapSpot([d.x, d.y], d.free || isFree(e));
       const t = tokenById(d.id);
-      if (t && !near(to, [t.x, t.y], 1)) {
-        t.x = to[0]; t.y = to[1];
-        redraw();
-        await send({ t: 'token.move', id: d.id, path: [...d.path.slice(1), to] });
-      }
+      if (t && !near(to, [t.x, t.y], 1)) walk(t, [...d.path.slice(1), to]);
     } else if (d.kind === 'draw') {
       preview = null;
       const step = Math.ceil(d.pts.length / 190) || 1;
@@ -823,7 +863,7 @@
     if (dir) {
       e.preventDefault();
       const t = tokenById(selected);
-      if (canControl(t)) { const g = scene().grid.size; send({ t: 'token.move', id: t.id, path: [[t.x + dir[0] * g, t.y + dir[1] * g]] }); }
+      if (canControl(t)) { const g = scene().grid.size; walk(t, [[t.x + dir[0] * g, t.y + dir[1] * g]]); }
       else { camera.x += dir[0] * 70; camera.y += dir[1] * 70; redraw(); }
     } else if (key === 'd') window.BoardTable.toggleDice();
     else if (key === 'h') window.BoardView.toggleAll();
@@ -886,7 +926,7 @@
     const mover = () => { const t = tokenById(selected); return canControl(t) ? t : myToken(); };
     window.BoardExtras.dpad(canControl(mover()), (x, y) => {
       const t = mover(), g = scene().grid.size;
-      if (canControl(t)) send({ t: 'token.move', id: t.id, path: [[t.x + x * g, t.y + y * g]] });
+      if (canControl(t)) walk(t, [[t.x + x * g, t.y + y * g]]);
     });
   }
 

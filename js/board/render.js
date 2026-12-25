@@ -3,6 +3,17 @@
   const G = window.BoardGeo;
   const images = new Map();
   /** Imagen cargada o null (avisa con `redraw` cuando llega). Acepta enlaces y subidas (asset:<id>). */
+  /** Los dibujos vectoriales del pack se pasan a píxeles una sola vez: redibujar el SVG en cada cuadro es lento. */
+  function flat(el) {
+    const w = el.naturalWidth || 0, h = el.naturalHeight || 0;
+    if (!w || !h) return el;
+    const k = Math.min(1, 1024 / Math.max(w, h));
+    const out = document.createElement('canvas');
+    out.width = Math.round(w * k); out.height = Math.round(h * k);
+    out.getContext('2d').drawImage(el, 0, 0, out.width, out.height);
+    return Object.assign(out, { naturalWidth: out.width, naturalHeight: out.height });
+  }
+
   function img(ref, redraw) {
     if (!ref) return null;
     const url = ref.startsWith('asset:') ? window.BoardAssets.data(ref.slice(6), redraw) : ref.replace(/^site:/, '../');
@@ -11,7 +22,7 @@
     if (!it) {
       it = { el: new Image(), ok: false, failed: false };
       it.el.referrerPolicy = 'no-referrer';
-      it.el.onload = () => { it.ok = true; redraw(); };
+      it.el.onload = () => { it.ok = true; if (/\/vtt\/.*\.svg$/.test(url)) it.el = flat(it.el); redraw(); };
       it.el.onerror = () => { it.failed = true; redraw(); };
       it.el.src = url;
       images.set(url, it);
@@ -315,6 +326,13 @@
     for (const r of floor.roofs || []) {
       if (r.gone) continue;
       const m = r.margin || 0, x = r.x - m, y = r.y - m, w = r.w + m * 2, h = r.h + m * 2;
+      // Sin huecos no hace falta componer aparte: se dibuja directo
+      const whole = !r.holes?.length && r.img && img(r.img, redraw);
+      if (whole) {
+        c.save(); c.globalAlpha = dm ? 0.45 : 1; turned(c, whole, x, y, w, h, r.rot); c.restore();
+        if (dm && glow(r.id)) { c.strokeStyle = '#a48bff'; c.lineWidth = 4; c.strokeRect(r.x, r.y, r.w, r.h); }
+        continue;
+      }
       const k = Math.min(1.5, 1200 / Math.max(w, h));
       const off = layer('roof', Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
       off.globalCompositeOperation = 'source-over';
