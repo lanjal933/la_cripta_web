@@ -116,7 +116,7 @@
     const paid = bot.extras ? '' : ' <em class="com-tag">Plan Grupo</em>';
     const locked = (saved) => (bot.extras || saved ? '' : 'disabled');
     const options = (map, value) => Object.entries(map).map(([v, label]) => `<option value="${v}" ${String(value) === v ? 'selected' : ''}>${label}</option>`).join('');
-    const ready = r.on && r.panelChannelId && r.approvalChannelId;
+    const ready = r.on && r.panelChannelId;
     return panel('Revisión de fichas', 'El jugador sube su ficha desde un botón, el bot la mira y alguien de tu equipo la aprueba en Discord o en la web.',
       `<form class="com-fields" data-form="revision">
       <fieldset class="com-checks"><legend>Estado</legend><label><input type="checkbox" name="on" ${r.on ? 'checked' : ''}><span>Revisión activada</span></label></fieldset>
@@ -125,13 +125,13 @@
       <label class="com-field">Reglas del PDF<select name="edition">${options({ 2014: 'D&D 2014', 2024: 'D&D 2024' }, r.edition)}</select><small>Solo cuando se pide únicamente Nivel20.</small></label>
       <label class="com-field">Nivel inicial<input type="number" name="level" min="0" max="20" value="${r.level}"><small>Solo con Nivel20. 0 = cualquiera.</small></label>
       ${select('panelChannelId', 'Canal del panel', channels, '#', 'Sin elegir', 'Donde queda el botón «Iniciar revisión».', r.panelChannelId)}
-      ${select('approvalChannelId', 'Canal de aprobación', channels, '#', 'Sin elegir', 'Donde llegan las fichas. Que solo lo vea tu equipo.', r.approvalChannelId)}
+      ${select('approvalChannelId', 'Canal de aprobación (opcional)', channels, '#', 'El mismo canal del panel', 'Sin elegir uno, la ficha y su PDF quedan a la vista donde se pide. Aprobar sigue siendo solo para tu equipo.', r.approvalChannelId)}
       <div class="com-field">A quién se llama${picker('ping', 'Roles', roles, r.pingRoleIds, '@', 'Nadie')}<small>Se mencionan cuando llega una ficha.</small></div>
       ${select('approvedRoleId', 'Rol al aprobar', roles, '@', 'Ninguno', 'El del bot tiene que estar por encima.', r.approvedRoleId)}
       <label class="com-field"><span>Texto del panel${paid}</span><textarea name="panelText" maxlength="1500" rows="3" ${locked(r.panelText)}>${esc(r.panelText)}</textarea></label>
       <label class="com-field"><span>Mensaje al aprobar${paid}</span><input name="approvedMessage" maxlength="500" value="${esc(r.approvedMessage)}" ${locked(r.approvedMessage)}><small>Se agrega al aviso privado del jugador.</small></label>
       <div class="com-row"><button type="submit" class="btn-primary">Guardar</button>${ready ? btn('publish', panelPending ? 'Panel en camino' : 'Publicar panel') : ''}</div>
-      <p class="craft-hint">El bot aplica los cambios en un minuto.${ready ? '' : ' Para publicar el panel: activá la revisión, elegí los dos canales y guardá.'}</p></form>`);
+      <p class="craft-hint">El bot aplica los cambios en un minuto.${ready ? '' : ' Para publicar el panel: activá la revisión, elegí el canal del panel y guardá.'}</p></form>`);
   }
 
   function anuncios() {

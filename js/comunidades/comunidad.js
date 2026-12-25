@@ -422,9 +422,9 @@
   // Lo que suma cada plan en el bot (los topes los aplica la API: lib/communityGame.js)
   const EXTRAS = {
     libre: ['Anuncios y recordatorios del bot', 'Monedas, /dar y expediciones desde Discord'],
-    grupo: ['Mensaje propio y resumen semanal', 'Ficha, moneda y nombres a tu gusto', 'Paneles de trabajar y buscar partida', 'Bóveda, 3 cofres y 100 objetos', 'Aprobación y puntaje de DMs'],
-    comunidad: ['Todo lo del bot de Grupo', 'Tienda en Discord y color de ficha', '10 cofres y 500 objetos'],
-    reino: ['Todo lo del bot de Comunidad', '1000 objetos en el catálogo']
+    grupo: ['Mensajes propios y resumen semanal', 'Moneda y nombres a tu gusto', 'Paneles de trabajar y buscar partida', 'Bóveda, 3 cofres y 100 objetos'],
+    comunidad: ['Todo lo del bot de Grupo', 'Ficha a medida: campos, color y privacidad', 'Tienda en Discord', 'Aprobación y puntaje de DMs', '6 cofres y 500 objetos'],
+    reino: ['Todo lo del bot de Comunidad', '10 cofres y 1000 objetos']
   };
 
   // Quien es dueño conecta su Patreon una vez y elige en qué comunidad vale

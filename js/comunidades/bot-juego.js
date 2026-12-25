@@ -3,7 +3,7 @@
 (function () {
   const FIELDS = { portrait: 'Retrato', race_class: 'Especie y clase', level_xp: 'Nivel y XP', abilities: 'Características', combat: 'PG, CA y velocidad', skills: 'Habilidades', spells: 'Conjuros', inventory: 'Inventario', coins: 'Monedas', n20: 'Enlace a Nivel20' };
   const PLAN = { 1: 'Plan Grupo', 2: 'Plan Comunidad' };
-  const CHESTS = [0, 3, 10, 10];
+  const CHESTS = [0, 3, 6, 10];
   const ITEMS = [0, 100, 500, 1000];
 
   window.CriptaBotGame = ({ esc, btn, panel, picker, select, getBot, patch, run, api, path, toast, isDirty }) => {
@@ -47,8 +47,8 @@
     function ficha() {
       const s = data().game.sheet;
       return panel('Ficha y /ver_pj', 'Qué muestra el bot cuando alguien pide una ficha, y quién puede pedirla.', `<form class="com-fields" data-form="ficha">
-        ${group('Qué se muestra', 1, `<div class="com-grid">${Object.entries(FIELDS).map(([key, label]) => check(`f:${key}`, label, s.fields.includes(key))).join('')}</div>`, tier() < 1 ? 'En el plan Libre el diseño es fijo.' : '')}
-        ${group('Quién la ve', 1, `${choose('who', 'Fichas ajenas', { todos: 'Las puede ver cualquiera', dm: 'Solo los DMs', dueno: 'Nadie más que su dueño' }, s.who)}${check('private', 'Responder solo a quien pide', s.private)}`)}
+        ${group('Qué se muestra', 2, `<div class="com-grid">${Object.entries(FIELDS).map(([key, label]) => check(`f:${key}`, label, s.fields.includes(key))).join('')}</div>`, tier() < 2 ? 'En los planes Libre y Grupo el diseño es fijo.' : '')}
+        ${group('Quién la ve', 2, `${choose('who', 'Fichas ajenas', { todos: 'Las puede ver cualquiera', dm: 'Solo los DMs', dueno: 'Nadie más que su dueño' }, s.who)}${check('private', 'Responder solo a quien pide', s.private)}`)}
         ${group('Color de la tarjeta', 2, input('color', 'Color', s.color, 'placeholder="#7b5ce8" maxlength="7"', 'Vacío = el color de la comunidad.'))}
         <p class="craft-hint">Para cargar fichas desde Nivel20 activá <code>/importar_pj</code> en Comandos y canales.</p>${save}</form>`);
     }
@@ -90,7 +90,7 @@
       return panel('Expediciones y DMs', 'Activá /expedicion_crear, /registrar_dm, /perfil_dm y /puntuar_dm en Comandos y canales.', `<form class="com-fields" data-form="expediciones">
         ${check('expeditionApproval', 'Las expediciones creadas en Discord las publica un admin', d.expeditionApproval)}
         ${group('Registro de DM', 0, `${role('roleId', 'Rol que se entrega', d.roleId, 'Ninguno', 'El del bot tiene que estar por encima.')}${questions}`, 'Sin preguntas propias se usan tres generales.')}
-        ${group('Aprobación y puntajes', 1, `${check('approval', 'Los registros de DM se aprueban', d.approval)}${channel('approvalChannelId', 'Canal de aprobación', d.approvalChannelId, 'Sin elegir', 'Aprueban el rol de Aprobador y los admins.')}${choose('ratings', 'Puntajes', { jugadores: 'Puntúa quien jugó con el DM', nadie: 'Apagados' }, d.ratings)}`)}
+        ${group('Aprobación y puntajes', 2, `${check('approval', 'Los registros de DM se aprueban', d.approval)}${channel('approvalChannelId', 'Canal de aprobación', d.approvalChannelId, 'Sin elegir', 'Aprueban el rol de Aprobador y los admins.')}${choose('ratings', 'Puntajes', { jugadores: 'Puntúa quien jugó con el DM', nadie: 'Apagados' }, d.ratings)}`)}
         ${save}</form>`);
     }
 
