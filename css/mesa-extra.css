@@ -90,3 +90,13 @@ body.mesa-body .rt-die.is-drop { opacity: .4; text-decoration: line-through; }
 .qk__btns button { padding: .3rem .65rem; border-radius: 8px; border: 1px solid rgb(var(--acc) / .55); background: rgb(var(--acc) / .14); color: inherit; font: inherit; font-size: .8rem; cursor: pointer; }
 .qk__horde { font-size: .85rem; margin-top: .4rem; }
 @media (prefers-reduced-motion: reduce) { .nt { animation: none; } }
+
+/* Imágenes que ya vienen, al elegir la foto del PJ */
+.photo__stock { align-self: stretch; justify-self: stretch; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.photo__find { width: 100%; min-width: 0; box-sizing: border-box; }
+.photo__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; max-height: 38vh; overflow-y: auto; padding: 4px; }
+.photo__opt { aspect-ratio: 1; padding: 0; border-radius: 50%; overflow: hidden; border: 2px solid transparent; background: #2a2140; cursor: pointer; }
+.photo__opt[hidden] { display: none; }
+.photo__opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo__opt:hover, .photo__opt[aria-pressed="true"] { border-color: #a48bff; }
+.mesa-dlg:has(.photo__stock) { overflow-x: hidden; }

@@ -29,6 +29,7 @@ function copy(file) {
 
 for (const k of ['objetos', 'suelos', 'calles', 'monstruos', 'tokensCenitales', 'npcs']) for (const x of manifest[k] || []) copy(x.archivo || x.cenital);
 for (const e of manifest.edificios || []) { copy(e.interior); copy(e.techo); }
+for (const p of manifest.personajes || []) copy(p.retrato);
 const houses = new Set((manifest.edificios || []).map((e) => e.id));
 for (const m of manifest.mapas || []) {
   copy(m.imagen);

@@ -444,13 +444,39 @@
     return c.toDataURL('image/jpeg', 0.82);
   }
 
+  /** Las imágenes que ya vienen: los héroes de la Cripta y los personajes del pack. */
+  async function stockPictures() {
+    const [heroes, pack] = await Promise.all([
+      Promise.resolve(Object.entries(window.CriptaStudio?.HEROES || {}).map(([id, name]) => ({ src: `../images/biblio/${id}.webp`, name }))),
+      fetch('../images/vtt/manifest.json').then((r) => r.json()).then((m) => m.personajes.map((p) => ({ src: `../images/vtt/${p.retrato}`, name: p.nombre }))).catch(() => [])
+    ]);
+    return [...pack, ...heroes];
+  }
+  /** Pasa una imagen del sitio al mismo formato chico que las subidas. */
+  async function fromSite(src) {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#2a2140'; g.fillRect(0, 0, 256, 256); // los retratos con transparencia no quedan negros
+    g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+
   function openPhoto(cd) {
     if (!canEdit(cd, 'portrait')) return toast('El DM desactivó el cambio de foto.', 'error');
     const pic = cd.character.portrait;
     const d = dialog(`Foto de ${cd.character.name}`, `
       <div class="photo">
         <span class="photo__view">${pic ? `<img src="${esc(pic)}" alt="">` : esc(initials(cd.character.name))}</span>
-        <label class="photo__pick">Elegir imagen<input type="file" accept="image/*" class="sr-only"></label>
+        <label class="photo__pick">Subir una imagen<input type="file" accept="image/*" class="sr-only"></label>
+        <div class="photo__stock">
+          <input type="search" class="photo__find" placeholder="Buscar: elfo, maga, bárbaro…" aria-label="Buscar entre las imágenes que ya vienen">
+          <div class="photo__grid" role="group" aria-label="Imágenes que ya vienen">Cargando…</div>
+        </div>
         <p class="mesa-note">Se recorta en cuadrado. Se usa en esta campaña.</p>
         <div class="photo__actions">
           ${cd.character.ownPicture ? '<button type="button" class="camp-btn camp-btn--ghost" data-drop>Quitar</button>' : ''}
@@ -467,6 +493,23 @@
       const file = e.target.files[0];
       if (!file) return;
       try { image = await shrink(file); } catch { return toast('No pude leer esa imagen.', 'error'); }
+      d.querySelector('.photo__view').innerHTML = `<img src="${image}" alt="Vista previa">`;
+      d.querySelector('[data-save]').disabled = false;
+    });
+    const grid = d.querySelector('.photo__grid');
+    const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    stockPictures().then((list) => {
+      grid.innerHTML = list.map((p) => `<button type="button" class="photo__opt" data-src="${esc(p.src)}" data-name="${esc(plain(p.name))}" title="${esc(p.name)}" aria-label="${esc(p.name)}" aria-pressed="false"><img src="${esc(p.src)}" alt="" loading="lazy" decoding="async"></button>`).join('');
+    });
+    d.querySelector('.photo__find').addEventListener('input', (e) => {
+      const q = plain(e.target.value.trim());
+      for (const b of grid.querySelectorAll('.photo__opt')) b.hidden = !b.dataset.name.includes(q);
+    });
+    grid.addEventListener('click', async (e) => {
+      const b = e.target.closest('.photo__opt');
+      if (!b) return;
+      try { image = await fromSite(b.dataset.src); } catch { return toast('No pude cargar esa imagen.', 'error'); }
+      for (const o of grid.querySelectorAll('.photo__opt')) o.setAttribute('aria-pressed', o === b);
       d.querySelector('.photo__view').innerHTML = `<img src="${image}" alt="Vista previa">`;
       d.querySelector('[data-save]').disabled = false;
     });
