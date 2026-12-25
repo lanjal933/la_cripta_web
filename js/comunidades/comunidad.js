@@ -415,10 +415,27 @@
     return `<p>${state}</p><div class="com-row"><a class="btn-primary" href="bot.html?c=${enc(slug)}">Configurar el bot</a></div>`;
   }
 
-  const LIMITS = { members: 'Miembros', openExpeditions: 'Expediciones abiertas', scenes: 'Escenas compartidas' };
+  const LIMITS = { members: 'Miembros', openExpeditions: 'Expediciones abiertas', scenes: 'Escenas compartidas', reviews: 'Revisiones de ficha este mes' };
   const day = (iso) => new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
   const perks = (p) => [`${p.members} miembros`, `${p.openExpeditions} expediciones abiertas a la vez`, `${p.scenes} escenas compartidas`, `${p.gallery} fotos de portada`,
-    ...(p.botExtras ? ['Mensaje propio en los anuncios', 'Resumen semanal del bot'] : ['Anuncios y recordatorios del bot'])];
+    `${p.reviews} revisiones de ficha por mes`, ...(EXTRAS[p.id] || [])];
+  // Lo que suma cada plan en el bot (los topes los aplica la API: lib/communityGame.js)
+  const EXTRAS = {
+    libre: ['Anuncios y recordatorios del bot', 'Monedas, /dar y expediciones desde Discord'],
+    grupo: ['Mensaje propio y resumen semanal', 'Ficha, moneda y nombres a tu gusto', 'Paneles de trabajar y buscar partida', 'Bóveda, 3 cofres y 100 objetos', 'Aprobación y puntaje de DMs'],
+    comunidad: ['Todo lo del bot de Grupo', 'Tienda en Discord y color de ficha', '10 cofres y 500 objetos'],
+    reino: ['Todo lo del bot de Comunidad', '1000 objetos en el catálogo']
+  };
+
+  // Quien es dueño conecta su Patreon una vez y elige en qué comunidad vale
+  function patreonRow({ patreon, plan }) {
+    if (!patreon?.enabled || !is('OWNER') || plan === 'global') return '';
+    if (!patreon.linked) return '<p class="craft-hint">Para activar el plan solo, <a href="estudio.html">conectá tu Patreon</a> y volvé a esta pantalla.</p>';
+    if (patreon.here) return '<p class="craft-hint">Esta comunidad se renueva sola con tu Patreon.</p>';
+    return patreon.paying
+      ? '<div class="com-row"><button type="button" class="btn-primary" data-do="patreonPlan">Usar mi Patreon acá</button></div><p class="craft-hint">Cubre una comunidad a la vez: si ya lo usás en otra, esa vuelve a Libre.</p>'
+      : '<p class="craft-hint">Tu Patreon está conectado, pero sin un plan de comunidad. Si recién te sumaste, <a href="estudio.html">volvé a conectarlo</a>.</p>';
+  }
 
   function planPanel() {
     const p = data.plan;
@@ -441,10 +458,10 @@
         <label>Meses<input name="months" type="number" min="1" max="24" value="1"></label>
         <button type="submit" class="btn-secondary">Activar a mano</button></form>` : '';
     const history = p.payments.length ? `<h3>Movimientos</h3><ul class="g-list small">${p.payments.map((m) => `<li><span>${esc(names[m.plan] || m.plan)}${m.months ? ` · ${m.months} ${m.months === 1 ? 'mes' : 'meses'}` : ''}
-        <small>${esc(day(m.createdAt))} · ${m.provider === 'manual' ? 'activado por Cripta20' : esc(m.provider)}</small></span></li>`).join('')}</ul>` : '';
+        <small>${esc(day(m.createdAt))} · ${m.provider === 'manual' ? 'activado por Cripta20' : m.provider === 'patreon' ? 'por Patreon' : esc(m.provider)}</small></span></li>`).join('')}</ul>` : '';
     return `<p class="com-linked"><b>${esc(current)}</b> ${p.plan !== 'libre' && p.until ? `<small>Hasta el ${esc(day(p.until))}</small>` : ''}</p>
       ${lapsed ? `<p class="com-warn" role="status">Tu plan venció el ${esc(day(p.until))}. No se borró nada; los extras están en pausa.</p>` : ''}
-      <ul class="com-usage">${meters}</ul>${offer}${manual}${history}`;
+      <ul class="com-usage">${meters}</ul>${offer}${patreonRow(p)}${manual}${history}`;
   }
 
   const inviteUrl = (code) => new URL(`comunidades.html?invitacion=${enc(code)}`, location.href).href;
@@ -667,6 +684,7 @@
 
   const ACTIONS = {
     close: () => $('modal').close(),
+    patreonPlan: () => run(() => api(`${path}/plan/patreon`, 'POST', {}), 'Tu Patreon ahora cubre esta comunidad'),
     retry: () => load(),
     share: () => ACTIONS.copy({ text: location.href.split('#')[0] }),
     agenda: async (d) => {

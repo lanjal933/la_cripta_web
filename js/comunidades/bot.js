@@ -11,13 +11,24 @@
     ver_pj: ['/ver_pj', 'Ver las fichas de la comunidad'],
     dar_xp: ['/dar_xp', 'Los DMs dan experiencia'],
     expediciones: ['/expediciones', 'Lista de próximas expediciones'],
-    unirme: ['/unirme', 'Entrar a la comunidad sin invitación']
+    unirme: ['/unirme', 'Entrar a la comunidad sin invitación'],
+    importar_pj: ['/importar_pj', 'Crear el personaje desde el PDF de Nivel20'],
+    bolsa: ['/bolsa', 'Ver monedas y objetos'],
+    dar: ['/dar', 'Los DMs entregan monedas, objetos y llaves'],
+    quitar: ['/quitar', 'Los DMs los quitan'],
+    regalar: ['/regalar', 'Regalar entre jugadores'],
+    boveda: ['/boveda', 'Guardar y retirar monedas'],
+    cofre: ['/cofre', 'Abrir cofres'],
+    expedicion_crear: ['/expedicion_crear', 'Los DMs crean expediciones desde Discord'],
+    registrar_dm: ['/registrar_dm', 'Anotarse como DM'],
+    perfil_dm: ['/perfil_dm', 'Ver el perfil de un DM'],
+    puntuar_dm: ['/puntuar_dm', 'Puntuar a un DM']
   };
   const REMINDERS = { 0: 'No recordar', 1: '1 hora antes', 3: '3 horas antes', 24: '1 día antes' };
   const DAYS = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+  const REQUIRES = { ambas: 'PDF de Nivel20 y ficha Cripta20', cripta: 'Solo la ficha Cripta20', nivel20: 'Solo el PDF de Nivel20' };
   const PERMS = { manage_roles: 'Gestionar roles', create_public_threads: 'Crear hilos públicos', send_messages_in_threads: 'Enviar mensajes en hilos' };
-  const SECTIONS = { inicio: 'Inicio', comandos: 'Comandos y canales', roles: 'Roles y permisos', anuncios: 'Anuncios' };
-  const SOON = ['Revisión de fichas', 'Ficha y /ver_pj', 'Economía e inventario', 'Paneles fijos', 'Cofres y bóvedas', 'Expediciones y DMs'];
+  const SECTIONS = { inicio: 'Inicio', comandos: 'Comandos y canales', roles: 'Roles y permisos', revision: 'Revisión de fichas', ficha: 'Ficha y /ver_pj', economia: 'Economía e inventario', paneles: 'Paneles fijos', cofres: 'Cofres y bóvedas', expediciones: 'Expediciones y DMs', anuncios: 'Anuncios' };
 
   let com, bot, dirty = false;
   let section = SECTIONS[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
@@ -37,8 +48,8 @@
       </fieldset></details>`;
   }
 
-  const select = (name, label, items, prefix, none, hint) => `<label class="com-field">${label}<select name="${name}"><option value="">${none}</option>
-    ${items.map((i) => `<option value="${esc(i.id)}" ${bot.link.settings[name] === i.id ? 'selected' : ''}>${esc(prefix + i.name)}${i.send === false ? ' (el bot no puede escribir)' : ''}</option>`).join('')}</select><small>${hint}</small></label>`;
+  const select = (name, label, items, prefix, none, hint, value = bot.link.settings[name]) => `<label class="com-field">${label}<select name="${name}"><option value="">${none}</option>
+    ${items.map((i) => `<option value="${esc(i.id)}" ${value === i.id ? 'selected' : ''}>${esc(prefix + i.name)}${i.send === false ? ' (el bot no puede escribir)' : ''}</option>`).join('')}</select><small>${hint}</small></label>`;
 
   const addLink = (label) => (bot.inviteUrl
     ? `<a class="btn-secondary" href="${esc(bot.inviteUrl)}" target="_blank" rel="noopener">${label}</a>`
@@ -70,7 +81,10 @@
         <ul><li>Responde solo los comandos que dejás activos, donde y para quien elijas.</li>
           <li>Publica anuncios, recordatorios y resumen en los canales que elegís.</li>
           <li>Lee los nombres de canales y roles para que puedas elegirlos acá.</li>
-          <li>Hoy no usa los permisos de roles ni de hilos: se piden para la revisión de fichas y los rangos.</li>
+          <li>Si activás la revisión de fichas, lee el PDF que sube cada jugador, lo publica en tu canal de aprobación y puede dar un rol al aprobar. No guarda el PDF.</li>
+          <li>Lleva las monedas, objetos y cofres de tu comunidad, y da el rol de DM que elijas.</li>
+          <li>Publica los paneles de trabajar, buscar partida y tienda donde le indiques.</li>
+          <li>Todavía no usa los permisos de hilos.</li>
           <li>No lee ni guarda conversaciones y no modera.</li>
           <li>No toca nada de La Cripta ni de otras comunidades.</li></ul></details>
       <div class="com-row">${btn('unlink', 'Desvincular servidor', 'com-link')}</div>`);
@@ -91,14 +105,40 @@
       `<form data-form="roles">
         <div class="com-cmd"><div><b>Dungeon Master</b><small>Usa los comandos de DM, como <code>/dar_xp</code>, sin cambiar su rol en la web. Hasta 10 roles.</small></div>
           ${picker('dm', 'Roles', roles, settings.dmRoleIds, '@', 'Ninguno')}</div>
-        <p class="craft-hint">Los permisos de Aprobador y de Tesorero aparecen acá cuando lleguen la revisión de fichas y la economía.</p>${save}</form>`);
+        <div class="com-cmd"><div><b>Aprobador de fichas</b><small>Aprueba o pide cambios en Discord. Los DM y admins de la comunidad ya pueden.</small></div>
+          ${picker('approver', 'Roles', roles, settings.approverRoleIds, '@', 'Ninguno')}</div>
+        <p class="craft-hint">El permiso de Tesorero aparece acá cuando llegue la economía.</p>${save}</form>`);
+  }
+
+  function revision() {
+    const { channels, roles, settings, panelPending } = bot.link;
+    const r = settings.review;
+    const paid = bot.extras ? '' : ' <em class="com-tag">Plan Grupo</em>';
+    const locked = (saved) => (bot.extras || saved ? '' : 'disabled');
+    const options = (map, value) => Object.entries(map).map(([v, label]) => `<option value="${v}" ${String(value) === v ? 'selected' : ''}>${label}</option>`).join('');
+    const ready = r.on && r.panelChannelId && r.approvalChannelId;
+    return panel('Revisión de fichas', 'El jugador sube su ficha desde un botón, el bot la mira y alguien de tu equipo la aprueba en Discord o en la web.',
+      `<form class="com-fields" data-form="revision">
+      <fieldset class="com-checks"><legend>Estado</legend><label><input type="checkbox" name="on" ${r.on ? 'checked' : ''}><span>Revisión activada</span></label></fieldset>
+      <label class="com-field">Qué se pide<select name="require">${options(REQUIRES, r.require)}</select><small>Con las dos, el bot compara el PDF contra la ficha.</small></label>
+      <label class="com-field">Si el bot encuentra errores<select name="onErrors">${options({ bloquear: 'El jugador corrige antes de seguir', avisar: 'Pasa igual, con los errores a la vista' }, r.onErrors)}</select></label>
+      <label class="com-field">Reglas del PDF<select name="edition">${options({ 2014: 'D&D 2014', 2024: 'D&D 2024' }, r.edition)}</select><small>Solo cuando se pide únicamente Nivel20.</small></label>
+      <label class="com-field">Nivel inicial<input type="number" name="level" min="0" max="20" value="${r.level}"><small>Solo con Nivel20. 0 = cualquiera.</small></label>
+      ${select('panelChannelId', 'Canal del panel', channels, '#', 'Sin elegir', 'Donde queda el botón «Iniciar revisión».', r.panelChannelId)}
+      ${select('approvalChannelId', 'Canal de aprobación', channels, '#', 'Sin elegir', 'Donde llegan las fichas. Que solo lo vea tu equipo.', r.approvalChannelId)}
+      <div class="com-field">A quién se llama${picker('ping', 'Roles', roles, r.pingRoleIds, '@', 'Nadie')}<small>Se mencionan cuando llega una ficha.</small></div>
+      ${select('approvedRoleId', 'Rol al aprobar', roles, '@', 'Ninguno', 'El del bot tiene que estar por encima.', r.approvedRoleId)}
+      <label class="com-field"><span>Texto del panel${paid}</span><textarea name="panelText" maxlength="1500" rows="3" ${locked(r.panelText)}>${esc(r.panelText)}</textarea></label>
+      <label class="com-field"><span>Mensaje al aprobar${paid}</span><input name="approvedMessage" maxlength="500" value="${esc(r.approvedMessage)}" ${locked(r.approvedMessage)}><small>Se agrega al aviso privado del jugador.</small></label>
+      <div class="com-row"><button type="submit" class="btn-primary">Guardar</button>${ready ? btn('publish', panelPending ? 'Panel en camino' : 'Publicar panel') : ''}</div>
+      <p class="craft-hint">El bot aplica los cambios en un minuto.${ready ? '' : ' Para publicar el panel: activá la revisión, elegí los dos canales y guardá.'}</p></form>`);
   }
 
   function anuncios() {
     const { channels, roles, settings, testPending } = bot.link;
     // Lo de plan pago se ve siempre; se bloquea solo si no hay plan ni algo guardado para quitar
     const locked = (saved) => (bot.extras || saved ? '' : 'disabled');
-    const paid = bot.extras ? '' : ' <em class="com-tag">Plan Gremio</em>';
+    const paid = bot.extras ? '' : ' <em class="com-tag">Plan Grupo</em>';
     return panel('Anuncios', 'Qué publica el bot por su cuenta.', `<form class="com-fields" data-form="anuncios">
       ${select('announceChannelId', 'Canal de anuncios', channels, '#', 'No anunciar', 'Las expediciones publicadas en la web se anuncian acá.')}
       ${select('pingRoleId', 'Rol a mencionar', roles, '@', 'Nadie', 'Se menciona en cada anuncio.')}
@@ -113,13 +153,15 @@
       <p class="craft-hint">El bot aplica los cambios en un minuto.</p></form>`);
   }
 
-  const RENDER = { inicio, comandos, roles: rolesSection, anuncios };
+  const RENDER = { inicio, comandos, roles: rolesSection, revision, anuncios };
+  // Ficha, economía, paneles, cofres y DMs viven en bot-juego.js
+  let game;
 
   function paint() {
     dirty = false;
     $('nav').hidden = false;
     $('nav').innerHTML = Object.entries(SECTIONS).map(([id, name]) => `<button type="button" data-section="${id}" ${id === section ? 'aria-current="page"' : ''}>${name}</button>`).join('')
-      + `<div class="com-soon"><span>Próximamente</span><ul>${SOON.map((s) => `<li>${s}</li>`).join('')}</ul></div>`;
+;
     // Sin servidor conectado, o antes de que el bot cuente sus canales, no hay nada que elegir
     const ready = bot.link && (section === 'inicio' || bot.link.seenAt);
     $('view').innerHTML = ready ? RENDER[section]()
@@ -169,7 +211,17 @@
       commands: Object.fromEntries(Object.keys(COMMANDS).map((k) => [k, f.elements[`on:${k}`].checked])),
       rules: Object.fromEntries(Object.keys(COMMANDS).map((k) => [k, { channels: checked(f, `ch:${k}`), roles: checked(f, `ro:${k}`) }]))
     }),
-    roles: (f) => patch({ dmRoleIds: checked(f, 'dm') }),
+    roles: (f) => patch({ dmRoleIds: checked(f, 'dm'), approverRoleIds: checked(f, 'approver') }),
+    revision: (f) => patch({
+      review: {
+        on: f.elements.on.checked,
+        level: Number(f.elements.level.value) || 0,
+        pingRoleIds: checked(f, 'ping'),
+        ...Object.fromEntries(['require', 'onErrors', 'edition', 'panelChannelId', 'approvalChannelId', 'approvedRoleId'].map((k) => [k, f.elements[k].value])),
+        // Un campo bloqueado por el plan no se manda
+        ...Object.fromEntries(['panelText', 'approvedMessage'].filter((k) => !f.elements[k].disabled).map((k) => [k, f.elements[k].value]))
+      }
+    }),
     anuncios: (f) => patch({
       announceChannelId: f.elements.announceChannelId.value,
       pingRoleId: f.elements.pingRoleId.value,
@@ -194,6 +246,8 @@
     reload: () => run(async () => null),
     'go-anuncios': () => go('anuncios'),
     'go-roles': () => go('roles'),
+    publish: () => (dirty ? toast('Guardá los cambios antes de publicar', 'error')
+      : run(() => api(`${path}/discord/review-panel`, 'POST', {}), 'El bot publica el panel en menos de un minuto')),
     test: () => run(() => api(`${path}/discord/test`, 'POST', {}), 'El bot publica la prueba en menos de un minuto'),
     code: async () => {
       try {
@@ -210,12 +264,19 @@
     }
   };
 
+  game = window.CriptaBotGame({ esc, btn, panel, picker, select, getBot: () => bot, patch, run, api, path, toast, isDirty: () => dirty });
+  Object.assign(RENDER, game.render);
+  Object.assign(FORMS, game.forms);
+  Object.assign(ACTIONS, game.actions);
+
   const page = document.querySelector('.com-page');
   page.addEventListener('click', (e) => {
     const nav = e.target.closest('[data-section]');
     if (nav) return go(nav.dataset.section);
     const el = e.target.closest('[data-do]');
-    if (el) ACTIONS[el.dataset.do](el.dataset);
+    if (!el) return;
+    if (el.dataset.do === 'addRow') dirty = true;
+    ACTIONS[el.dataset.do](el.dataset);
   });
   page.addEventListener('input', (e) => {
     if (!e.target.matches('[data-filter]')) return;
