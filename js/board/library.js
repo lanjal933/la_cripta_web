@@ -64,17 +64,53 @@
   const picked = new Set();
   const stopMulti = () => { multi = false; picked.clear(); };
   let api = null, list = null, folder = '', cat = null, source = 'all', query = '', searching = false, replacing = null;
+  const bottom = document.querySelector('.bottom');
 
   const refOf = (item) => (item.builtin ? item.id : `asset:${item.id}`);
-  const srcOf = (item) => (item.builtin ? item.id.replace(/^site:/, '../') : item.data);
+  const srcOf = (item) => (item.builtin ? item.id.replace(/^site:/, '../') : item.data || '');
+
+  // Las imágenes se piden juntas (hasta 40 por pedido) y, si el pedido falla, se reintenta solo.
+  const wanted = new Map(); // id → quiénes avisar cuando llegue
+  let queued = 0, tries = 0;
+  function fetchWanted() {
+    queued = 0;
+    const ids = [...wanted.keys()].filter((id) => !cache.get(id)).slice(0, 40);
+    if (!ids.length) return;
+    const waiting = new Map(ids.map((id) => [id, wanted.get(id)]));
+    ids.forEach((id) => wanted.delete(id));
+    apiClient.get(`${api.url}/images?ids=${ids.map(encodeURIComponent).join(',')}`).then((rows) => {
+      tries = 0;
+      rows.forEach((row) => cache.set(row.id, row.data));
+      new Set([...waiting.values()].flatMap((s) => [...s])).forEach((done) => done());
+      if (wanted.size) soon(0);
+    }).catch(() => {
+      for (const [id, set] of waiting) wanted.set(id, new Set([...set, ...(wanted.get(id) || [])]));
+      soon(Math.min(20000, 2000 * 2 ** tries++));
+    });
+  }
+  const soon = (ms) => { if (!queued) queued = setTimeout(fetchWanted, ms); };
 
   /** dataURL (o enlace) de una subida; si todavía no está, la pide y avisa con `redraw`. */
   function data(id, redraw) {
-    if (cache.has(id)) return cache.get(id);
-    cache.set(id, '');
-    apiClient.get(`${api.url}/images/${encodeURIComponent(id)}`).then((row) => { cache.set(id, row.data); redraw(); }).catch(() => {});
+    if (cache.get(id)) return cache.get(id);
+    if (!cache.has(id) || wanted.has(id)) {
+      cache.set(id, '');
+      if (!wanted.has(id)) wanted.set(id, new Set());
+      wanted.get(id).add(redraw);
+      soon(30);
+    }
     return '';
   }
+
+  /** La imagen de una subida, esperando si todavía no llegó. */
+  const ensure = (item) => (item.builtin || item.data ? Promise.resolve(item) : new Promise((done, fail) => {
+    const give = () => { clearTimeout(limit); done({ ...item, data: cache.get(item.id) }); };
+    const limit = setTimeout(() => fail(new Error('Esa imagen todavía no cargó. Probá de nuevo en unos segundos.')), 15000);
+    const ready = data(item.id, give);
+    if (ready) give();
+  }));
+  let repaint = 0;
+  const later = () => { if (!repaint) repaint = setTimeout(() => { repaint = 0; render(); }, 60); };
 
   /** Achica en el navegador sin recortar: el encuadre se elige después sobre la ficha. */
   async function shrink(file, max = 640) {
@@ -147,6 +183,7 @@
 
   /** Pone un elemento en el tablero según su categoría. */
   async function place(item, kind, at) {
+    if (!item.scene) item = await ensure(item);
     const ref = refOf(item);
     const g = api.grid().size;
     if (item.scene && !replacing) return item.asMap ? placeMap(item, at) : loadScene(item);
@@ -336,15 +373,16 @@
     }
     if (folder) {
       const f = folders().find((x) => x.id === folder);
-      return (f?.items || []).map((i) => (i.ref.startsWith('site:') ? { id: i.ref, name: i.name, builtin: true, kept: true } : { id: i.ref.slice(6), name: i.name, data: (list || []).find((x) => x.id === i.ref.slice(6))?.data || data(i.ref.slice(6), render), kept: true }));
+      return (f?.items || []).map((i) => (i.ref.startsWith('site:') ? { id: i.ref, name: i.name, builtin: true, kept: true } : { id: i.ref.slice(6), name: i.name, data: data(i.ref.slice(6), later), kept: true }));
     }
     if (cat === 'icons') return iconHits().slice(0, shown).map(iconItem);
-    const mine = (list || []).filter((x) => x.kind === cat);
+    const mine = (list || []).filter((x) => x.kind === cat).map((x) => ({ ...x, data: data(x.id, later) }));
     const all = source === 'mine' ? mine : source === 'builtin' ? BUILTIN[cat] || [] : [...mine, ...(BUILTIN[cat] || [])];
     return all.filter((x) => x.name.toLowerCase().includes(query.toLowerCase()));
   }
 
-  const thumb = (x) => `<figure draggable="true" data-img="${esc(x.id)}" class="${picked.has(x.id) ? 'is-picked' : ''}"><button type="button" data-lib="use" title="${esc(x.name)}"><img src="${esc(srcOf(x))}" alt="${esc(x.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button>${x.builtin || x.kept ? '' : `<button type="button" class="thumbs__del" data-lib="del" aria-label="Borrar ${esc(x.name)}">✕</button>`}${api.dm() && !replacing ? (x.kept ? `<button type="button" class="dock__keep" data-lib="take" title="Sacar de la carpeta" aria-label="Sacar ${esc(x.name)} de la carpeta">×</button>` : `<button type="button" class="dock__keep" data-lib="keep" title="Guardar en una carpeta" aria-label="Guardar ${esc(x.name)} en una carpeta">${icon('plus')}</button>`) : ''}</figure>`;
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  const thumb = (x) => `<figure draggable="true" data-img="${esc(x.id)}" class="${picked.has(x.id) ? 'is-picked' : ''}"><button type="button" data-lib="use" title="${esc(x.name)}"><img src="${esc(srcOf(x) || BLANK)}" alt="${esc(x.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button>${x.builtin || x.kept ? '' : `<button type="button" class="thumbs__del" data-lib="del" aria-label="Borrar ${esc(x.name)}">✕</button>`}${api.dm() && !replacing ? (x.kept ? `<button type="button" class="dock__keep" data-lib="take" title="Sacar de la carpeta" aria-label="Sacar ${esc(x.name)} de la carpeta">×</button>` : `<button type="button" class="dock__keep" data-lib="keep" title="Guardar en una carpeta" aria-label="Guardar ${esc(x.name)} en una carpeta">${icon('plus')}</button>`) : ''}</figure>`;
   const tile = (id, name) => `<button type="button" class="dock__folder" data-lib="open" data-id="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>${esc(name)}</span></button>`;
 
   function folderTiles() {
@@ -388,6 +426,8 @@
       <span class="sep"></span>${cats.map((c) => `<button type="button" class="tool" data-lib="cat" data-id="${c.id}" aria-pressed="${cat === c.id}" title="${c.name}" aria-label="${c.name}">${icon(c.icon)}</button>`).join('')}</div>`;
     const scrolled = box.querySelector('.dock__strip')?.scrollLeft || 0;
     box.innerHTML = `${multi && cat ? multiBar() : ''}${cat ? `<div class="dock__strip" aria-label="${CATS.find((c) => c.id === cat).name}">${strip()}</div>` : ''}${bar}`;
+    // Los pisos (y las salas del jugador) van arriba de la barra, no sueltos en una esquina
+    if (bottom) box.prepend(bottom);
     if (cat) box.querySelector('.dock__strip').scrollLeft = scrolled;
     const file = box.querySelector('input[type="file"]');
     if (file) file.onchange = (e) => addFiles(e.target.files);
@@ -404,10 +444,20 @@
     if (id === 'icons') { searching = true; render(); return loadIcons(); }
     render();
     if (list) return;
+    await loadList();
+  }
+  let listing = false;
+  async function loadList(attempt = 0) {
+    if (list || listing) return;
+    listing = true;
     try {
-      list = await apiClient.get(`${api.url}/images`);
-      list.forEach((x) => cache.set(x.id, x.data));
-    } catch (e) { list = []; toast(e.message); }
+      list = await patient(() => apiClient.get(`${api.url}/images?meta=1`));
+    } catch (e) {
+      // No se da por vacía: se vuelve a intentar sola
+      if (attempt === 0) toast('No pude traer tus imágenes; lo sigo intentando.');
+      setTimeout(() => loadList(attempt + 1), Math.min(30000, 3000 * (attempt + 1)));
+    }
+    listing = false;
     render();
   }
   function close() { cat = null; replacing = null; stopMulti(); render(); }

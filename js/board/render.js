@@ -23,7 +23,8 @@
       it = { el: new Image(), ok: false, failed: false };
       it.el.referrerPolicy = 'no-referrer';
       it.el.onload = () => { it.ok = true; if (/\/vtt\/.*\.svg$/.test(url)) it.el = flat(it.el); redraw(); };
-      it.el.onerror = () => { it.failed = true; redraw(); };
+      // Un corte pasajero no deja la imagen rota para siempre: a los pocos segundos se vuelve a intentar
+      it.el.onerror = () => { it.failed = true; setTimeout(() => { images.delete(url); redraw(); }, 8000); redraw(); };
       it.el.src = url;
       images.set(url, it);
     }
@@ -63,6 +64,40 @@
   const RANK = { map: 0, attach: 1, status: 2, token: 3, note: 4 };
   const layerOf = (t) => RANK[t.layer || (t.prop ? 'attach' : 'token')];
   /** Imagen recortada: llena el cuadro y se centra donde diga el recorte (para enfocar la cabeza). */
+  // ¿La imagen ya viene recortada (PNG/WebP con fondo transparente)? Entonces se dibuja tal cual, sin círculo.
+  const shapes = new WeakMap();
+  function isCutout(face) {
+    let known = shapes.get(face);
+    if (known !== undefined) return known;
+    known = false;
+    try {
+      const n = 32;
+      const cv = document.createElement('canvas');
+      const sheet = face.naturalWidth === face.naturalHeight * 12;
+      cv.width = cv.height = n;
+      const x = cv.getContext('2d', { willReadFrequently: true });
+      x.drawImage(face, 0, 0, sheet ? face.naturalHeight : face.naturalWidth || n, face.naturalHeight || n, 0, 0, n, n);
+      const px = x.getImageData(0, 0, n, n).data;
+      const clear = (cx, cy) => px[(cy * n + cx) * 4 + 3] < 40;
+      // Alcanza con que la mayoría de las esquinas sean transparentes
+      known = [[1, 1], [n - 2, 1], [1, n - 2], [n - 2, n - 2]].filter(([a, b]) => clear(a, b)).length >= 3;
+    } catch { /* imagen de otra web que no se deja leer: se trata como retrato */ }
+    shapes.set(face, known);
+    return known;
+  }
+
+  /** Vida: una barra recta debajo de la ficha. */
+  function lifeBar(c, t, r) {
+    const ratio = Math.max(0, Math.min(1, t.hp / t.hpMax));
+    const w = Math.max(24, r * 1.7), h = Math.max(5, r * 0.17), x = t.x - w / 2, y = t.y + r + 2;
+    c.fillStyle = 'rgba(12,8,20,.75)'; rounded(c, x - 1.5, y - 1.5, w + 3, h + 3, (h + 3) / 2); c.fill();
+    if (ratio > 0) {
+      c.fillStyle = ratio > 0.5 ? '#63d69a' : ratio > 0.2 ? '#f0b74a' : '#ff6b6b';
+      rounded(c, x, y, Math.max(h, w * ratio), h, h / 2); c.fill();
+    }
+    return h + 4;
+  }
+
   function cropped(c, face, x, y, d, crop, frame = 0) {
     let iw = face.naturalWidth || d;
     const ih = face.naturalHeight || d;
@@ -270,46 +305,48 @@
       c.fillStyle = halo; dot(c, t.x, t.y, reach); c.fill();
       if (!still) state.moving = true;
     }
-    c.shadowColor = active ? t.color : 'rgba(0,0,0,.45)';
-    c.shadowBlur = active ? 20 : 9;
-    c.shadowOffsetY = active ? 0 : 3;
-    c.fillStyle = t.color; dot(c, t.x, t.y, r); c.fill();
-    c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
-    c.save();
-    dot(c, t.x, t.y, r - 3); c.clip();
-    if (face) {
+    // Lo del jugador que lo eligió se anima; las criaturas, si el DM tiene el Estudio
+    const animate = !!face && !still && face.naturalWidth === face.naturalHeight * 12 && (ownerId ? !!state.styles?.[ownerId]?.animated : !!state.animate);
+    if (animate) state.moving = true;
+    const frameNo = animate ? Math.floor(Date.now() / 200) % 12 : 0;
+    const paint = () => {
+      c.save();
       c.translate(t.x, t.y); c.rotate(turn); c.scale(t.flip ? -1 : 1, 1); c.translate(-t.x, -t.y);
-      // Se anima lo del jugador que lo eligió; las criaturas, si el DM tiene el Estudio
-      const owner = ownerId;
-      const animate = !still && face.naturalWidth === face.naturalHeight * 12 && (owner ? !!state.styles?.[owner]?.animated : !!state.animate);
-      if (animate) state.moving = true;
-      cropped(c, face, t.x, t.y, r * 2, t.crop, animate ? Math.floor(Date.now() / 200) % 12 : 0);
+      cropped(c, face, t.x, t.y, r * 2, t.crop, frameNo);
+      c.restore();
+    };
+    const cutout = !!face && isCutout(face);
+    // Elegida o señalada: un óvalo de luz bajo los pies, sin tapar el dibujo
+    if (active || over) {
+      c.save();
+      c.fillStyle = active ? 'rgba(164,139,255,.32)' : 'rgba(255,255,255,.14)';
+      c.strokeStyle = active ? '#d9ccff' : 'rgba(255,255,255,.6)'; c.lineWidth = 2 / z;
+      c.beginPath(); c.ellipse(t.x, t.y + r * (cutout ? 0.62 : 0), r * 1.08, r * (cutout ? 0.5 : 1.08), 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.restore();
+    }
+    c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 9; c.shadowOffsetY = 3;
+    if (cutout) paint(); // la sombra sigue la silueta
+    else if (face) {
+      // Un retrato cuadrado se recorta redondo; no se le pone color de fondo
+      c.fillStyle = 'rgba(0,0,0,.55)'; dot(c, t.x, t.y, r - 2); c.fill();
+      c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
+      c.save(); dot(c, t.x, t.y, r - 2); c.clip(); paint(); c.restore();
+      c.strokeStyle = active ? '#fff' : 'rgba(255,255,255,.6)'; c.lineWidth = active ? 2.2 : 1; dot(c, t.x, t.y, r - 2); c.stroke();
     } else {
-      const shade = c.createRadialGradient(t.x - r / 3, t.y - r / 3, 0, t.x, t.y, r * 1.2);
-      shade.addColorStop(0, 'rgba(255,255,255,.28)'); shade.addColorStop(1, 'rgba(0,0,0,.25)');
-      c.fillStyle = shade; c.fillRect(t.x - r, t.y - r, r * 2, r * 2);
+      // Sin imagen: ficha de color con las iniciales
+      c.fillStyle = t.color; dot(c, t.x, t.y, r - 2); c.fill();
+      c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
       c.fillStyle = '#fff'; c.font = `700 ${r * 0.85}px Sora, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText((t.name || '?').slice(0, 2).toUpperCase(), t.x, t.y + 1);
     }
-    c.restore();
-    c.strokeStyle = active ? '#fff' : 'rgba(255,255,255,.75)'; c.lineWidth = active ? 2.5 : 1.2; dot(c, t.x, t.y, r - 2.5); c.stroke();
+    c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
     const frameRing = state.styles?.[ownerId]?.ring;
     if (frameRing && RINGS[frameRing]) { cosmeticRing(c, frameRing, t.x, t.y, r); if (!still) state.moving = true; }
     // Estados: un anillo de color por cada uno
-    (t.status || []).forEach((x, i) => { c.strokeStyle = x.color; c.lineWidth = 3.5; dot(c, t.x, t.y, r + 8 + i * 5); c.stroke(); });
-    // Vida: un arco fino por debajo de la ficha
-    if (t.hp !== undefined && t.hpMax > 0) {
-      const ratio = Math.max(0, Math.min(1, t.hp / t.hpMax));
-      const from = Math.PI * 0.82, to = Math.PI * 0.18;
-      c.lineCap = 'round'; c.lineWidth = 4.5;
-      c.strokeStyle = 'rgba(12,8,20,.65)'; c.beginPath(); c.arc(t.x, t.y, r + 3, from, to, true); c.stroke();
-      if (ratio > 0) {
-        c.strokeStyle = ratio > 0.5 ? '#63d69a' : ratio > 0.2 ? '#f0b74a' : '#ff6b6b';
-        c.beginPath(); c.arc(t.x, t.y, r + 3, from, from - (from - to) * ratio, true); c.stroke();
-      }
-    }
+    (t.status || []).forEach((x, i) => { c.strokeStyle = x.color; c.lineWidth = 3; dot(c, t.x, t.y, r + 2 + i * 5); c.stroke(); });
+    const bar = t.hp !== undefined && t.hpMax > 0 ? lifeBar(c, t, r + (t.status?.length || 0) * 5) : 0;
     c.restore();
-    const under = t.y + r + 8 + (t.status?.length || 0) * 5;
+    const under = t.y + r + 9 + bar + (t.status?.length || 0) * 5;
     if (t.name && state.show.names) pill(c, t.name, t.x, under, z, nameStyle(t));
     if ((active || over) && t.status?.length) pill(c, t.status.map((x) => x.name).join(' · '), t.x, under + (nameStyle(t).size + 11) / z, z, { size: 10 });
     // Los números solo al pasar por encima o al elegirla
@@ -541,19 +578,21 @@
     }
 
     // Capa Mapa: va debajo de todo lo demás
-    const onFloor = scene.tokens.filter((t) => t.floor === floor.id).map((t) => (state.drag?.id === t.id || state.drag?.ids?.includes(t.id) ? { ...t, x: t.x + state.drag.x - state.drag.ox, y: t.y + state.drag.y - state.drag.oy } : t));
+    const onFloor = scene.tokens.filter((t) => t.floor === floor.id);
     onFloor.sort((p, q) => layerOf(p) - layerOf(q));
     for (const t of onFloor) if (layerOf(t) === 0) token(c, state, t, floor, z);
 
     const lights = [...floor.lights, ...(floor.tokenLights || [])];
     glows(c, { lights });
     for (const d of floor.drawings) drawing(c, d, z, glow(d.id));
+    for (const d of state.liveDrawings || []) if (d.floor === floor.id) drawing(c, d, z, false);
 
     // Paredes (solo el DM las ve como líneas), puertas y ventanas
     for (const wall of floor.walls) {
       if (wall.kind === 'door') door(c, wall, z, glow(wall.id));
       else if (wall.kind === 'window') windowPane(c, wall, glow(wall.id));
       // Los muebles ya se ven dibujados: sus bordes solo aparecen al editar paredes
+      else if (wall.draw) continue; // la pared de un dibujo tangible: ya se ve el dibujo
       else if ((wall.prop || wall.kind === 'low') && state.mode !== 'wall' && !glow(wall.id)) continue;
       else {
         c.save();

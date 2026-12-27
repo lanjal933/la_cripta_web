@@ -1,7 +1,7 @@
 // Tablero virtual de una campaña (pages/tablero.html?c=CA-XXXXXX).
 // El servidor guarda el estado y decide qué puede ver y hacer cada uno; acá se dibuja y se mandan operaciones.
 (function () {
-  const { esc, tool, form, toast, icon } = window.BoardUI;
+  const { esc, tool, form, toast, icon, menu } = window.BoardUI;
   const G = window.BoardGeo;
   const R = window.BoardRender;
   const $ = (id) => document.getElementById(id);
@@ -20,7 +20,7 @@
   let selected = null, mode = 'move', drag = null, preview = null, measure = null, chain = [];
   let picking = null, pings = [], lasers = [], spells = [], casting = '', socket = null, hover = null, highlight = null, laserAt = 0, connected = false, frame = 0, typed = { id: '', n: 0 };
   const camera = { x: 560, y: 400, zoom: 0.8 };
-  const opts = { brush: 'reveal', wall: 'wall', draw: '#f5d76e', shape: 'free', wallShape: 'line', deco: 'silla', house: 'casa-roja', width: 4, fill: false, feet: 10, light: { feet: 20, color: '#ffc773', soft: true } };
+  const opts = { solid: true, brush: 'reveal', wall: 'wall', draw: '#f5d76e', shape: 'free', wallShape: 'line', deco: 'silla', house: 'casa-roja', width: 4, fill: false, feet: 10, light: { feet: 20, color: '#ffc773', soft: true } };
 
   const dm = () => !!view?.dm && !viewAs;
   const scene = () => view?.scenes.find((s) => s.id === sceneId) || view?.scenes.find((s) => s.id === view.active) || view?.scenes[0];
@@ -28,6 +28,85 @@
   const myToken = () => scene()?.tokens.find((t) => t.mine) || null;
   const tokenById = (id) => scene()?.tokens.find((t) => t.id === id) || null;
   const canControl = (t) => !!t && !viewAs && (view.dm || t.mine);
+  const isPj = (t) => !!(t.linkId || t.mine || (view.dm ? t.owners?.length : t.by));
+  let showFoes = false; // el DM puede desplegar las criaturas en la lista
+
+  // ─────────────── En vivo ───────────────
+  // Lo que alguien tiene en la mano se ve moverse, con su luz y su visión, sin esperar a que lo suelte.
+  const live = new Map(); // ficha → { x, y, at }
+  let liveDrawings = [], liveSent = 0;
+  function relight(f, l, x, y) {
+    l.poly = view.dm && !viewAs ? G.visibility([x, y], f.walls, l.r) : l.poly.map(([px, py]) => [px + x - l.x, py + y - l.y]);
+    l.x = x; l.y = y;
+  }
+  /** Corre una ficha (con lo que lleva pegado, su luz y lo que ve) en la copia local. */
+  function shift(id, x, y) {
+    const s = scene(), t = tokenById(id);
+    if (!t || (t.x === x && t.y === y)) return;
+    const dx = x - t.x, dy = y - t.y, f = s.floors.find((k) => k.id === t.floor);
+    if (f) {
+      for (const list of [f.tokenLights, f.lights]) for (const l of list || []) if (l.id === `t:${id}`) relight(f, l, x, y);
+      // La visión que mandó el servidor se corre con la ficha hasta que llegue la nueva
+      for (const e of f.sight || []) if (Math.abs(e.x - t.x) < 1 && Math.abs(e.y - t.y) < 1) relight(f, e, x, y);
+    }
+    const carry = (k) => { k.x += dx; k.y += dy; s.tokens.filter((c) => c.parent === k.id).forEach(carry); };
+    carry(t);
+  }
+  /** Después de recibir el estado guardado, lo que se está moviendo sigue donde está la mano. */
+  function keepLive() {
+    for (const [id, v] of live) { if (Date.now() - v.at > 900) live.delete(id); else shift(id, v.x, v.y); }
+    if (drag?.kind === 'token' && drag.moved) shift(drag.id, drag.x, drag.y);
+    else if (drag?.kind === 'drawing' && drag.moved) slideDrawing();
+    else if (drag?.kind === 'light' && drag.to) slideLight();
+  }
+  function slideDrawing() {
+    const d = floor().drawings.find((x) => x.id === drag.id);
+    if (d) d.pts = drag.pts.map(([x, y]) => [x + drag.by[0], y + drag.by[1]]);
+  }
+  function slideLight() {
+    const f = floor(), l = f.lights.find((x) => x.id === drag.id);
+    if (l && (l.x !== drag.to[0] || l.y !== drag.to[1])) relight(f, l, drag.to[0], drag.to[1]);
+  }
+  function emitLive(data) {
+    if (!socket || viewAs || Date.now() - liveSent < 60) return;
+    liveSent = Date.now();
+    socket.emit('board:live', { campaign: view.campaign, scene: scene().id, floor: floor().id, ...data });
+  }
+  function streamToken() {
+    const t = tokenById(drag.id);
+    if (!t || t.hidden) return;
+    // Con niebla, las criaturas del DM no se transmiten sueltas: el servidor decide quién las ve
+    if (!floor().fog.on || isPj(t)) emitLive({ kind: 'token', id: t.id, x: drag.x, y: drag.y });
+    // Con niebla o con luz propia se va guardando el recorrido, para que todos vean cambiar la luz
+    if ((floor().fog.on || t.light) && !viewAs && !drag.blocked && drag.pending.length && Date.now() - drag.sentAt > 450) {
+      drag.sentAt = Date.now();
+      drag.committed = true;
+      walk(t, drag.pending.splice(0), true);
+      shift(drag.id, drag.x, drag.y);
+    }
+  }
+  function onLive(p) {
+    if (p.campaign !== view.campaign || p.scene !== scene().id) return;
+    if (p.kind === 'token') {
+      if (drag?.id === p.id) return;
+      live.set(p.id, { x: p.x, y: p.y, at: Date.now() });
+      shift(p.id, p.x, p.y);
+    } else {
+      liveDrawings = [...liveDrawings.filter((d) => d.from !== p.from), { ...p.drawing, floor: p.floor, from: p.from, at: Date.now() }];
+      setTimeout(() => { liveDrawings = liveDrawings.filter((d) => Date.now() - d.at < 1100); redraw(); }, 1200);
+    }
+    redraw();
+  }
+  /** Contorno de un dibujo, para que el servidor le ponga paredes debajo. */
+  function outlineOf(pts, shape) {
+    const a = pts[0], b = pts[pts.length - 1];
+    if (shape === 'rect') return [a, [b[0], a[1]], b, [a[0], b[1]], a];
+    if (shape === 'line') return [a, b];
+    if (shape === 'circle') { const r = Math.hypot(b[0] - a[0], b[1] - a[1]); return Array.from({ length: 25 }, (_, i) => [a[0] + Math.cos((i / 24) * Math.PI * 2) * r, a[1] + Math.sin((i / 24) * Math.PI * 2) * r]); }
+    if (['diamond', 'triangle', 'hex', 'star'].includes(shape)) { const p = window.BoardExtras.shapePoints(shape, a, b); return [...p, p[0]]; }
+    const step = Math.max(1, Math.ceil((pts.length - 1) / 48));
+    return pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
+  }
 
   // ─────────────── Servidor ───────────────
 
@@ -37,13 +116,16 @@
   }
 
   function apply(data) {
+    // Si el DM cambió de sala, quien estaba mirando la anterior (otro DM) la sigue
+    if (view && data.active !== view.active && sceneId === view.active) { sceneId = data.active; floorId = null; selected = null; }
     view = data;
     keepSteps();
     clock = data.serverNow - Date.now();
     if (data.dm) players = data.players;
     if (!data.scenes.some((s) => s.id === sceneId) || !data.dm) sceneId = data.dm ? (data.scenes.find((s) => s.id === data.active) || data.scenes[0]).id : data.scenes[0].id;
     if (!scene().floors.some((f) => f.id === floorId)) floorId = (myToken()?.floor) || scene().floors[0].id;
-    if (selected && !tokenById(selected)) selected = null;
+    if (selected && !tokenById(selected) && !(data.dm && findItem(selected)) && !floor().drawings.some((d) => d.id === selected)) selected = null;
+    keepLive();
     document.title = `${data.campaignName} · Tablero`;
     renderAll();
   }
@@ -54,21 +136,21 @@
   function keepSteps() {
     for (const [id, q] of steps) {
       const t = tokenById(id), last = q.next[q.next.length - 1] || q.sent[q.sent.length - 1];
-      if (t && last) [t.x, t.y] = last;
+      if (t && last) shift(id, last[0], last[1]);
     }
   }
-  function walk(t, points) {
+  function walk(t, points, isLive = false) {
     if (viewAs) return toast('Estás mirando como un jugador: volvé a tu vista para cambiar algo.');
     [t.x, t.y] = points[points.length - 1];
     redraw();
     const q = steps.get(t.id);
-    if (q) return void q.next.push(...points);
-    const fresh = { scene: sceneId, sent: [], next: [...points] };
+    if (q) { q.live = isLive; return void q.next.push(...points); }
+    const fresh = { scene: sceneId || scene().id, sent: [], next: [...points], live: isLive };
     steps.set(t.id, fresh);
     flush(t.id, fresh);
   }
   async function flush(id, q) {
-    const post = (list) => apiClient.post(`${url}/ops`, { ops: [{ t: 'token.move', scene: q.scene, id, path: list }] });
+    const post = (list) => apiClient.post(`${url}/ops`, { ops: [{ t: 'token.move', scene: q.scene, id, path: list, live: q.live || undefined }] });
     let res = null;
     while (q.next.length) {
       q.sent = q.next.splice(0, 60);
@@ -78,6 +160,7 @@
         q.sent = []; q.next = [];
         if (list.length > 1) for (const p of list) { try { await post([p]); } catch { break; } }
         steps.delete(id);
+        if (drag?.id === id) drag.blocked = true;
         toast(e.message);
         return void load().catch(() => {});
       }
@@ -126,6 +209,7 @@
         window.CriptaFX.receive(fx);
         if (fx.type === 'spell' && fx.scene === scene().id) { spells.push({ ...fx, at: Date.now() }); redraw(); }
       });
+      socket.on('board:live', onLive);
       socket.on('board:ping', (p) => { if (p.campaign === view.campaign) addPing(p); });
       socket.on('board:laser', (p) => { if (p.campaign === view.campaign) addLaser(p.id, p.by, p.floor, p.pts, p); });
       socket.emit('campaign:join', view.campaign);
@@ -144,7 +228,7 @@
       frame = 0;
       if (!view) return;
       const X = window.BoardExtras, pref = X.prefs();
-      const moving = R.draw(canvas, { quality: pref.quality, calm: !pref.motion, roofDoors: pref.roofDoors, mapSel, styles: view.styles, animate: view.dmStudio && pref.motion, scene: scene(), floor: floor(), camera, dm: dm(), selected, group, hover, highlight, lasers, spells, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
+      const moving = R.draw(canvas, { quality: pref.quality, calm: !pref.motion, roofDoors: pref.roofDoors, mapSel, styles: view.styles, animate: view.dmStudio && pref.motion, scene: scene(), floor: floor(), camera, dm: dm(), selected, group, hover, highlight, lasers, spells, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, liveDrawings, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
       window.BoardMenu.place();
       // Los marcos, el clima y las fichas animadas se redibujan a unos 15 cuadros por segundo
       if (moving && !tick && !document.hidden) tick = setTimeout(() => { tick = 0; redraw(); }, pref.quality === 'baja' ? 160 : 66);
@@ -235,7 +319,7 @@
   }
   const hitThing = (p) => floor().things.find((t) => near(p, [t.x, t.y], scene().grid.size * 0.35));
   const hitPad = (p) => floor().pads.find((t) => near(p, [t.x, t.y], scene().grid.size * 0.42));
-  const hitWall = (p, kinds = ['wall', 'door', 'window']) => floor().walls.find((w) => kinds.includes(w.kind) && G.distToSegment(p, w.a, w.b) <= 10 / camera.zoom);
+  const hitWall = (p, kinds = ['wall', 'door', 'window']) => floor().walls.find((w) => !w.draw && kinds.includes(w.kind) && G.distToSegment(p, w.a, w.b) <= 10 / camera.zoom);
   const pick = (help, done) => { picking = done; toast(help); redraw(); };
   const hitLight = (p) => floor().lights.find((l) => near(p, [l.x, l.y], 16 / Math.min(1, camera.zoom)));
   const hitDrawing = (p) => floor().drawings.find((d) => {
@@ -682,6 +766,7 @@
     canvas.setPointerCapture(e.pointerId);
     canvas.focus({ preventScroll: true });
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2 && drag?.kind === 'token' && drag.moved) load().catch(() => {});
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); drag = null; preview = null; return; }
     const p = at(e);
     const pan = { kind: 'pan', sx: e.clientX, sy: e.clientY, cx: camera.x, cy: camera.y };
@@ -746,7 +831,7 @@
         // Lo que está en la capa Mapa se elige primero y recién después se arrastra, para no correrlo sin querer
         if (canControl(t) && !t.locked && (t.layer !== 'map' || wasSelected)) {
           const kids = (id) => scene().tokens.filter((x) => x.parent === id).flatMap((x) => [x.id, ...kids(x.id)]);
-          drag = { kind: 'token', id: t.id, ids: kids(t.id), x: t.x, y: t.y, ox: t.x, oy: t.y, path: [[t.x, t.y]], size: t.w ? Math.max(1, Math.round(t.w / scene().grid.size)) : t.size, noSnap: !!t.prop, moved: false };
+          drag = { kind: 'token', id: t.id, ids: kids(t.id), x: t.x, y: t.y, ox: t.x, oy: t.y, path: [[t.x, t.y]], pending: [], sentAt: Date.now(), size: t.w ? Math.max(1, Math.round(t.w / scene().grid.size)) : t.size, noSnap: !!t.prop, moved: false };
         } else drag = pan;
         renderSheet(); redraw();
         return;
@@ -757,6 +842,9 @@
       if (door) return void send({ t: 'door.toggle', id: door.id });
       const thing = hitThing(p);
       if (thing) return void openThing(thing);
+      // Los dibujos propios se agarran y se arrastran
+      const line = hitDrawing(p);
+      if (line && (dm() || line.mine)) { selected = line.id; drag = { kind: 'drawing', id: line.id, from: p, pts: line.pts, by: [0, 0] }; renderSheet(); redraw(); return; }
       // El DM puede elegir cualquier cosa del mapa para verla o borrarla
       const item = dm() && (hitWall(p, ['wall', 'window']) || hitPad(p) || hitDrawing(p) || [...floor().zones].reverse().find((z) => G.inRect(p, z)));
       selected = item ? item.id : null;
@@ -833,15 +921,30 @@
       sendLaser();
     } else if (drag.kind === 'light') {
       const l = floor().lights.find((x) => x.id === drag.id);
-      if (l) { const q = snapToken(p, 1, free); drag.moved = true; drag.to = q; const dx = q[0] - l.x, dy = q[1] - l.y; l.x = q[0]; l.y = q[1]; l.poly = l.poly.map(([x, y]) => [x + dx, y + dy]); }
+      if (l) {
+        drag.moved = true; drag.to = snapToken(p, 1, free); slideLight();
+        // Con niebla la luz se va guardando mientras se arrastra, para que los jugadores la vean moverse
+        if (floor().fog.on && Date.now() - (drag.sentAt || 0) > 450) { drag.sentAt = Date.now(); apiClient.post(`${url}/ops`, { ops: [{ t: 'light.update', scene: scene().id, floor: floor().id, id: drag.id, x: drag.to[0], y: drag.to[1] }] }).catch(() => {}); }
+      }
     } else if (drag.kind === 'token') {
       if (!drag.moved && Math.hypot(p[0] - drag.ox, p[1] - drag.oy) * camera.zoom < 4) return;
       drag.x = p[0]; drag.y = p[1]; drag.moved = true; drag.free = free || drag.noSnap;
       // El recorrido se guarda para que el servidor compruebe que no atraviesa paredes
       const last = drag.path[drag.path.length - 1];
-      if (!near(p, last, scene().grid.size * 0.8)) { drag.path.push(snapSpot(p, drag.free)); if (drag.path.length > 78) drag.path = drag.path.filter((_, i) => i % 2 === 0); }
+      if (!near(p, last, scene().grid.size * 0.8)) {
+        const q = snapSpot(p, drag.free);
+        drag.path.push(q); drag.pending.push(q);
+        if (drag.path.length > 78) drag.path = drag.path.filter((_, i) => i % 2 === 0);
+        if (drag.pending.length > 58) drag.pending = drag.pending.filter((_, i) => i % 2 === 1);
+      }
+      shift(drag.id, drag.x, drag.y);
+      streamToken();
     } else if (drag.kind === 'ruler') { const to = hitToken(p); measure.b = to ? [to.x, to.y] : snapToken(p, 1, free); measure.fb = to?.fly || 0; }
-    else if (drag.kind === 'draw') { if (opts.shape === 'free') drag.pts.push(p); else drag.pts = [drag.pts[0], p]; preview = { drawing: { pts: drag.pts, shape: opts.shape, color: opts.draw, width: opts.width, fill: opts.fill } }; }
+    else if (drag.kind === 'draw') { if (opts.shape === 'free') drag.pts.push(p); else drag.pts = [drag.pts[0], p]; preview = { drawing: { pts: drag.pts, shape: opts.shape, color: opts.draw, width: opts.width, fill: opts.fill } }; emitLive({ kind: 'draw', drawing: preview.drawing }); }
+    else if (drag.kind === 'drawing') {
+      if (!drag.moved && Math.hypot(p[0] - drag.from[0], p[1] - drag.from[1]) * camera.zoom < 5) return;
+      drag.moved = true; drag.by = [p[0] - drag.from[0], p[1] - drag.from[1]]; slideDrawing();
+    }
     else if (drag.kind === 'rect') preview = { rect: cellRect(drag.from, p, free) };
     else if (drag.kind === 'roof') preview = { rect: cellRect(drag.from, p, free) };
     else if (drag.kind === 'shape') { drag.pts = window.BoardExtras.shapePoints(opts.wallShape, drag.from, snapCorner(p, free)); preview = { line: [...drag.pts, drag.pts[0]] }; }
@@ -877,12 +980,23 @@
     } else if (d.kind === 'token' && d.moved) {
       const to = snapSpot([d.x, d.y], d.free || isFree(e));
       const t = tokenById(d.id);
-      if (t && !near(to, [t.x, t.y], 1)) walk(t, [...d.path.slice(1), to]);
+      if (t) {
+        const stayed = !d.committed && near(to, [d.ox, d.oy], 1);
+        shift(t.id, ...(stayed ? [d.ox, d.oy] : to));
+        if (!stayed) walk(t, d.committed ? [...d.pending, to] : [...d.path.slice(1), to]);
+        if (socket && !viewAs && !t.hidden && (!floor().fog.on || isPj(t))) socket.emit('board:live', { kind: 'token', campaign: view.campaign, scene: scene().id, floor: floor().id, id: t.id, x: t.x, y: t.y });
+      }
+    } else if (d.kind === 'drawing') {
+      if (d.moved) await send({ t: 'draw.move', id: d.id, dx: d.by[0], dy: d.by[1] });
+      renderSheet();
     } else if (d.kind === 'draw') {
       preview = null;
       const step = Math.ceil(d.pts.length / 190) || 1;
       const pts = d.pts.filter((_, i) => i % step === 0 || i === d.pts.length - 1);
-      if (pts.length > 1 && !near(pts[0], pts[pts.length - 1], 4 / camera.zoom) || pts.length > 3) await send({ t: 'draw.add', points: pts, color: opts.draw, shape: opts.shape, width: opts.width, fill: opts.fill });
+      if (pts.length > 1 && !near(pts[0], pts[pts.length - 1], 4 / camera.zoom) || pts.length > 3) {
+        const solid = dm() && opts.solid && opts.shape !== 'arrow';
+        await send({ t: 'draw.add', points: pts, color: opts.draw, shape: opts.shape, width: opts.width, fill: opts.fill, solid: solid || undefined, outline: solid ? outlineOf(pts, opts.shape) : undefined });
+      }
     } else if (d.kind === 'mapmove') {
       preview = null;
       if (d.by[0] || d.by[1]) await send({ t: 'map.move', id: d.id, dx: d.by[0], dy: d.by[1] });
@@ -913,10 +1027,15 @@
     redraw();
   }
   canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); drag = null; preview = null; redraw(); });
+  canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); if (drag?.moved) load().catch(() => {}); drag = null; preview = null; redraw(); });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerleave', () => { if (hover) { hover = null; redraw(); } });
-  canvas.addEventListener('dblclick', () => { if (mode === 'wall' && chain.length > 1) finishWall(); });
+  canvas.addEventListener('dblclick', (e) => {
+    if (mode === 'wall' && chain.length > 1) return finishWall();
+    // Doble clic sobre una ficha: el DM la edita
+    const t = mode === 'move' && dm() && hitToken(at(e));
+    if (t && !t.prop && t.layer !== 'note') editToken(t);
+  });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
@@ -943,6 +1062,7 @@
       if (canControl(t)) { const g = scene().grid.size; walk(t, [[t.x + dir[0] * g, t.y + dir[1] * g]]); }
       else { camera.x += dir[0] * 70; camera.y += dir[1] * 70; redraw(); }
     } else if (key === 'd') window.BoardTable.toggleDice();
+    else if (key === 'c') centerMine();
     else if (key === 'h') window.BoardView.toggleAll();
     else if (key === 'escape') { if (picking) { picking = null; redraw(); } else setMode('move'); }
     else if ((key === 'delete' || key === 'backspace') && !viewAs) { e.preventDefault(); if (selected) removeSelected(); else if (over) eraseAt(over); }
@@ -952,6 +1072,13 @@
   });
 
   // ─────────────── Paneles ───────────────
+
+  /** Lleva la cámara a la ficha elegida, o a la propia. */
+  function centerMine() {
+    const t = tokenById(selected) || myToken() || scene().tokens.find(isPj);
+    if (!t) return toast('Todavía no hay ningún personaje en esta sala.');
+    focus({ floor: t.floor, x: t.x, y: t.y });
+  }
 
   function renderAll() {
     renderHome(); window.BoardTable.refresh(); renderPlayers(); renderTop(); renderTools(); renderScenes(); renderSheet(); renderTimers(); renderDialog(); window.BoardLibrary.render();
@@ -963,18 +1090,23 @@
 
   function renderHome() {
     $('home').innerHTML = window.BoardView.zen() ? tool('unzen', 'eye', 'Mostrar todo (tecla H)')
-      : `${tool('exit', 'back', 'Volver a la campaña')}${tool('players', 'users', 'Fichas y jugadores')}${tool('view', 'eye', 'Elegir qué se ve (H oculta todo)')}`;
+      : `${tool('exit', 'back', 'Volver a la campaña')}${tool('players', 'users', 'Personajes y jugadores')}${tool('center', 'ring', 'Ir a mi ficha (tecla C)')}${tool('view', 'eye', 'Elegir qué se ve (H oculta todo)')}`;
   }
 
   function renderPlayers() {
-    const tokens = scene().tokens.filter((t) => !['map', 'status', 'note'].includes(t.layer));
+    const tokens = scene().tokens.filter((t) => !['map', 'status', 'note'].includes(t.layer) && !t.prop);
+    const pjs = tokens.filter(isPj), foes = tokens.filter((t) => !isPj(t));
     const floors = scene().floors;
-    const rows = tokens.map((t) => `<li><button type="button" class="row" data-do="pick" data-id="${t.id}"${selected === t.id ? ' aria-current="true"' : ''}>
-      <span class="dot" style="background:${esc(t.color)}"></span><span>${esc(t.name || '???')}${t.hidden ? ' (oculta)' : ''}</span>
-      <small>${floors.length > 1 ? esc(floors.find((f) => f.id === t.floor)?.name || '') : t.mine ? 'vos' : ''}</small></button></li>`).join('');
+    const list = (items) => items.map((t) => {
+      const life = t.hp !== undefined && t.hpMax > 0 ? Math.max(0, Math.min(100, (t.hp / t.hpMax) * 100)) : null;
+      return `<li><button type="button" class="row" data-do="pick" data-id="${t.id}"${selected === t.id ? ' aria-current="true"' : ''}>
+      <span class="dot" style="background:${esc(t.color)}"></span><span>${esc(t.name || '???')}${t.hidden ? ' (oculta)' : ''}${life === null ? '' : `<i class="life${life <= 20 ? ' life--low' : life <= 50 ? ' life--mid' : ''}"><b style="width:${life}%"></b></i>`}</span>
+      <small>${floors.length > 1 ? esc(floors.find((f) => f.id === t.floor)?.name || '') : t.mine ? 'vos' : ''}</small></button></li>`;
+    }).join('');
     const as = players ? `<label class="field">Ver el tablero como<select data-change="as"><option value="">DM (todo)</option>${players.map((p) => `<option value="${esc(p.id)}"${p.id === viewAs ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : '';
-    $('players').innerHTML = `<div class="panel__head"><h3>Fichas</h3>${dm() ? tool('token', 'token', 'Agregar ficha') : ''}</div>
-      <ul>${rows || '<li><small>Todavía no hay fichas en esta sala.</small></li>'}</ul>
+    $('players').innerHTML = `<div class="panel__head"><h3>Personajes</h3>${dm() ? tool('token', 'token', 'Agregar ficha') : ''}</div>
+      <ul>${list(pjs) || '<li><small>Todavía no hay personajes en esta sala.</small></li>'}</ul>
+      ${dm() && foes.length ? `<button type="button" class="btn foes" data-do="foes" aria-expanded="${showFoes}">${showFoes ? '▾' : '▸'} Criaturas (${foes.length})</button>${showFoes ? `<ul>${list(foes)}</ul>` : ''}` : ''}
       ${view.log.length ? `<h3>Registro</h3><ul>${view.log.slice(-4).map((l) => `<li><small>${esc(l.text)}</small></li>`).join('')}</ul>` : ''}${as}`;
   }
 
@@ -1054,7 +1186,7 @@
       html = `<h3>Dibujar</h3><div class="btns">${seg('shape', 'free', 'Libre')}${seg('shape', 'line', 'Línea')}${seg('shape', 'arrow', 'Flecha')}${seg('shape', 'rect', 'Rect.')}${seg('shape', 'circle', 'Círculo')}${seg('shape', 'diamond', 'Rombo')}${seg('shape', 'triangle', 'Triángulo')}${seg('shape', 'hex', 'Hexágono')}${seg('shape', 'star', 'Estrella')}</div>
         <div class="swatches">${['#f5d76e', '#ff5d73', '#63d69a', '#58b8e8', '#c084fc', '#ffffff'].map((c) => `<button type="button" class="swatch" data-do="swatch" data-kind="${c}" style="background:${c}" aria-pressed="${opts.draw === c}" aria-label="Color ${c}"></button>`).join('')}<input type="color" data-change="color" value="${opts.draw}" aria-label="Otro color"></div>
         <label class="field">Grosor<input type="range" min="2" max="16" data-change="width" value="${opts.width}"></label>
-        <label class="check"><input type="checkbox" data-change="fill"${opts.fill ? ' checked' : ''}> Rellenar las formas</label>${inventory('drawings')}`;
+        <label class="check"><input type="checkbox" data-change="fill"${opts.fill ? ' checked' : ''}> Rellenar las formas</label>${dm() ? `<label class="check"><input type="checkbox" data-change="solid"${opts.solid ? ' checked' : ''}> Tangible: frena fichas y vista (las flechas no)</label>` : ''}${inventory('drawings')}`;
     } else if (mode === 'zone') html = `<h3>Alturas</h3><p>Arrastrá sobre el terreno y después poné la altura.</p>${free}${inventory('zones')}`;
     else if (mode === 'pad') html = `<h3>Teleport</h3><p>Tocá la entrada y después la salida. Sirve entre pisos.</p>${inventory('pads')}`;
     else if (mode === 'erase') html = `<h3>Borrar</h3><p>Tocá algo del mapa, o borrá por categoría en este piso.</p>${dm() ? `<div class="btns">${Object.keys(CATS).filter((c) => listOf(c).length).map((c) => `<button type="button" class="btn btn--danger" data-do="clear" data-what="${c}">${CATS[c].title} (${listOf(c).length})</button>`).join('') || '<p>El piso está limpio.</p>'}</div>` : inventory('drawings')}`;
@@ -1088,7 +1220,7 @@
     pads: { title: 'Teleports', del: 'pad.remove', name: (p) => p.name },
     things: { title: 'Cofres, notas y palancas', del: 'thing.remove', name: (t) => t.name || { loot: 'Cofre', text: 'Nota', lever: 'Palanca', poi: 'Punto de interés' }[t.kind] }
   };
-  const listOf = (cat) => (cat === 'fog' ? floor().fog.shapes : floor()[cat]);
+  const listOf = (cat) => (cat === 'fog' ? floor().fog.shapes : cat === 'walls' ? floor().walls.filter((w) => !w.draw) : floor()[cat]);
   const findItem = (id) => Object.keys(CATS).map((cat) => ({ cat, item: listOf(cat).find((x) => x.id === id) })).find((x) => x.item);
 
   function inventory(cat) {
@@ -1108,6 +1240,7 @@
   function renderSheet() {
     renderPlayers();
     const box = $('sheet');
+    if (drag?.kind === 'drawing' && drag.moved) return;
     const t = tokenById(selected);
     const found = !t && dm() && selected && findItem(selected);
     if (found) {
@@ -1116,7 +1249,8 @@
       const zone = cat === 'zones' ? `<label class="field">Altura (pies, negativo = pozo)<input type="number" step="5" data-change="zfeet" value="${item.feet}"></label><label class="field">Etiqueta<input type="text" maxlength="40" data-change="zlabel" value="${esc(item.label)}"></label><label class="check"><input type="checkbox" data-change="zhidden"${item.hidden ? ' checked' : ''}> Invisible para los jugadores</label>` : '';
       const light = cat === 'lights' ? `<label class="field">Alcance (pies)<input type="number" min="5" step="5" data-change="lfeet" value="${item.feet}"></label><label class="field">Color<input type="color" data-change="lcolor" value="${item.color}"></label><label class="check"><input type="checkbox" data-change="lsoft"${item.soft ? ' checked' : ''}> Degradada en los bordes</label>` : '';
       const portal = cat === 'pads' ? `<label class="field">Nombre del portal<input type="text" data-change="pname" maxlength="40" value="${esc(item.name)}"></label><div class="btns"><button type="button" class="btn" data-do="pimg">Poner imagen</button>${item.img ? '<button type="button" class="btn" data-do="pnoimg">Quitar imagen</button>' : ''}</div>` : '';
-      box.innerHTML = `<div class="panel__head"><h3>${esc(name)}</h3><button type="button" class="btn" data-do="close">✕</button></div>${portal}${zone}${light}<button type="button" class="btn btn--danger" data-do="remove">Borrar</button>`;
+      const line = cat === 'drawings' && !item.text ? `<label class="check"><input type="checkbox" data-change="dsolid"${item.solid ? ' checked' : ''}> Tangible: frena fichas y vista</label><p><small>Arrastrala para moverla.</small></p>` : '';
+      box.innerHTML = `<div class="panel__head"><h3>${esc(name)}</h3><button type="button" class="btn" data-do="close">✕</button></div>${line}${portal}${zone}${light}<button type="button" class="btn btn--danger" data-do="remove">Borrar</button>`;
       box.hidden = false;
       return;
     }
@@ -1226,6 +1360,8 @@
   const actions = {
     exit: () => { location.href = `campanas.html?c=${encodeURIComponent(code)}`; },
     players: () => $('players').classList.toggle('open'),
+    center: centerMine,
+    foes: () => { showFoes = !showFoes; renderPlayers(); },
     // Tocar otra vez el puntero abre su personalización
     mode: (el) => { if (el.dataset.mode === 'ping' && mode === 'ping') return window.BoardExtras.pointerDialog(); setMode(el.dataset.mode); renderTop(); renderSheet(); },
     wallShape: (el) => { opts.wallShape = el.dataset.kind; chain = []; preview = null; renderOptions(); redraw(); },
@@ -1275,10 +1411,13 @@
     ttoggle: (el) => send({ t: 'timer.toggle', id: el.dataset.id }),
     tremove: (el) => send({ t: 'timer.remove', id: el.dataset.id }),
     scene: (el) => {
-      if (dm() && el.dataset.id === scene().id) return rename('scene', scene(), view.scenes.length > 1);
-      sceneId = el.dataset.id; floorId = null; selected = null; renderAll();
+      const id = el.dataset.id;
+      if (dm() && id === scene().id && id === view.active) return rename('scene', scene(), view.scenes.length > 1);
+      sceneId = id; floorId = null; selected = null; renderAll();
+      // La sala que elige el DM es la que ven todos
+      if (dm() && id !== view.active) send({ t: 'scene.activate', id }).then((r) => r && toast('Todos pasaron a esta sala.'));
     },
-    sceneadd: () => send({ t: 'scene.add' }).then((r) => { if (r?.scene) { sceneId = r.scene; floorId = null; renderAll(); } }),
+    sceneadd: () => send({ t: 'scene.add' }).then((r) => { if (r?.scene) { sceneId = r.scene; floorId = null; renderAll(); toast('Sala nueva: la ves solo vos. Tocá «Traer jugadores» cuando esté lista.'); } }),
     activate: () => send({ t: 'scene.activate', id: scene().id }),
     room: () => rename('scene', scene(), view.scenes.length > 1),
     floor: (el) => {
@@ -1304,6 +1443,8 @@
     color: (el) => { opts.draw = el.value; renderOptions(); },
     width: (el) => { opts.width = Number(el.value); },
     fill: (el) => { opts.fill = el.checked; },
+    solid: (el) => { opts.solid = el.checked; },
+    dsolid: (el) => { const d = floor().drawings.find((x) => x.id === selected); if (d) send({ t: 'draw.solid', id: d.id, on: el.checked, outline: outlineOf(d.pts, d.shape) }); },
     soft: (el) => send({ t: 'scene.update', id: scene().id, soft: el.checked }),
     ofeet: (el) => { opts.light.feet = Number(el.value) || 20; },
     ocolor: (el) => { opts.light.color = el.value; },
@@ -1323,6 +1464,17 @@
   document.addEventListener('change', (e) => {
     const el = e.target.closest('[data-change]');
     if (el && view) changes[el.dataset.change]?.(el);
+  });
+  // Clic derecho sobre una sala: prepararla sin mover a nadie
+  document.addEventListener('contextmenu', (e) => {
+    const el = e.target.closest?.('[data-do="scene"]');
+    if (!el || !view || !dm()) return;
+    e.preventDefault();
+    const id = el.dataset.id;
+    menu(e.clientX, e.clientY, [
+      ['Mirar solo yo', () => { sceneId = id; floorId = null; selected = null; renderAll(); }],
+      ['Nombre y ajustes', () => rename('scene', view.scenes.find((s) => s.id === id), view.scenes.length > 1)]
+    ]);
   });
   window.addEventListener('resize', redraw);
   // Al pasar por una fila de la lista se resalta en el mapa
