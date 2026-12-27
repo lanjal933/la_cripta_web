@@ -90,11 +90,20 @@
       <div class="com-row">${btn('unlink', 'Desvincular servidor', 'com-link')}</div>`);
   }
 
+  // Comandos que solo hacen algo desde cierto plan (1 Grupo, 2 Comunidad)
+  const PAID_COMMANDS = { cofre: 1, boveda: 1, puntuar_dm: 2 };
+
   function comandos() {
-    const { channels, roles, settings } = bot.link;
+    const { channels, roles, settings, tier } = bot.link;
+    const toggle = (key, name, what) => {
+      const min = PAID_COMMANDS[key];
+      const off = min && tier < min && !settings.commands[key];
+      const label = `<label class="com-cmd__on"><input type="checkbox" name="on:${key}" ${settings.commands[key] ? 'checked' : ''} ${off ? 'disabled' : ''}><span><code>${name}</code> ${what}${min ? window.CriptaPlans.tag(min, tier < min) : ''}</span></label>`;
+      return window.CriptaPlans.lock(label, min, off);
+    };
     return panel('Comandos y canales', 'Para cada comando: si está activo, en qué canales anda y quién puede usarlo. Quien administra el servidor no necesita el rol.',
       `<form data-form="comandos">${Object.entries(COMMANDS).map(([key, [name, what]]) => `<div class="com-cmd">
-          <label class="com-cmd__on"><input type="checkbox" name="on:${key}" ${settings.commands[key] ? 'checked' : ''}><span><code>${name}</code> ${what}</span></label>
+          ${toggle(key, name, what)}
           ${picker(`ch:${key}`, 'Canales', channels, settings.rules[key].channels, '#', 'Cualquiera')}
           ${picker(`ro:${key}`, 'Roles', roles, settings.rules[key].roles, '@', 'Todos')}</div>`).join('')}${save}</form>`);
   }
@@ -113,8 +122,9 @@
   function revision() {
     const { channels, roles, settings, panelPending } = bot.link;
     const r = settings.review;
-    const paid = bot.extras ? '' : ' <em class="com-tag">Plan Grupo</em>';
+    const paid = window.CriptaPlans.tag(1, !bot.extras);
     const locked = (saved) => (bot.extras || saved ? '' : 'disabled');
+    const lock = (html, saved) => window.CriptaPlans.lock(html, 1, !bot.extras && !saved);
     const options = (map, value) => Object.entries(map).map(([v, label]) => `<option value="${v}" ${String(value) === v ? 'selected' : ''}>${label}</option>`).join('');
     const ready = r.on && r.panelChannelId;
     return panel('Revisión de fichas', 'El jugador sube su ficha desde un botón, el bot la mira y alguien de tu equipo la aprueba en Discord o en la web.',
@@ -128,8 +138,8 @@
       ${select('approvalChannelId', 'Canal de aprobación (opcional)', channels, '#', 'El mismo canal del panel', 'Sin elegir uno, la ficha y su PDF quedan a la vista donde se pide. Aprobar sigue siendo solo para tu equipo.', r.approvalChannelId)}
       <div class="com-field">A quién se llama${picker('ping', 'Roles', roles, r.pingRoleIds, '@', 'Nadie')}<small>Se mencionan cuando llega una ficha.</small></div>
       ${select('approvedRoleId', 'Rol al aprobar', roles, '@', 'Ninguno', 'El del bot tiene que estar por encima.', r.approvedRoleId)}
-      <label class="com-field"><span>Texto del panel${paid}</span><textarea name="panelText" maxlength="1500" rows="3" ${locked(r.panelText)}>${esc(r.panelText)}</textarea></label>
-      <label class="com-field"><span>Mensaje al aprobar${paid}</span><input name="approvedMessage" maxlength="500" value="${esc(r.approvedMessage)}" ${locked(r.approvedMessage)}><small>Se agrega al aviso privado del jugador.</small></label>
+      ${lock(`<label class="com-field"><span>Texto del panel${paid}</span><textarea name="panelText" maxlength="1500" rows="3" ${locked(r.panelText)}>${esc(r.panelText)}</textarea></label>`, r.panelText)}
+      ${lock(`<label class="com-field"><span>Mensaje al aprobar${paid}</span><input name="approvedMessage" maxlength="500" value="${esc(r.approvedMessage)}" ${locked(r.approvedMessage)}><small>Se agrega al aviso privado del jugador.</small></label>`, r.approvedMessage)}
       <div class="com-row"><button type="submit" class="btn-primary">Guardar</button>${ready ? btn('publish', panelPending ? 'Panel en camino' : 'Publicar panel') : ''}</div>
       <p class="craft-hint">El bot aplica los cambios en un minuto.${ready ? '' : ' Para publicar el panel: activá la revisión, elegí el canal del panel y guardá.'}</p></form>`);
   }
@@ -138,17 +148,18 @@
     const { channels, roles, settings, testPending } = bot.link;
     // Lo de plan pago se ve siempre; se bloquea solo si no hay plan ni algo guardado para quitar
     const locked = (saved) => (bot.extras || saved ? '' : 'disabled');
-    const paid = bot.extras ? '' : ' <em class="com-tag">Plan Grupo</em>';
+    const paid = window.CriptaPlans.tag(1, !bot.extras);
+    const lock = (html, saved) => window.CriptaPlans.lock(html, 1, !bot.extras && !saved);
     return panel('Anuncios', 'Qué publica el bot por su cuenta.', `<form class="com-fields" data-form="anuncios">
       ${select('announceChannelId', 'Canal de anuncios', channels, '#', 'No anunciar', 'Las expediciones publicadas en la web se anuncian acá.')}
       ${select('pingRoleId', 'Rol a mencionar', roles, '@', 'Nadie', 'Se menciona en cada anuncio.')}
-      <label class="com-field"><span>Mensaje del anuncio${paid}</span><input name="announceText" maxlength="200" value="${esc(settings.announceText)}" placeholder="Ej.: Nueva misión en el tablón: {titulo}" ${locked(settings.announceText)}><small>Va arriba de la tarjeta. {titulo} se cambia por el nombre de la expedición.</small></label>
+      ${lock(`<label class="com-field"><span>Mensaje del anuncio${paid}</span><input name="announceText" maxlength="200" value="${esc(settings.announceText)}" placeholder="Ej.: Nueva misión en el tablón: {titulo}" ${locked(settings.announceText)}><small>Va arriba de la tarjeta. {titulo} se cambia por el nombre de la expedición.</small></label>`, settings.announceText)}
       <label class="com-field">Recordatorio<select name="reminderHours">${Object.entries(REMINDERS).map(([h, label]) => `<option value="${h}" ${settings.reminderHours === Number(h) ? 'selected' : ''}>${label}</option>`).join('')}</select><small>Cuánto antes de empezar avisa el bot.</small></label>
       ${select('reminderChannelId', 'Canal de recordatorios', channels, '#', 'El de anuncios', 'Para no llenar el canal de anuncios.')}
       <fieldset class="com-checks"><legend>En los recordatorios</legend>
         <label><input type="checkbox" name="mentionPlayers" ${settings.mentionPlayers ? 'checked' : ''}><span>Mencionar a quienes van</span></label></fieldset>
-      <label class="com-field"><span>Resumen semanal${paid}</span><select name="summaryDay" ${locked(settings.summaryDay !== null)}><option value="">No enviar</option>
-        ${DAYS.map((d, i) => `<option value="${i}" ${settings.summaryDay === i ? 'selected' : ''}>Los ${d}</option>`).join('')}</select><small>Las expediciones de los próximos 7 días, al mediodía de Argentina.</small></label>
+      ${lock(`<label class="com-field"><span>Resumen semanal${paid}</span><select name="summaryDay" ${locked(settings.summaryDay !== null)}><option value="">No enviar</option>
+        ${DAYS.map((d, i) => `<option value="${i}" ${settings.summaryDay === i ? 'selected' : ''}>Los ${d}</option>`).join('')}</select><small>Las expediciones de los próximos 7 días, al mediodía de Argentina.</small></label>`, settings.summaryDay !== null)}
       <div class="com-row"><button type="submit" class="btn-primary">Guardar</button>${settings.announceChannelId ? btn('test', testPending ? 'Prueba en camino' : 'Enviar mensaje de prueba') : ''}</div>
       <p class="craft-hint">El bot aplica los cambios en un minuto.</p></form>`);
   }

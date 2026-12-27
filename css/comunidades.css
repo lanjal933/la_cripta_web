@@ -476,3 +476,14 @@ body:has(> nav.is-hidden) .com-tabs { top: 0; }
 .com-item .com-check { margin: 0 0 0.6rem; }
 .com-cell { display: grid; gap: 0.3rem; font-size: 0.82rem; flex: var(--w, 1) 1 calc(var(--w, 1) * 5.5rem); min-width: 0; }
 .com-cell input { width: 100%; min-width: 0; padding: 0.55rem 0.65rem; font: inherit; font-size: 0.92rem; color: inherit; background: rgba(127, 127, 127, 0.08); border: 1px solid rgba(127, 127, 127, 0.3); border-radius: 0.5rem; }
+
+/* Funciones de pago: candado y bloque apagado que abre la ventana del plan */
+.com-lock { width: 0.95em; height: 0.95em; vertical-align: -0.1em; }
+.com-paid { display: inline-flex; align-items: center; gap: 0.3em; white-space: nowrap; }
+.com-paid:not(.is-off) { color: var(--ink-2); }
+.com-locked { position: relative; }
+.com-locked > :not(.com-locked__hit) { opacity: 0.45; }
+.com-locked__hit { position: absolute; inset: 0; width: 100%; background: transparent; border: 1px dashed transparent; border-radius: 8px; cursor: pointer; }
+.com-locked__hit:hover, .com-locked__hit:focus-visible { border-color: var(--rule-2); }
+.com-modal__gets { margin: 0; padding-left: 1.1rem; line-height: 1.8; }
+.com-does-list { margin: 0; padding-left: 1.2rem; line-height: 1.9; }

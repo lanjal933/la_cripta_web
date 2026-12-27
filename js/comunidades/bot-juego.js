@@ -2,17 +2,17 @@
 // bot.js les pasa lo que comparten; lo que no entra en el plan se ve, pero bloqueado.
 (function () {
   const FIELDS = { portrait: 'Retrato', race_class: 'Especie y clase', level_xp: 'Nivel y XP', abilities: 'Características', combat: 'PG, CA y velocidad', skills: 'Habilidades', spells: 'Conjuros', inventory: 'Inventario', coins: 'Monedas', n20: 'Enlace a Nivel20' };
-  const PLAN = { 1: 'Plan Grupo', 2: 'Plan Comunidad' };
   const CHESTS = [0, 3, 6, 10];
   const ITEMS = [0, 100, 500, 1000];
 
   window.CriptaBotGame = ({ esc, btn, panel, picker, select, getBot, patch, run, api, path, toast, isDirty }) => {
     const data = () => getBot().link;
     const tier = () => data().tier;
-    const tag = (min) => (tier() >= min ? '' : ` <em class="com-tag">${PLAN[min]}</em>`);
+    const { tag: mark, lock } = window.CriptaPlans;
+    const tag = (min) => (min ? mark(min, tier() < min) : '');
     const off = (min) => (tier() >= min ? '' : 'disabled');
     const save = '<div class="com-row"><button type="submit" class="btn-primary">Guardar</button></div><p class="craft-hint">El bot aplica los cambios en un minuto.</p>';
-    const group = (title, min, html, lead = '') => `<fieldset class="com-group" ${off(min)}><legend>${title}${tag(min)}</legend>${lead ? `<p class="craft-hint">${lead}</p>` : ''}${html}</fieldset>`;
+    const group = (title, min, html, lead = '') => lock(`<fieldset class="com-group" ${off(min)}><legend>${title}${tag(min)}</legend>${lead ? `<p class="craft-hint">${lead}</p>` : ''}${html}</fieldset>`, min, tier() < min);
 
     const input = (name, label, value, attrs = '', hint = '') => `<label class="com-field">${label}<input name="${name}" value="${esc(value ?? '')}" ${attrs}>${hint ? `<small>${hint}</small>` : ''}</label>`;
     const number = (name, label, value, max, hint) => input(name, label, value, `type="number" min="0" max="${max}"`, hint);
