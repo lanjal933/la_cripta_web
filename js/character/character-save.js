@@ -17,7 +17,7 @@
   function syncButtons() {
     const mode = characterState.mode;
     $('saveCommunityBox').classList.toggle('hidden', mode !== 'CRIPTA' || !!editing || $('saveCommunity').options.length < 2);
-    const illegal = mode === 'CRIPTA' && criptaErrors().length > 0;
+    const illegal = (mode === 'CRIPTA' && criptaErrors().length > 0) || missingErrors().length > 0;
     $('saveSubmitBtn').textContent = mode === 'CRIPTA' ? 'Guardar y mandar a revisión' : 'Guardar personaje';
     $('saveDraftBtn').classList.toggle('hidden', mode !== 'CRIPTA');
     if (editing) {
@@ -74,6 +74,10 @@
     }
     if (mode === 'CRIPTA' && criptaErrors().length) {
       CriptaUI.toast('La ficha todavía no es legal para la Cripta: revisá el resumen.', 'error');
+      return;
+    }
+    if (missingErrors().length) {
+      CriptaUI.toast(`Te falta completar la ficha: ${missingErrors()[0]}`, 'error');
       return;
     }
     showNameError('');

@@ -473,8 +473,16 @@ function abilityErrors() {
         if (cost !== null && cost > RULES.POINT_BUY_BUDGET) errors.push(`Gastaste ${cost} de ${RULES.POINT_BUY_BUDGET} puntos`);
     }
     errors.push(...RULES.racialChoiceErrors(raceObj(), ab.racial));
+    // En una ficha nueva no queda compra de puntos a medias (las ya creadas se editan igual que antes)
+    if (!editing && ab.method === 'pointbuy') {
+        const spent = RULES.pointBuyCost(ab.base);
+        if (spent !== null && spent < RULES.POINT_BUY_BUDGET) errors.push(`Te faltan ${RULES.POINT_BUY_BUDGET - spent} puntos por repartir`);
+    }
     return errors;
 }
+
+// Al crear, ningún paso se saltea vacío (ni en modo Libre). Al editar valen las reglas de siempre.
+const mustComplete = () => cripta() || !editing;
 
 function renderAbilities() {
     const ab = characterState.abilities;
@@ -588,7 +596,7 @@ function renderAbilities() {
 
     const errors = abilityErrors();
     if (cripta() && Object.values(scores).some((v) => v > 20)) errors.push('Ninguna característica puede pasar de 20');
-    setNextState('phaseAbilities', errors, { blocking: cripta() || errors.some((e) => /Asigná/.test(e)) });
+    setNextState('phaseAbilities', errors, { blocking: mustComplete() || errors.some((e) => /Asigná/.test(e)) });
 }
 
 // ─────────────── Paso 5: competencias ───────────────
@@ -695,7 +703,7 @@ function renderSkills() {
         s.fightingStyle = r.value; renderSkills(); saveProgress();
     }));
 
-    setNextState('phaseSkills', skillStepErrors(), { blocking: cripta() });
+    setNextState('phaseSkills', skillStepErrors(), { blocking: mustComplete() });
 }
 
 function skillStepErrors() {
@@ -800,7 +808,7 @@ function renderSpells() {
         renderSpells(); saveProgress();
     }));
 
-    setNextState('phaseSpells', RULES.spellErrors(currentBuild(), scores), { blocking: cripta() });
+    setNextState('phaseSpells', RULES.spellErrors(currentBuild(), scores), { blocking: mustComplete() });
 }
 
 // ─────────────── Paso 7: idiomas ───────────────
@@ -847,6 +855,13 @@ function renderLanguages() {
         if (i > -1) picks.splice(i, 1); else if (picks.length < additionalCount) picks.push(l);
         renderLanguages(); saveProgress();
     }));
+    setNextState('phase4', languageErrors(), { blocking: !editing });
+}
+
+function languageErrors() {
+    if (editing) return [];
+    const missing = parseLanguages().additionalCount - characterState.additionalLanguages.length;
+    return missing > 0 ? [`Elegí ${missing === 1 ? 'un idioma más' : `${missing} idiomas más`}`] : [];
 }
 
 // ─────────────── Paso 8: equipo ───────────────
@@ -879,7 +894,14 @@ function parseEquipment() {
     } else {
         bgText.split(',').map((i) => i.trim()).filter(Boolean).forEach((item) => equipment.push({ item, source: 'Trasfondo' }));
     }
-    return { equipment, choices };
+    // Van al final de la lista para no correr las elecciones ya guardadas en un borrador
+    const fixed = equipment.filter((e) => {
+        const options = e.item.split(/\s+[oO]\s+/).map((x) => x.trim()).filter(Boolean);
+        if (options.length < 2) return true;
+        choices.push({ source: e.source, options: options.map((x) => x.charAt(0).toUpperCase() + x.slice(1)) });
+        return false;
+    });
+    return { equipment: fixed, choices };
 }
 
 // "Un arma marcial a tu elección", "dos armas sencillas", "cualquier arma cuerpo a cuerpo marcial"…
@@ -956,7 +978,7 @@ function renderEquipment() {
         else delete characterState.weaponPicks[sel.dataset.slot];
         renderEquipment(); saveProgress();
     }));
-    setNextState('phase5', equipmentErrors(), { blocking: cripta() });
+    setNextState('phase5', equipmentErrors(), { blocking: mustComplete() });
 }
 
 function equipmentErrors() {
@@ -1024,20 +1046,28 @@ function criptaErrors() {
     });
 }
 
+// Lo que quedó sin elegir en cualquier paso (por ejemplo, al volver atrás y cambiar de raza o clase)
+function missingErrors() {
+    if (editing) return [];
+    const scores = finalScores();
+    return [...abilityErrors(), ...skillStepErrors(), ...RULES.spellErrors(currentBuild(), scores), ...languageErrors(), ...equipmentErrors()];
+}
+
 // ─────────────── Paso 9: resumen ───────────────
 
 function renderFinalSummary() {
     const sheet = buildCharacterSheet();
     const d = RULES.deriveSheet({ level: 1, sheet });
-    const errors = cripta() ? criptaErrors() : [];
+    const missing = missingErrors();
+    const errors = [...new Set([...(cripta() ? criptaErrors() : []), ...missing])];
     const stat = (label, value) => `<div class="rounded bg-bg-panel px-3 py-2 text-center"><div class="col-label">${label}</div><div class="text-2xl tabular">${value}</div></div>`;
 
     let html = '';
     if (errors.length) {
         html += `<div class="rounded-lg border border-red-400/40 bg-red-400/5 p-5" role="alert">
-            <h3 class="font-title text-xl text-red-200 mb-2">La ficha todavía no es legal para la Cripta</h3>
+            <h3 class="font-title text-xl text-red-200 mb-2">${cripta() ? 'La ficha todavía no es legal para la Cripta' : 'A tu ficha le faltan datos'}</h3>
             <ul class="list-disc list-inside text-sm text-red-100 space-y-1">${errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>
-            <p class="text-sm text-silver-soft mt-3">Volvé a los pasos anteriores para corregirla, o guardala como personaje Libre.</p>
+            <p class="text-sm text-silver-soft mt-3">Volvé a los pasos anteriores para completarla.</p>
         </div>`;
     }
     html += `<div class="bg-bg-card rounded-lg p-6">
