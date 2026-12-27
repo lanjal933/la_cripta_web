@@ -386,6 +386,19 @@
   }
 
   let throwSeq = 0;
+  // Tiradas de los demás: caen en tu bandeja con sus dados. Ataque y daño llegan juntos, así que se agrupan.
+  const inbox = new Map(); // usuario → tiradas recién llegadas
+  function incoming(r) {
+    if (inbox.has(r.userId)) return void inbox.get(r.userId).push(r);
+    inbox.set(r.userId, [r]);
+    setTimeout(async () => {
+      const batch = inbox.get(r.userId);
+      inbox.delete(r.userId);
+      if (!styles?.[r.userId]) await loadStyles();
+      showResult(...batch);
+    }, 200);
+  }
+
   /** Tira los dados en la bandeja y muestra el total cuando frenan. */
   function showResult(...rolls) {
     const list = diceOf(rolls);
@@ -394,7 +407,7 @@
     const box = $('mesaResult');
     box.classList.remove('is-on');
     box.innerHTML = '<p class="sr-only">Tirando…</p>';
-    $('mesaTray').scrollIntoView({ block: 'nearest' });
+    if (rolls[0]?.userId === state.me?.id) $('mesaTray').scrollIntoView({ block: 'nearest' }); // lo ajeno no te mueve la página
     let shown = false;
     const show = () => { if (!shown && seq === throwSeq) { shown = true; writeResult(rolls); } };
     window.MesaDados.roll(list, styleOf(rolls[0]?.userId)).then(show);
@@ -813,14 +826,26 @@
     renderDiceBar();
     validateFormula();
     bind();
-    loadRolls().catch((e) => toast(errText(e), 'error'));
+    // Al entrar queda a la vista la última tirada de la mesa
+    loadRolls().then(async () => {
+      const last = state.rolls[0];
+      if (!last || last.context?.voided || throwSeq) return;
+      if (!styles) await loadStyles();
+      if (!throwSeq) showResult(last);
+    }).catch((e) => toast(errText(e), 'error'));
 
     setLive(false);
     window.CriptaFX.dock({ ref });
     window.MesaExtra.init({ ref, dialog, card: () => cardOf(state.selected), mode: () => $('mesaMode').value, reload: loadTable, add: (r) => { if (addRoll(r)) renderHistory(); }, show: showResult });
     A.connect(ref, {
       status: setLive,
-      roll: (r) => { if (addRoll(r)) { renderHistory(); window.MesaExtra.onRoll(r, state.me?.id); } },
+      roll: (r) => {
+        const fresh = !state.rollIds.has(r.id);
+        if (!addRoll(r)) return;
+        renderHistory();
+        window.MesaExtra.onRoll(r, state.me?.id);
+        if (fresh && r.userId !== state.me?.id) incoming(r);
+      },
       fx: (fx) => window.CriptaFX.receive(fx),
       table: (p) => loadTable().then(() => { if (p?.settings && !isDm()) { state.rolls = []; state.rollIds.clear(); return loadRolls(); } }).then(() => window.MesaConsole?.refresh(p?.content ? null : p?.linkId)).then(() => window.MesaCombat?.refresh()).catch(() => {}),
       // Combate: la línea, y la consola del PJ mostrado (economía del turno)

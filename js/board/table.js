@@ -37,7 +37,7 @@
       <ol class="dice__log" aria-label="Últimas tiradas"></ol>`;
     document.body.appendChild(panel);
     panel.querySelector('[data-mesa]').href = `mesa.html?c=${encodeURIComponent(api.code)}`;
-    panel.querySelector('[data-close]').addEventListener('click', () => toggleDice(false));
+    panel.querySelector('[data-close]').addEventListener('click', () => { closedByHand = true; toggleDice(false); });
     panel.addEventListener('change', (e) => { const k = e.target.dataset.o; if (k) dice[k] = e.target.value; });
     panel.addEventListener('click', (e) => { const b = e.target.closest('[data-die]'); if (b) roll(Number(b.dataset.die)); });
   }
@@ -70,8 +70,47 @@
   }
 
   function addRoll(r) {
+    if (!panel) return;
     rolls = [r, ...rolls.filter((x) => x.id !== r.id)].slice(0, 12);
     paintLog();
+  }
+
+  const facesOf = (r) => {
+    const faces = [];
+    for (const t of r.terms || []) {
+      if (t.kind !== 'dice') continue;
+      for (const value of t.results) faces.push({ sides: t.sides, value });
+      for (const value of t.dropped || []) faces.push({ sides: t.sides, value, dropped: true });
+    }
+    return faces;
+  };
+
+  // Los dados de cada persona, con su personalización
+  let styles = null;
+  async function styleOf(userId) {
+    if (!styles?.[userId]) {
+      try { styles = Object.fromEntries((await apiClient.get(`/campaigns/${encodeURIComponent(api.code)}/styles`)).users.map((u) => [u.id, u])); } catch { styles = {}; }
+    }
+    return styles[userId] || {};
+  }
+
+  let throwSeq = 0, closedByHand = false;
+  /** La tirada de otra persona: se abre la bandeja (en pantallas anchas) y caen sus dados. */
+  async function watch(r) {
+    const fresh = !rolls.some((x) => x.id === r.id);
+    addRoll(r);
+    if (!fresh || r.userId === api.view().me || r.context?.voided) return;
+    const faces = facesOf(r);
+    if (!faces.length) return;
+    const wide = window.matchMedia('(min-width: 761px)').matches;
+    if ((!panel || panel.hidden) && wide && !closedByHand) await toggleDice(true);
+    if (!panel || panel.hidden) return toast(`${r.character?.name || r.user}: ${num(r.total)} (${r.formula})`);
+    addRoll(r);
+    const seq = ++throwSeq, out = panel.querySelector('.dice__result');
+    out.textContent = '…';
+    await load3d();
+    if (window.MesaDados) await window.MesaDados.roll(faces, await styleOf(r.userId));
+    if (seq === throwSeq) out.textContent = `${r.character?.name || r.user}: ${r.formula} = ${num(r.total)}`;
   }
 
   async function roll(sides) {
@@ -83,16 +122,12 @@
         formula: `${count}d${sides}${mod ? ` ${mod > 0 ? '+' : '-'} ${Math.abs(mod)}` : ''}`,
         mode: sides === 20 ? dice.mode || undefined : undefined, visibility: dice.vis, linkId: dice.linkId || undefined
       });
-      const faces = [];
-      for (const t of r.terms || []) {
-        if (t.kind !== 'dice') continue;
-        for (const value of t.results) faces.push({ sides: t.sides, value });
-        for (const value of t.dropped || []) faces.push({ sides: t.sides, value, dropped: true });
-      }
+      const faces = facesOf(r);
+      const seq = ++throwSeq;
       out.textContent = '…';
       await load3d();
       if (window.MesaDados && !panel.hidden) await window.MesaDados.roll(faces, await window.CriptaStudio.worn());
-      out.textContent = `${r.formula} = ${num(r.total)}`;
+      if (seq === throwSeq) out.textContent = `${r.formula} = ${num(r.total)}`;
       addRoll(r);
     } catch (e) { out.textContent = e.message; }
   }
@@ -151,7 +186,7 @@
     init(options) { api = options; },
     toggleDice, openBag, openRules,
     isDiceOpen: () => !!panel && !panel.hidden,
-    onRoll(p) { if (p.campaign === api.code && panel && !panel.hidden) addRoll(p.roll); },
+    onRoll(p) { if (p.campaign === api.code) watch(p.roll).catch(() => {}); },
     refresh() { if (panel && !panel.hidden) paintWho(); }
   };
 })();
