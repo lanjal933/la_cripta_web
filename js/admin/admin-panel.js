@@ -195,6 +195,7 @@
             <button class="camp-btn camp-btn--ghost" type="button" data-studio="1" data-tier="1">+1 mes Plus</button> <button class="camp-btn camp-btn--ghost" type="button" data-studio="1" data-tier="2">+1 mes Plus King</button>
             ${studioOn(u) ? `<span class="camp-hint">${u.studioTier === 2 ? 'Plus King' : 'Plus'} hasta el ${fmt(u.studioUntil)}</span> <button class="camp-btn camp-btn--ghost adm-danger" type="button" data-studio="0">Quitar</button>` : ''}
             <button class="camp-btn camp-btn--ghost" type="button" data-history>Historial</button>
+            ${self ? '' : '<button class="camp-btn camp-btn--ghost adm-danger" type="button" data-logout>Cerrar sesiones</button>'}
           </span>
         </li>`;
     }
@@ -209,14 +210,20 @@
       } : {
         title: `Cambiar el rol de ${name}`,
         body: `De ${ROLE_LABEL[from]} a ${ROLE_LABEL[role]}. ${ROLE_HELP[role]} Escribí el motivo (queda en la auditoría):`,
-        confirmLabel: 'Cambiar rol', danger: from === 'ADMIN', reason: true, reasonLabel: 'Motivo (queda en la auditoría)'
+        confirmLabel: from === 'ADMIN' ? 'Quitar ADMIN' : 'Cambiar rol', danger: from === 'ADMIN', reason: true, reasonLabel: 'Motivo (queda en la auditoría)'
       });
       if (!ok.ok) return;
       try {
-        await api.adminSetRole(row.dataset.user, role, ok.reason || '', isAdmin);
+        await api.adminSetRole(row.dataset.user, role, ok.reason || '', isAdmin || from === 'ADMIN');
         toast(`${name} ahora es ${ROLE_LABEL[role]}.`);
         load();
       } catch (e) { toast(errText(e), 'error'); }
+    }
+    async function logout(row) {
+      const ok = await confirm({ title: `Cerrar las sesiones de ${row.dataset.name}`, body: 'Va a tener que volver a entrar en todos sus dispositivos. No cambia su contraseña ni su rol.', confirmLabel: 'Cerrar sesiones', danger: true });
+      if (!(ok === true || ok?.ok)) return;
+      try { await api.adminLogout(row.dataset.user); toast(`Se cerraron las sesiones de ${row.dataset.name}.`); }
+      catch (e) { toast(errText(e), 'error'); }
     }
     async function historyOf(row) {
       const d = dialog(`Historial de roles · ${row.dataset.name}`, '<ul class="camp-list" data-h><li class="camp-empty">Cargando…</li></ul>', false);
@@ -236,6 +243,7 @@
       if (e.target.closest('[data-apply]')) change(row, $('[data-new-role]', row).value, false);
       if (e.target.closest('[data-admin]')) change(row, 'ADMIN', true);
       if (e.target.closest('[data-history]')) historyOf(row);
+      if (e.target.closest('[data-logout]')) logout(row);
     });
     form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 200); });
     form.addEventListener('submit', (e) => { e.preventDefault(); load(); });

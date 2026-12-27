@@ -123,6 +123,7 @@ class APIClient {
   }
   adminSummary() { return this.get('/admin/summary'); }
   adminUsers(q = '', role = '') { return this.get(`/admin/users${this.adminQuery({ q, role })}`); }
+  adminLogout(id) { return this.post(`/admin/users/${encodeURIComponent(id)}/logout`, {}); }
   adminRoleHistory(id) { return this.get(`/admin/users/${encodeURIComponent(id)}/roles`); }
   adminSetRole(id, role, reason, confirmAdmin = false) {
     return this.put(`/admin/users/${encodeURIComponent(id)}/role`, { role, reason, confirmAdmin });
