@@ -160,7 +160,7 @@
       var team = state.serving;
       state.ball = { x: x, y: backRow(team), h: SERVE_HEIGHT, last: team };
       state.pending = null;
-      info('Saca el ' + TN[team] + ': la pelota aparece en su última fila a ' + SERVE_HEIGHT + ' pies.');
+      info('Saca el ' + TN[team] + ': la pelota aparece al fondo de su campo, a ' + SERVE_HEIGHT + ' pies.');
       beginTurn(team, true);
     }
 
@@ -301,7 +301,8 @@
     }
 
     function doGolpe(p, r, o) {
-      if (r.natural === 1 || r.total <= 4) {
+      r.ok = !(r.natural === 1 || r.total <= 4);
+      if (!r.ok) {
         info('El golpe sale mal y la pelota cae.', { actor: p.id });
         return scorePoint(other(p.team), p.name + ' falló un Golpe de varita.');
       }
@@ -312,6 +313,7 @@
 
     function doPush(p, r, kind, o) {
       var t = r.total;
+      r.ok = t > 5;
       if (t <= 5) { info('La varita no alcanza a mover la pelota.', { actor: p.id }); return; }
       var n = t <= 10 ? 3 : t <= 19 ? 4 : 5;
       launch(p, n, t >= 20, o);
@@ -381,6 +383,7 @@
 
     function doPreparar(p, r) {
       var b = state.ball;
+      r.ok = r.total > 5;
       if (r.total <= 5) {
         b.h -= 5;
         if (b.h <= 0) { b.h = 0; info('La pelota se desarma y toca el suelo.'); return scorePoint(other(p.team), p.name + ' falló Preparar.'); }
@@ -396,6 +399,8 @@
     function doReinvocar(p, r, target) {
       state.reinvocarUsed[p.team] = true;
       var b = state.ball;
+      r.ok = r.total > 5;
+      r.medias = r.ok && r.total <= 14;
       if (r.total <= 5) { info('La pelota tiembla, pero no cambia de lugar.'); return; }
       var dest = { x: target.x, y: target.y };
       if (r.total <= 14) {

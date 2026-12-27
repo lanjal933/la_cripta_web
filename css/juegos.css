@@ -188,3 +188,5 @@ body.is-sending .hist-accion { opacity: 0.6; pointer-events: none; }
 .hist-accion > * { box-sizing: border-box; max-width: 100%; }
 #salaChatForm input { flex: 1 1 auto; min-width: 0; width: 100%; }
 #salaChatForm button { flex: 0 0 auto; width: auto; }
+main.sala.is-tablero { max-width: 86rem; }
+.sala.is-tablero .sala-tablero.cx { max-width: none; }

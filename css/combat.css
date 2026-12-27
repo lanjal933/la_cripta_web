@@ -285,6 +285,8 @@ body[data-scenario] { min-height: 100vh; }
 .ch-cell--b { background-color: rgb(var(--c-tint) / 0.04); }
 .ch-cell--net-above { box-shadow: inset -1px -1px 0 var(--rule), inset 0 -2px 0 var(--ink-2); }
 .ch-cell--net-below { box-shadow: inset -1px -1px 0 var(--rule), inset 0 2px 0 var(--ink-2); }
+.ch-court.is-wide .ch-cell--net-above { box-shadow: inset -1px -1px 0 var(--rule), inset 2px 0 0 var(--ink-2); }
+.ch-court.is-wide .ch-cell--net-below { box-shadow: inset -1px -1px 0 var(--rule), inset -3px 0 0 var(--ink-2); }
 .ch-lives { position: absolute; bottom: 4%; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; }
 .ch-lives i { width: 4px; height: 4px; border-radius: var(--radius, 12px); background: var(--brass); }
 .ch-ball {
@@ -357,3 +359,30 @@ body[data-scenario] { min-height: 100vh; }
 .ch-court .cx-cell--valid { background-color: rgb(255 214 90 / .34); }
 .ch-court .cx-token__seal { box-shadow: 0 0 0 2px #fff, 0 4px 8px rgb(0 0 0 / .6); }
 .ch-court .cx-token--foe .cx-token__seal { box-shadow: 0 0 0 2px #a77bff, 0 4px 8px rgb(0 0 0 / .6); }
+
+/* ── Cancha acostada en PC y dados sobre el tablero ── */
+.ch-pista { position: relative; margin: 0 auto; max-width: 30rem; }
+.ch-pista .ch-court { max-width: 100%; }
+.ch-pista.is-wide { max-width: min(100%, calc((100vh - 11rem) * 2)); min-width: min(100%, 34rem); }
+/* El dibujo de la arena es vertical: se gira para que acompañe a la cancha acostada */
+.ch-court.is-wide { background-image: none; overflow: hidden; }
+.ch-court.is-wide::before { content: ''; position: absolute; width: calc(var(--h) / var(--w) * 100%); height: calc(var(--w) / var(--h) * 100%); left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); background: linear-gradient(rgb(14 10 24 / .35), rgb(14 10 24 / .35)), url('../images/vtt/mapas/arena-gladiadores.webp') center / cover; }
+.ch-dados { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .6rem; padding: .7rem; box-sizing: border-box; background: rgb(8 6 14 / .72); border-radius: var(--radius, 12px); color: #f6f1ff; text-align: center; animation: ch-entra .25s var(--ease-out, ease) both; }
+.ch-dados[hidden] { display: none; }
+.ch-dados__mesa { width: 100%; max-width: 26rem; flex: 0 1 11rem; min-height: 6.5rem; }
+.ch-dados__mesa canvas { display: block; width: 100%; height: 100%; }
+.ch-dados__texto { display: grid; gap: .25rem; max-width: 30rem; }
+.ch-dados__texto p { margin: 0; color: inherit; }
+.ch-dados__quien { font-weight: 700; }
+.ch-dados__cuenta { font-size: .9rem; opacity: .85; }
+.ch-dados__fallo { font-size: clamp(1.6rem, 6vw, 2.4rem); font-weight: 800; line-height: 1.1; animation: ch-golpe .35s var(--ease-out, ease) both; }
+.ch-dados__fallo.is-ok { color: #7ee8a6 !important; }
+.ch-dados__fallo.is-mal { color: #ff8a93 !important; }
+.ch-dados__fallo.is-medias { color: #ffd879 !important; }
+.ch-dados__fallo.is-neutro { font-size: 1.2rem; }
+.ch-dados__efecto { font-size: .9rem; }
+.ch-ver { display: block; margin: .6rem auto 0; }
+.ch-ver[hidden] { display: none; }
+@keyframes ch-golpe { from { opacity: 0; transform: scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .ch-dados, .ch-dados__fallo { animation: none; } }
+@media (min-width: 62.0625rem) { .cx-layout:has(.ch-court.is-wide) { grid-template-columns: minmax(0, 1fr) 19rem; } }

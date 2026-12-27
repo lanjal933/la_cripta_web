@@ -8,6 +8,14 @@
   var $app, m, opts = { mode: 'duel', target: 5 }, ui = {}, aiTimer = null;
   // En una sala las jugadas se mandan y vuelven en orden para todos
   var online = null;
+  // El lienzo de los dados 3D (js/campaigns/mesa-dados.js) se muda al medio del tablero en cada tirada
+  var lienzo = document.getElementById('mesaCanvas');
+  // En pantallas anchas la cancha se acuesta: así las casillas quedan bastante más grandes
+  var ancho = window.matchMedia('(min-width: 56rem)');
+  /** Casilla de la cancha → columna y fila en pantalla. */
+  function pos(x, y) { return ancho.matches ? [m.state.h - 1 - y, x] : [x, y]; }
+  function cols() { return ancho.matches ? m.state.h : m.state.w; }
+  function rows() { return ancho.matches ? m.state.w : m.state.h; }
   function run(cmd) {
     if (online) { online.send(cmd); return { ok: true, sent: true }; }
     if (cmd.c === 'move') return m.move(cmd.id, cmd.x, cmd.y);
@@ -100,7 +108,7 @@
     var first = Math.random() < 0.5 ? 'A' : 'B';
     var names = { A1: 'Hueso 1', A2: 'Hueso 2', B1: 'Lacre 1', B2: 'Lacre 2' };
     m = CH.createMatch({ perTeam: 2, target: opts.target, firstServe: first, names: names, teamNames: { A: TEAM.A, B: TEAM.B } });
-    ui = { selected: null, mode: null, log: [] };
+    ui = { selected: null, mode: null, log: [], seenRoll: 0, batch: [] };
     m.on(function (e) { ui.log.push(e); });
     mountCourt();
     info('Sorteo: saca el ' + TEAM[first] + '.');
@@ -112,7 +120,8 @@
   function mountOnline(o) {
     stopAI();
     online = o; $app = o.el; m = o.session.m;
-    ui = { selected: null, mode: null, log: o.session.events };
+    var n = o.session.events.length; // al entrar o recargar no se repiten las tiradas viejas
+    ui = { selected: null, mode: null, log: o.session.events, seenRoll: n, seenBall: n, batch: [] };
     mountCourt();
     refresh();
     return { update: function () { if (!m.state.turn || !myTeam(m.state.turn.team)) ui.mode = null; refresh(); } };
@@ -125,13 +134,20 @@
         (online ? '<span></span>' : '<button class="cx-link" id="ch-restart">Reiniciar</button>') + '</header>' +
       '<div class="ch-score" id="ch-score"></div>' +
       '<div class="cx-layout">' +
-        '<section class="cx-boardwrap"><div class="ch-relato" id="ch-relato" aria-live="polite"></div><div class="cx-board ch-court" id="ch-board" style="--w:' + m.state.w + ';--h:' + m.state.h + '"></div><p class="cx-status" id="ch-status" aria-live="polite"></p></section>' +
+        '<section class="cx-boardwrap"><div class="ch-relato" id="ch-relato" aria-live="polite"></div>' +
+          '<div class="ch-pista' + (ancho.matches ? ' is-wide' : '') + '"><div class="cx-board ch-court' + (ancho.matches ? ' is-wide' : '') + '" id="ch-board" style="--w:' + cols() + ';--h:' + rows() + '"></div>' +
+          '<div class="ch-dados" id="ch-dados" role="dialog" aria-label="Tirada de dados" hidden><div class="ch-dados__mesa" id="ch-dados-mesa"></div>' +
+          '<div class="ch-dados__texto" id="ch-dados-texto" aria-live="assertive"></div><button type="button" class="btn-primary" id="ch-dados-ok">Seguir</button></div></div>' +
+          '<button type="button" class="btn-secondary ch-ver" id="ch-ver" hidden>🎲 Ver la última tirada</button><p class="cx-status" id="ch-status" aria-live="polite"></p></section>' +
         '<aside class="cx-side"><div class="cx-controls" id="ch-controls"></div></aside>' +
         '<section class="cx-logwrap"><h2 class="cx-h2">Registro</h2><ol class="cx-log" id="ch-log"></ol></section>' +
       '</div>' +
       '<div class="cx-modal" id="ch-modal" hidden></div>' + credits();
     if (!online) $('ch-restart').addEventListener('click', renderStart);
     $('ch-board').addEventListener('click', onBoard);
+    $('ch-dados-ok').addEventListener('click', closeDice);
+    $('ch-ver').addEventListener('click', function () { showDice(ui.batch); });
+    ui.abierto = false;
   }
 
   function info(text) { ui.log.push({ type: 'info', text: text }); }
@@ -148,7 +164,90 @@
 
   function refresh() {
     pickDefault();
+    var fresh = newRolls();
+    if (fresh.length) ui.abierto = true;
     renderScore(); renderBoard(); renderControls(); renderLog(); renderPending();
+    if (fresh.length) showDice(fresh);
+    scheduleAI();
+  }
+
+  // ───────────── Dados ─────────────
+
+  /** Tiradas que todavía no se mostraron, cada una con lo que provocó. */
+  function newRolls() {
+    var out = [];
+    ui.log.slice(ui.seenRoll).forEach(function (e) {
+      if (e.type === 'roll') out.push({ e: e, despues: [] });
+      else if (out.length && (e.type === 'info' || e.type === 'point')) out[out.length - 1].despues.push(e);
+    });
+    ui.seenRoll = ui.log.length;
+    return out;
+  }
+
+  function verdict(r) {
+    var ok = r.ok != null ? r.ok : r.dc ? r.total >= r.dc : null;
+    if (ok === null) return { clase: 'is-neutro', texto: r.text ? r.text.charAt(0).toUpperCase() + r.text.slice(1) : 'Salió ' + r.natural };
+    if (r.medias) return { clase: 'is-medias', texto: 'Éxito a medias' };
+    return ok ? { clase: 'is-ok', texto: '¡Éxito!' } : { clase: 'is-mal', texto: 'Fallo' };
+  }
+  function rollHtml(it) {
+    var r = it.e, who = r.actor && m.get(r.actor), v = verdict(r);
+    var mods = (r.mods || []).map(function (x) { return (x.value >= 0 ? ' + ' : ' − ') + Math.abs(x.value) + ' <small>(' + esc(x.label) + ')</small>'; }).join('');
+    return '<p class="ch-dados__quien">' + esc(r.label) + (who ? ' · ' + esc(who.name) : '') + '</p>' +
+      '<p class="ch-dados__cuenta">d' + (r.die || 20) + ': <b>' + r.natural + '</b>' + mods + (mods ? ' = <b>' + r.total + '</b>' : '') + (r.dc ? ' · necesita ' + r.dc : '') + '</p>' +
+      '<p class="ch-dados__fallo ' + v.clase + '">' + esc(v.texto) + '</p>' +
+      it.despues.map(function (e) { return '<p class="ch-dados__efecto">' + (e.type === 'point' ? '🏆 Punto para el ' + TEAM[e.team] : esc(e.text)) + '</p>'; }).join('');
+  }
+
+  /** Muestra las tiradas una por una, con los dados cayendo sobre la cancha. */
+  async function showDice(batch) {
+    var box = $('ch-dados');
+    if (!box || !batch.length) return;
+    var turno = ui.turnoDados = (ui.turnoDados || 0) + 1, mine = ui;
+    function current() { return mine === ui && turno === ui.turnoDados && box.isConnected; }
+    function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+    clearTimeout(ui.cierre);
+    ui.batch = batch; ui.abierto = true;
+    box.hidden = false;
+    $('ch-ver').hidden = true;
+    stopAI();
+    var mesa = $('ch-dados-mesa'), texto = $('ch-dados-texto');
+    if (lienzo) mesa.appendChild(lienzo);
+    mesa.hidden = !lienzo;
+    var rect = box.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > innerHeight) box.scrollIntoView({ block: 'center' });
+    for (var i = 0; i < batch.length; i++) {
+      var r = batch[i].e;
+      hideStory(true); // el relato no adelanta el resultado
+      texto.innerHTML = '<p class="ch-dados__quien">' + esc(r.label) + (r.actor ? ' · ' + esc(m.get(r.actor).name) : '') + '</p><p class="ch-dados__cuenta">Tirando d' + (r.die || 20) + '…</p>';
+      if (lienzo && window.MesaDados) {
+        // Con la pestaña en segundo plano la animación no avanza: no hay que quedarse esperándola
+        await Promise.race([window.MesaDados.roll([{ sides: r.die || 20, value: r.natural }]), wait(3000)]);
+        if (!current()) return;
+      }
+      texto.innerHTML = rollHtml(batch[i]);
+      hideStory(false);
+      if (i < batch.length - 1) { await wait(1700); if (!current()) return; }
+    }
+    ui.cierre = setTimeout(closeDice, 4500);
+  }
+
+  function hideStory(si) { var el = $('ch-relato'); if (el) el.style.visibility = si ? 'hidden' : ''; }
+
+  function closeDice() {
+    var box = $('ch-dados');
+    if (!box || box.hidden) return;
+    clearTimeout(ui.cierre);
+    ui.turnoDados++;
+    box.hidden = true;
+    hideStory(false);
+    ui.abierto = false;
+    $('ch-ver').hidden = false;
+    // La pelota vuela recién ahora, cuando ya se vio por qué
+    if (ui.legs) ui.legs.at = Date.now();
+    var ball = document.querySelector('#ch-board .ch-ball');
+    if (ball) fly(ball);
+    renderPending();
     scheduleAI();
   }
 
@@ -194,7 +293,8 @@
 
   function renderBoard() {
     var s = m.state, $b = $('ch-board'), hl = cellsHighlight(), html = '';
-    for (var y = 0; y < s.h; y++) for (var x = 0; x < s.w; x++) {
+    for (var row = 0; row < rows(); row++) for (var col = 0; col < cols(); col++) {
+      var x = ancho.matches ? row : col, y = ancho.matches ? s.h - 1 - col : row;
       var cls = 'cx-cell';
       if (y === s.half - 1) cls += ' ch-cell--net-above';
       if (y === s.half) cls += ' ch-cell--net-below';
@@ -207,14 +307,14 @@
       var cls = 'cx-token ' + (p.team === 'A' ? 'cx-token--hero' : 'cx-token--foe');
       if (ui.selected === p.id) cls += ' is-selected';
       if (s.turn && s.turn.team === p.team && !p.acted) cls += ' is-active';
-      html += '<div class="' + cls + '" style="--x:' + p.x + ';--y:' + p.y + ';--s:1" title="' + esc(p.name) + '">' +
+      html += '<div class="' + cls + '" style="--x:' + pos(p.x, p.y)[0] + ';--y:' + pos(p.x, p.y)[1] + ';--s:1" title="' + esc(p.name) + '">' +
         '<span class="cx-token__seal">' + (p.team === 'A' ? 'H' : 'L') + p.id.slice(1) + face(p) + '</span>' +
         '<span class="ch-lives" aria-label="' + p.lives + ' vidas">' + '<i></i>'.repeat(p.lives) + '</span></div>';
     });
     var alive = !(s.pending && s.pending.type === 'saque');
     if (alive) {
       var k = Math.max(0, Math.min(1, s.ball.h / 30));
-      html += '<div class="ch-ball' + (s.ball.h <= 5 ? ' is-low' : '') + '" style="--x:' + s.ball.x + ';--y:' + s.ball.y + ';--k:' + k + '" title="Pelota a ' + s.ball.h + ' pies">' +
+      html += '<div class="ch-ball' + (s.ball.h <= 5 ? ' is-low' : '') + '" style="--x:' + pos(s.ball.x, s.ball.y)[0] + ';--y:' + pos(s.ball.x, s.ball.y)[1] + ';--k:' + k + '" title="Pelota a ' + s.ball.h + ' pies">' +
         '<i class="ch-ball__sombra"></i><b class="ch-ball__bola"></b><span>' + s.ball.h + ' pies</span></div>';
     }
     $b.innerHTML = html;
@@ -230,12 +330,17 @@
     ui.seenBall = ui.log.length;
     var now = { x: s.ball.x, y: s.ball.y };
     if (legs.length) ui.legs = { points: [legs[0].from].concat(legs.map(function (e) { return e.to; })), at: Date.now() };
+    if (ui.abierto) { // mientras se ven los dados, la pelota espera donde estaba
+      if (ui.legs) { var from = pos(ui.legs.points[0].x, ui.legs.points[0].y); ball.style.setProperty('--x', from[0]); ball.style.setProperty('--y', from[1]); }
+      return;
+    }
+    ball.style.setProperty('--x', pos(s.ball.x, s.ball.y)[0]); ball.style.setProperty('--y', pos(s.ball.x, s.ball.y)[1]);
     ui.ball = now;
     var f = ui.legs;
     if (!f || !ball.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var total = Math.min(2400, 750 * (f.points.length - 1)), gone = Date.now() - f.at;
     if (gone >= total) { ui.legs = null; return; }
-    var frames = [], bola = [], place = function (p) { return { left: (p.x / s.w * 100) + '%', top: (p.y / s.h * 100) + '%' }; };
+    var frames = [], bola = [], place = function (p) { var q = pos(p.x, p.y); return { left: (q[0] / cols() * 100) + '%', top: (q[1] / rows() * 100) + '%' }; };
     var n = f.points.length - 1;
     f.points.forEach(function (p, i) {
       frames.push(Object.assign({ offset: i / n }, place(p)));
@@ -304,7 +409,7 @@
   function renderControls() {
     var s = m.state, $c = $('ch-controls');
     if (s.over) { $c.innerHTML = '<p class="cx-note">Terminó el partido.</p>'; return; }
-    if (!s.turn) { $c.innerHTML = '<p class="cx-wait">' + (s.pending && s.pending.type === 'saque' ? (isAI(s.pending.team) ? 'La Cripta elige dónde sacar…' : !myTeam(s.pending.team) ? 'Saca el ' + TEAM[s.pending.team] + ': esperá su saque…' : 'Saca el ' + TEAM[s.pending.team] + ': tocá una casilla de tu última fila.') : '') + '</p>'; return; }
+    if (!s.turn) { $c.innerHTML = '<p class="cx-wait">' + (s.pending && s.pending.type === 'saque' ? (isAI(s.pending.team) ? 'La Cripta elige dónde sacar…' : !myTeam(s.pending.team) ? 'Saca el ' + TEAM[s.pending.team] + ': esperá su saque…' : 'Saca el ' + TEAM[s.pending.team] + ': tocá una casilla marcada, al fondo de tu campo.') : '') + '</p>'; return; }
     if (isAI(s.turn.team)) { $c.innerHTML = '<p class="cx-wait">Juega la Cripta…</p>'; return; }
     if (!myTeam(s.turn.team)) { $c.innerHTML = '<p class="cx-wait">Juega el ' + TEAM[s.turn.team] + '…</p>'; return; }
     var mine = m.alive(s.turn.team).filter(function (p) { return myToken(p.id); });
@@ -351,6 +456,7 @@
   // ───────────── Decisiones y final ─────────────
 
   function renderPending() {
+    if (ui.abierto) { $('ch-modal').hidden = true; return; }
     var s = m.state, $m = $('ch-modal'), pd = s.pending;
     if (s.over) return renderEnd();
     if (!pd || pd.type === 'saque' || isAI(pd.team) || !myTeam(pd.team)) { $m.hidden = true; $m.innerHTML = ''; return; }
@@ -419,14 +525,19 @@
 
   function stopAI() { if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; } }
   function scheduleAI() {
+    if (ui.abierto) return; // la máquina espera a que se vean los dados
     stopAI();
     if (online) return; // en sala, la Cripta juega dentro de la sesión
     var s = m.state;
-    if (s.over) return;
+    if (s.over || ui.abierto) return;
     var team = s.pending ? s.pending.team : s.turn && s.turn.team;
     if (!isAI(team)) return;
     aiTimer = setTimeout(function () { aiTimer = null; CH.aiStep(m); refresh(); }, 700);
   }
+
+  // Al cambiar de ancho (girar el celular) se rearma la cancha
+  function turnCourt() { if ($('ch-board') && m) { closeDice(); mountCourt(); refresh(); } }
+  if (ancho.addEventListener) ancho.addEventListener('change', turnCourt);
 
   window.CriptaContrahechizoUI = { mount: mountOnline };
 

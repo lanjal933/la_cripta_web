@@ -10,6 +10,7 @@
   var code = (params.get('c') || '').toUpperCase();
   var deps = { C: window.CriptaCombat, AI: window.CriptaCombatAI, SC: window.CriptaScenarios, CH: window.CriptaContrahechizo };
   var $ = function (id) { return document.getElementById(id); };
+  var lienzo = document.getElementById('mesaCanvas'); // lo comparten las historias y la cancha
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   var room = null;          // última vista del servidor (sin el registro)
@@ -498,6 +499,7 @@
     if (key === shownRoll) return;
     shownRoll = key;
     if (!window.MesaDados || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (lienzo.parentNode !== tray) tray.appendChild(lienzo);
     tray.hidden = false;
     var list = s.tiro.dados.map(function (v, i) { return { sides: 20, value: v, dropped: s.tiro.dados.length > 1 && v !== s.tiro.usado, kept: v === s.tiro.usado }; });
     window.MesaDados.roll(list);
