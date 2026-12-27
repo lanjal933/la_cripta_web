@@ -409,7 +409,7 @@
   // Subclases de nivel 1 del SRD 5.1. "Otra" la revisa un DM y no aplica mecánica automática.
   const SUBCLASSES = {
     vida: {
-      name: 'Dominio de la Vida', class: 'Clerigo', armor: ['pesada'], alwaysPrepared: ['bless', 'cure-wounds'],
+      name: 'Dominio de la Vida', class: 'Clerigo', armor: ['pesada'],
       features: [
         { name: 'Competencia adicional', text: 'Sos competente con armadura pesada.' },
         { name: 'Discípulo de la vida', text: 'Tus conjuros de curación de nivel 1 o superior curan además 2 + el nivel del conjuro.' }
@@ -430,6 +430,43 @@
       ]
     }
   };
+
+  // Conjuros que la subclase deja siempre preparados (PHB, Xanathar y Tasha). No gastan cupo.
+  // Clérigo: se ganan a nivel 1, 3, 5, 7 y 9. Paladín: a nivel 3, 5, 9, 13 y 17.
+  const GRANT_LEVELS = { Clerigo: [1, 3, 5, 7, 9], Paladin: [3, 5, 9, 13, 17] };
+  const GRANTED = {
+    Clerigo: {
+      vida: 'bless cure-wounds, lesser-restoration spiritual-weapon, beacon-of-hope revivify, death-ward guardian-of-faith, mass-cure-wounds raise-dead',
+      conocimiento: 'command identify, augury suggestion, nondetection speak-with-dead, arcane-eye confusion, legend-lore scrying',
+      engano: 'charm-person disguise-self, mirror-image pass-without-trace, blink dispel-magic, dimension-door polymorph, dominate-person modify-memory',
+      guerra: 'divine-favor shield-of-faith, magic-weapon spiritual-weapon, crusaders-mantle spirit-guardians, freedom-of-movement stoneskin, flame-strike hold-monster',
+      luz: 'burning-hands faerie-fire, flaming-sphere scorching-ray, daylight fireball, guardian-of-faith wall-of-fire, flame-strike scrying',
+      naturaleza: 'animal-friendship speak-with-animals, barkskin spike-growth, plant-growth wind-wall, dominate-beast grasping-vine, insect-plague tree-stride',
+      tempestad: 'fog-cloud thunderwave, gust-of-wind shatter, call-lightning sleet-storm, control-water ice-storm, destructive-wave insect-plague',
+      forja: 'identify searing-smite, heat-metal magic-weapon, elemental-weapon protection-from-energy, fabricate wall-of-fire, animate-objects creation',
+      tumba: 'bane false-life, gentle-repose ray-of-enfeeblement, revivify vampiric-touch, blight death-ward, antilife-shell raise-dead',
+      crepusculo: 'faerie-fire sleep, moonbeam see-invisibility, aura-of-vitality tiny-hut, aura-of-life greater-invisibility, circle-of-power mislead',
+      orden: 'command heroism, hold-person zone-of-truth, mass-healing-word slow, compulsion locate-creature, commune dominate-person',
+      paz: 'heroism sanctuary, aid warding-bond, beacon-of-hope sending, aura-of-purity resilient-sphere, greater-restoration telepathic-bond'
+    },
+    Paladin: {
+      devocion: 'protection-from-evil-and-good sanctuary, lesser-restoration zone-of-truth, beacon-of-hope dispel-magic, freedom-of-movement guardian-of-faith, commune flame-strike',
+      antiguos: 'ensnaring-strike speak-with-animals, misty-step moonbeam, plant-growth protection-from-energy, ice-storm stoneskin, commune-with-nature tree-stride',
+      venganza: 'bane hunters-mark, hold-person misty-step, haste protection-from-energy, banishment dimension-door, hold-monster scrying',
+      corona: 'command compelled-duel, warding-bond zone-of-truth, aura-of-vitality spirit-guardians, banishment guardian-of-faith, circle-of-power geas',
+      conquista: 'armor-of-agathys command, hold-person spiritual-weapon, bestow-curse fear, dominate-beast stoneskin, cloudkill dominate-person',
+      redencion: 'sanctuary sleep, calm-emotions hold-person, counterspell hypnotic-pattern, resilient-sphere stoneskin, hold-monster wall-of-force',
+      gloria: 'guiding-bolt heroism, enhance-ability magic-weapon, haste protection-from-energy, compulsion freedom-of-movement, commune flame-strike',
+      vigilantes: 'alarm detect-magic, moonbeam see-invisibility, counterspell nondetection, aura-of-purity banishment, hold-monster scrying'
+    }
+  };
+
+  /** Ids de los conjuros que da la subclase a ese nivel de esa clase. */
+  function grantedSpells(subclass, classKey, level) {
+    const list = GRANTED[classKey]?.[subclass];
+    if (!list) return [];
+    return list.split(',').filter((_, i) => level >= GRANT_LEVELS[classKey][i]).flatMap((g) => g.trim().split(' '));
+  }
 
   // classes: qué clases lo pueden elegir. book: libro que tiene que estar activo (sin book = Manual básico).
   const GPE = ['Guerrero', 'Paladin', 'Explorador'];
@@ -772,7 +809,7 @@
 
   return {
     ABILITIES, ABILITY_NAMES, SKILLS, ALL_SKILLS, SKILL_ALIASES,
-    RACES, BACKGROUNDS, CLASSES, SUBCLASSES, FIGHTING_STYLES, STYLE_LEVEL, OPTIONAL_FEATURES, PRIMAL_COMPANIONS,
+    RACES, BACKGROUNDS, CLASSES, SUBCLASSES, grantedSpells, FIGHTING_STYLES, STYLE_LEVEL, OPTIONAL_FEATURES, PRIMAL_COMPANIONS,
     WEAPONS, ARMORS, SHIELD, ITEM_WEIGHT, GEAR_WEIGHT, RACE_SPEED, RACE_SPECIAL, NATURAL_WEAPONS, FAMILIARS, RACE_TRAITS, BACKGROUND_FEATURES, CLASS_PROGRESSION,
     LANGUAGES: ['Común', 'Élfico', 'Enano', 'Dracónido', 'Infernal', 'Orco', 'Gnomo', 'Silvano', 'Infra Común',
       'Habla Profunda', 'Primordial', 'Gigante', 'Auran', 'Ignan', 'Terran', 'Aquán', 'Suelo', 'Celestial', 'Abyssal']

@@ -315,7 +315,7 @@
     const list = classSpells(build?.class, build?.subclass);
     const inList = (id, lvl) => list.some((s) => s.id === id && (lvl === 0 ? s.level === 0 : s.level >= 1 && s.level <= lim.maxLevel));
     const cantrips = arr(sp.cantrips), known = arr(sp.known), book = arr(sp.spellbook);
-    const alwaysPrepared = C.SUBCLASSES[build?.subclass]?.alwaysPrepared || [];
+    const alwaysPrepared = C.grantedSpells(build?.subclass, build?.class, build?.level || 1);
     const prepared = arr(sp.prepared).filter((id) => !alwaysPrepared.includes(id));
 
     const exact = (label, picks, n) => {
@@ -1142,7 +1142,7 @@
     const spellAttack = prof + castMod;
     const sp = isObj(b.spells) ? b.spells : {};
     const byId = (id) => SP.BY_ID[id];
-    const always = (sub?.alwaysPrepared || []).map(byId).filter(Boolean);
+    const always = C.grantedSpells(b.subclass, b.class, pLevel).map(byId).filter(Boolean);
     const cantrips = [...arr(sp.cantrips), ...(sp.racialCantrip ? [sp.racialCantrip] : [])].map(byId).filter(Boolean);
     /** Conjuros de nivel 1+ elegidos para una clase (con su forma de prepararlos). */
     const leveledOf = (spells, limits, casterSpec) => {
@@ -1163,7 +1163,7 @@
       const tag = (s) => ({ ...s, castClass: o.c.key, _ab: { dc: 8 + prof + om, atk: prof + om, mod: om } });
       for (const id of arr(o.c.spells.cantrips)) if (byId(id) && !cantrips.some((x) => x.id === id)) cantrips.push(tag(byId(id)));
       for (const s of leveledOf(o.c.spells, olim, oc).filter((x) => x.id)) if (!leveled.some((x) => x.id === s.id)) leveled.push(tag(s));
-      for (const s of (o.sub?.alwaysPrepared || []).map(byId).filter(Boolean)) if (!always.some((x) => x.id === s.id)) always.push(tag(s));
+      for (const s of C.grantedSpells(o.c.subclass, o.c.key, o.c.level).map(byId).filter(Boolean)) if (!always.some((x) => x.id === s.id)) always.push(tag(s));
     }
     // Conjuros extra de los rasgos opcionales y trucos del estilo de combate: siempre disponibles
     for (const f of optionalFeatures) for (const [at, id] of f.spells || []) if (pLevel >= at && byId(id)) always.push(byId(id));

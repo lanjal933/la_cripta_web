@@ -758,7 +758,7 @@ function renderSpells() {
     const list = RULES.classSpells(s.class, s.subclass).filter((sp) => bookOk('spell', sp) && (tashaOn || !sp.optional));
     const cantripPool = list.filter((sp) => sp.level === 0);
     const levelPool = list.filter((sp) => sp.level === 1);
-    const always = (CAT.SUBCLASSES[s.subclass]?.alwaysPrepared || []).map((id) => SPELLS.BY_ID[id]);
+    const always = CAT.grantedSpells(s.subclass, s.class, 1).map((id) => SPELLS.BY_ID[id]);
     const racial = RULES.raceGrantsCantrip(raceObj());
     let html = '';
 
