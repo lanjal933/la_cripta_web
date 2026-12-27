@@ -8,16 +8,21 @@
   ];
   const PATREON = 'https://www.patreon.com/c/criptarol/membership';
 
+  // Colores libres del dado: cuerpo, números y bordes (gratis)
+  const COLORS = ['body', 'text', 'edge'];
   const OPTIONS = {
-    sound: { title: 'Sonido de los dados', items: { material: ['Según el material', 1] } },
+    sound: { title: 'Sonido de los dados', items: { madera: ['Mesa de madera', 0], material: ['Según el material', 1], tambor: ['Tambor de guerra', 1], campana: ['Campanas', 2] } },
     emblem: { title: 'Emblema en la cara del 20', items: { espada: ['Espadas', 2], calavera: ['Calavera', 2], corona: ['Corona', 2], estrella: ['Estrella', 2], luna: ['Luna', 2] } },
     aura: { title: 'Aura de tu ficha en el tablero', items: { fuego: ['Fuego', 2], sombra: ['Sombra', 2], luz: ['Luz', 2] } },
     entrance: { title: 'Entrada al empezar el combate', items: { cine: ['Entrada cinemática', 2] } },
-    skin: { title: 'Material del dado', items: { metal: ['Metal', 0], obsidiana: ['Obsidiana', 1], marmol: ['Mármol', 1], galaxia: ['Galaxia', 1], lava: ['Lava', 1], hielo: ['Hielo', 1], jade: ['Jade', 1], sangre: ['Sangre', 1], dragon: ['Escamas de dragón', 2], vacio: ['Vacío', 2], prisma: ['Prisma cambiante', 2] } },
-    fx: { title: 'Estela al rodar', items: { chispas: ['Chispas', 0], llamas: ['Llamas', 1], nieve: ['Nieve', 1], runas: ['Runas', 1], hojas: ['Hojas', 1], petalos: ['Pétalos', 1], burbujas: ['Burbujas', 1], fenix: ['Fénix', 2], vortice: ['Vórtice', 2] } },
+    // `none`: cómo se llama lo que hay cuando no se elige nada
+    fall: { title: 'Cómo caen los dados', none: 'Normal', items: { arriba: ['Desde arriba', 0], saltos: ['Con saltos', 1], rodando: ['Rodando desde el costado', 1], cubilete: ['Cubilete', 1], plomo: ['Peso de plomo', 1], meteoro: ['Meteoro', 2], remolino: ['Remolino', 2] } },
+    finish: { title: 'Acabado', none: 'Normal', items: { mate: ['Mate', 0], cristal: ['Cristal', 1], nacar: ['Nácar', 1], neon: ['Neón', 2] } },
+    skin: { title: 'Material del dado', items: { metal: ['Metal', 0], madera: ['Madera', 0], obsidiana: ['Obsidiana', 1], marmol: ['Mármol', 1], galaxia: ['Galaxia', 1], lava: ['Lava', 1], hielo: ['Hielo', 1], jade: ['Jade', 1], sangre: ['Sangre', 1], ambar: ['Ámbar', 1], dragon: ['Escamas de dragón', 2], vacio: ['Vacío', 2], prisma: ['Prisma cambiante', 2], tormenta: ['Tormenta', 2] } },
+    fx: { title: 'Estela al rodar', items: { chispas: ['Chispas', 0], llamas: ['Llamas', 1], nieve: ['Nieve', 1], runas: ['Runas', 1], hojas: ['Hojas', 1], petalos: ['Pétalos', 1], burbujas: ['Burbujas', 1], cinta: ['Cinta de luz', 1], fenix: ['Fénix', 2], vortice: ['Vórtice', 2] } },
     tray: { title: 'Fondo de la bandeja', items: { fieltro: ['Fieltro', 0], 'e-taberna': ['Taberna', 0], piedra: ['Piedra', 1], lava: ['Río de lava', 1], estrellas: ['Cielo estrellado', 1], bosque: ['Luciérnagas', 1], 'e-bosque': ['Bosque encantado', 1], 'e-mazmorra': ['Mazmorra', 1], 'e-cripta': ['Cripta', 1], 'e-puerto': ['Puerto', 1], 'e-nieve': ['Paso nevado', 1], 'e-pantano': ['Pantano', 1], azar: ['Varía en cada tirada', 1], 'e-guarida': ['Guarida del dragón', 2], 'e-volcan': ['Volcán', 2], 'e-trono': ['Salón del trono', 2], 'e-biblioteca': ['Biblioteca arcana', 2], 'e-ciudad': ['Ciudad de noche', 2] } },
     mood: { title: 'Momento del escenario', items: { atardecer: ['Atardecer', 1], noche: ['Noche', 1], luna: ['Luna de sangre', 2], aurora: ['Aurora', 2] } },
-    burst: { title: 'Crítico y pifia', items: { fuegos: ['Fuegos artificiales', 0], relampago: ['Relámpago', 1], almas: ['Almas', 1], monedas: ['Lluvia de monedas', 1], corazones: ['Corazones', 1], meteoro: ['Meteoro', 2], bestia: ['El dragón irrumpe', 2] } },
+    burst: { title: 'Crítico y pifia', items: { fuegos: ['Fuegos artificiales', 0], relampago: ['Relámpago', 1], almas: ['Almas', 1], monedas: ['Lluvia de monedas', 1], corazones: ['Corazones', 1], runico: ['Círculo rúnico', 1], meteoro: ['Meteoro', 2], bestia: ['El dragón irrumpe', 2] } },
     mascot: { title: 'Compañero en la bandeja', items: { slime: ['Slime', 1], fantasma: ['Fantasma', 1], goblin: ['Goblin', 1], mimico: ['Mímico', 2], 'dragon-rojo': ['Dragón rojo', 2], kraken: ['Kraken', 2] } },
     ring: { title: 'Marco del retrato', items: { dorado: ['Dorado', 0], arcano: ['Arcano', 0], fuego: ['Fuego', 1], escarcha: ['Escarcha', 1], veneno: ['Veneno', 1], sangre: ['Sangre', 1], sombra: ['Sombra', 1], arcoiris: ['Arcoíris', 2], real: ['Corona de luz', 2] } },
     card: { title: 'Borde de la ficha', items: { realeza: ['Realeza', 0], arcana: ['Arcana', 1], forja: ['Forja', 1], glaciar: ['Glaciar', 1], selva: ['Selva', 1], mitica: ['Mítica', 2] } },
@@ -60,7 +65,7 @@
 
   const tierOf = (category, id) => (category === 'avatar' ? AVATAR_TIER[id] ?? 1 : category === 'animated' ? 1 : OPTIONS[category]?.items[id]?.[1] ?? 0);
   /** Lo que de verdad se le ve a alguien de ese nivel. Los colores son de todos. */
-  const allowed = (cosmetics, tier) => Object.fromEntries(Object.entries(cosmetics || {}).filter(([k, v]) => k === 'body' || k === 'text' || tierOf(k, v) <= tier));
+  const allowed = (cosmetics, tier) => Object.fromEntries(Object.entries(cosmetics || {}).filter(([k, v]) => COLORS.includes(k) || tierOf(k, v) <= tier));
 
   const api = () => apiClient; // declarado con const: no cuelga de window
   const normal = (s) => ({ ...s, tier: s.tier ?? (s.active ? 1 : 0) });

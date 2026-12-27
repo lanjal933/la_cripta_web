@@ -7,7 +7,7 @@
   let tab = 'dados';
 
   const TABS = [
-    ['dados', 'Dados', ['skin', 'fx', 'burst', 'sound', 'emblem']],
+    ['dados', 'Dados', ['fall', 'skin', 'finish', 'fx', 'burst', 'sound', 'emblem']],
     ['fondos', 'Escenarios', ['tray', 'mood', 'mascot']],
     ['retrato', 'Retrato', ['ring', 'aura', 'avatar']],
     ['ficha', 'Ficha', ['scene', 'card', 'title', 'entrance']]
@@ -28,7 +28,7 @@
     const title = name === 'avatar' ? 'Retrato cuando tu personaje no tiene foto' : S.OPTIONS[name].title;
     const items = name === 'avatar' ? Object.entries(faces).map(([id, label]) => [id, label, S.tierOf('avatar', id)]) : Object.entries(S.OPTIONS[name].items).map(([id, [label, tier]]) => [id, label, tier]);
     const current = state.cosmetics[name];
-    return `<fieldset><legend>${title}</legend><div class="est__opts">${option(name, '', name === 'avatar' ? 'Al azar' : 'Ninguno', current)}</div>
+    return `<fieldset><legend>${title}</legend><div class="est__opts">${option(name, '', name === 'avatar' ? 'Al azar' : S.OPTIONS[name].none || 'Ninguno', current)}</div>
       ${S.PLANS.map((p) => {
         const list = items.filter((i) => i[2] === p.tier);
         return list.length ? `<div class="est__tier est__tier--${p.id}"><h3>${p.name}${p.tier > state.tier ? ' <small>podés probarlo</small>' : ''}</h3><div class="est__opts">${list.map(([id, label]) => option(name, id, label, current)).join('')}</div></div>` : '';
@@ -40,8 +40,8 @@
     const count = (tier) => all.filter((i) => i[1] === tier).length + Object.keys(faces).filter((id) => S.tierOf('avatar', id) === tier).length;
     const what = [
       ['Colores de dados a tu gusto', 'Un par de marcos, fondos y retratos', `${count(0)} piezas`],
-      ['Todo lo de Free', 'Materiales, estelas, críticos y compañeros', 'Escenarios como fondo de dados y ficha, retratos animados', 'Sonidos de dados, reacciones y hechizos animados', 'Herramientas de DM: enemigos automáticos, clima y sonido ambiente', `${count(1)} piezas más`],
-      ['Todo lo de Plus', 'El dragón irrumpe en tus críticos', 'Entrada cinemática, aura y emblema en los dados', 'Presentación de jefes para el DM', 'Dados prisma, vacío y escamas de dragón', 'Guarida, volcán, trono, biblioteca y ciudad', `${count(2)} piezas más`]
+      ['Todo lo de Free', 'Materiales, estelas, críticos y compañeros', 'Dados que saltan, ruedan o salen del cubilete', 'Escenarios como fondo de dados y ficha, retratos animados', 'Sonidos de dados, reacciones y hechizos animados', 'Herramientas de DM: enemigos automáticos, clima y sonido ambiente', `${count(1)} piezas más`],
+      ['Todo lo de Plus', 'Dados que caen como meteoros o en remolino', 'El dragón irrumpe en tus críticos', 'Entrada cinemática, aura y emblema en los dados', 'Presentación de jefes para el DM', 'Dados prisma, vacío y escamas de dragón', 'Guarida, volcán, trono, biblioteca y ciudad', `${count(2)} piezas más`]
     ];
     const until = state.until && new Date(state.until).toLocaleDateString('es-AR');
     $('plan').innerHTML = S.PLANS.map((p) => `<article class="est__card-plan est__card-plan--${p.id} ${state.tier === p.tier ? 'is-mine' : ''}">
@@ -81,7 +81,8 @@
       ${TABS.map(([id, , names]) => `<div class="est__panel" data-panel="${id}" ${tab === id ? '' : 'hidden'}>
         ${id === 'dados' ? `<fieldset><legend>Color de los dados · gratis</legend><div class="est__colors">
           <label>Cuerpo<input type="color" name="body" value="${c.body || '#9674ff'}"></label>
-          <label>Números<input type="color" name="text" value="${c.text || '#ffffff'}"></label></div></fieldset>` : ''}
+          <label>Números<input type="color" name="text" value="${c.text || '#ffffff'}"></label>
+          <label>Bordes<input type="color" name="edge" value="${c.edge || '#e6dcff'}"></label></div></fieldset>` : ''}
         ${id === 'retrato' ? `<p><label><input type="checkbox" name="animated" ${c.animated ? 'checked' : ''}> Retrato animado <small>(Plus)</small></label></p>` : ''}
         ${names.map(group).join('')}</div>`).join('')}`;
     plans();
@@ -90,10 +91,11 @@
 
   function read() {
     const data = Object.fromEntries(new FormData(form));
-    data.animated = !!data.animated;
+    if (data.animated) data.animated = true;
     for (const k of Object.keys(data)) if (data[k] === '') delete data[k];
     if (data.body === '#9674ff') delete data.body;
     if (data.text === '#ffffff') delete data.text;
+    if (data.edge === '#e6dcff') delete data.edge;
     return data;
   }
 
@@ -101,7 +103,7 @@
     const c = read();
     $('sample').className = `est__card${S.card(c)}`;
     $('sample').innerHTML = `<span class="est__face${S.ring(c)}${c.aura ? ` aura--${c.aura}` : ''}">${S.portrait('', 'vista-previa', c)}</span><div><strong>Tu personaje</strong>${S.title(c)}<small>Nv 3 · así te ve el grupo</small></div>`;
-    const locked = Object.entries(c).filter(([k, v]) => k !== 'body' && k !== 'text' && S.tierOf(k, v) > state.tier);
+    const locked = Object.entries(c).filter(([k, v]) => S.tierOf(k, v) > state.tier);
     const need = Math.max(0, ...locked.map(([k, v]) => S.tierOf(k, v)));
     $('locked').textContent = locked.length ? `${locked.length === 1 ? 'Una pieza que elegiste se ve' : `${locked.length} piezas que elegiste se ven`} recién con ${S.PLANS[need].name}.` : '';
   }
@@ -118,7 +120,7 @@
     if (n === 'burst' || n === 'emblem') throwDice('crit');
     else if (n === 'sound') throwDice('normal');
     else if (n === 'entrance' && e.target.value) { const c = read(); window.CriptaFX.present({ name: 'Tu personaje', img: `site:images/biblio/${c.avatar || S.heroFor('vista-previa')}.webp`, title: S.OPTIONS.title.items[c.title]?.[0], scene: c.scene }); }
-    else if (['skin', 'fx', 'tray', 'mood', 'mascot', 'body', 'text'].includes(n)) throwDice('normal');
+    else if (['fall', 'skin', 'finish', 'fx', 'tray', 'mood', 'mascot', 'body', 'text', 'edge'].includes(n)) throwDice('normal');
   });
   form.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]');

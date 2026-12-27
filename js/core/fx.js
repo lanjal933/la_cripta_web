@@ -45,15 +45,17 @@
   }
 
   // Timbre de cada material: [frecuencia, onda, cuánto dura, cuánto ruido]
-  const TIMBRE = { metal: [1900, 'triangle', 0.35, 0.05], obsidiana: [620, 'sine', 0.18, 0.1], marmol: [900, 'sine', 0.12, 0.14], galaxia: [1320, 'sine', 0.6, 0.02], lava: [240, 'sawtooth', 0.2, 0.2], hielo: [2600, 'sine', 0.25, 0.08], jade: [1100, 'sine', 0.3, 0.06], sangre: [200, 'triangle', 0.18, 0.12], dragon: [150, 'sawtooth', 0.35, 0.18], vacio: [90, 'sine', 0.7, 0.05], prisma: [1600, 'sine', 0.5, 0.03] };
-  /** Golpe de un dado al frenar, `delay` en segundos. */
-  function clink(skin, delay = 0) {
+  const TIMBRE = { metal: [1900, 'triangle', 0.35, 0.05], obsidiana: [620, 'sine', 0.18, 0.1], marmol: [900, 'sine', 0.12, 0.14], galaxia: [1320, 'sine', 0.6, 0.02], lava: [240, 'sawtooth', 0.2, 0.2], hielo: [2600, 'sine', 0.25, 0.08], jade: [1100, 'sine', 0.3, 0.06], sangre: [200, 'triangle', 0.18, 0.12], dragon: [150, 'sawtooth', 0.35, 0.18], vacio: [90, 'sine', 0.7, 0.05], prisma: [1600, 'sine', 0.5, 0.03], madera: [420, 'triangle', 0.09, 0.2], ambar: [760, 'sine', 0.2, 0.08], tormenta: [310, 'sawtooth', 0.28, 0.16],
+    // Sonidos elegidos aparte del material
+    's-madera': [430, 'triangle', 0.09, 0.22], 's-tambor': [82, 'sine', 0.42, 0.1], 's-campana': [1568, 'sine', 0.95, 0.015] };
+  /** Golpe de un dado contra la mesa, `delay` en segundos y `vol` de 0 a 1. */
+  function clink(skin, delay = 0, vol = 1) {
     if (!ctx()) return;
     const [f, type, dur, grit] = TIMBRE[skin] || [520, 'triangle', 0.12, 0.16];
     const at = audio.currentTime + delay;
-    tone(f * (0.92 + Math.random() * 0.16), at, 0.12, dur, type);
-    tone(f * 1.51, at + 0.012, 0.05, dur * 0.6, type);
-    hiss(f * 1.8, at, grit, 0.07);
+    tone(f * (0.92 + Math.random() * 0.16), at, 0.12 * vol, dur, type);
+    tone(f * 1.51, at + 0.012, 0.05 * vol, dur * 0.6, type);
+    hiss(f * 1.8, at, grit * vol, 0.07);
   }
 
   // Sonido de fondo de la sala: un colchón de ruido filtrado y detalles sueltos
