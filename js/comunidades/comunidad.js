@@ -430,11 +430,9 @@
   // Quien es dueño conecta su Patreon una vez y elige en qué comunidad vale
   function patreonRow({ patreon, plan }) {
     if (!patreon?.enabled || !is('OWNER') || plan === 'global') return '';
-    if (!patreon.linked) return '<p class="craft-hint">Para activar el plan solo, <a href="estudio.html">conectá tu Patreon</a> y volvé a esta pantalla.</p>';
-    if (patreon.here) return '<p class="craft-hint">Esta comunidad se renueva sola con tu Patreon.</p>';
-    return patreon.paying
-      ? '<div class="com-row"><button type="button" class="btn-primary" data-do="patreonPlan">Usar mi Patreon acá</button></div><p class="craft-hint">Cubre una comunidad a la vez: si ya lo usás en otra, esa vuelve a Libre.</p>'
-      : '<p class="craft-hint">Tu Patreon está conectado, pero sin un plan de comunidad. Si recién te sumaste, <a href="estudio.html">volvé a conectarlo</a>.</p>';
+    if (patreon.here && patreon.paying) return '<p class="craft-hint">Esta comunidad se renueva sola con tu Patreon.</p>';
+    if (patreon.paying) return '<div class="com-row"><button type="button" class="btn-primary" data-do="patreonPlan">Usar mi Patreon acá</button></div><p class="craft-hint">Cubre una comunidad a la vez: si ya lo usás en otra, esa vuelve a Libre.</p>';
+    return '<div class="com-row"><button type="button" class="btn-secondary" data-do="patreonConnect">Conectar Patreon</button></div><p class="craft-hint">Después de suscribirte, conectá tu cuenta para activar el plan.</p>';
   }
 
   function planPanel() {
@@ -684,6 +682,9 @@
 
   const ACTIONS = {
     close: () => $('modal').close(),
+    patreonConnect: async () => {
+      try { location.href = (await api(`/patreon/connect?community=${encodeURIComponent(slug)}`)).url; } catch (e) { toast(e.message, 'error'); }
+    },
     patreonPlan: () => run(() => api(`${path}/plan/patreon`, 'POST', {}), 'Tu Patreon ahora cubre esta comunidad'),
     retry: () => load(),
     share: () => ACTIONS.copy({ text: location.href.split('#')[0] }),
