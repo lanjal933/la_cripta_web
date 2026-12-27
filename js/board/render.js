@@ -242,7 +242,7 @@
 
   function token(c, state, t, floor, z) {
     const g = state.scene.grid, r = tokenRadius(g, t);
-    const active = state.selected === t.id, over = state.hover === t.id;
+    const active = state.selected === t.id || !!state.group?.has(t.id), over = state.hover === t.id;
     const face = img(t.img, state.redraw);
     // Al DM le llegan los dueños; al jugador, el dueño viene en «by» (para él, «by» no es quien creó la ficha)
     const ownerId = t.owners?.[0] || (state.dm ? null : t.by);

@@ -1,6 +1,6 @@
 // Barra inferior por categorías: imágenes propias y predeterminadas, estados y notas.
 (function () {
-  const { esc, icon, form, toast } = window.BoardUI;
+  const { esc, icon, form, toast, menu } = window.BoardUI;
   const $ = (id) => document.getElementById(id);
   const MAX = 95000;
   const cache = new Map(); // id → dataURL ('' mientras llega)
@@ -59,6 +59,10 @@
     ['Incapacitado', '#ff5d73'], ['Invisible', '#9fdcf5'], ['Paralizado', '#7c6cf0'], ['Inconsciente', '#6b6b80'], ['Concentración', '#58b8e8'], ['Bendecido', '#fff1a8']];
   const SOURCES = [['all', 'Todo'], ['mine', 'Mías'], ['builtin', 'Predeterminado']];
 
+  // Selección múltiple de la barra: ids de las imágenes marcadas
+  let multi = false;
+  const picked = new Set();
+  const stopMulti = () => { multi = false; picked.clear(); };
   let api = null, list = null, folder = '', cat = null, source = 'all', query = '', searching = false, replacing = null;
 
   const refOf = (item) => (item.builtin ? item.id : `asset:${item.id}`);
@@ -73,10 +77,10 @@
   }
 
   /** Achica en el navegador sin recortar: el encuadre se elige después sobre la ficha. */
-  async function shrink(file) {
+  async function shrink(file, max = 640) {
     if (!/^image\/(png|jpe?g|webp|gif|bmp)$/i.test(file.type)) throw new Error('Ese archivo no es una imagen.');
     const bmp = await createImageBitmap(file);
-    let side = 640, quality = 0.88;
+    let side = max, quality = 0.88;
     for (let i = 0; i < 14; i++) {
       const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
       const cv = document.createElement('canvas');
@@ -89,13 +93,49 @@
     throw new Error('No pude achicar esa imagen. Probá con otra.');
   }
 
+  /** El servidor limita los pedidos por minuto: en una tanda grande se espera y se sigue. */
+  async function patient(run) {
+    for (let i = 0; ; i++) {
+      try { return await run(); } catch (e) {
+        if (e.status !== 429 || i >= 6) throw e;
+        toast('Son muchas: espero unos segundos y sigo…');
+        await new Promise((r) => setTimeout(r, 12000));
+      }
+    }
+  }
   async function save(body) {
-    const row = await apiClient.post(`${api.url}/images`, body);
+    const row = await patient(() => apiClient.post(`${api.url}/images`, body));
     cache.set(row.id, row.data);
     if (list) list.unshift(row);
     return row;
   }
-  const upload = async (file, kind) => save({ name: (file.name || 'Imagen').replace(/\.[a-z0-9]+$/i, ''), kind, data: await shrink(file) });
+  const nameOf = (text) => decodeURIComponent(String(text || 'Imagen').split(/[?#]/)[0].split('/').pop() || 'Imagen').replace(/\.[a-z0-9]+$/i, '').replace(/[_+]+/g, ' ').slice(0, 60) || 'Imagen';
+  const upload = async (file, kind, max) => save({ name: (file.name || 'Imagen').replace(/\.[a-z0-9]+$/i, ''), kind, data: await shrink(file, max) });
+
+  /** Imagen arrastrada desde otra página: se copia si la web de origen lo permite; si no, queda el enlace (solo DM). */
+  async function fromUrl(url, kind, max) {
+    try {
+      const res = await fetch(url, { referrerPolicy: 'no-referrer' });
+      if (!res.ok) throw new Error();
+      const blob = await res.blob();
+      return await save({ name: url.startsWith('data:') ? 'Imagen' : nameOf(url), kind, data: await shrink(blob, max) });
+    } catch (e) {
+      if (!api.dm() || !/^https:\/\//i.test(url) || url.length > 600) throw new Error('Esa página no deja copiar la imagen. Guardala en tu PC y arrastrá el archivo.');
+      await loadSize(url);
+      return save({ name: nameOf(url), kind, data: url });
+    }
+  }
+
+  /** Lo que se soltó desde afuera: archivos, o la dirección de la imagen de otra pestaña. */
+  function incoming(dt) {
+    const files = [...(dt.files || [])].filter((f) => /^image\//.test(f.type));
+    if (files.length) return files;
+    const html = dt.getData('text/html');
+    const src = html && new DOMParser().parseFromString(html, 'text/html').querySelector('img')?.src;
+    if (src && /^(https?:|data:image)/i.test(src)) return [src];
+    return (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => /^(https?:\/\/|data:image)/i.test(l));
+  }
+  const external = (dt) => !dt.types.includes('text/board-image') && ['Files', 'text/uri-list', 'text/html'].some((t) => dt.types.includes(t));
 
   const loadSize = (url) => new Promise((ok, bad) => {
     const el = new Image();
@@ -201,17 +241,79 @@
     }
   }
 
-  async function addFiles(files, at) {
+  const KINDS = ['token', 'mount', 'status', 'prop', 'terrain'];
+  async function addFiles(files, at, to = {}) {
     const dm = api.dm();
-    const kind = cat && !['map', 'note', 'icons'].includes(cat) ? cat : 'token';
-    for (const file of [...files].slice(0, 5)) {
+    const wanted = to.kind || (KINDS.includes(cat) ? cat : 'token');
+    const kind = dm || ['token', 'mount', 'status'].includes(wanted) ? wanted : 'token';
+    const into = to.folder ?? (at === undefined && folder && !folder.startsWith('d:') ? folder : '');
+    const all = [...files], batch = all.slice(0, dm ? 200 : 5);
+    const saved = [];
+    let failed = '';
+    for (const [i, file] of batch.entries()) {
+      if (batch.length > 1) toast(`Subiendo ${i + 1} de ${batch.length}…`);
       try {
-        const row = await upload(file, dm || ['token', 'mount', 'status'].includes(kind) ? kind : 'token');
-        if (at !== undefined) await place(row, row.kind, at);
-      } catch (e) { toast(e.message); }
+        const max = batch.length > 5 ? 384 : 640;
+        const row = typeof file === 'string' ? await fromUrl(file, kind, max) : await upload(file, kind, max);
+        saved.push(row);
+        // En el mapa van una al lado de la otra, y no más de diez
+        if (at !== undefined && i < 10) await place(row, row.kind, [at[0] + (i % 5) * api.grid().size, at[1] + Math.floor(i / 5) * api.grid().size]);
+      } catch (e) { failed = e.message; if (/máximo/.test(e.message)) break; }
+    }
+    if (into && saved.length) await putInFolder(into, saved.map((r) => ({ id: r.id, name: r.name })));
+    if (failed) toast(failed);
+    else if (saved.length > 1 || (saved.length && at === undefined)) toast(`${saved.length === 1 ? 'Imagen guardada' : `${saved.length} imágenes guardadas`}${all.length > batch.length ? ` (máximo ${batch.length} por vez)` : ''}.`);
+    render();
+  }
+
+  /** El servidor acepta hasta 40 operaciones por pedido. */
+  async function putInFolder(id, things) {
+    for (let i = 0; i < things.length; i += 40) {
+      const res = await api.send(...things.slice(i, i + 40).map((x) => ({ t: 'folder.put', id, ref: refOf(x), name: x.name })));
+      if (!res) return false;
+    }
+    return true;
+  }
+
+  /** Pregunta la carpeta (o crea una) y guarda ahí varias cosas. */
+  async function fileAway(things, section = cat) {
+    if (!things.length) return toast('No hay nada elegido.');
+    const mine = folders().filter((f) => f.cat === section);
+    const v = await form({ title: `Guardar ${things.length === 1 ? `«${things[0].name}»` : `${things.length} imágenes`} en una carpeta`, ok: 'Guardar', fields: [
+      { name: 'id', label: 'Carpeta', type: 'select', value: mine[0]?.id || '', options: [...mine.map((f) => [f.id, f.name]), ['', 'Carpeta nueva…']] },
+      { name: 'name', label: 'Nombre, si es nueva', value: '' }
+    ] });
+    if (!v) return false;
+    const id = v.id || (await api.send({ t: 'folder.add', cat: section, name: v.name || 'Carpeta' }))?.folder;
+    if (!id || !(await putInFolder(id, things))) return false;
+    toast('Guardado en la carpeta.');
+    stopMulti(); render();
+    return true;
+  }
+
+  async function removeImages(things) {
+    const own = things.filter((x) => !x.builtin && !x.kept);
+    if (!own.length) return toast('Solo se pueden borrar imágenes que subiste (las que vienen incluidas no).');
+    if (own.length > 1 && !confirm(`¿Borrar ${own.length} imágenes? No se puede deshacer.`)) return;
+    for (const [i, item] of own.entries()) {
+      if (own.length > 1) toast(`Borrando ${i + 1} de ${own.length}…`);
+      try { await patient(() => apiClient.delete(`${api.url}/images/${encodeURIComponent(item.id)}`)); list = list.filter((x) => x.id !== item.id); picked.delete(item.id); }
+      catch (e) { toast(e.message); break; }
     }
     render();
   }
+
+  async function takeOut(things) {
+    for (let i = 0; i < things.length; i += 40) await api.send(...things.slice(i, i + 40).map((x) => ({ t: 'folder.take', id: folder, ref: refOf(x) })));
+    stopMulti(); render();
+  }
+
+  const chosen = () => items().filter((x) => picked.has(x.id));
+  function multiBar() {
+    const own = folder && !folder.startsWith('d:');
+    return `<div class="dock__multi"><b>${picked.size} elegida${picked.size === 1 ? '' : 's'}</b><button type="button" class="btn" data-lib="m-all">Todas</button><button type="button" class="btn" data-lib="m-folder">Guardar en carpeta</button>${own ? '<button type="button" class="btn" data-lib="m-take">Sacar de esta</button>' : '<button type="button" class="btn btn--danger" data-lib="m-del">Eliminar</button>'}<button type="button" class="btn" data-lib="m-done">Listo</button></div>`;
+  }
+  function toggle(id) { if (!picked.delete(id)) picked.add(id); render(); }
 
   const plain = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const iconItem = (key) => ({ id: `site:images/rpg/${key}.webp`, name: key.split('/')[1].replace(/-/g, ' '), builtin: true });
@@ -242,7 +344,7 @@
     return all.filter((x) => x.name.toLowerCase().includes(query.toLowerCase()));
   }
 
-  const thumb = (x) => `<figure draggable="true" data-img="${x.id}"><button type="button" data-lib="use" title="${esc(x.name)}"><img src="${esc(srcOf(x))}" alt="${esc(x.name)}" loading="lazy" decoding="async"></button>${x.builtin || x.kept ? '' : `<button type="button" class="thumbs__del" data-lib="del" aria-label="Borrar ${esc(x.name)}">✕</button>`}${api.dm() && !replacing ? (x.kept ? `<button type="button" class="dock__keep" data-lib="take" title="Sacar de la carpeta" aria-label="Sacar ${esc(x.name)} de la carpeta">×</button>` : `<button type="button" class="dock__keep" data-lib="keep" title="Guardar en una carpeta" aria-label="Guardar ${esc(x.name)} en una carpeta">${icon('plus')}</button>`) : ''}</figure>`;
+  const thumb = (x) => `<figure draggable="true" data-img="${esc(x.id)}" class="${picked.has(x.id) ? 'is-picked' : ''}"><button type="button" data-lib="use" title="${esc(x.name)}"><img src="${esc(srcOf(x))}" alt="${esc(x.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></button>${x.builtin || x.kept ? '' : `<button type="button" class="thumbs__del" data-lib="del" aria-label="Borrar ${esc(x.name)}">✕</button>`}${api.dm() && !replacing ? (x.kept ? `<button type="button" class="dock__keep" data-lib="take" title="Sacar de la carpeta" aria-label="Sacar ${esc(x.name)} de la carpeta">×</button>` : `<button type="button" class="dock__keep" data-lib="keep" title="Guardar en una carpeta" aria-label="Guardar ${esc(x.name)} en una carpeta">${icon('plus')}</button>`) : ''}</figure>`;
   const tile = (id, name) => `<button type="button" class="dock__folder" data-lib="open" data-id="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>${esc(name)}</span></button>`;
 
   function folderTiles() {
@@ -285,7 +387,7 @@
       ${searching ? `<input type="search" class="dock__search" placeholder="Buscar…" aria-label="Buscar" value="${esc(query)}">` : ''}
       <span class="sep"></span>${cats.map((c) => `<button type="button" class="tool" data-lib="cat" data-id="${c.id}" aria-pressed="${cat === c.id}" title="${c.name}" aria-label="${c.name}">${icon(c.icon)}</button>`).join('')}</div>`;
     const scrolled = box.querySelector('.dock__strip')?.scrollLeft || 0;
-    box.innerHTML = `${cat ? `<div class="dock__strip" aria-label="${CATS.find((c) => c.id === cat).name}">${strip()}</div>` : ''}${bar}`;
+    box.innerHTML = `${multi && cat ? multiBar() : ''}${cat ? `<div class="dock__strip" aria-label="${CATS.find((c) => c.id === cat).name}">${strip()}</div>` : ''}${bar}`;
     if (cat) box.querySelector('.dock__strip').scrollLeft = scrolled;
     const file = box.querySelector('input[type="file"]');
     if (file) file.onchange = (e) => addFiles(e.target.files);
@@ -296,6 +398,7 @@
   async function show(id) {
     cat = id;
     folder = '';
+    stopMulti();
     if (id === 'map' || id === 'rooms') pack.load().then(render); // trae las carpetas por categoría
     shown = PAGE;
     if (id === 'icons') { searching = true; render(); return loadIcons(); }
@@ -307,7 +410,7 @@
     } catch (e) { list = []; toast(e.message); }
     render();
   }
-  function close() { cat = null; replacing = null; render(); }
+  function close() { cat = null; replacing = null; stopMulti(); render(); }
   /** El próximo toque en una imagen se la entrega a `done` (ficha, cofre, portal o cartel). */
   function choose(done) { show('token'); replacing = done; toast('Tocá una imagen (o subila primero).'); }
 
@@ -324,8 +427,14 @@
       else if (act === 'search') { document.activeElement?.blur(); searching = !searching; query = ''; if (searching && !cat) show('token'); else render(); box.querySelector('.dock__search')?.focus(); }
       else if (act === 'new') newEntry();
       else if (act === 'next') { shown += PAGE; render(); }
-      else if (act === 'open') { folder = el.dataset.id; shown = PAGE; render(); }
-      else if (act === 'back') { folder = ''; render(); }
+      else if (act === 'open') { folder = el.dataset.id; shown = PAGE; stopMulti(); render(); }
+      else if (act === 'back') { folder = ''; stopMulti(); render(); }
+      else if (act === 'm-all') { const all = items(); if (all.every((x) => picked.has(x.id))) picked.clear(); else all.forEach((x) => picked.add(x.id)); render(); }
+      else if (act === 'm-folder') await fileAway(chosen());
+      else if (act === 'm-del') await removeImages(chosen());
+      else if (act === 'm-take') await takeOut(chosen());
+      else if (act === 'm-done') { stopMulti(); render(); }
+      else if (act === 'use' && item && (multi || e.ctrlKey || e.metaKey || e.shiftKey) && !replacing) { multi = true; toggle(item.id); }
       else if (act === 'folder') newFolder();
       else if (act === 'mapmove') { close(); window.BoardRooms.moveMaps(); }
       else if (act === 'keep' && item) keep(item);
@@ -333,33 +442,70 @@
       else if (act === 'dropfolder') { if (confirm('¿Borrar la carpeta? Las imágenes no se borran.')) { await api.send({ t: 'folder.remove', id: folder }); folder = ''; render(); } }
       else if (act === 'state') toggleState(el.dataset.name, el.dataset.color);
       else if (act === 'use' && item) { try { await place(item, cat); } catch (err) { toast(err.message); } }
-      else if (act === 'del' && item) {
-        try { await apiClient.delete(`${api.url}/images/${encodeURIComponent(item.id)}`); list = list.filter((x) => x !== item); render(); } catch (err) { toast(err.message); }
-      }
+      else if (act === 'del' && item) await removeImages([item]);
+    });
+    // Clic derecho (o dejar apretado en el celular) sobre una imagen
+    box.addEventListener('contextmenu', (e) => {
+      const id = e.target.closest('[data-img]')?.dataset.img;
+      const item = id && items().find((x) => x.id === id);
+      if (!item) return;
+      e.preventDefault();
+      if (multi && !picked.has(id)) toggle(id);
+      const many = multi && picked.size > 1;
+      const things = many ? chosen() : [item];
+      const own = folder && !folder.startsWith('d:');
+      menu(e.clientX, e.clientY, [
+        !multi && ['Seleccionar varias', () => { multi = true; picked.add(id); render(); }],
+        api.dm() && [many ? `Guardar ${things.length} en carpeta` : 'Guardar en carpeta', () => fileAway(things)],
+        api.dm() && own && ['Sacar de la carpeta', () => takeOut(things)],
+        things.some((x) => !x.builtin && !x.kept) && [many ? 'Eliminar elegidas' : 'Eliminar', () => removeImages(things), true]
+      ]);
     });
     box.addEventListener('dragstart', (e) => {
       const id = e.target.closest('[data-img]')?.dataset.img;
       if (id) e.dataTransfer.setData('text/board-image', id);
     });
     // Arrastrar una imagen a una carpeta propia la guarda ahí
-    box.addEventListener('dragover', (e) => { if (e.target.closest('.dock__folder, .dock__strip')) e.preventDefault(); });
+    // Sobre qué se suelta: una carpeta propia, un tipo de la barra o la tira abierta
+    const target = (el) => el.closest('.dock__folder, [data-lib="cat"], .dock__strip, .dock__bar');
+    const light = (el) => { box.querySelectorAll('.is-over').forEach((x) => x.classList.remove('is-over')); el?.classList.add('is-over'); };
+    box.addEventListener('dragover', (e) => { const el = target(e.target); if (!el) return; e.preventDefault(); light(el); });
+    box.addEventListener('dragleave', (e) => { if (!box.contains(e.relatedTarget)) light(null); });
+    box.addEventListener('dragend', () => light(null));
     box.addEventListener('drop', async (e) => {
-      const to = e.target.closest('.dock__folder')?.dataset.id || (folder && !folder.startsWith('d:') ? folder : '');
-      const item = items().find((x) => x.id === e.dataTransfer.getData('text/board-image'));
-      if (!to || to.startsWith('d:') || !item || !api.dm()) return;
+      light(null);
+      const el = target(e.target);
+      if (!el) return;
       e.preventDefault();
-      await api.send({ t: 'folder.put', id: to, ref: refOf(item), name: item.name });
-      toast('Guardado en la carpeta.');
-      render();
+      const tile_ = el.closest('.dock__folder')?.dataset.id;
+      const type = el.dataset.lib === 'cat' ? el.dataset.id : '';
+      const open = !type && folder && !folder.startsWith('d:') ? folder : '';
+      const to = tile_ && !tile_.startsWith('d:') ? tile_ : open;
+      const dragged = e.dataTransfer.getData('text/board-image');
+      if (dragged) { // algo que ya está en la barra: solo se guarda en carpetas
+        if (!to || !api.dm()) return;
+        const things = multi && picked.has(dragged) ? chosen() : items().filter((x) => x.id === dragged);
+        if (things.length && await putInFolder(to, things)) { toast('Guardado en la carpeta.'); stopMulti(); }
+        return render();
+      }
+      const files = incoming(e.dataTransfer);
+      if (!files.length) return toast('Ahí no vino ninguna imagen.');
+      if (type && !KINDS.includes(type)) return toast('En ese tipo no se suben imágenes: soltalas en Personajes, Monturas, Objetos, Terreno o Estados.');
+      await addFiles(files, undefined, { kind: type || undefined, folder: to });
     });
+    // Que una imagen soltada fuera de lugar no saque de la partida
+    document.addEventListener('dragover', (e) => { if (external(e.dataTransfer)) e.preventDefault(); });
+    document.addEventListener('drop', (e) => { if (external(e.dataTransfer)) e.preventDefault(); });
     api.canvas.addEventListener('dragover', (e) => e.preventDefault());
     api.canvas.addEventListener('drop', (e) => {
       e.preventDefault();
       if (!api.view()) return;
       const at = api.worldAt(e.clientX, e.clientY);
-      const item = items().find((x) => x.id === e.dataTransfer.getData('text/board-image'));
-      if (item) place(item, cat, at).catch((err) => toast(err.message));
-      else if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files, at);
+      const dragged = e.dataTransfer.getData('text/board-image');
+      const item = dragged && items().find((x) => x.id === dragged);
+      if (item) return void place(item, cat, at).catch((err) => toast(err.message));
+      const files = incoming(e.dataTransfer);
+      if (files.length) addFiles(files, at);
     });
     document.addEventListener('paste', (e) => {
       if (!api.view() || $('modal').open || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) return;
@@ -369,5 +515,5 @@
   }
 
   window.BoardAssets = { data };
-  window.BoardLibrary = { init, render, close, choose, upload };
+  window.BoardLibrary = { init, render, close, choose, upload, fileAway };
 })();

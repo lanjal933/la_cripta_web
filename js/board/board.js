@@ -15,6 +15,8 @@
   let players = null;       // solo el DM: se guarda para poder volver de la vista de un jugador
   let sceneId = new URLSearchParams(location.search).get('sala'), floorId = null;
   let tick = 0;
+  // Varias fichas elegidas a la vez (clic derecho → "Seleccionar varias"); null = no se está eligiendo
+  let group = null;
   let selected = null, mode = 'move', drag = null, preview = null, measure = null, chain = [];
   let picking = null, pings = [], lasers = [], spells = [], casting = '', socket = null, hover = null, highlight = null, laserAt = 0, connected = false, frame = 0, typed = { id: '', n: 0 };
   const camera = { x: 560, y: 400, zoom: 0.8 };
@@ -142,7 +144,7 @@
       frame = 0;
       if (!view) return;
       const X = window.BoardExtras, pref = X.prefs();
-      const moving = R.draw(canvas, { quality: pref.quality, calm: !pref.motion, roofDoors: pref.roofDoors, mapSel, styles: view.styles, animate: view.dmStudio && pref.motion, scene: scene(), floor: floor(), camera, dm: dm(), selected, hover, highlight, lasers, spells, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
+      const moving = R.draw(canvas, { quality: pref.quality, calm: !pref.motion, roofDoors: pref.roofDoors, mapSel, styles: view.styles, animate: view.dmStudio && pref.motion, scene: scene(), floor: floor(), camera, dm: dm(), selected, group, hover, highlight, lasers, spells, mode, preview: chain.length ? { line: preview?.line || chain } : preview, measure, pings, drag, redraw, show: { names: window.BoardView.shows('names'), hp: window.BoardView.shows('hp'), height: window.BoardView.shows('height') } });
       window.BoardMenu.place();
       // Los marcos, el clima y las fichas animadas se redibujan a unos 15 cuadros por segundo
       if (moving && !tick && !document.hidden) tick = setTimeout(() => { tick = 0; redraw(); }, pref.quality === 'baja' ? 160 : 66);
@@ -249,10 +251,59 @@
   // ─────────────── Herramientas ───────────────
 
   function setMode(next) {
-    mode = next; chain = []; preview = null; measure = null; drag = null; highlight = null; selected = mode === 'move' ? selected : null;
+    mode = next; if (group && next !== 'move') { group = null; renderGroup(); } chain = []; preview = null; measure = null; drag = null; highlight = null; selected = mode === 'move' ? selected : null;
     canvas.style.cursor = next === 'move' ? 'grab' : next === 'ping' ? 'pointer' : 'crosshair';
     renderTools();
     redraw();
+  }
+
+  // ─────────────── Varias fichas a la vez ───────────────
+  const groupBar = document.createElement('div');
+  groupBar.className = 'groupbar';
+  groupBar.hidden = true;
+  document.body.appendChild(groupBar);
+  const grouped = () => scene().tokens.filter((t) => group?.has(t.id));
+  function renderGroup() {
+    groupBar.hidden = !group;
+    if (!group) return;
+    const n = grouped().length;
+    groupBar.innerHTML = `<b>${n} ficha${n === 1 ? '' : 's'}</b><span>Tocá o marcá con un recuadro</span>${dm() ? '<button type="button" class="btn" data-g="folder">Guardar en carpeta</button>' : ''}<button type="button" class="btn btn--danger" data-g="del">Eliminar</button><button type="button" class="btn" data-g="done">Listo</button>`;
+  }
+  function endGroup() { group = null; renderGroup(); redraw(); }
+  const startGroup = (id) => { window.BoardMenu.close(); selected = null; group = new Set([id]); renderSheet(); renderGroup(); redraw(); };
+  async function removeTokens(list) {
+    if (list.length > 1 && !confirm(`¿Eliminar ${list.length} fichas del tablero?`)) return;
+    for (let i = 0; i < list.length; i += 40) if (!(await send(...list.slice(i, i + 40).map((t) => ({ t: 'token.remove', id: t.id }))))) break;
+    selected = null;
+    endGroup();
+  }
+  /** Guarda las imágenes de esas fichas en una carpeta de Personajes. */
+  async function fileTokens(list) {
+    const seen = new Set();
+    const things = list.filter((t) => t.img && !seen.has(t.img) && seen.add(t.img))
+      .map((t) => (t.img.startsWith('asset:') ? { id: t.img.slice(6), name: t.name } : { id: t.img, name: t.name, builtin: true }));
+    if (!things.length) return toast('Esas fichas no tienen imagen para guardar.');
+    if (await window.BoardLibrary.fileAway(things, 'token')) endGroup();
+  }
+  groupBar.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-g]')?.dataset.g;
+    if (act === 'done') endGroup();
+    else if (act === 'del') removeTokens(grouped());
+    else if (act === 'folder') fileTokens(grouped());
+  });
+  function tokenContext(id, x, y) {
+    const t = tokenById(id);
+    if (!t) return;
+    if (group && !group.has(id)) { group.add(id); renderGroup(); redraw(); }
+    const list = group ? grouped() : [t];
+    if (!group) { selected = id; renderSheet(); redraw(); }
+    const many = list.length > 1;
+    window.BoardUI.menu(x, y, [
+      !group && ['Seleccionar varias', () => startGroup(id)],
+      group && ['Terminar la selección', endGroup],
+      dm() && list.some((i) => i.img) && [many ? `Guardar ${list.length} en carpeta` : 'Guardar en carpeta', () => fileTokens(list)],
+      [many ? `Eliminar ${list.length} fichas` : 'Eliminar', () => removeTokens(list), true]
+    ]);
   }
 
   async function eraseAt(p) {
@@ -635,6 +686,19 @@
     const p = at(e);
     const pan = { kind: 'pan', sx: e.clientX, sy: e.clientY, cx: camera.x, cy: camera.y };
     if (e.button === 1) { drag = pan; return; }
+    // Clic derecho sobre una ficha: menú. Si se arrastra, sigue siendo el puntero
+    if (e.button === 2 && mode === 'move' && !viewAs && !picking) {
+      const t = hitToken(p);
+      if (t && canControl(t)) { drag = { kind: 'menu', id: t.id, from: p, sx: e.clientX, sy: e.clientY }; return; }
+    }
+    // Eligiendo varias: tocar suma o saca; arrastrar en el vacío marca un recuadro
+    if (group && e.button === 0 && mode === 'move') {
+      const t = hitToken(p);
+      if (!t) { drag = { kind: 'group', from: p }; return; }
+      if (canControl(t) && !group.delete(t.id)) group.add(t.id);
+      renderGroup(); redraw();
+      return;
+    }
     // Botón derecho (o la herramienta de señalar): puntero en vivo; un toque sin mover marca el punto
     if (e.button === 2 || mode === 'ping') {
       drag = { kind: 'laser', from: p, sx: e.clientX, sy: e.clientY, pts: [p], moved: false };
@@ -750,6 +814,11 @@
     }
     const p = at(e);
     const free = isFree(e);
+    if (drag?.kind === 'menu') {
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+      drag = { kind: 'laser', from: drag.from, sx: drag.sx, sy: drag.sy, pts: [drag.from], moved: true };
+    }
+    if (drag?.kind === 'group') { preview = { rect: { x: Math.min(drag.from[0], p[0]), y: Math.min(drag.from[1], p[1]), w: Math.abs(p[0] - drag.from[0]), h: Math.abs(p[1] - drag.from[1]) } }; redraw(); return; }
     if (mode === 'wall' && chain.length && !drag) { preview = { line: [...chain, snapCorner(p, free)] }; redraw(); return; }
     if (!drag) {
       const t = e.pointerType === 'mouse' ? hitToken(p) : null;
@@ -793,7 +862,13 @@
     if (!drag || !view) return;
     const d = drag;
     drag = null;
-    if (d.kind === 'laser') {
+    if (d.kind === 'menu') { tokenContext(d.id, e.clientX, e.clientY); return; }
+    if (d.kind === 'group') {
+      const r = preview?.rect;
+      preview = null;
+      if (r) scene().tokens.filter((t) => t.floor === floor().id && canControl(t) && G.inRect([t.x, t.y], r)).forEach((t) => group.add(t.id));
+      renderGroup();
+    } else if (d.kind === 'laser') {
       if (!d.moved) { addPing({ floor: floor().id, x: d.from[0], y: d.from[1], by: 'Vos' }); send({ t: 'ping', x: d.from[0], y: d.from[1] }); }
       else { drag = d; sendLaser(true); drag = null; }
     } else if (d.kind === 'light') {
@@ -857,6 +932,8 @@
       return;
     }
     if (e.altKey) return;
+    if (group && key === 'escape') { e.preventDefault(); return endGroup(); }
+    if (group && (key === 'delete' || key === 'backspace')) { e.preventDefault(); return void removeTokens(grouped()); }
     if (mapSel && key === 'escape') { e.preventDefault(); return void mapAction('close'); }
     if (mapSel && (key === 'delete' || key === 'backspace')) { e.preventDefault(); return void mapAction('remove'); }
     const dir = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];

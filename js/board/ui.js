@@ -73,5 +73,28 @@
     toastTimer = setTimeout(() => el.classList.remove('on'), 3200);
   }
 
-  window.BoardUI = { esc, icon, tool, form, toast };
+  /** Menú de clic derecho: `items` = [[texto, acción, peligroso?]]. Se cierra al tocar afuera o con Escape. */
+  let ctx = null;
+  function closeMenu() { ctx?.remove(); ctx = null; }
+  function menu(x, y, items) {
+    closeMenu();
+    ctx = document.createElement('div');
+    ctx.className = 'ctx';
+    ctx.setAttribute('role', 'menu');
+    items.filter(Boolean).forEach(([label, run, danger]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('role', 'menuitem'); b.textContent = label;
+      if (danger) b.className = 'ctx--danger';
+      b.onclick = () => { closeMenu(); run(); };
+      ctx.appendChild(b);
+    });
+    document.body.appendChild(ctx);
+    ctx.style.left = Math.max(8, Math.min(x, window.innerWidth - ctx.offsetWidth - 8)) + 'px';
+    ctx.style.top = Math.max(8, Math.min(y, window.innerHeight - ctx.offsetHeight - 8)) + 'px';
+    ctx.querySelector('button')?.focus({ preventScroll: true });
+  }
+  document.addEventListener('pointerdown', (e) => { if (ctx && !ctx.contains(e.target)) closeMenu(); }, true);
+  document.addEventListener('keydown', (e) => { if (ctx && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); } }, true);
+
+  window.BoardUI = { esc, icon, tool, form, toast, menu };
 })();
