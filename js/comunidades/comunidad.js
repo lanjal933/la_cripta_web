@@ -481,7 +481,7 @@
     if (done === steps.length) return '';
     return `<section class="com-first" aria-labelledby="firstTitle"><h2 id="firstTitle">Primeros pasos <small>${done} de ${steps.length}</small></h2>
       <ul>${steps.map(([to, label, ok]) => `<li class="${ok ? 'is-done' : ''}"><span aria-hidden="true">${ok ? '✓' : '○'}</span>
-        ${ok ? `<span>${label}<em class="com-sr"> (listo)</em></span>` : to ? btn('jump', label, { to }, 'com-link') : btn('tab', label, { tab: 'expediciones' }, 'com-link')}</li>`).join('')}</ul></section>`;
+        ${ok ? `<span>${label}<em class="com-sr"> (listo)</em></span>` : to === 'discord' ? `<a class="com-link" href="bot.html?c=${enc(slug)}${label.includes('anuncios') ? '#anuncios' : ''}">${label} →</a>` : to ? btn('jump', label, { to }, 'com-link') : btn('tab', label, { tab: 'expediciones' }, 'com-link')}</li>`).join('')}</ul></section>`;
   }
 
   function admin() {

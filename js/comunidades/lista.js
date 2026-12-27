@@ -23,11 +23,35 @@
       <small>${esc(ROLE[c.myRole] || '')}${c.visibility === 'PRIVADA' ? ' · Privada' : ' · Abierta'}</small>
     </a></li>`;
 
-  async function load() {
-    const invite = new URLSearchParams(location.search).get('invitacion');
-    if (invite) $('joinCode').value = invite;
+  // La tarjeta «+» la ve todo el mundo; lo que falta para crear se explica al tocarla
+  const plus = `<li><button type="button" class="com-plus" data-new><span aria-hidden="true">+</span><strong>Crear mi comunidad</strong><small>Gratis, para tu servidor de Discord</small></button></li>`;
+  let allowed = false;
+
+  function create() {
     if (!apiClient.isLoggedIn()) {
-      show(invite ? 'Iniciá sesión y volvé a abrir el enlace de invitación.' : 'Iniciá sesión para ver tus comunidades o unirte a una.');
+      sessionStorage.setItem('postLoginReturn', new URL('comunidades.html?crear=1', location.href).href);
+      location.href = 'cuenta.html#entrar';
+      return;
+    }
+    if (!allowed) {
+      show('Para crear tu comunidad, primero confirmá tu correo en Cuenta o vinculá tu Discord.');
+      $('msg').insertAdjacentHTML('beforeend', ' <a href="cuenta.html">Ir a mi cuenta</a> · <a href="vincular-discord.html">Vincular Discord</a>');
+      $('msg').scrollIntoView({ block: 'center' });
+      return;
+    }
+    $('createBox').hidden = false;
+    $('createBox').scrollIntoView({ block: 'start' });
+    $('createForm').elements.name.focus({ preventScroll: true });
+  }
+
+  async function load() {
+    const params = new URLSearchParams(location.search);
+    const invite = params.get('invitacion');
+    if (invite) $('joinCode').value = invite;
+    $('mineBox').hidden = false;
+    if (!apiClient.isLoggedIn()) {
+      $('mine').innerHTML = plus;
+      if (invite) show('Iniciá sesión y volvé a abrir el enlace de invitación.');
       return;
     }
     let data;
@@ -35,11 +59,10 @@
       return show(e.status === 404 ? 'Las comunidades todavía no están abiertas.' : e.message);
     }
     const mine = data.communities.filter((c) => !c.isDefault);
-    $('mineBox').hidden = false;
     $('joinBox').hidden = false;
-    $('newBtn').hidden = !data.canCreate;
-    $('askBox').hidden = data.canCreate;
-    $('mine').innerHTML = mine.length ? mine.map(card).join('') : '<li class="com-tiles__empty">Todavía no sos parte de otra comunidad. Pedí una invitación o entrá con un enlace.</li>';
+    allowed = data.canCreate;
+    $('mine').innerHTML = mine.map(card).join('') + plus;
+    if (params.has('crear')) create();
     if (invite) $('joinBox').scrollIntoView({ block: 'center' });
     loadAll();
   }
@@ -55,10 +78,7 @@
       <small>${c.members} ${c.members === 1 ? 'miembro' : 'miembros'} · ${c.visibility === 'PRIVADA' ? 'privada' : 'abierta'} · plan ${esc(c.plan)}</small></li>`).join('');
   }
 
-  $('newBtn').addEventListener('click', () => {
-    $('createBox').hidden = false;
-    $('createForm').elements.name.focus();
-  });
+  $('mine').addEventListener('click', (e) => { if (e.target.closest('[data-new]')) create(); });
   $('joinForm').addEventListener('submit', (e) => { e.preventDefault(); join(inviteCode($('joinCode').value)); });
 
   // El nombre corto se propone solo, hasta que lo escriban a mano
@@ -77,7 +97,7 @@
     button.disabled = true;
     try {
       const c = await apiClient.post('/communities', Object.fromEntries(new FormData($('createForm'))));
-      location.href = `comunidad.html?c=${encodeURIComponent(c.slug)}`;
+      location.href = `comunidad.html?c=${encodeURIComponent(c.slug)}#administrar`;
     } catch (err) {
       toast(err.message, 'error');
       button.disabled = false;

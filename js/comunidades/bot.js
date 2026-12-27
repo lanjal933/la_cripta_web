@@ -62,7 +62,7 @@
     if (!link) {
       return panel('Conectá tu servidor', 'Son dos pasos y tardan un minuto.', `<ol class="com-steps">
         <li><h3>Añadí el bot</h3><p>Discord te pide elegir el servidor. Tenés que poder administrarlo.</p>${addLink('Añadir el bot a mi servidor')}</li>
-        <li><h3>Vinculalo</h3><p>Generá un código y escribí <code>/vincular_comunidad</code> en tu servidor. Vale 15 minutos.</p>
+        <li><h3>Vinculalo</h3><p>Generá un código, <a href="https://discord.com/app" target="_blank" rel="noopener">abrí Discord</a> y en tu servidor escribí <code>/vincular_comunidad</code>. Pegá el código donde lo pide. Vale 15 minutos y esta pantalla avanza sola.</p>
           <div class="com-row">${btn('code', 'Generar código')}${btn('reload', 'Ya lo vinculé')}</div><p id="codeOut" class="craft-hint"></p></li></ol>`);
     }
     const { guildName, channels, seenAt, missing, settings } = link;
@@ -189,6 +189,22 @@
     $('view').innerHTML = '';
   }
 
+  // Con el código en pantalla se pregunta cada 5 s si ya se vinculó, mientras dure
+  let watching;
+  function watchLink() {
+    clearInterval(watching);
+    const until = Date.now() + 15 * 60000;
+    watching = setInterval(async () => {
+      if (bot.link || Date.now() > until || !$('codeOut')) return clearInterval(watching);
+      const now = await api(`${path}/discord`).catch(() => null);
+      if (!now?.link) return;
+      clearInterval(watching);
+      bot = now;
+      paint();
+      toast('Servidor vinculado');
+    }, 5000);
+  }
+
   async function load() {
     if (!apiClient.isLoggedIn()) return fail('Iniciá sesión para configurar el bot.');
     try {
@@ -264,6 +280,7 @@
       try {
         const r = await api(`${path}/discord-code`, 'POST', {});
         $('codeOut').innerHTML = `<span class="com-code">${esc(r.code)}</span> <button type="button" class="com-link" data-do="copy" data-text="${esc(r.code)}">Copiar código</button>`;
+        watchLink();
       } catch (e) { toast(e.message, 'error'); }
     },
     copy: async (d) => {
