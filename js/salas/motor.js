@@ -25,6 +25,15 @@
 
   // ───────────────────────── Personajes de Cripta20 ─────────────────────────
 
+  // Calibrado simulando: un PJ no usa rasgos de clase, así que los enemigos se ajustan un poco a la baja
+  var AJUSTE = {
+    'ecos-devorador': 0.7, 'caza-alfa-gris': 0.59, 'trono-malefico': 0.73, 'catedral-cenizas': 0.6, 'sombras-disonantes': 0.54,
+    'cetro-mimico': 1.29, 'cetro-armaduras': 0.73, 'cetro-gargolas': 1.29, 'cetro-centinela': 0.77, 'cetro-elemental': 0.26,
+    'cetro-espectros': 0.88, 'cetro-aparicion': 0.9, 'cetro-guardian': 0.66
+  };
+  // Acá el jefe no perdona: el héroe del combate se queda a pelear junto a los personajes
+  var CON_CAMPEON = { 'trono-malefico': true, 'catedral-cenizas': true, 'sombras-disonantes': true };
+
   /** Ficha de combate a partir del resumen que arma el servidor. */
   function heroFromPj(pj, i) {
     var ab = Object.assign({ fue: 10, des: 10, con: 10, int: 10, sab: 10, car: 10 }, pj.abilities);
@@ -43,22 +52,44 @@
       resources: { pociones: 2 }, features: ['2 pociones de curación'], level: pj.level
     };
   }
-  /** Nivel aproximado del héroe pregenerado (guerrero5, paladin4…). */
-  function levelOf(d) { var m = /(\d+)$/.exec(d.kind || ''); return d.level || (m ? +m[1] : 5); }
+  function avgDice(expr) {
+    var m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(expr || '');
+    return m ? m[1] * (+m[2] + 1) / 2 + (+m[3] || 0) : +expr || 0;
+  }
+  /** Aguante y daño por turno de un bando: cada quien con su mejor golpe o conjuro. */
+  function power(list) {
+    return list.reduce(function (t, d) {
+      var best = 0;
+      (d.attacks || []).forEach(function (a) {
+        best = Math.max(best, (a.damage || []).reduce(function (n, x) { return n + avgDice(x.dice); }, 0) * (d.attacksPerAction || 1));
+      });
+      (d.actions || []).forEach(function (a) {
+        var dmg = a.damage && a.damage.dice ? a.damage.dice : null;
+        if (dmg) best = Math.max(best, avgDice(dmg) * (a.count || 1));
+      });
+      return { hp: t.hp + d.hp, dmg: t.dmg + best };
+    }, { hp: 0, dmg: 0 });
+  }
   function scaleDice(expr, f) {
     var m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(expr);
     if (!m) return expr;
-    var n = Math.max(1, Math.round(m[1] * f)), mod = Math.round((+m[3] || 0) * f);
-    return n + 'd' + m[2] + (mod ? (mod > 0 ? '+' : '') + mod : '');
+    var target = avgDice(expr) * f, die = (+m[2] + 1) / 2;
+    var n = Math.max(1, Math.min(Math.round(m[1] * f), Math.floor(target / die))), mod = Math.max(0, Math.round(target - n * die));
+    return n + 'd' + m[2] + (mod ? '+' + mod : '');
   }
-  /** Ajusta a los enemigos a la fuerza real del grupo, para que un PJ de nivel 1 tenga chance. */
-  function scaleFoe(d, f) {
-    d.hp = Math.max(1, Math.round(d.hp * f));
+  /**
+   * Ajusta a los enemigos al grupo que de verdad juega: su vida según cuánto daño hace el grupo
+   * y su daño según cuánto aguanta, comparado con los héroes para los que se armó el combate.
+   */
+  function scaleFoe(d, life, hit) {
+    d.hp = Math.max(1, Math.round(d.hp * life));
     if (d.maxHp) d.maxHp = d.hp;
-    if (f < 1) (d.attacks || []).forEach(function (a) {
-      (a.damage || []).forEach(function (x) { x.dice = scaleDice(x.dice, Math.max(0.35, f)); });
-      a.bonus -= Math.round((1 - f) * 3);
+    function scale(x) { if (x && x.dice) x.dice = scaleDice(x.dice, hit); }
+    (d.attacks || []).forEach(function (a) {
+      (a.damage || []).forEach(scale);
+      if (hit < 1) a.bonus -= Math.round((1 - hit) * 3);
     });
+    (d.actions || []).forEach(function (a) { scale(a.damage); });
   }
   /** Lugar libre para un héroe de más, cerca de los que ya están. */
   function freeSpot(map, list, near) {
@@ -80,23 +111,26 @@
     var withPj = heroPlayers.filter(function (p) { return p.pj; });
     if (!withPj.length) return heroes.map(function (_, i) { return heroPlayers[i % heroPlayers.length]; });
     var without = heroPlayers.filter(function (p) { return !p.pj; });
-    var before = heroes.reduce(function (n, d) { return n + levelOf(d); }, 0);
+    var before = power(heroes);
     var pool = heroes.slice(), owners = [], out = [];
     withPj.forEach(function (p, i) {
-      var d = heroFromPj(p.pj, i), old = pool.shift();
-      d.pos = old ? old.pos : freeSpot(sc.map, out.concat(pool, foes), out[0].pos);
+      var d = heroFromPj(p.pj, i), old = CON_CAMPEON[sc.id] ? null : pool.shift();
+      d.pos = old ? old.pos : freeSpot(sc.map, out.concat(pool, foes), (out[0] || pool[0]).pos);
       out.push(d); owners.push(p);
     });
-    // Los pregenerados que quedan son para quien vino sin personaje
-    if (without.length) pool.forEach(function (d, i) { out.push(d); owners.push(without[i % without.length]); });
+    // Los pregenerados que quedan completan el grupo: los lleva quien vino sin personaje o, si no, se reparten
+    var rest = without.length ? without : withPj;
+    pool.forEach(function (d, i) { out.push(d); owners.push(rest[i % rest.length]); });
     if (without.length && !pool.length) without.forEach(function (p) {
       var d = JSON.parse(JSON.stringify(heroes[0]));
       d.id = 'extra-' + out.length; d.name = p.name; d.pos = freeSpot(sc.map, out.concat(foes), out[0].pos);
       out.push(d); owners.push(p);
     });
-    var after = out.reduce(function (n, d) { return n + levelOf(d); }, 0);
-    var f = Math.max(0.25, Math.min(2.5, after / before));
-    foes.forEach(function (d) { scaleFoe(d, f); });
+    var after = power(out), k = AJUSTE[sc.id] || 0.7;
+    var life = Math.max(0.15, Math.min(2, after.dmg / before.dmg * k));
+    var hit = Math.max(0.2, Math.min(1.5, after.hp / before.hp * k));
+    // Las fichas se copian: algunas acciones se comparten entre combates
+    foes.forEach(function (d, i) { foes[i] = JSON.parse(JSON.stringify(d)); scaleFoe(foes[i], life, hit); });
     heroes.length = 0;
     out.forEach(function (d) { heroes.push(d); });
     return owners;
