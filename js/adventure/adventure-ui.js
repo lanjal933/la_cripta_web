@@ -11,7 +11,6 @@ let allAdventures = [];
 
 // Initialize
 document.addEventListener('DOMContentLoaded', function() {
-    console.log('DOM loaded, initializing adventure system...');
     loadAdventures();
     setupSearch();
     
@@ -39,11 +38,8 @@ function saveAdventures(adventures) {
 
 // Load Adventures
 function loadAdventures() {
-    console.log('Loading adventures...');
     allAdventures = getAdventures();
-    console.log('Found adventures:', allAdventures.length);
     renderAdventures();
-    console.log('Adventures loaded successfully');
 }
 
 function getAdventureSection(adventure) {
@@ -92,54 +88,41 @@ function renderAdventures() {
         }
     });
 
-    if (soloEmptyState) soloEmptyState.classList.toggle('hidden', soloCount > 0);
-    if (groupEmptyState) groupEmptyState.classList.toggle('hidden', groupCount > 0);
+    if (soloEmptyState) soloEmptyState.hidden = true;
+    if (groupEmptyState) groupEmptyState.hidden = true;
 }
 
 // Create Adventure Card
 function createAdventureCard(adventure, section) {
-    const card = document.createElement('div');
-    card.className = 'bg-bg-card/85 border border-violet-primary/20 rounded-lg overflow-hidden transition-all duration-300 cursor-pointer backdrop-blur-sm hover:bg-bg-hover/85 hover:border-violet-primary/35 hover:-translate-y-0.5';
-    
+    const card = document.createElement('article');
+    card.className = 'juego';
+
+    // Lo escribió una persona en el editor: se escapa antes de mostrarlo
+    const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const nodeCount = adventure.nodes ? adventure.nodes.length : 0;
-    const badge = section === 'group' ? 'Grupo' : 'Solitario';
     const cover = adventure.coverImage
-        ? `<img src="${adventure.coverImage}" alt="${adventure.title}" class="w-full h-48 object-cover" onerror="this.style.display='none'">`
-        : `<div class="w-full h-48 bg-gradient-to-br from-violet-primary/15 to-arcane-blue/10 flex items-center justify-center"><span class="text-6xl">⚔️</span></div>`;
-    
+        ? `<img src="${esc(adventure.coverImage)}" alt="" onerror="this.remove()">`
+        : '';
+
     card.innerHTML = `
-        <div class="relative">
-            ${cover}
-            <div class="absolute top-3 left-3">
-                <span class="bg-bg-panel/80 border border-violet-primary/20 text-silver-soft text-xs px-2 py-1 rounded">${badge}</span>
-            </div>
-        </div>
-        <div class="p-4">
-            <h3 class="font-title text-xl text-violet-primary mb-2">${adventure.title || adventure.name || adventure.nombre || adventure.id || 'Sin nombre'}</h3>
-            <p class="text-silver-soft/80 text-sm mb-3 line-clamp-2">${adventure.description || adventure.descripcion || adventure.type || adventure.tipo || ''}</p>
-            <div class="flex flex-wrap gap-2 mb-3">
-                <span class="bg-bg-panel/70 border border-violet-primary/10 text-silver-soft text-xs px-2 py-1 rounded">${adventure.category}</span>
-                <span class="bg-bg-panel/70 border border-violet-primary/10 text-silver-soft text-xs px-2 py-1 rounded">Nivel ${adventure.level}</span>
-                <span class="bg-bg-panel/70 border border-violet-primary/10 text-silver-soft text-xs px-2 py-1 rounded">${nodeCount} escenas</span>
-            </div>
-            <div class="flex items-center justify-between text-sm text-silver-soft/70">
-                <span>📖 ${nodeCount}</span>
-                <span>${formatDate(adventure.createdAt)}</span>
-            </div>
-            <div class="mt-3 pt-3 border-t border-violet-primary/10 flex gap-2">
-                <button class="play-btn flex-1 bg-violet-primary hover:bg-violet-soft text-white text-xs py-2 rounded transition-colors" data-id="${adventure.id}">
-                    🎮 Jugar
-                </button>
-                <button class="edit-btn bg-blue-600 hover:bg-blue-700 text-white text-xs py-2 px-3 rounded transition-colors" data-id="${adventure.id}">
-                    ✏️
-                </button>
-                <button class="delete-btn bg-red-600 hover:bg-red-700 text-white text-xs py-2 px-3 rounded transition-colors" data-id="${adventure.id}">
-                    🗑️
-                </button>
+        ${cover}
+        <div class="juego__cuerpo">
+            <h3>${esc(adventure.title || adventure.id || 'Sin nombre')}</h3>
+            <p>${esc(adventure.description || '')}</p>
+            <ul class="juego__datos">
+                <li>${esc(adventure.category || 'Aventura')}</li>
+                <li>Nivel ${esc(adventure.level || 1)}</li>
+                <li>${nodeCount} escenas</li>
+                <li>${formatDate(adventure.createdAt)}</li>
+            </ul>
+            <div class="juego__botones">
+                <button type="button" class="btn-primary play-btn">Jugar</button>
+                <button type="button" class="btn-secondary edit-btn">Editar</button>
+                <button type="button" class="btn-secondary delete-btn">Borrar</button>
             </div>
         </div>
     `;
-    
+
     // Add event listeners
     const playBtn = card.querySelector('.play-btn');
     const editBtn = card.querySelector('.edit-btn');

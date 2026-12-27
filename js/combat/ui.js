@@ -7,6 +7,8 @@
   'use strict';
   var C = window.CriptaCombat, AI = window.CriptaCombatAI, SRD = window.CriptaSRD, SC = window.CriptaScenarios;
   var $app, sc, g, mode = 'ai', ui = {}, aiTimer = null, pace = 650;
+  // En una sala (pages/sala.html) las jugadas no se aplican acá: se mandan y vuelven en orden para todos
+  var online = null;
 
   var GROUPS = [
     { id: 'atacar', label: 'Atacar', hint: 'Acción · tus armas y ataques' },
@@ -89,12 +91,20 @@
     var defs = sc.heroes().concat(sc.enemies().map(function (d) { d.controller = mode === 'duel' ? 'human' : 'ai'; if (mode === 'duel') d.player = sc.group ? 'DM' : 'Jugador 2'; return d; }));
     if (!sc.group) defs.forEach(function (d) { if (d.side === 'heroes') d.player = mode === 'duel' ? 'Jugador 1' : 'Vos'; });
     g = C.createCombat({ map: sc.map, combatants: defs });
+    mountBoard();
+    g.on(onLog);
+    g.start();
+    render();
+    loop();
+  }
+
+  function mountBoard() {
     ui = { open: null, targeting: null, selected: null, confirmMove: null, status: '', stats: { dealt: 0, taken: 0 } };
     $app.innerHTML =
       '<header class="cx-top cx-top--game">' +
-        '<a class="cx-back" href="' + esc(sc.back || sc.home) + '">← Salir</a>' +
+        (online ? '<span></span>' : '<a class="cx-back" href="' + esc(sc.back || sc.home) + '">← Salir</a>') +
         '<div class="cx-top__title"><span class="col-label">' + esc(sc.kicker) + '</span><span class="cx-top__name">' + esc(sc.title) + '</span></div>' +
-        '<button class="cx-link" id="cx-pace" type="button">Ritmo: normal</button>' +
+        (online ? '<span></span>' : '<button class="cx-link" id="cx-pace" type="button">Ritmo: normal</button>') +
       '</header>' +
       '<div class="cx-turnbar" id="cx-turnbar" aria-live="polite"></div>' +
       '<ol class="cx-order" id="cx-order" aria-label="Orden de iniciativa"></ol>' +
@@ -107,24 +117,63 @@
         '<section class="cx-logwrap" aria-label="Registro de combate"><h2 class="cx-h2">Registro</h2><ol class="cx-log" id="cx-log"></ol></section>' +
       '</div>' +
       '<div class="cx-modal" id="cx-modal" hidden></div>' + credits();
-    document.getElementById('cx-pace').addEventListener('click', function () {
+    if (!online) document.getElementById('cx-pace').addEventListener('click', function () {
       pace = pace === 650 ? 220 : 650;
       this.textContent = 'Ritmo: ' + (pace === 650 ? 'normal' : 'rápido');
     });
     document.getElementById('cx-board').addEventListener('click', onBoardClick);
     document.getElementById('cx-board').addEventListener('mousemove', onBoardHover);
     document.getElementById('cx-board').addEventListener('mouseleave', function () { ui.hover = null; renderBoard(); });
+  }
+
+  /**
+   * Modo sala. o: { el, session (CriptaSalas.combatSession), me, send(cmd), endButtons(won), bindEnd(modal) }.
+   * Devuelve { update() } para redibujar cuando llegan jugadas.
+   */
+  function mountOnline(o) {
+    stopAI();
+    online = o; $app = o.el; g = o.session.g; sc = o.session.sc; mode = o.session.versus ? 'duel' : 'ai';
+    mountBoard();
+    g.state.log.forEach(onLog);
     g.on(onLog);
-    g.start();
-    render();
     loop();
+    return {
+      update: function () {
+        var p = g.state.pending;
+        if (!myTurnHuman()) { ui.open = null; ui.targeting = null; ui.confirmMove = null; ui.status = ''; }
+        else if (ui.targeting && ui.targeting.action.kind !== 'attack') ui.targeting = null;
+        loop();
+      }
+    };
   }
 
   function human(c) { return c && c.controller === 'human'; }
+  /** ¿Lo manejo yo en este dispositivo? */
+  function mineToPlay(c) {
+    if (!human(c)) return false;
+    if (!online) return true;
+    var o = online.session.ownerOf(c.id);
+    return !!o && o.id === online.me;
+  }
+  function run(cmd) {
+    if (online) { ui.open = null; online.send(cmd); render(); return { sent: true }; }
+    var id = g.current() && g.current().id;
+    if (cmd.c === 'move') return g.moveTo(id, cmd.x, cmd.y);
+    if (cmd.c === 'act') return g.act(id, cmd.a, cmd.o);
+    if (cmd.c === 'up') return g.standUp(id);
+    if (cmd.c === 'ans') return g.answer(cmd.id);
+    return g.endTurn(id);
+  }
 
   function loop() {
     stopAI();
     render();
+    if (online) {
+      if (g.state.over) { renderEnd(); return; }
+      var p = g.state.pending;
+      if (p && mineToPlay(g.get(p.who))) showPending(); else hideModal();
+      return;
+    }
     if (g.state.over) { setTimeout(renderEnd, 700); return; }
     if (g.state.pending) { showPending(); return; }
     hideModal();
@@ -223,6 +272,10 @@
     var c = g.current(), t = g.state.turn, $t = document.getElementById('cx-turnbar');
     if (!c) { $t.innerHTML = ''; return; }
     var who = human(c) ? (c.player ? 'lo juega ' + esc(c.player) : 'te toca') : 'juega la Cripta';
+    if (online && human(c)) who = mineToPlay(c) ? '<strong>te toca</strong>' : 'juega ' + esc((online.session.ownerOf(c.id) || {}).name || '');
+    // En una sala, los demás saben a quién se espera mientras decide una reacción
+    var decide = online && g.state.pending && online.session.ownerOf(g.state.pending.who);
+    if (decide && decide.id !== online.me) who = 'esperando que decida ' + esc(decide.name);
     $t.innerHTML = '<span class="cx-turnbar__round">Ronda ' + g.state.round + '</span>' +
       '<span class="cx-turnbar__who"><span class="cx-seal cx-seal--sm ' + (c.side === 'heroes' ? 'cx-seal--hero' : 'cx-seal--foe') + '" aria-hidden="true">' + esc(c.token) + '</span> Turno de <strong>' + esc(c.name) + '</strong> · ' + who + '</span>';
     $t.dataset.side = c.side;
@@ -251,7 +304,7 @@
     return list.find(function (c) { return c.hp > 0; }) || list[0] || null;
   }
 
-  function myTurnHuman() { var c = g.current(); return c && human(c) && !g.state.pending && !g.state.over; }
+  function myTurnHuman() { var c = g.current(); return c && mineToPlay(c) && !g.state.pending && !g.state.over; }
 
   function renderBoard() {
     var $b = document.getElementById('cx-board');
@@ -358,7 +411,7 @@
       pip('Reacción', c.reaction) + '</ul>' +
       (t.attackBudget && t.attackBudget.length ? '<p class="cx-note">Te ' + (t.attackBudget.length === 1 ? 'queda 1 ataque' : 'quedan ' + t.attackBudget.length + ' ataques') + ' de esta acción de Atacar. Podés moverte entre ataques.</p>' : '');
     if (!mine) {
-      $c.innerHTML = econ + '<p class="cx-wait">' + (g.state.pending ? 'Esperando una decisión…' : human(c) ? '' : esc(c.name) + ' está actuando…') + '</p>' + groupButtons(false) + '<button class="btn-secondary cx-end" disabled>Terminar turno</button>';
+      $c.innerHTML = econ + '<p class="cx-wait">' + (g.state.pending ? 'Esperando una decisión…' : !human(c) ? esc(c.name) + ' está actuando…' : online ? 'Esperando a ' + esc((online.session.ownerOf(c.id) || {}).name || '') + '…' : '') + '</p>' + groupButtons(false) + '<button class="btn-secondary cx-end" disabled>Terminar turno</button>';
       return;
     }
     if (ui.targeting) {
@@ -372,7 +425,7 @@
       var names = ui.confirmMove.threats.map(function (id) { return g.get(id).name; }).join(' y ');
       $c.innerHTML = econ + '<div class="cx-targeting cx-targeting--warn"><p>Ir ahí te hace salir del alcance de <strong>' + esc(names) + '</strong>: ' + (ui.confirmMove.threats.length > 1 ? 'pueden' : 'puede') + ' usar su reacción para un ataque de oportunidad.</p>' +
         '<div class="cx-row"><button class="btn-primary" id="cx-go-move" type="button">Moverme igual</button><button class="btn-secondary" id="cx-no-move" type="button">Cancelar</button></div></div>';
-      document.getElementById('cx-go-move').addEventListener('click', function () { var m = ui.confirmMove; ui.confirmMove = null; afterCommand(g.moveTo(c.id, m.x, m.y)); });
+      document.getElementById('cx-go-move').addEventListener('click', function () { var m = ui.confirmMove; ui.confirmMove = null; afterCommand(run({ c: 'move', x: m.x, y: m.y })); });
       document.getElementById('cx-no-move').addEventListener('click', function () { ui.confirmMove = null; render(); });
       return;
     }
@@ -400,7 +453,7 @@
     Array.prototype.forEach.call($c.querySelectorAll('.cx-opt'), function (b) {
       b.addEventListener('click', function () { choose(b.dataset.id); });
     });
-    document.getElementById('cx-end').addEventListener('click', function () { ui.open = null; afterCommand(g.endTurn(c.id)); });
+    document.getElementById('cx-end').addEventListener('click', function () { ui.open = null; afterCommand(run({ c: 'end' })); });
   }
 
   function pip(label, on) {
@@ -417,12 +470,12 @@
 
   function choose(actionId) {
     var c = g.current();
-    if (actionId === '__levantarse') { afterCommand(g.standUp(c.id)); return; }
+    if (actionId === '__levantarse') { afterCommand(run({ c: 'up' })); return; }
     var opt = g.options(c.id).find(function (o) { return o.action.id === actionId; });
     if (!opt || !opt.enabled) return;
     var a = opt.action;
     var needsTarget = a.kind === 'attack' || a.target === 'enemy' || a.target === 'ally' || a.target === 'point';
-    if (!needsTarget) { ui.open = null; afterCommand(g.act(c.id, a.id, {})); return; }
+    if (!needsTarget) { ui.open = null; afterCommand(run({ c: 'act', a: a.id, o: {} })); return; }
     ui.targeting = { action: a };
     setStatus('Elegí ' + (a.target === 'point' ? 'una casilla' : 'un objetivo') + ' para ' + a.name + '.');
     render();
@@ -458,7 +511,7 @@
         if (a.area && (!ui.hover || ui.hover.x !== cell.x || ui.hover.y !== cell.y) && window.matchMedia('(hover: none)').matches) {
           ui.hover = cell; renderBoard(); setStatus('Tocá de nuevo la misma casilla para confirmar ' + a.name + '.'); return;
         }
-        var r = g.act(c.id, a.id, { point: cell });
+        var r = run({ c: 'act', a: a.id, o: { point: cell } });
         ui.open = null;
         afterCommand(r);
         return;
@@ -466,9 +519,9 @@
       if (!occ) { setStatus('Ahí no hay nadie.', 'error'); return; }
       var bad = g.validTarget(c.id, a, occ.id);
       if (bad) { setStatus(bad, 'error'); return; }
-      var res = g.act(c.id, a.id, { targetId: occ.id });
+      var res = run({ c: 'act', a: a.id, o: { targetId: occ.id } });
       // si quedan ataques, seguir en modo ataque con la misma arma
-      if (!res.error && a.kind === 'attack' && g.state.turn && g.state.turn.attackBudget && g.state.turn.attackBudget.length && !g.state.pending && !g.state.over) {
+      if (!res.error && !res.sent && a.kind === 'attack' && g.state.turn && g.state.turn.attackBudget && g.state.turn.attackBudget.length && !g.state.pending && !g.state.over) {
         ui.open = 'atacar';
       } else if (!res.error) ui.open = null;
       afterCommand(res);
@@ -479,7 +532,7 @@
       if (reach[cell.x + ',' + cell.y]) {
         var threats = g.provokesAlong(c.id, cell.x, cell.y);
         if (threats.length) { ui.confirmMove = { x: cell.x, y: cell.y, threats: threats }; render(); return; }
-        afterCommand(g.moveTo(c.id, cell.x, cell.y));
+        afterCommand(run({ c: 'move', x: cell.x, y: cell.y }));
         return;
       }
     }
@@ -500,7 +553,7 @@
         return '<button type="button" class="' + (i === 0 ? 'btn-primary' : 'btn-secondary') + '" data-id="' + esc(o.id) + '">' + esc(o.label) + '</button>';
       }).join('') + '</div></div>';
     Array.prototype.forEach.call($m.querySelectorAll('button'), function (b) {
-      b.addEventListener('click', function () { hideModal(); g.answer(b.dataset.id); loop(); });
+      b.addEventListener('click', function () { hideModal(); run({ c: 'ans', id: b.dataset.id }); loop(); });
     });
     var first = $m.querySelector('button');
     if (first) first.focus();
@@ -516,24 +569,29 @@
     var title = won ? 'Victoria' : 'Derrota';
     var text = won ? sc.victory : sc.defeat;
     if (duel) { title = won ? 'Ganan los héroes' : 'Ganan los enemigos'; }
-    var next = sc.next && won ? '<a class="btn-primary" href="' + esc(sc.next) + '">Continuar la aventura</a>' : '';
+    var next = sc.next && won && !online ? '<a class="btn-primary" href="' + esc(sc.next) + '">Continuar la aventura</a>' : '';
+    var buttons = online
+      ? online.endButtons(won)
+      : next + '<button type="button" class="' + (next ? 'btn-secondary' : 'btn-primary') + '" id="cx-again">Jugar de nuevo</button>' +
+        '<a class="btn-secondary" href="' + esc(sc.back || sc.home) + '">' + (sc.back ? 'Volver al escenario' : 'Volver a Juegos') + '</a>';
     $m.hidden = false;
     $m.innerHTML = '<div class="cx-dialog ruled cx-dialog--end" role="dialog" aria-modal="true" aria-labelledby="cx-end-title">' +
       '<span class="seal stamp" data-state="' + (won ? '' : 'struck') + '" aria-hidden="true"></span>' +
       '<h2 class="cx-dialog__title" id="cx-end-title">' + title + '</h2>' +
       '<p class="cx-dialog__text">' + esc(text) + '</p>' +
       '<dl class="cx-stats cx-stats--end"><div><dt>Rondas</dt><dd>' + g.state.over.round + '</dd></div><div><dt>Daño hecho</dt><dd>' + ui.stats.dealt + '</dd></div><div><dt>Daño recibido</dt><dd>' + ui.stats.taken + '</dd></div></dl>' +
-      '<div class="cx-dialog__actions">' + next +
-        '<button type="button" class="' + (next ? 'btn-secondary' : 'btn-primary') + '" id="cx-again">Jugar de nuevo</button>' +
-        '<a class="btn-secondary" href="' + esc(sc.back || sc.home) + '">' + (sc.back ? 'Volver al escenario' : 'Volver a Juegos') + '</a>' +
-      '</div></div>';
+      '<div class="cx-dialog__actions">' + buttons + '</div></div>';
+    if (online) return online.bindEnd($m);
     document.getElementById('cx-again').addEventListener('click', function () { hideModal(); renderStart(); window.scrollTo(0, 0); });
   }
 
   // ───────────────────────── Arranque ─────────────────────────
 
+  window.CriptaCombatUI = { mount: mountOnline };
+
   function init() {
     $app = document.getElementById('combat-app');
+    if (!$app || !document.body.dataset.scenario) return; // la sala lo monta por su cuenta
     var id = document.body.dataset.scenario;
     sc = SC.SCENARIOS[id];
     if (!sc) { $app.innerHTML = '<p class="cx-start">No se encontró el escenario «' + esc(id) + '».</p>'; return; }

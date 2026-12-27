@@ -6,12 +6,24 @@
   'use strict';
   var CH = window.CriptaContrahechizo;
   var $app, m, opts = { mode: 'duel', target: 5 }, ui = {}, aiTimer = null;
+  // En una sala las jugadas se mandan y vuelven en orden para todos
+  var online = null;
+  function run(cmd) {
+    if (online) { online.send(cmd); return { ok: true, sent: true }; }
+    if (cmd.c === 'move') return m.move(cmd.id, cmd.x, cmd.y);
+    if (cmd.c === 'act') return m.act(cmd.id, cmd.a, cmd.o);
+    if (cmd.c === 'ans') return { ok: m.answer(cmd.v) };
+    m.endTurn(); return { ok: true };
+  }
+  /** ¿Puedo jugar por este equipo desde este dispositivo? */
+  function myTeam(team) { return !online || (online.session.teams[team] || []).some(function (p) { return p.id === online.me; }); }
+  function myToken(id) { return !online || (online.session.owners[id] || {}).id === online.me; }
   var TEAM = { A: 'Equipo Hueso', B: 'Equipo Lacre' };
   var RULES_URL = '../extras/Contraechizo_minijuego.txt';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function $(id) { return document.getElementById(id); }
-  function isAI(team) { return opts.mode === 'ai' && team === 'B'; }
+  function isAI(team) { return online ? !online.session.teams[team].length : opts.mode === 'ai' && team === 'B'; }
 
   // ───────────── Reglas (del .txt) ─────────────
 
@@ -90,10 +102,27 @@
     m = CH.createMatch({ perTeam: 2, target: opts.target, firstServe: first, names: names, teamNames: { A: TEAM.A, B: TEAM.B } });
     ui = { selected: null, mode: null, log: [] };
     m.on(function (e) { ui.log.push(e); });
+    mountCourt();
+    info('Sorteo: saca el ' + TEAM[first] + '.');
+    m.start();
+    refresh();
+  }
+
+  /** Modo sala. o: { el, session (CriptaSalas.chSession), me, send(cmd), endButtons(), bindEnd(modal) } */
+  function mountOnline(o) {
+    stopAI();
+    online = o; $app = o.el; m = o.session.m;
+    ui = { selected: null, mode: null, log: o.session.events };
+    mountCourt();
+    refresh();
+    return { update: function () { if (!m.state.turn || !myTeam(m.state.turn.team)) ui.mode = null; refresh(); } };
+  }
+
+  function mountCourt() {
     $app.innerHTML =
-      '<header class="cx-top cx-top--game"><a class="cx-back" href="aventuras.html">← Salir</a>' +
+      '<header class="cx-top cx-top--game">' + (online ? '<span></span>' : '<a class="cx-back" href="aventuras.html">← Salir</a>') +
         '<div class="cx-top__title"><span class="col-label">Minijuego</span><span class="cx-top__name">Contrahechizo</span></div>' +
-        '<button class="cx-link" id="ch-restart">Reiniciar</button></header>' +
+        (online ? '<span></span>' : '<button class="cx-link" id="ch-restart">Reiniciar</button>') + '</header>' +
       '<div class="ch-score" id="ch-score"></div>' +
       '<div class="cx-layout">' +
         '<section class="cx-boardwrap"><div class="cx-board ch-court" id="ch-board" style="--w:' + m.state.w + ';--h:' + m.state.h + '"></div><p class="cx-status" id="ch-status" aria-live="polite"></p></section>' +
@@ -101,19 +130,16 @@
         '<section class="cx-logwrap"><h2 class="cx-h2">Registro</h2><ol class="cx-log" id="ch-log"></ol></section>' +
       '</div>' +
       '<div class="cx-modal" id="ch-modal" hidden></div>' + credits();
-    $('ch-restart').addEventListener('click', renderStart);
+    if (!online) $('ch-restart').addEventListener('click', renderStart);
     $('ch-board').addEventListener('click', onBoard);
-    info('Sorteo: saca el ' + TEAM[first] + '.');
-    m.start();
-    refresh();
   }
 
   function info(text) { ui.log.push({ type: 'info', text: text }); }
 
   function pickDefault() {
     var s = m.state;
-    if (!s.turn || isAI(s.turn.team)) { ui.selected = null; return; }
-    var mine = m.alive(s.turn.team);
+    if (!s.turn || isAI(s.turn.team) || !myTeam(s.turn.team)) { ui.selected = null; return; }
+    var mine = m.alive(s.turn.team).filter(function (p) { return myToken(p.id); });
     var cur = mine.find(function (p) { return p.id === ui.selected; });
     if (!cur || (cur.acted && cur.moved >= 3)) {
       ui.selected = (mine.find(function (p) { return !p.acted; }) || cur || mine[0] || {}).id || null;
@@ -138,7 +164,7 @@
 
   function cellsHighlight() {
     var s = m.state, hl = {};
-    if (s.pending && s.pending.type === 'saque' && !isAI(s.pending.team)) {
+    if (s.pending && s.pending.type === 'saque' && !isAI(s.pending.team) && myTeam(s.pending.team)) {
       var row = s.pending.team === 'A' ? s.h - 1 : 0;
       s.pending.columns.forEach(function (x) { hl[x + ',' + row] = 'valid'; });
       return hl;
@@ -185,20 +211,20 @@
     if (!c || m.state.over) return;
     var x = +c.dataset.x, y = +c.dataset.y, s = m.state;
     if (s.pending && s.pending.type === 'saque') {
-      if (isAI(s.pending.team)) return;
-      if (y === (s.pending.team === 'A' ? s.h - 1 : 0) && m.answer(x)) { ui.selected = null; refresh(); }
+      if (isAI(s.pending.team) || !myTeam(s.pending.team)) return;
+      if (y === (s.pending.team === 'A' ? s.h - 1 : 0) && s.pending.columns.indexOf(x) !== -1 && run({ c: 'ans', v: x }).ok) { ui.selected = null; refresh(); }
       return;
     }
-    if (s.pending || !s.turn || isAI(s.turn.team)) return;
+    if (s.pending || !s.turn || isAI(s.turn.team) || !myTeam(s.turn.team)) return;
     var who = m.occupant(x, y);
     if (ui.mode === 'reinvocar') {
-      var r = m.act(ui.selected, 'reinvocar', { target: { x: x, y: y } });
+      var r = run({ c: 'act', id: ui.selected, a: 'reinvocar', o: { target: { x: x, y: y } } });
       if (!r.ok) { setStatus(r.why, 'error'); return; }
       ui.mode = null; setStatus(''); refresh(); return;
     }
-    if (who && who.team === s.turn.team) { ui.selected = who.id; setStatus(''); refresh(); return; }
+    if (who && who.team === s.turn.team && myToken(who.id)) { ui.selected = who.id; setStatus(''); refresh(); return; }
     if (ui.selected) {
-      var mv = m.move(ui.selected, x, y);
+      var mv = run({ c: 'move', id: ui.selected, x: x, y: y });
       if (!mv.ok) setStatus(mv.why, 'error'); else setStatus('');
       refresh();
     }
@@ -207,9 +233,10 @@
   function renderControls() {
     var s = m.state, $c = $('ch-controls');
     if (s.over) { $c.innerHTML = '<p class="cx-note">Terminó el partido.</p>'; return; }
-    if (!s.turn) { $c.innerHTML = '<p class="cx-wait">' + (s.pending && s.pending.type === 'saque' ? (isAI(s.pending.team) ? 'La Cripta elige dónde sacar…' : 'Saca el ' + TEAM[s.pending.team] + ': tocá una casilla de tu última fila.') : '') + '</p>'; return; }
+    if (!s.turn) { $c.innerHTML = '<p class="cx-wait">' + (s.pending && s.pending.type === 'saque' ? (isAI(s.pending.team) ? 'La Cripta elige dónde sacar…' : !myTeam(s.pending.team) ? 'Saca el ' + TEAM[s.pending.team] + ': esperá su saque…' : 'Saca el ' + TEAM[s.pending.team] + ': tocá una casilla de tu última fila.') : '') + '</p>'; return; }
     if (isAI(s.turn.team)) { $c.innerHTML = '<p class="cx-wait">Juega la Cripta…</p>'; return; }
-    var mine = m.alive(s.turn.team);
+    if (!myTeam(s.turn.team)) { $c.innerHTML = '<p class="cx-wait">Juega el ' + TEAM[s.turn.team] + '…</p>'; return; }
+    var mine = m.alive(s.turn.team).filter(function (p) { return myToken(p.id); });
     var p = m.get(ui.selected);
     var html = '<p class="col-label">Turno del ' + TEAM[s.turn.team] + (s.turn.serve ? ' · saque' : '') + '</p>' +
       '<div class="ch-pick">' + mine.map(function (q) {
@@ -241,13 +268,13 @@
       b.addEventListener('click', function () {
         var k = b.dataset.act;
         if (k === 'reinvocar') { ui.mode = 'reinvocar'; setStatus('Elegí dónde rehacer la pelota.'); refresh(); return; }
-        var r = m.act(ui.selected, k);
+        var r = run({ c: 'act', id: ui.selected, a: k });
         if (!r.ok) setStatus(r.why, 'error'); else setStatus('');
         refresh();
       });
     });
     var cancel = $('ch-cancel'); if (cancel) cancel.addEventListener('click', function () { ui.mode = null; setStatus(''); refresh(); });
-    $('ch-end').addEventListener('click', function () { ui.mode = null; ui.selected = null; m.endTurn(); setStatus(''); refresh(); });
+    $('ch-end').addEventListener('click', function () { ui.mode = null; ui.selected = null; run({ c: 'end' }); setStatus(''); refresh(); });
   }
 
   // ───────────── Decisiones y final ─────────────
@@ -255,7 +282,7 @@
   function renderPending() {
     var s = m.state, $m = $('ch-modal'), pd = s.pending;
     if (s.over) return renderEnd();
-    if (!pd || pd.type === 'saque' || isAI(pd.team)) { $m.hidden = true; $m.innerHTML = ''; return; }
+    if (!pd || pd.type === 'saque' || isAI(pd.team) || !myTeam(pd.team)) { $m.hidden = true; $m.innerHTML = ''; return; }
     var title, text, buttons;
     if (pd.type === 'lanzarse') {
       title = '¡La pelota está por tocar el suelo!';
@@ -272,7 +299,8 @@
     $m.querySelectorAll('[data-ans]').forEach(function (b) {
       b.addEventListener('click', function () {
         var v = b.dataset.ans;
-        m.answer(pd.type === 'lateral' ? +v : (v || null));
+        $m.hidden = true;
+        run({ c: 'ans', v: pd.type === 'lateral' ? +v : (v || null) });
         refresh();
       });
     });
@@ -286,8 +314,9 @@
       '<span class="seal stamp" aria-hidden="true"></span>' +
       '<p class="col-label">Fin del partido</p><h2 class="cx-dialog__title" id="ch-end-t">Gana el ' + TEAM[s.winner] + '</h2>' +
       '<p class="cx-dialog__text">' + s.score.A + ' a ' + s.score.B + '. ' + (opts.mode === 'ai' ? (humanWon ? 'Le ganaste a la Cripta.' : 'Esta vez ganó la Cripta.') : '') + '</p>' +
-      '<div class="cx-dialog__actions"><button class="btn-primary" id="ch-again">Jugar de nuevo</button><a class="btn-secondary" href="aventuras.html">Volver a Juegos</a></div></div>';
+      '<div class="cx-dialog__actions">' + (online ? online.endButtons() : '<button class="btn-primary" id="ch-again">Jugar de nuevo</button><a class="btn-secondary" href="aventuras.html">Volver a Juegos</a>') + '</div></div>';
     $m.hidden = false;
+    if (online) return online.bindEnd($m);
     $('ch-again').addEventListener('click', function () { $m.hidden = true; startMatch(); });
   }
 
@@ -320,6 +349,7 @@
   function stopAI() { if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; } }
   function scheduleAI() {
     stopAI();
+    if (online) return; // en sala, la Cripta juega dentro de la sesión
     var s = m.state;
     if (s.over) return;
     var team = s.pending ? s.pending.team : s.turn && s.turn.team;
@@ -327,8 +357,11 @@
     aiTimer = setTimeout(function () { aiTimer = null; CH.aiStep(m); refresh(); }, 700);
   }
 
+  window.CriptaContrahechizoUI = { mount: mountOnline };
+
   function init() {
     $app = $('contrahechizo-app');
+    if (!$app) return; // la sala lo monta por su cuenta
     renderStart();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

@@ -21,7 +21,11 @@
 
   // ───────────── Grupo del Cetro de Vilmoor ─────────────
   var PARTY_ORDER = ['guerrero7', 'clerigo7', 'maga7', 'picaro7', 'explorador7'];
+  // Las salas fijan el grupo (todos los navegadores tienen que armar el mismo)
+  var party = null;
+  function setParty(cfg) { party = cfg; }
   function cetroConfig() {
+    if (party) return party;
     var cfg = { size: 4, names: [] };
     try {
       var raw = typeof localStorage !== 'undefined' && localStorage.getItem('cetroVilmoorConfig');
@@ -247,5 +251,5 @@
     })
   };
 
-  return { SCENARIOS: SCENARIOS, cetroConfig: cetroConfig };
+  return { SCENARIOS: SCENARIOS, cetroConfig: cetroConfig, setParty: setParty };
 }));

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <script src="../js/core/shell.js"></script>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex,follow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sala de juego · La Cripta</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/combat.css">
+    <link rel="stylesheet" href="../css/juegos.css">
+</head>
+<body class="sala-body">
+    <nav>
+        <div><div>
+            <a href="../index.html">LA CRIPTA</a>
+            <div class="flex flex-wrap">
+                <a href="cripta.html" class="nav-link active">La Cripta</a>
+                <a href="personajes.html" class="nav-link">Personajes</a>
+                <a href="mercado.html" class="nav-link">Mercado</a>
+            </div>
+        </div></div>
+    </nav>
+
+    <main class="sala">
+        <header class="sala-head" id="salaHead"></header>
+        <p class="sala-aviso" id="salaAviso" role="status" hidden></p>
+        <div class="sala-cuerpo">
+            <div class="sala-principal">
+                <div class="sala-bandeja" id="salaBandeja" hidden><canvas id="mesaCanvas" aria-hidden="true"></canvas></div>
+                <div id="salaJuego"><p class="sala-cargando">Abriendo la sala…</p></div>
+            </div>
+            <aside class="sala-lado" id="salaLado" hidden>
+                <section class="sala-panel"><h2>En la sala</h2><ul class="sala-gente" id="salaGente"></ul></section>
+                <section class="sala-panel sala-charla">
+                    <h2>Charla</h2>
+                    <ol id="salaChat" aria-live="polite"></ol>
+                    <form id="salaChatForm"><input id="salaChatTxt" maxlength="240" placeholder="Escribí algo…" aria-label="Mensaje para la sala" autocomplete="off"><button type="submit" class="btn-secondary">Enviar</button></form>
+                </section>
+            </aside>
+        </div>
+    </main>
+
+    <script src="../js/api-config.js"></script>
+    <script src="../js/api-client.js"></script>
+    <script src="../js/core/cripta-ui.js"></script>
+    <script src="../js/combat/engine.js"></script>
+    <script src="../js/combat/ai.js"></script>
+    <script src="../js/combat/srd.js"></script>
+    <script src="../js/combat/scenarios.js"></script>
+    <script src="../js/combat/ui.js"></script>
+    <script src="../js/adventure/contrahechizo-minigame.js"></script>
+    <script src="../js/adventure/contrahechizo-ui.js"></script>
+    <script src="../js/campaigns/mesa-dados.js"></script>
+    <script src="../js/salas/catalogo.js"></script>
+    <script src="../js/salas/motor.js"></script>
+    <script src="../js/salas/sala.js"></script>
+</body>
+</html>
