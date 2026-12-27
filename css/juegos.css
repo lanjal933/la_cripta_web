@@ -124,3 +124,67 @@ body.is-sending .hist-accion { opacity: 0.6; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .juego { transition: none; } .juego:hover { transform: none; } }
 .sala .cx-dialog { max-width: calc(100vw - 1.5rem); box-sizing: border-box; }
 .sala-opcion, .hist-opcion, .sala-codigo button { font-family: inherit; font-size: inherit; }
+
+/* ── Personajes en la sala ── */
+.sala-ficha { position: relative; overflow: hidden; }
+.sala-ficha img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sala-grupo { display: grid; gap: .7rem; text-align: left; }
+.sala-pjs { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.sala-pjs li { display: flex; gap: .6rem; align-items: center; border: 1px solid var(--rule-2); border-radius: var(--radius, 12px); padding: .45rem .6rem; min-width: 0; }
+.sala-pjs li > span:last-child { display: grid; min-width: 0; }
+.sala-pjs small { color: var(--ink-3); font-size: .78rem; }
+
+/* ── Historia: escena, hora, grupo y mochila ── */
+.hist-arte { border-radius: var(--radius, 12px); overflow: hidden; aspect-ratio: 800 / 360; max-height: 20rem; width: 100%; background: #0d0a14; margin-bottom: .8rem; }
+.hist-arte:empty { display: none; }
+.hist-arte svg { display: block; width: 100%; height: 100%; }
+.hist-hud { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+.hist-dato { border: 1px solid var(--rule-2); border-radius: 10px; padding: .35rem .7rem; display: grid; gap: .15rem; font-size: .8rem; color: var(--ink-3); }
+.hist-dato strong { color: var(--ink); font-family: var(--font-mono); font-size: 1rem; }
+.hist-dato.hist-sospecha { flex: 1 1 12rem; margin: 0; display: grid; }
+.hist-sospecha meter { width: 100%; height: .7rem; }
+.hist-grupo { list-style: none; margin: 0 0 .7rem; padding: 0; display: grid; gap: .45rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+.hist-grupo li { display: flex; gap: .5rem; align-items: center; border: 1px solid var(--rule-2); border-radius: 10px; padding: .35rem .5rem; min-width: 0; }
+.hist-grupo li.is-turn { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); }
+.hist-grupo li.is-down { opacity: .55; }
+.hist-pj { display: grid; flex: 1; min-width: 0; font-size: .8rem; }
+.hist-pj strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-pj small { color: var(--ink-3); }
+.hist-vida { height: .3rem; background: var(--rule-2); border-radius: 9px; overflow: hidden; }
+.hist-vida i { display: block; height: 100%; background: var(--ok); transition: width .5s var(--ease-out, ease); }
+.hist-mochila { border: 1px dashed var(--brass); border-radius: 10px; padding: .5rem .7rem; margin-bottom: .9rem; }
+.hist-mochila .col-label { margin: 0 0 .35rem; }
+.hist-mochila p { margin: 0; font-size: .85rem; color: var(--ink-3); }
+.hist-mochila ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.hist-mochila li { display: flex; gap: .55rem; font-size: .85rem; }
+.hist-mochila li > span:last-child { display: grid; }
+.hist-mochila small { color: var(--ink-3); }
+.hist-accion > .hist-relato, .hist-accion > .hist-pedido { width: 100%; }
+.hist-relato { border-left: 4px solid var(--brass); background: var(--folio-2); border-radius: 10px; padding: .55rem .8rem; }
+.hist-relato .col-label { margin: 0 0 .25rem; }
+.hist-relato ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+.hist-relato li { padding: .1rem 0; animation: hist-entra .35s var(--ease-out, ease) both; }
+.hist-relato li.is-mal { color: var(--blood); }
+.hist-relato li.is-ok { color: var(--ok); }
+.hist-relato li.is-hora { font-style: italic; color: var(--ink-3); }
+@keyframes hist-entra { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .hist-relato li { animation: none; } }
+.hist-tiro small { display: block; color: var(--ink-3); }
+.hist-pedido { display: grid; gap: .5rem; justify-items: start; border: 1px solid var(--brass); border-radius: var(--radius, 12px); padding: .75rem .9rem; box-sizing: border-box; }
+.hist-pedido p { margin: 0; }
+.hist-cifras b { font-size: 1.15rem; }
+.hist-aporte { font-size: .84rem; color: var(--ink-3); }
+.hist-pasar { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; font-size: .82rem; color: var(--ink-3); }
+.hist-tiradores { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: .3rem; }
+.hist-tiradores li { display: flex; align-items: center; gap: .5rem; }
+.hist-tiradores li span:nth-child(2) { flex: 1; }
+.hist-tiradores li.is-ok strong { color: var(--ok); }
+.hist-tiradores li.is-mal strong { color: var(--blood); }
+.hist-marcas { display: flex; flex-wrap: wrap; gap: .3rem; }
+.hist-marcas i { font-style: normal; font-size: .74rem; border: 1px solid var(--rule-2); border-radius: 99px; padding: .05rem .5rem; }
+.hist-marcas i.is-ok { border-color: var(--ok); }
+.hist-marcas i.is-mal { border-color: var(--blood); color: var(--blood); }
+.hist-fin ul { padding-left: 1.1rem; }
+.hist-accion > * { box-sizing: border-box; max-width: 100%; }
+#salaChatForm input { flex: 1 1 auto; min-width: 0; width: 100%; }
+#salaChatForm button { flex: 0 0 auto; width: auto; }

@@ -125,7 +125,7 @@
         (online ? '<span></span>' : '<button class="cx-link" id="ch-restart">Reiniciar</button>') + '</header>' +
       '<div class="ch-score" id="ch-score"></div>' +
       '<div class="cx-layout">' +
-        '<section class="cx-boardwrap"><div class="cx-board ch-court" id="ch-board" style="--w:' + m.state.w + ';--h:' + m.state.h + '"></div><p class="cx-status" id="ch-status" aria-live="polite"></p></section>' +
+        '<section class="cx-boardwrap"><div class="ch-relato" id="ch-relato" aria-live="polite"></div><div class="cx-board ch-court" id="ch-board" style="--w:' + m.state.w + ';--h:' + m.state.h + '"></div><p class="cx-status" id="ch-status" aria-live="polite"></p></section>' +
         '<aside class="cx-side"><div class="cx-controls" id="ch-controls"></div></aside>' +
         '<section class="cx-logwrap"><h2 class="cx-h2">Registro</h2><ol class="cx-log" id="ch-log"></ol></section>' +
       '</div>' +
@@ -162,6 +162,18 @@
       '<div class="ch-score__team' + (t === 'A' ? ' is-turn' : '') + '"><span class="cx-seal cx-seal--hero cx-seal--sm" aria-hidden="true">H</span><span>' + TEAM.A + '</span><strong class="ch-score__n">' + s.score.A + '</strong></div>';
   }
 
+  /** En una sala, cada ficha muestra al personaje de quien la maneja; la Cripta, sus criaturas. */
+  function face(p) {
+    var owner = online && online.session.owners[p.id], pj = owner && owner.pj, src = '';
+    if (pj) {
+      var r = String(pj.race || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      var raza = ['aasimar', 'draconido', 'semielfo', 'semiorco', 'elfo', 'enano', 'gnomo', 'mediano', 'tiefling', 'humano'].find(function (x) { return r.indexOf(x) >= 0; }) || 'humano';
+      src = pj.portrait || (pj.classKey ? '../images/vtt/tokens/cenital/raza-clase/' + raza + '_' + pj.classKey + '.svg' : '');
+    }
+    if (!src) src = '../images/vtt/tokens/cenital/' + (p.team === 'A' ? 'raza-clase/humano_mago' : 'monstruos/diablillo') + '.svg';
+    return '<img class="cx-face" src="' + esc(src) + '" alt="" onerror="this.remove()">';
+  }
+
   function cellsHighlight() {
     var s = m.state, hl = {};
     if (s.pending && s.pending.type === 'saque' && !isAI(s.pending.team) && myTeam(s.pending.team)) {
@@ -196,14 +208,73 @@
       if (ui.selected === p.id) cls += ' is-selected';
       if (s.turn && s.turn.team === p.team && !p.acted) cls += ' is-active';
       html += '<div class="' + cls + '" style="--x:' + p.x + ';--y:' + p.y + ';--s:1" title="' + esc(p.name) + '">' +
-        '<span class="cx-token__seal">' + (p.team === 'A' ? 'H' : 'L') + p.id.slice(1) + '</span>' +
+        '<span class="cx-token__seal">' + (p.team === 'A' ? 'H' : 'L') + p.id.slice(1) + face(p) + '</span>' +
         '<span class="ch-lives" aria-label="' + p.lives + ' vidas">' + '<i></i>'.repeat(p.lives) + '</span></div>';
     });
-    if (!(s.pending && s.pending.type === 'saque')) {
-      html += '<div class="ch-ball" style="--x:' + s.ball.x + ';--y:' + s.ball.y + '" title="Pelota a ' + s.ball.h + ' pies"><span>' + s.ball.h + '</span></div>';
+    var alive = !(s.pending && s.pending.type === 'saque');
+    if (alive) {
+      var k = Math.max(0, Math.min(1, s.ball.h / 30));
+      html += '<div class="ch-ball' + (s.ball.h <= 5 ? ' is-low' : '') + '" style="--x:' + s.ball.x + ';--y:' + s.ball.y + ';--k:' + k + '" title="Pelota a ' + s.ball.h + ' pies">' +
+        '<i class="ch-ball__sombra"></i><b class="ch-ball__bola"></b><span>' + s.ball.h + ' pies</span></div>';
     }
     $b.innerHTML = html;
+    if (alive) fly($b.querySelector('.ch-ball'));
+    narrate();
     $b.classList.toggle('is-targeting', ui.mode === 'reinvocar' || !!(s.pending && s.pending.type === 'saque'));
+  }
+
+  /** La pelota recorre en arco cada tramo que voló desde el último dibujo. */
+  function fly(ball) {
+    var s = m.state;
+    var legs = ui.log.slice(ui.seenBall == null ? ui.log.length : ui.seenBall).filter(function (e) { return e.type === 'ball'; });
+    ui.seenBall = ui.log.length;
+    var now = { x: s.ball.x, y: s.ball.y };
+    if (legs.length) ui.legs = { points: [legs[0].from].concat(legs.map(function (e) { return e.to; })), at: Date.now() };
+    ui.ball = now;
+    var f = ui.legs;
+    if (!f || !ball.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var total = Math.min(2400, 750 * (f.points.length - 1)), gone = Date.now() - f.at;
+    if (gone >= total) { ui.legs = null; return; }
+    var frames = [], bola = [], place = function (p) { return { left: (p.x / s.w * 100) + '%', top: (p.y / s.h * 100) + '%' }; };
+    var n = f.points.length - 1;
+    f.points.forEach(function (p, i) {
+      frames.push(Object.assign({ offset: i / n }, place(p)));
+      bola.push({ offset: i / n, transform: 'translateY(0) scale(1) rotate(' + i * 360 + 'deg)' });
+      if (i < n) bola.push({ offset: (i + .5) / n, transform: 'translateY(-130%) scale(1.45) rotate(' + (i * 360 + 180) + 'deg)' });
+    });
+    // Si el tablero se vuelve a dibujar en pleno vuelo, la animación sigue donde iba
+    ball.animate(frames, { duration: total, easing: 'linear' }).currentTime = gone;
+    ball.querySelector('.ch-ball__bola').animate(bola, { duration: total, easing: 'ease-in-out' }).currentTime = gone;
+  }
+
+  /** En palabras, qué acaba de pasar. */
+  function sentence(e) {
+    var who = e.actor && m.get(e.actor), name = who ? esc(who.name) : '';
+    switch (e.type) {
+      case 'turn': return ['ch-n--turno', (e.serve ? 'Saque: juega' : 'Ahora juega') + ' el ' + TEAM[e.team] + '.'];
+      case 'serve': return ['ch-n--turno', 'El ' + TEAM[e.team] + ' prepara el saque.'];
+      case 'action': return ['', '✨ ' + name + ' usa <strong>' + esc(e.name) + '</strong>.'];
+      case 'roll':
+        if (e.die) return ['', '🎲 ' + esc(e.label) + ': ' + (e.text ? esc(e.text) : e.natural) + '.'];
+        if (!e.dc) return ['', '🎲 ' + name + ' · ' + esc(e.label) + ': ' + e.total + '.'];
+        return [e.total >= e.dc ? 'ch-n--ok' : 'ch-n--mal', '🎲 ' + name + ' · ' + esc(e.label) + ': ' + e.total + ' contra ' + e.dc + (e.total >= e.dc ? ' — ¡lo logra!' : ' — falla.')];
+      case 'ball': {
+        var d = Math.max(Math.abs(e.to.x - e.from.x), Math.abs(e.to.y - e.from.y));
+        var cross = (e.from.y < m.state.half) !== (e.to.y < m.state.half);
+        return ['ch-n--pelota', '🔵 La pelota vuela ' + d + (d === 1 ? ' casilla' : ' casillas') + (cross ? ', cruza la red' : '') + ' y queda a ' + e.h + ' pies' + (e.h <= 5 ? ': ¡casi toca el suelo!' : '.')];
+      }
+      case 'point': return ['ch-n--punto', '🏆 ¡Punto para el ' + TEAM[e.team] + '! ' + esc(e.reason)];
+      case 'over': return ['ch-n--punto', 'Gana el ' + TEAM[e.winner] + '. ' + esc(e.reason)];
+      case 'info': return ['', esc(e.text)];
+      default: return null;
+    }
+  }
+  function narrate() {
+    var box = $('ch-relato');
+    if (!box) return;
+    var lines = ui.log.map(sentence).filter(Boolean).slice(-3);
+    var html = lines.map(function (l, i) { return '<p class="ch-n ' + l[0] + (i === lines.length - 1 ? ' is-new' : '') + '">' + l[1] + '</p>'; }).join('');
+    if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
   }
 
   function onBoard(ev) {
@@ -247,7 +318,7 @@
         '<li class="cx-econ__item' + (!p.acted ? ' is-on' : '') + '"><span class="cx-econ__dot"></span><span class="cx-econ__label">acción</span></li>' +
         '<li class="cx-econ__item cx-econ__item--move' + (3 - p.moved > 0 ? ' is-on' : '') + '"><span class="cx-econ__label">movimiento</span><span class="cx-num">' + Math.max(0, 3 - p.moved) + ' casillas</span></li>' +
         '<li class="cx-econ__item"><span class="cx-econ__label">vidas</span><span class="cx-num">' + p.lives + '</span></li>' +
-        '<li class="cx-econ__item"><span class="cx-econ__label">pelota</span><span class="cx-num">' + m.distance(p.id) * 5 + ' pies</span></li>' +
+        '<li class="cx-econ__item"><span class="cx-econ__label">a la pelota</span><span class="cx-num">' + m.distance(p.id) * 5 + ' pies</span></li>' +
         '</ul>';
       if (p.prone) html += '<p class="cx-note">Está derribado: este turno no se mueve.</p>';
       if (ui.mode === 'reinvocar') {

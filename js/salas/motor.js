@@ -9,9 +9,9 @@
  * Sirve en el navegador (window.CriptaSalas) y en Node (require) para los tests.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.CriptaSalas = factory();
-}(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./reglas.js'));
+  else root.CriptaSalas = factory(root.CriptaReglas);
+}(typeof self !== 'undefined' ? self : this, function (R) {
   'use strict';
 
   var VALIOSOS = /orb|key|document/;
@@ -22,6 +22,85 @@
     return { usado: a, dados: [a] };
   }
   function clampMod(m) { m = Math.round(Number(m) || 0); return Math.max(-3, Math.min(12, m)); }
+
+  // ───────────────────────── Personajes de Cripta20 ─────────────────────────
+
+  /** Ficha de combate a partir del resumen que arma el servidor. */
+  function heroFromPj(pj, i) {
+    var ab = Object.assign({ fue: 10, des: 10, con: 10, int: 10, sab: 10, car: 10 }, pj.abilities);
+    var attacks = (pj.attacks || []).map(function (a, n) {
+      var atk = { id: 'a' + n, name: a.name, bonus: a.bonus, weapon: !a.ranged, damage: [{ dice: a.dice, type: a.type }] };
+      if (a.ranged) atk.range = [60, 120];
+      return atk;
+    });
+    if (!attacks.length) attacks = [{ id: 'a0', name: 'Arma', bonus: 4, weapon: true, damage: [{ dice: '1d8+2', type: 'cortante' }] }];
+    return {
+      id: 'pj-' + i, name: pj.name, className: pj.class + ' nivel ' + pj.level, ancestry: pj.race, token: pj.name.slice(0, 2), pc: true,
+      side: 'heroes', controller: 'human', kind: 'pj', raceName: pj.race, classKey: pj.classKey, portrait: pj.portrait,
+      hp: pj.hp, ac: pj.ac, speed: pj.speed, abilities: ab, saves: pj.saves || {}, skills: pj.skills || {},
+      attacksPerAction: pj.attacksPerAction || 1, attacks: attacks,
+      actions: [{ id: 'pocion', name: 'Poción de curación', cost: 'action', kind: 'heal', target: 'self', heal: '2d4+2', resource: 'pociones', resourceName: 'pociones', desc: 'Beberla es una acción: 2d4 + 2 PG.' }],
+      resources: { pociones: 2 }, features: ['2 pociones de curación'], level: pj.level
+    };
+  }
+  /** Nivel aproximado del héroe pregenerado (guerrero5, paladin4…). */
+  function levelOf(d) { var m = /(\d+)$/.exec(d.kind || ''); return d.level || (m ? +m[1] : 5); }
+  function scaleDice(expr, f) {
+    var m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(expr);
+    if (!m) return expr;
+    var n = Math.max(1, Math.round(m[1] * f)), mod = Math.round((+m[3] || 0) * f);
+    return n + 'd' + m[2] + (mod ? (mod > 0 ? '+' : '') + mod : '');
+  }
+  /** Ajusta a los enemigos a la fuerza real del grupo, para que un PJ de nivel 1 tenga chance. */
+  function scaleFoe(d, f) {
+    d.hp = Math.max(1, Math.round(d.hp * f));
+    if (d.maxHp) d.maxHp = d.hp;
+    if (f < 1) (d.attacks || []).forEach(function (a) {
+      (a.damage || []).forEach(function (x) { x.dice = scaleDice(x.dice, Math.max(0.35, f)); });
+      a.bonus -= Math.round((1 - f) * 3);
+    });
+  }
+  /** Lugar libre para un héroe de más, cerca de los que ya están. */
+  function freeSpot(map, list, near) {
+    var taken = {};
+    (map.blocked || []).forEach(function (c) { taken[c[0] + ',' + c[1]] = true; });
+    list.forEach(function (d) { for (var x = 0; x < (d.size || 1); x++) for (var y = 0; y < (d.size || 1); y++) taken[(d.pos.x + x) + ',' + (d.pos.y + y)] = true; });
+    for (var r = 1; r < Math.max(map.w, map.h); r++)
+      for (var dx = -r; dx <= r; dx++) for (var dy = -r; dy <= r; dy++) {
+        var px = near.x + dx, py = near.y + dy;
+        if (px >= 0 && py >= 0 && px < map.w && py < map.h && !taken[px + ',' + py]) return { x: px, y: py };
+      }
+    return { x: near.x, y: near.y };
+  }
+  /**
+   * Los personajes elegidos entran en lugar de los pregenerados (y suman lugares si sobran).
+   * Devuelve a quién maneja cada ficha.
+   */
+  function withPjs(sc, heroes, foes, heroPlayers) {
+    var withPj = heroPlayers.filter(function (p) { return p.pj; });
+    if (!withPj.length) return heroes.map(function (_, i) { return heroPlayers[i % heroPlayers.length]; });
+    var without = heroPlayers.filter(function (p) { return !p.pj; });
+    var before = heroes.reduce(function (n, d) { return n + levelOf(d); }, 0);
+    var pool = heroes.slice(), owners = [], out = [];
+    withPj.forEach(function (p, i) {
+      var d = heroFromPj(p.pj, i), old = pool.shift();
+      d.pos = old ? old.pos : freeSpot(sc.map, out.concat(pool, foes), out[0].pos);
+      out.push(d); owners.push(p);
+    });
+    // Los pregenerados que quedan son para quien vino sin personaje
+    if (without.length) pool.forEach(function (d, i) { out.push(d); owners.push(without[i % without.length]); });
+    if (without.length && !pool.length) without.forEach(function (p) {
+      var d = JSON.parse(JSON.stringify(heroes[0]));
+      d.id = 'extra-' + out.length; d.name = p.name; d.pos = freeSpot(sc.map, out.concat(foes), out[0].pos);
+      out.push(d); owners.push(p);
+    });
+    var after = out.reduce(function (n, d) { return n + levelOf(d); }, 0);
+    var f = Math.max(0.25, Math.min(2.5, after / before));
+    foes.forEach(function (d) { scaleFoe(d, f); });
+    heroes.length = 0;
+    out.forEach(function (d) { heroes.push(d); });
+    return owners;
+  }
 
   // ───────────────────────── Combate ─────────────────────────
 
@@ -43,11 +122,12 @@
     }
     var heroes = sc.heroes(), foes = sc.enemies();
     if (SC.setParty) SC.setParty(null);
+    var heroOwners = withPjs(sc, heroes, foes, heroPlayers);
     var heroIds = [];
     heroes.forEach(function (d, i) {
       d.id = d.id || 'h' + i;
       d.controller = 'human';
-      d.player = heroPlayers[i % heroPlayers.length].name;
+      d.player = heroOwners[i].name;
       heroIds.push(d.id);
     });
     foes.forEach(function (d) { d.controller = rival ? 'human' : 'ai'; if (rival) d.player = rival.name; });
@@ -61,8 +141,8 @@
       if (rival && c.side !== 'heroes') return rival;
       var i = heroIds.indexOf(id);
       if (i < 0) i = 0; // invocaciones aliadas: las lleva el primero
-      var turn = heroPlayers.length > heroIds.length ? i + Math.max(0, g.state.round - 1) : i;
-      return heroPlayers[turn % heroPlayers.length];
+      if (heroPlayers.length > heroIds.length) return heroPlayers[(i + Math.max(0, g.state.round - 1)) % heroPlayers.length];
+      return heroOwners[i] || heroPlayers[0];
     }
 
     function settle() {
@@ -172,6 +252,14 @@
 
   // ───────────────────────── Historia ─────────────────────────
 
+  var PIERDE = { break_orb: ['mysterious_orb'], leave_orb: ['mysterious_orb'] };
+  var HUIDA = [
+    { titulo: 'La huida · el último pasillo', motivo: 'Una ronda de guardias cruza el paso. Tienen que pasar sin ser vistos.', habilidad: 'Sigilo', cd: 13 },
+    { titulo: 'La huida · la reja exterior', motivo: 'La reja está atrancada y suena la campana.', habilidad: 'Atletismo', cd: 13 },
+    { titulo: 'La huida · el puesto de guardia', motivo: 'Un guardia les corta el camino y pide explicaciones.', habilidad: 'Engaño', cd: 13 }
+  ];
+  var RONDAS = [['Ronda de guardias', 'Se oyen botas. Todos tienen que esconderse a la vez.', 'Sigilo'], ['Algo no está bien', 'El grupo tiene que notar el peligro antes de que sea tarde.', 'Percepción'], ['El piso cede', 'Un tramo se derrumba bajo sus pies.', 'Acrobacias'], ['Preguntas incómodas', 'Alguien los detiene y quiere saber quiénes son.', 'Engaño']];
+
   /**
    * cfg: { story, players, hostId, seed }
    * deps: los del combate (para las historias que lo tienen)
@@ -180,35 +268,221 @@
     var story = cfg.story, players = cfg.players, hostId = cfg.hostId;
     var s = {
       modo: null, fase: 'modo', escena: null, turno: 0, votos: {}, tiro: null, elegida: null, resultado: null,
-      sospecha: 0, inventario: [], secretos: [], flags: [], diario: [], combate: null, va: null
+      sospecha: 0, inventario: [], secretos: [], flags: [], diario: [], combate: null, va: null,
+      minutos: 0, decisiones: 0, capturas: 0, descansos: {}, vida: {}, pide: null, grupo: null, relato: [], usados: []
     };
+    players.forEach(function (p) {
+      var max = (p.pj && p.pj.hp) || 12;
+      s.vida[p.id] = { hp: max, max: max };
+    });
 
     function scene() { return story.escenas[s.escena]; }
-    function nameOf(id) { var p = players.find(function (x) { return x.id === id; }); return p ? p.name : 'Alguien'; }
+    function player(id) { return players.find(function (x) { return x.id === id; }); }
+    function nameOf(id) { var p = player(id); return p ? (p.pj ? p.pj.name : p.name) : 'Alguien'; }
     function turnPlayer() { return players[s.turno % players.length]; }
-    function note(text, tone) { s.diario.push({ text: text, tone: tone || '' }); if (s.diario.length > 80) s.diario.shift(); }
+    function conscious(id) { return s.vida[id] && s.vida[id].hp > 0; }
+    function note(text, tone) { s.diario.push({ text: text, tone: tone || '' }); if (s.diario.length > 120) s.diario.shift(); }
+    /** Lo que se cuenta en pantalla y queda en el diario. */
+    function tell(text, tone) { s.relato.push({ text: text, tone: tone || '' }); note(text, tone); }
 
+    function add(list, v) { if (list.indexOf(v) < 0) list.push(v); }
+    function lose(id) { var i = s.inventario.indexOf(id); if (i >= 0) s.inventario.splice(i, 1); }
     function effects(e) {
       if (!e) return;
-      if (e.sospecha) s.sospecha = Math.max(0, Math.min(100, s.sospecha + e.sospecha));
-      if (e.quitaValioso) { var i = s.inventario.findIndex(function (x) { return VALIOSOS.test(x); }); if (i >= 0) s.inventario.splice(i, 1); }
-      if (e.quita) s.inventario = s.inventario.filter(function (x) { return e.quita.indexOf(x) < 0; });
-      ['agrega', 'secretos', 'flags'].forEach(function (k) {
-        var into = k === 'agrega' ? s.inventario : s[k];
-        (e[k] || []).forEach(function (v) { if (into.indexOf(v) < 0) into.push(v); });
+      if (e.sospecha) alarm(e.sospecha);
+      if (e.quitaValioso) {
+        var i = s.inventario.findIndex(function (x) { return VALIOSOS.test(x); });
+        if (i >= 0) { tell('Pierden: ' + R.objeto(s.inventario[i]).nombre + '.', 'mal'); s.inventario.splice(i, 1); }
+      }
+      (e.quita || []).forEach(lose);
+      (e.agrega || []).forEach(function (v) {
+        if (s.inventario.indexOf(v) < 0) { s.inventario.push(v); var o = R.objeto(v); tell('Va a la mochila del grupo: ' + o.icono + ' ' + o.nombre + '.', 'ok'); }
       });
+      (e.secretos || []).forEach(function (v) { add(s.secretos, v); });
+      (e.flags || []).forEach(function (v) { add(s.flags, v); });
+    }
+    function alarm(n) {
+      var before = s.sospecha;
+      s.sospecha = Math.max(0, Math.min(100, s.sospecha + n));
+      // Las buenas tiradas también calman a la guardia
+      if (before !== s.sospecha) tell('Sospecha ' + (n > 0 ? '+' : '−') + Math.abs(s.sospecha - before) + ' (' + s.sospecha + '/100).', n > 0 ? 'mal' : 'ok');
+    }
+    function hurt(id, dmg) {
+      var v = s.vida[id];
+      if (!v || v.hp <= 0) return;
+      if (s.inventario.indexOf('protection_amulet') >= 0) dmg = Math.ceil(dmg / 2);
+      v.hp = Math.max(0, v.hp - dmg);
+      tell(nameOf(id) + ' recibe ' + dmg + ' de daño (' + v.hp + '/' + v.max + ' PG)' + (v.hp ? '.' : ' y queda fuera de combate.'), 'mal');
+    }
+    function time(min) {
+      var before = R.recuentos(s.minutos), momento = R.hora(s.minutos).momento;
+      s.minutos += min;
+      var h = R.hora(s.minutos);
+      if (h.momento !== momento) tell({ amanecer: 'Amanece: la prisión se despierta.', dia: 'Es de día: hay más guardias en los pasillos.', tarde: 'Cae la tarde.', noche: 'Cae la noche: el Sigilo es más fácil.' }[h.momento], 'hora');
+      if (story.sospecha && R.recuentos(s.minutos) > before) { tell('Suena el recuento de las ' + (h.momento === 'tarde' ? '18:00' : '06:00') + ' y no están en su celda.', 'mal'); alarm(6); }
+    }
+
+    /** Atrapados: con la sospecha al tope o todo el grupo caído. A la tercera, se terminó. */
+    function captured() {
+      var down = players.every(function (p) { return !conscious(p.id); });
+      if (s.sospecha < 100 && !down) return false;
+      s.capturas++;
+      if (s.capturas >= 3) {
+        tell('Los atrapan por tercera vez. Esta vez no hay vuelta atrás.', 'mal');
+        s.fase = 'fin'; s.grupo = null; s.pide = null; s.combate = null; s.derrota = true;
+        return true;
+      }
+      tell('¡Los atraparon! Pasan la noche en el calabozo (' + s.capturas + ' de 3 capturas).', 'mal');
+      var losable = s.inventario.filter(function (x) { return x !== 'mysterious_orb'; });
+      if (losable.length) { var lost = losable[s.minutos % losable.length]; lose(lost); tell('Les confiscan: ' + R.objeto(lost).nombre + '.', 'mal'); }
+      players.forEach(function (p) { var v = s.vida[p.id]; v.hp = Math.max(1, Math.ceil(v.max / 2)); });
+      s.sospecha = 40;
+      time(12 * 60);
+      return false;
+    }
+
+    /** Pasa la tirada a quien sigue y sigue en pie. */
+    function standing() {
+      for (var i = 0; i < players.length && !conscious(turnPlayer().id); i++) s.turno++;
+      return turnPlayer().id;
+    }
+
+    function difficulty(base, k) {
+      var cd = base;
+      if (story.sospecha && s.sospecha >= 60) cd += 2;
+      if (k.skill === 'sigilo') cd += R.hora(s.minutos).momento === 'noche' ? -2 : R.hora(s.minutos).momento === 'dia' ? 1 : 0;
+      return cd;
+    }
+
+    /** Arma la tirada que hay que hacer: quién, qué, contra cuánto y con qué ayudas. */
+    function ask(spec, extra) {
+      var k = R.clave(spec.habilidad);
+      s.pide = Object.assign({
+        quien: standing(), k: k, habilidad: R.nombreDe(k), cd: difficulty(spec.cd, k), base: spec.cd, motivo: spec.motivo || '',
+        ventaja: !!spec.ventaja, desventaja: !!spec.desventaja, ayuda: null
+      }, extra || {});
+      s.fase = 'tirada';
     }
 
     function goTo(id) {
       s.escena = id;
-      s.votos = {}; s.tiro = null; s.elegida = null; s.resultado = null; s.combate = null; s.va = null;
+      s.votos = {}; s.tiro = null; s.elegida = null; s.resultado = null; s.combate = null; s.va = null; s.pide = null; s.grupo = null;
       var sc = scene();
-      effects(sc.alEntrar);
-      s.fase = sc.final ? 'fin' : sc.tirada ? 'tirada' : 'eligiendo';
       note(sc.titulo, 'escena');
+      (PIERDE[id] || []).forEach(lose);
+      effects(sc.alEntrar);
+      if (sc.final) { s.fase = 'fin'; return; }
+      if (captured()) return;
+      if (sc.tirada) return ask(sc.tirada);
+      s.fase = 'eligiendo';
     }
 
     function locked(o) { return o.requiere === 'valuable_item' && !s.inventario.some(function (x) { return VALIOSOS.test(x); }); }
+
+    /** La tirada que pide una opción: la suya, o la que corresponde a lo que van a hacer. */
+    function checkOf(o) {
+      if (o.tirada) return o.tirada;
+      return { habilidad: R.HABILIDADES[R.deducir(o.texto + ' ' + (o.detalle || ''))][0], cd: o.tipo === 'dangerous' ? 14 : 11 };
+    }
+
+    function choose(i, seed) {
+      var o = scene().opciones[i];
+      s.elegida = i;
+      s.turno++;
+      s.decisiones++;
+      s.relato = []; s.tiro = null; s.votos = s.votos || {};
+      tell('Deciden: ' + o.texto, 'decision');
+      ask(checkOf(o), { motivo: (o.tirada && o.tirada.motivo) || 'Para hacerlo bien hay que tirar. Si sale mal, sigue la historia pero tiene un precio.' });
+    }
+
+    /** Recuento de votos; el empate lo define el azar del servidor. */
+    function decide(r) {
+      var count = {};
+      Object.keys(s.votos).forEach(function (u) { count[s.votos[u]] = (count[s.votos[u]] || 0) + 1; });
+      var max = Math.max.apply(null, Object.keys(count).map(function (k) { return count[k]; }));
+      var tied = Object.keys(count).filter(function (k) { return count[k] === max; }).map(Number);
+      choose(tied[r % tied.length], r);
+      if (tied.length > 1) tell('Hubo empate: decidió el azar.', '');
+    }
+
+    /** Tira un d20 para una persona, con su personaje, los objetos del grupo y la ayuda. */
+    function d20For(userId, spec, mod, r, extraVentaja) {
+      var p = player(userId), own = R.modDe(p.pj, spec.k), help = R.ayudaDe(s.inventario, spec.k);
+      var base = own == null ? clampMod(mod) : own;
+      var adv = spec.ventaja || help.ventaja || extraVentaja, dis = spec.desventaja || s.vida[userId].hp <= Math.floor(s.vida[userId].max / 4);
+      var mode = adv && !dis ? 'ventaja' : dis && !adv ? 'desventaja' : 'normal';
+      var die = d20(r, mode), total = die.usado + base + help.mas, ok = die.usado === 20 || (die.usado !== 1 && total >= spec.cd);
+      return { id: userId, quien: nameOf(userId), habilidad: spec.habilidad, cd: spec.cd, dados: die.dados, usado: die.usado, mod: base + help.mas, base: base, objetos: help.por, total: total, ok: ok, modo: mode };
+    }
+
+    function roll(userId, mod, r) {
+      var spec = s.pide, sc = scene(), o = s.elegida == null ? null : sc.opciones[s.elegida];
+      var t = s.tiro = d20For(userId, spec, mod, r, !!spec.ayuda);
+      tell(t.quien + ' tira ' + t.habilidad + ': ' + t.total + ' contra CD ' + t.cd + (t.ok ? ' · éxito' : ' · fallo') + (t.usado === 20 ? ' (¡20 natural!)' : t.usado === 1 ? ' (pifia)' : ''), t.ok ? 'ok' : 'mal');
+      s.pide = null;
+      var peligro = o && o.tipo === 'dangerous';
+      if (t.ok) {
+        time(20);
+        if (story.sospecha && s.sospecha) alarm(t.usado === 20 ? -10 : -3);
+      } else {
+        time(peligro ? 60 : 45);
+        if (story.sospecha) alarm((peligro ? 10 : 5) * (t.usado === 1 ? 2 : 1));
+        if (peligro || /atletismo|acrobacias|sigilo/.test(spec.k.skill || '') || t.usado === 1) hurt(userId, 2 + (r % 5) + (peligro ? 2 : 0));
+      }
+      if (o) {
+        var text = t.ok ? o.si : o.no || o.si;
+        s.resultado = { texto: text || '' };
+        s.fase = 'resultado';
+      } else {
+        var branch = t.ok ? sc.tirada.si : sc.tirada.no;
+        effects(branch.efectos);
+        s.resultado = { texto: branch.texto, deEscena: true };
+        s.fase = 'eligiendo';
+      }
+      captured();
+    }
+
+    // ── Tiradas de grupo: tira cada persona en pie y alcanza con la mitad ──
+    function groupStart(spec, after) {
+      var k = R.clave(spec.habilidad);
+      s.grupo = { titulo: spec.titulo, motivo: spec.motivo, k: k, habilidad: R.nombreDe(k), cd: difficulty(spec.cd, k), tiros: {}, ventaja: false, desventaja: false, despues: after };
+      s.tiro = null; s.resultado = null; s.fase = 'grupo';
+      tell(spec.titulo + ': ' + spec.motivo, 'combate');
+    }
+    function pending() { return players.filter(function (p) { return conscious(p.id) && !s.grupo.tiros[p.id]; }); }
+    function groupRoll(userId, mod, r) {
+      var g = s.grupo, t = g.tiros[userId] = d20For(userId, g, mod, r);
+      s.tiro = t;
+      tell(t.quien + ': ' + t.total + (t.ok ? ' · pasa' : ' · falla'), t.ok ? 'ok' : 'mal');
+      if (!pending().length) groupEnd(r);
+    }
+    function groupEnd(r) {
+      var g = s.grupo, all = Object.keys(g.tiros).map(function (u) { return g.tiros[u]; });
+      var passed = all.filter(function (t) { return t.ok; }).length, ok = passed * 2 >= all.length;
+      tell(g.titulo + ': ' + (ok ? 'lo logran' : 'fracasan') + ' (' + passed + ' de ' + all.length + ').', ok ? 'ok' : 'mal');
+      if (!ok) {
+        if (story.sospecha) alarm(12);
+        all.forEach(function (t, i) { if (!t.ok) hurt(t.id, 2 + ((r >>> i) % 4)); });
+      }
+      time(30);
+      var after = g.despues;
+      s.ultimoGrupo = g; s.grupo = null;
+      if (captured()) return;
+      if (after.huida != null) return escapeStep(after.va, after.huida + 1, after.fallos + (ok ? 0 : 1), r);
+      go(after.va, r);
+    }
+    /** Antes de un final de escape hay que pasar tres pruebas; fallar dos es volver atrapados. */
+    function escapeStep(va, step, fails, r) {
+      if (fails >= 2) {
+        s.sospecha = 100;
+        s.fase = 'eligiendo'; s.votos = {}; s.elegida = null; s.resultado = null;
+        tell('La huida falla.', 'mal');
+        captured();
+        return;
+      }
+      if (step >= HUIDA.length) return goTo(va);
+      groupStart(HUIDA[step], { va: va, huida: step, fallos: fails });
+    }
 
     function go(target, seed) {
       if (target.indexOf('combate:') !== 0) return goTo(target);
@@ -218,43 +492,16 @@
       note('Combate: ' + s.combate.sc.title, 'combate');
     }
 
-    function choose(i, seed) {
-      var o = scene().opciones[i];
-      s.elegida = i;
-      s.turno++;
-      note('Decidieron: ' + o.texto, 'decision');
-      if (o.tirada) { s.fase = 'tirada'; return; }
-      if (o.si) { s.resultado = { texto: o.si }; s.fase = 'resultado'; return; }
-      go(o.va, seed);
-    }
-
-    /** Recuento de votos; el empate lo define el azar del servidor. */
-    function decide(r) {
-      var count = {};
-      Object.keys(s.votos).forEach(function (u) { count[s.votos[u]] = (count[s.votos[u]] || 0) + 1; });
-      var max = Math.max.apply(null, Object.keys(count).map(function (k) { return count[k]; }));
-      var tied = Object.keys(count).filter(function (k) { return count[k] === max; }).map(Number);
-      if (tied.length > 1) note('Empate: decide el azar.', '');
-      choose(tied[r % tied.length], r);
-    }
-
-    function roll(userId, mod, r) {
-      var sc = scene(), o = s.elegida == null ? null : sc.opciones[s.elegida];
-      var spec = o ? o.tirada : sc.tirada;
-      var mode = spec.ventaja && !spec.desventaja ? 'ventaja' : spec.desventaja && !spec.ventaja ? 'desventaja' : 'normal';
-      var die = d20(r, mode), total = die.usado + mod, ok = total >= spec.cd;
-      s.tiro = { quien: nameOf(userId), habilidad: spec.habilidad, cd: spec.cd, dados: die.dados, usado: die.usado, mod: mod, total: total, ok: ok, modo: mode };
-      note(s.tiro.quien + ' tiró ' + spec.habilidad + ': ' + total + ' contra CD ' + spec.cd + (ok ? ' · éxito' : ' · fallo'), ok ? 'ok' : 'mal');
-      s.turno++;
-      if (o) {
-        s.resultado = { texto: ok ? o.si : o.no };
-        s.fase = 'resultado';
-      } else {
-        var branch = ok ? spec.si : spec.no;
-        effects(branch.efectos);
-        s.resultado = { texto: branch.texto, deEscena: true };
-        s.fase = 'eligiendo';
+    /** Sigue la historia después de una tirada: puede haber ronda o huida de por medio. */
+    function advance(target, r) {
+      var sc = story.escenas[target];
+      s.relato = [];
+      if (sc && sc.final && /^escape/.test(sc.final.clave || '') && story.sospecha) return escapeStep(target, 0, 0, r);
+      if (s.decisiones % 4 === 0 && !(sc && sc.final)) {
+        var ronda = RONDAS[(s.decisiones / 4 - 1) % (story.sospecha ? 2 : RONDAS.length)];
+        return groupStart({ titulo: ronda[0], motivo: ronda[1], habilidad: ronda[2], cd: 12 }, { va: target });
       }
+      go(target, r);
     }
 
     /** Aplica una jugada del registro. Lo que no corresponde al momento se ignora. */
@@ -285,16 +532,54 @@
         if (s.modo === 'turnos' && host) { s.turno++; return true; }
         return false;
       }
-      if (a.t === 'tirar' && s.fase === 'tirada') {
-        if (u !== turnPlayer().id) return false;
-        roll(u, clampMod(a.mod), r);
+      if (a.t === 'descansar' && s.fase === 'eligiendo') {
+        var day = R.hora(s.minutos).dia;
+        if (s.descansos[day] || !(host || s.modo === 'votos')) return false;
+        s.descansos[day] = true;
+        s.relato = []; s.votos = {}; s.tiro = null; s.resultado = null;
+        tell('El grupo descansa ocho horas.', 'hora');
+        players.forEach(function (p) { var v = s.vida[p.id]; v.hp = Math.min(v.max, v.hp + Math.ceil(v.max / 2)); });
+        tell('Recuperan la mitad de la vida.', 'ok');
+        if (story.sospecha) alarm(10);
+        time(8 * 60);
+        captured();
         return true;
       }
-      if (a.t === 'saltar' && s.fase === 'tirada' && host) { s.turno++; return true; }
+      if (a.t === 'tirar' && s.fase === 'tirada') {
+        if (u !== s.pide.quien) return false;
+        roll(u, a.mod, r);
+        return true;
+      }
+      if (a.t === 'tirar' && s.fase === 'grupo') {
+        if (!conscious(u) || s.grupo.tiros[u]) return false;
+        groupRoll(u, a.mod, r);
+        return true;
+      }
+      // Quien tiene que tirar le pasa la tirada a alguien mejor preparado
+      if (a.t === 'pasar' && s.fase === 'tirada' && (u === s.pide.quien || host)) {
+        if (!player(a.a) || !conscious(a.a) || a.a === s.pide.quien) return false;
+        s.pide.quien = a.a;
+        if (s.pide.ayuda === a.a) s.pide.ayuda = null;
+        return true;
+      }
+      if (a.t === 'ayudar' && s.fase === 'tirada') {
+        if (u === s.pide.quien || !conscious(u) || s.pide.ayuda) return false;
+        s.pide.ayuda = u;
+        tell(nameOf(u) + ' ayuda: se tira con ventaja.', 'ok');
+        return true;
+      }
+      if (a.t === 'saltar' && host) {
+        if (s.fase === 'tirada') { s.turno++; var next = standing(); if (next === s.pide.quien) return false; s.pide.quien = next; return true; }
+        if (s.fase === 'grupo') {
+          pending().forEach(function (p, i) { if (s.grupo) groupRoll(p.id, 0, (r + i * 7919) % 2147483647); });
+          return true;
+        }
+        return false;
+      }
       if (a.t === 'seguir' && s.fase === 'resultado') {
         var op = scene().opciones[s.elegida];
         if (a.escena !== s.escena) return false;
-        go(op.va, r);
+        advance(op.va, r);
         return true;
       }
       if (a.t === 'cmd' && s.fase === 'combate') {
@@ -307,16 +592,17 @@
           s.combate = combatSession({ scenarioId: s.va.slice(8), seed: r, players: players }, deps);
           note('Vuelven a intentar el combate.', 'combate');
         } else {
-          var next = /(escenario-\d+|final-[a-z]+)\.html/.exec(s.combate.sc.next || '');
+          var found = /(escenario-\d+|final-[a-z]+)\.html/.exec(s.combate.sc.next || '');
+          time(30);
           note('Ganaron el combate.', 'ok');
-          goTo(next[1]);
+          goTo(found[1]);
         }
         return true;
       }
       return false;
     }
 
-    return { s: s, story: story, players: players, hostId: hostId, apply: apply, scene: scene, turnPlayer: turnPlayer, locked: locked };
+    return { s: s, story: story, players: players, hostId: hostId, apply: apply, scene: scene, turnPlayer: turnPlayer, locked: locked, nameOf: nameOf, checkOf: checkOf, conscious: conscious, pending: pending };
   }
 
   return { combatSession: combatSession, chSession: chSession, storySession: storySession, d20: d20 };

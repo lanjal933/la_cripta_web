@@ -213,6 +213,7 @@
       notes: (MONSTERS[base.base].notes || '') + ' ' + (base.notes || '')
     }) : base));
     def.side = 'enemigos';
+    def.kind = id;
     return Object.assign(def, over || {});
   }
 
@@ -364,6 +365,7 @@
     (PCS[id].actions || []).forEach(function (a, i) { if (a.ai) def.actions[i].ai = a.ai; });
     def.side = 'heroes';
     def.controller = 'human';
+    def.kind = id;
     return Object.assign(def, over || {});
   }
 

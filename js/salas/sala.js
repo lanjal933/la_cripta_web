@@ -22,7 +22,27 @@
 
   function game() { return JUEGOS.find(function (j) { return j.id === room.game; }) || { titulo: 'Juego', tipo: '' }; }
   function isHost() { return room && room.hostId === room.me; }
-  function nameOf(id) { var p = room.players.find(function (x) { return x.id === id; }); return p ? p.name : 'Alguien'; }
+  function nameOf(id) { var p = room.players.find(function (x) { return x.id === id; }); return p ? (p.pj ? p.pj.name : p.name) : 'Alguien'; }
+  var R = window.CriptaReglas;
+  var misPjs = null;        // mis personajes de Cripta20
+  async function loadPjs() {
+    if (misPjs) return;
+    misPjs = [];
+    try { misPjs = await api.get('/characters'); } catch (e) { misPjs = null; return; }
+    screen = '';
+    render();
+  }
+  /** Retrato, o la ficha dibujada según especie y clase. */
+  function ficha(p, extra) {
+    var pj = p && p.pj, inicial = esc(String((pj ? pj.name : p ? p.name : '?')).slice(0, 1).toUpperCase());
+    var src = '';
+    if (pj) {
+      var r = String(pj.race || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      var raza = ['aasimar', 'draconido', 'semielfo', 'semiorco', 'elfo', 'enano', 'gnomo', 'mediano', 'tiefling', 'humano'].find(function (x) { return r.indexOf(x) >= 0; }) || 'humano';
+      src = pj.portrait || (pj.classKey ? '../images/vtt/tokens/cenital/raza-clase/' + raza + '_' + pj.classKey + '.svg' : '');
+    }
+    return '<span class="sala-ficha ' + (extra || '') + '" aria-hidden="true">' + inicial + (src ? '<img src="' + esc(src) + '" alt="" onerror="this.remove()">' : '') + '</span>';
+  }
 
   function notice(text) {
     var el = $('salaAviso');
@@ -212,6 +232,10 @@
   }
 
   function renderPeople() {
+    // En una historia el grupo se ve arriba, con su vida: la lista del costado sobra
+    var enHistoria = !!(room.status === 'jugando' && partida && partida.pending && partida.s.fase !== 'modo' && partida.s.fase !== 'combate');
+    ($('salaGente').closest('section') || $('salaGente')).hidden = enHistoria;
+    if (enHistoria) return;
     var s = room.status === 'jugando' && partida && partida.s ? partida.s : null;
     var turn = s && (s.fase === 'tirada' || (s.modo === 'turnos' && s.fase === 'eligiendo')) ? partida.turnPlayer().id : '';
     var html = room.players.map(function (p, i) {
@@ -219,8 +243,9 @@
       if (p.id === room.hostId) tags.push('creó la sala');
       if (room.game === 'contrahechizo') tags.push(i % 2 ? 'Lacre' : 'Hueso');
       if (s && s.fase === 'eligiendo' && s.modo === 'votos') tags.push(s.votos[p.id] != null ? 'ya votó' : 'pensando');
-      return '<li' + (p.id === turn ? ' class="is-turn"' : '') + '><span class="sala-ficha" aria-hidden="true">' + esc(p.name.slice(0, 1).toUpperCase()) + '</span>' +
-        '<span class="sala-nombre">' + esc(p.name) + (p.id === room.me ? ' (vos)' : '') + (tags.length ? '<small>' + tags.join(' · ') + '</small>' : '') + '</span></li>';
+      if (p.pj) tags.unshift(esc(p.name) + ' · ' + esc(p.pj.class) + ' ' + p.pj.level);
+      return '<li' + (p.id === turn ? ' class="is-turn"' : '') + '>' + ficha(p) +
+        '<span class="sala-nombre">' + esc(p.pj ? p.pj.name : p.name) + (p.id === room.me ? ' (vos)' : '') + (tags.length ? '<small>' + tags.join(' · ') + '</small>' : '') + '</span></li>';
     }).join('');
     if ($('salaGente').innerHTML !== html) $('salaGente').innerHTML = html;
   }
@@ -233,6 +258,7 @@
     screenHtml('lobby', '<section class="sala-tarjeta sala-espera">' +
       (g.img ? '<img class="sala-portada" src="' + g.img + '" alt="">' : '') +
       '<h1>' + esc(g.titulo) + '</h1><p>' + esc(g.texto || '') + '</p>' +
+      pjPicker() +
       '<div class="sala-invitar"><p class="col-label">Código de la sala</p><p class="sala-grande">' + esc(room.code) + '</p>' +
       '<p class="sala-enlace">' + esc(link) + '</p><button type="button" class="btn-secondary" data-do="share">Invitar</button></div>' +
       (isHost()
@@ -240,6 +266,23 @@
           '<div class="sala-botones"><button type="button" class="btn-primary" data-do="start">Empezar (' + room.players.length + ')</button></div>'
         : '<p class="sala-espera-txt">Esperando a que ' + esc(nameOf(room.hostId)) + ' empiece la partida.</p><div class="sala-botones"><button type="button" class="btn-secondary" data-do="leave">Salir de la sala</button></div>') +
       '</section>');
+  }
+
+  function pjPicker() {
+    loadPjs();
+    var me = room.players.find(function (p) { return p.id === room.me; });
+    var elegido = me && me.pj ? me.pj.id : '';
+    var lista = room.players.map(function (p) {
+      return '<li>' + ficha(p) + '<span><strong>' + esc(p.pj ? p.pj.name : p.name) + '</strong><small>' +
+        (p.pj ? esc(p.pj.race + ' · ' + p.pj.class + ' ' + p.pj.level + ' · ' + p.pj.hp + ' PG · CA ' + p.pj.ac) : 'sin personaje: juega con uno genérico') + '</small></span></li>';
+    }).join('');
+    var mine = (misPjs || []).map(function (c) {
+      return '<option value="' + esc(c.id) + '"' + (c.id === elegido ? ' selected' : '') + '>' + esc(c.name) + ' · ' + esc(c.classLabel || c.class || '') + ' ' + c.level + '</option>';
+    }).join('');
+    return '<div class="sala-grupo"><ul class="sala-pjs">' + lista + '</ul>' +
+      (misPjs && !misPjs.length
+        ? '<p class="sala-espera-txt">Todavía no tenés personajes. <a href="personajes.html">Creá uno en Cripta20</a> y aparece acá.</p>'
+        : '<label class="sala-campo">Tu personaje<select id="salaPj"><option value="">Sin personaje</option>' + mine + '</select></label>') + '</div>';
   }
 
   function renderConfig(kind) {
@@ -261,13 +304,17 @@
 
   // ───────────── Historia ─────────────
 
+  function sign(n) { return (n < 0 ? '−' : '+') + Math.abs(n); }
+  function playerById(id) { return room.players.find(function (p) { return p.id === id; }); }
+
   function renderStory() {
     var h = partida;
     if (!h || h.s.fase === 'modo') {
       $('salaBandeja').hidden = true;
       return void screenHtml('modo', '<section class="sala-tarjeta"><h1>¿Cómo deciden?</h1>' + (isHost()
         ? '<div class="sala-opciones">' + opt('Por votación', 'Cada quien vota y gana la mayoría. Si hay empate, decide el azar.', { t: 'modo', modo: 'votos' }) +
-          opt('Por turnos', 'Lo charlan y decide una persona distinta cada vez.', { t: 'modo', modo: 'turnos' }) + '</div>'
+          opt('Por turnos', 'Lo charlan y decide una persona distinta cada vez.', { t: 'modo', modo: 'turnos' }) + '</div>' +
+          '<p class="sala-espera-txt">Cada decisión pide una tirada. Lo que sale mal cuesta tiempo, sospecha o vida.</p>'
         : '<p>' + esc(nameOf(room.hostId)) + ' está eligiendo.</p>') + '</section>');
     }
     var s = h.s;
@@ -277,74 +324,162 @@
         return '<button type="button" class="btn-primary" data-act="' + esc(JSON.stringify({ t: 'post' })) + '">' + (won ? 'Continuar la historia' : 'Reintentar el combate') + '</button>';
       });
     }
-    var sc = h.scene();
+    var sc = h.scene(), time = R.hora(s.minutos), alarma = !!h.story.sospecha;
     var head = '<header class="hist-head"><p class="col-label">' + esc([sc.capitulo, sc.lugar].filter(Boolean).join(' · ') || h.story.titulo) + '</p><h1>' + esc(sc.titulo) + '</h1></header>';
-    var estado = '';
-    if (h.story.sospecha) estado += '<div class="hist-sospecha"><span>Sospecha de los guardias</span><meter min="0" max="100" high="70" optimum="0" low="35" value="' + s.sospecha + '"></meter><strong>' + s.sospecha + '</strong></div>';
-    if (s.inventario.length) estado += '<p class="hist-cosas">' + s.inventario.map(function (x) { return '<span>' + esc(x.replace(/_/g, ' ')) + '</span>'; }).join('') + '</p>';
 
     var texto = sc.html;
     if (sc.siMapa && s.inventario.some(function (x) { return /map/.test(x); })) texto += sc.siMapa;
 
-    var accion = '';
-    if (s.tiro) {
-      accion += '<div class="hist-tiro ' + (s.tiro.ok ? 'is-ok' : 'is-mal') + '"><strong>' + esc(s.tiro.quien) + '</strong> · ' + esc(s.tiro.habilidad) +
-        ': d20 ' + (s.tiro.dados.length > 1 ? s.tiro.dados.join(' y ') + ' (' + s.tiro.modo + ', ' + s.tiro.usado + ')' : s.tiro.usado) +
-        (s.tiro.mod >= 0 ? ' + ' : ' − ') + Math.abs(s.tiro.mod) + ' = <b>' + s.tiro.total + '</b> contra CD ' + s.tiro.cd + ' · ' + (s.tiro.ok ? 'Éxito' : 'Fallo') + '</div>';
-    }
-    if (s.resultado && s.resultado.texto) accion += '<div class="hist-resultado">' + (/^</.test(s.resultado.texto) ? s.resultado.texto : '<p>' + esc(s.resultado.texto) + '</p>') + '</div>';
-
-    var turn = h.turnPlayer(), mine = turn.id === room.me;
-    if (s.fase === 'tirada') {
-      var spec = s.elegida != null ? sc.opciones[s.elegida].tirada : sc.tirada;
-      accion += '<div class="hist-pedido"><p class="hist-pregunta">Tirada de ' + esc(spec.habilidad) + ' · CD ' + spec.cd + (spec.ventaja ? ' · con ventaja' : '') + (spec.desventaja ? ' · con desventaja' : '') + '</p>' +
-        (spec.motivo ? '<p>' + esc(spec.motivo) + '</p>' : '') +
-        (mine ? '<div class="hist-tirar"><label>Tu modificador<select id="histMod">' + mods() + '</select></label><button type="button" class="btn-primary" data-do="roll">Tirar el d20</button></div>'
-          : '<p class="hist-espera">Tira ' + esc(turn.name) + '.</p>' + (isHost() ? '<button type="button" class="btn-secondary" data-act="' + esc('{"t":"saltar"}') + '">Que tire otra persona</button>' : '')) + '</div>';
-    } else if (s.fase === 'eligiendo') {
-      var turnos = s.modo === 'turnos';
-      var myVote = s.votos[room.me];
-      accion += '<p class="hist-pregunta">' + (turnos ? (mine ? 'Te toca decidir' : 'Decide ' + esc(turn.name)) : '¿Qué hacen?') + '</p><ul class="hist-opciones">' +
-        sc.opciones.map(function (o, i) {
-          var locked = h.locked(o), voters = Object.keys(s.votos).filter(function (u) { return s.votos[u] === i; }).map(nameOf);
-          var off = locked || (turnos && !mine);
-          return '<li><button type="button" class="hist-opcion' + (myVote === i ? ' is-mine' : '') + (o.tipo === 'dangerous' ? ' is-peligro' : '') + '" data-vote="' + i + '"' + (off ? ' disabled' : '') + '>' +
-            '<strong>' + esc(o.texto) + (locked ? ' · te falta un objeto de valor' : '') + '</strong>' +
-            (o.detalle ? '<span>' + esc(o.detalle) + '</span>' : '') +
-            (o.tirada ? '<span>Pide tirada de ' + esc(o.tirada.habilidad) + ' · CD ' + o.tirada.cd + '</span>' : '') +
-            (voters.length ? '<em>' + voters.map(esc).join(', ') + '</em>' : '') + '</button></li>';
-        }).join('') + '</ul>';
-      var voted = Object.keys(s.votos).length;
-      if (!turnos && voted && (isHost() || voted * 2 > room.players.length)) accion += '<button type="button" class="btn-secondary" data-act="' + esc('{"t":"cerrar"}') + '">Cerrar la votación (' + voted + ' de ' + room.players.length + ')</button>';
-      if (turnos && isHost() && !mine) accion += '<button type="button" class="btn-secondary" data-act="' + esc('{"t":"cerrar"}') + '">Pasar el turno</button>';
-    } else if (s.fase === 'resultado') {
-      accion += '<button type="button" class="btn-primary" data-act="' + esc(JSON.stringify({ t: 'seguir', escena: s.escena })) + '">Continuar</button>';
-    } else if (s.fase === 'fin') {
-      accion += '<div class="hist-fin"><p class="hist-pregunta">Fin de la historia</p>' +
-        (isHost() ? '<button type="button" class="btn-primary" data-do="reset">Jugar otra vez</button>' : '') +
-        '<a class="btn-secondary" href="aventuras.html">Volver a Juegos</a></div>';
-    }
-
-    var diario = '<details class="hist-diario"><summary>Lo que pasó hasta acá</summary><ol>' +
-      s.diario.slice().reverse().map(function (d) { return '<li class="is-' + d.tone + '">' + esc(d.text) + '</li>'; }).join('') + '</ol></details>';
-
-    // La tarjeta de la escena y la zona de decisión se redibujan por separado: un voto no hace saltar el texto
+    // La tarjeta de la escena y la zona de juego se redibujan por separado: un voto no hace saltar el texto
     var key = 'hist:' + s.escena;
     if (screen !== key) {
       screen = key;
       mounted = null;
-      $('salaJuego').innerHTML = '<article class="hist">' + head + '<div id="histEstado"></div><div class="hist-texto">' + texto + '</div>' +
+      $('salaJuego').innerHTML = '<article class="hist"><div class="hist-arte" id="histArte"></div>' + head + '<div id="histEstado"></div>' +
+        '<div class="hist-texto">' + texto + '</div>' +
         (sc.debate ? '<p class="hist-debate"><strong>Para charlar:</strong> ' + esc(sc.debate) + '</p>' : '') +
-        '<div class="hist-accion" id="histAccion"></div><div id="histDiario"></div></article>';
+        '<div class="hist-accion" id="histAccion" aria-live="polite"></div><div id="histDiario"></div></article>';
       $('salaJuego').querySelectorAll('.hist-texto img').forEach(function (img) { img.addEventListener('error', function () { img.remove(); }); });
       if (shownScene && shownScene !== s.escena) $('salaHead').scrollIntoView({ block: 'start' });
       shownScene = s.escena;
     }
-    put('histEstado', estado);
-    put('histAccion', accion);
+    paintArt(h, time);
+    put('histEstado', stateHtml(h, time, alarma));
+    put('histAccion', actionHtml(h, alarma));
+    var diario = '<details class="hist-diario"><summary>Diario: lo que pasó hasta acá</summary><ol>' +
+      s.diario.slice().reverse().map(function (d) { return '<li class="is-' + d.tone + '">' + esc(d.text) + '</li>'; }).join('') + '</ol></details>';
     var open = $('histDiario').querySelector('details');
     put('histDiario', open && open.open ? diario.replace('<details ', '<details open ') : diario);
     throwDie(s);
+  }
+
+  /** El dibujo de la escena cambia con la hora, la sospecha y si llevan la esfera. */
+  function paintArt(h, time) {
+    var box = $('histArte'), art = window.CriptaEscenas;
+    if (!box || !art) return;
+    var s = h.s, sc = h.scene();
+    // Los finales al aire libre hablan de la luz del sol
+    var sol = sc.final && /^escape/.test(sc.final.clave || '') && time.momento === 'noche';
+    var opts = { momento: sol ? 'amanecer' : time.momento, esfera: s.inventario.indexOf('mysterious_orb') >= 0, alerta: s.sospecha >= 60 ? 80 : 0 };
+    var clave = art.claveDe(h.story.id, s.escena, sc.titulo);
+    var key = [clave, opts.momento, opts.esfera, opts.alerta].join('|');
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.innerHTML = art.svg(clave, opts);
+  }
+
+  function stateHtml(h, time, alarma) {
+    var s = h.s;
+    var out = '<div class="hist-hud"><div class="hist-dato"><span>Día ' + time.dia + ' · ' + time.nombre + '</span><strong>' + time.hora + '</strong></div>';
+    if (alarma) {
+      var nivel = s.sospecha >= 80 ? 'A punto de atraparlos' : s.sospecha >= 60 ? 'Alerta: todo es más difícil' : s.sospecha >= 30 ? 'Los guardias sospechan' : 'Todo tranquilo';
+      out += '<div class="hist-dato hist-sospecha"><span>Sospecha ' + s.sospecha + '/100 · ' + nivel + '</span><meter min="0" max="100" high="60" optimum="0" low="30" value="' + s.sospecha + '"></meter></div>';
+      out += '<div class="hist-dato"><span>Capturas</span><strong>' + s.capturas + ' de 3</strong></div>';
+    }
+    out += '</div><ul class="hist-grupo">' + room.players.map(function (p) {
+      var v = s.vida[p.id];
+      return '<li class="' + (v.hp ? '' : 'is-down') + (s.pide && s.pide.quien === p.id ? ' is-turn' : '') + '">' + ficha(p) +
+        '<span class="hist-pj"><strong>' + esc(nameOf(p.id)) + '</strong><small>' + (v.hp ? v.hp + '/' + v.max + ' PG' : 'Fuera de combate') + '</small>' +
+        '<span class="hist-vida"><i style="width:' + Math.round(100 * v.hp / v.max) + '%"></i></span></span></li>';
+    }).join('') + '</ul>';
+    out += '<div class="hist-mochila"><p class="col-label">Mochila del grupo</p>' + (s.inventario.length
+      ? '<ul>' + s.inventario.map(function (id) { var o = R.objeto(id); return '<li><span aria-hidden="true">' + o.icono + '</span><span><strong>' + esc(o.nombre) + '</strong><small>' + esc(o.texto) + '</small></span></li>'; }).join('') + '</ul>'
+      : '<p>Vacía. Lo que encuentren queda acá y ayuda en las tiradas.</p>') + '</div>';
+    return out;
+  }
+
+  /** Lo que aporta cada persona a una tirada, antes de tirar. */
+  function prospect(h, p, spec) {
+    var own = R.modDe(p.pj, spec.k), help = R.ayudaDe(h.s.inventario, spec.k);
+    var parts = [own == null ? 'modificador a elección' : esc(p.pj.name) + ' ' + sign(own)].concat(help.por.map(esc));
+    return { own: own, total: own == null ? null : own + help.mas, ventaja: spec.ventaja || help.ventaja || !!spec.ayuda, text: parts.join(' · ') };
+  }
+
+  function dieHtml(t) {
+    return '<div class="hist-tiro ' + (t.ok ? 'is-ok' : 'is-mal') + '"><strong>' + esc(t.quien) + '</strong> · ' + esc(t.habilidad) + ': d20 ' +
+      (t.dados.length > 1 ? t.dados.join(' y ') + ' (' + t.modo + ': ' + t.usado + ')' : t.usado) + ' ' + sign(t.mod) + ' = <b>' + t.total + '</b> contra CD ' + t.cd +
+      ' · ' + (t.ok ? 'Éxito' : 'Fallo') + (t.objetos && t.objetos.length ? '<small>' + t.objetos.map(esc).join(' · ') + '</small>' : '') + '</div>';
+  }
+
+  function relatoHtml(s) {
+    if (!s.relato.length) return '';
+    return '<div class="hist-relato"><p class="col-label">Qué está pasando</p><ul>' + s.relato.map(function (d) { return '<li class="is-' + d.tone + '">' + esc(d.text) + '</li>'; }).join('') + '</ul></div>';
+  }
+
+  function btn(label, a, kind) { return '<button type="button" class="' + (kind || 'btn-secondary') + '" data-act="' + esc(JSON.stringify(a)) + '">' + label + '</button>'; }
+
+  function rollControls(own) {
+    return '<div class="hist-tirar">' + (own == null ? '<label>Tu modificador<select id="histMod">' + mods() + '</select></label>' : '') +
+      '<button type="button" class="btn-primary" data-do="roll">🎲 Tirar el d20</button></div>';
+  }
+
+  function actionHtml(h, alarma) {
+    var s = h.s, sc = h.scene(), me = playerById(room.me), turn = h.turnPlayer(), mine = turn.id === room.me;
+    var out = '';
+    if (s.tiro && s.fase !== 'grupo') out += dieHtml(s.tiro);
+    if (s.resultado && s.resultado.texto && s.fase !== 'grupo') out += '<div class="hist-resultado">' + (/^</.test(s.resultado.texto) ? s.resultado.texto : '<p>' + esc(s.resultado.texto) + '</p>') + '</div>';
+    out += relatoHtml(s);
+
+    if (s.fase === 'tirada') {
+      var spec = s.pide, p = playerById(spec.quien), info = prospect(h, p, spec), myRoll = spec.quien === room.me;
+      out += '<div class="hist-pedido"><p class="hist-pregunta">' + (myRoll ? 'Te toca tirar ' : 'Tira ' + esc(nameOf(spec.quien)) + ': ') + esc(spec.habilidad) + '</p>' +
+        '<p class="hist-cifras">Hay que llegar a <b>' + spec.cd + '</b>' + (spec.cd !== spec.base ? ' (normal ' + spec.base + ': ' + (spec.cd > spec.base ? 'más difícil' : 'más fácil') + ' por la hora o la alerta)' : '') +
+        (info.ventaja ? ' · con ventaja' : '') + (spec.desventaja ? ' · con desventaja' : '') + '</p>' +
+        '<p>' + esc(spec.motivo) + '</p><p class="hist-aporte">' + info.text + '</p>';
+      if (myRoll) out += rollControls(info.own);
+      var others = room.players.filter(function (x) { return x.id !== spec.quien && h.conscious(x.id); });
+      if ((myRoll || isHost()) && others.length) {
+        out += '<div class="hist-pasar"><span>¿Mejor otra persona?</span>' + others.map(function (x) {
+          var alt = prospect(h, x, spec);
+          return btn(esc(nameOf(x.id)) + (alt.total == null ? '' : ' (' + sign(alt.total) + ')'), { t: 'pasar', a: x.id });
+        }).join('') + '</div>';
+      }
+      if (spec.ayuda) out += '<p class="hist-aporte">' + esc(nameOf(spec.ayuda)) + ' está ayudando.</p>';
+      else if (!myRoll && h.conscious(room.me)) out += btn('🤝 Ayudar (da ventaja)', { t: 'ayudar' });
+      if (!myRoll && isHost()) out += btn('Se ausentó: que tire otra', { t: 'saltar' });
+      out += '</div>';
+    } else if (s.fase === 'grupo') {
+      var g = s.grupo, mineDone = g.tiros[room.me], can = h.conscious(room.me) && !mineDone, info2 = prospect(h, me, g);
+      out += '<div class="hist-pedido is-grupo"><p class="hist-pregunta">' + esc(g.titulo) + ' · tiran todos</p><p>' + esc(g.motivo) + '</p>' +
+        '<p class="hist-cifras">' + esc(g.habilidad) + ' contra <b>' + g.cd + '</b>. Se supera si al menos la mitad lo logra.</p>' +
+        '<ul class="hist-tiradores">' + room.players.map(function (x) {
+          var t = g.tiros[x.id];
+          return '<li class="' + (t ? (t.ok ? 'is-ok' : 'is-mal') : '') + '">' + ficha(x) + '<span>' + esc(nameOf(x.id)) + '</span><strong>' + (t ? t.total + (t.ok ? ' ✓' : ' ✗') : h.conscious(x.id) ? 'falta' : 'caído') + '</strong></li>';
+        }).join('') + '</ul>';
+      if (can) out += '<p class="hist-aporte">' + info2.text + '</p>' + rollControls(info2.own);
+      if (isHost() && !can) out += btn('Tirar por quienes faltan', { t: 'saltar' });
+      out += '</div>';
+    } else if (s.fase === 'eligiendo') {
+      var turnos = s.modo === 'turnos', myVote = s.votos[room.me];
+      out += '<p class="hist-pregunta">' + (turnos ? (mine ? 'Te toca decidir' : 'Decide ' + esc(nameOf(turn.id))) : '¿Qué hacen?') + '</p><ul class="hist-opciones">' +
+        sc.opciones.map(function (o, i) {
+          var locked = h.locked(o), voters = Object.keys(s.votos).filter(function (u) { return s.votos[u] === i; }).map(nameOf);
+          var off = locked || (turnos && !mine);
+          var check = h.checkOf(o), k = R.clave(check.habilidad), aid = R.ayudaDe(s.inventario, k);
+          return '<li><button type="button" class="hist-opcion' + (myVote === i ? ' is-mine' : '') + (o.tipo === 'dangerous' ? ' is-peligro' : '') + '" data-vote="' + i + '"' + (off ? ' disabled' : '') + '>' +
+            '<strong>' + esc(o.texto) + (locked ? ' · te falta un objeto de valor' : '') + '</strong>' +
+            (o.detalle ? '<span>' + esc(o.detalle) + '</span>' : '') +
+            '<span class="hist-marcas"><i>🎲 ' + esc(R.nombreDe(k)) + '</i>' + (o.tipo === 'dangerous' ? '<i class="is-mal">peligroso</i>' : '') +
+            aid.por.map(function (t) { return '<i class="is-ok">' + esc(t) + '</i>'; }).join('') + '</span>' +
+            (voters.length ? '<em>Votó: ' + voters.map(esc).join(', ') + '</em>' : '') + '</button></li>';
+        }).join('') + '</ul>';
+      var voted = Object.keys(s.votos).length;
+      if (!turnos && voted && (isHost() || voted * 2 > room.players.length)) out += btn('Cerrar la votación (' + voted + ' de ' + room.players.length + ')', { t: 'cerrar' });
+      if (turnos && isHost() && !mine) out += btn('Pasar el turno', { t: 'cerrar' });
+      if (!s.descansos[R.hora(s.minutos).dia] && (isHost() || !turnos)) out += btn('😴 Descansar 8 horas' + (alarma ? ' (+10 sospecha)' : ''), { t: 'descansar' });
+    } else if (s.fase === 'resultado') {
+      out += btn('Continuar', { t: 'seguir', escena: s.escena }, 'btn-primary');
+    } else if (s.fase === 'fin') {
+      var caidos = room.players.filter(function (x) { return !s.vida[x.id].hp; }).map(function (x) { return nameOf(x.id); });
+      var time = R.hora(s.minutos);
+      out += '<div class="hist-fin"><p class="hist-pregunta">' + (s.derrota ? 'Quedaron presos para siempre' : 'Fin de la historia') + '</p><ul>' +
+        '<li>Terminó el día ' + time.dia + ' a las ' + time.hora + '.</li><li>Decisiones: ' + s.decisiones + '.' + (alarma ? ' Capturas: ' + s.capturas + '.' : '') + '</li>' +
+        (s.inventario.indexOf('mysterious_orb') >= 0 && !s.derrota ? '<li>🔮 La esfera sale con ustedes: todavía pulsa, y alguien la está buscando.</li>' : '') +
+        (caidos.length ? '<li>No llegaron en pie: ' + caidos.map(esc).join(', ') + '.</li>' : '') + '</ul>' +
+        (isHost() ? '<button type="button" class="btn-primary" data-do="reset">Jugar otra vez</button>' : '') +
+        '<a class="btn-secondary" href="aventuras.html">Volver a Juegos</a></div>';
+    }
+    return out;
   }
 
   function put(id, html) { var el = $(id); if (el && el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; } }
@@ -448,10 +583,11 @@
     else if (what === 'start') post('start');
     else if (what === 'leave') api.post('/rooms/' + code + '/leave', {}).then(function () { location.href = 'aventuras.html'; }, function (e) { notice(e.message); });
     else if (what === 'reset') { if (room.status !== 'jugando' || confirm('¿Volver a la sala de espera? La partida en curso se pierde para todos.')) post('reset'); }
-    else if (what === 'roll') { var mod = +$('histMod').value; localStorage.setItem('salaMod', mod); act({ t: 'tirar', mod: mod }); }
+    else if (what === 'roll') { var sel = $('histMod'), mod = sel ? +sel.value : 0; if (sel) localStorage.setItem('salaMod', mod); act({ t: 'tirar', mod: mod }); }
   });
   document.addEventListener('change', function (ev) {
     if (ev.target.id === 'salaElegir') post('game', { game: ev.target.value });
+    if (ev.target.id === 'salaPj') post('character', { characterId: ev.target.value || null });
   });
   $('salaChatForm').addEventListener('submit', function (ev) {
     ev.preventDefault();

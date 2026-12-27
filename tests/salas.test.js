@@ -25,7 +25,8 @@ function jugarHistoria(story, modo, quienes = players) {
       const [, j] = libres[azar() % libres.length];
       if (modo === 'turnos') mandar(h.turnPlayer().id, { t: 'voto', i: j, escena: s.escena });
       else quienes.forEach((p) => h.s.fase === 'eligiendo' && h.s.escena === s.escena && mandar(p.id, { t: 'voto', i: j, escena: s.escena }));
-    } else if (s.fase === 'tirada') mandar(h.turnPlayer().id, { t: 'tirar', mod: 5 });
+    } else if (s.fase === 'tirada') mandar(s.pide.quien, { t: 'tirar', mod: 5 });
+    else if (s.fase === 'grupo') mandar(h.pending()[0].id, { t: 'tirar', mod: 5 });
     else if (s.fase === 'resultado') mandar('u2', { t: 'seguir', escena: s.escena });
     else if (s.fase === 'combate') {
       if (s.combate.g.state.over) mandar('u2', { t: 'post' });
@@ -99,5 +100,63 @@ test('contrahechizo entre dos personas y contra la Cripta', () => {
     let i = 0;
     while (!ch.m.state.over && i++ < 3000) ch.apply('u1', { c: 'auto' }, 'u1');
     assert.ok(ch.m.state.over);
+  }
+});
+
+const R = require('../js/salas/reglas.js');
+const orbe = historias[0];
+const conPj = [{ id: 'u1', name: 'Ana', pj: { name: 'Brunna', hp: 20, skills: { percepcion: 6 }, saves: {} } }, { id: 'u2', name: 'Beto' }];
+
+test('la esfera se toma en cuenta y el personaje tira con su ficha', () => {
+  const h = S.storySession({ story: orbe, players: conPj, hostId: 'u1' }, deps);
+  h.apply({ u: 'u1', a: { t: 'modo', modo: 'turnos' }, r: 1 });
+  h.s.inventario.push('mysterious_orb');
+  h.s.fase = 'tirada';
+  h.s.pide = { quien: 'u1', k: { skill: 'percepcion' }, habilidad: 'Percepción', cd: 12, ayuda: null };
+  h.s.elegida = 0;
+  assert.equal(h.apply({ u: 'u2', a: { t: 'tirar', mod: 12 }, r: 3 }), false);
+  h.apply({ u: 'u1', a: { t: 'tirar', mod: 12 }, r: 3 });
+  assert.equal(h.s.tiro.base, 6); // el modificador sale de la ficha, no de lo que mande el navegador
+  assert.equal(h.s.tiro.modo, 'ventaja');
+  assert.match(h.s.tiro.objetos.join(), /Esfera/);
+});
+
+test('toda decisión pide una tirada, el tiempo pasa y fallar cuesta', () => {
+  const h = S.storySession({ story: orbe, players, hostId: 'u1' }, deps);
+  h.apply({ u: 'u1', a: { t: 'modo', modo: 'turnos' }, r: 1 });
+  h.apply({ u: h.turnPlayer().id, a: { t: 'voto', i: 0, escena: h.s.escena }, r: 1 });
+  assert.equal(h.s.fase, 'tirada');
+  h.apply({ u: h.s.pide.quien, a: { t: 'tirar', mod: 0 }, r: 0 }); // dado en 1: pifia
+  assert.equal(h.s.tiro.ok, false);
+  assert.ok(h.s.minutos > 0 && h.s.sospecha > 0);
+  assert.ok(Object.values(h.s.vida).some((v) => v.hp < v.max));
+  assert.equal(R.hora(0).momento, 'noche');
+  assert.equal(R.hora(9 * 60).momento, 'amanecer');
+});
+
+test('salir gratis de la prisión ya no es seguro', () => {
+  let limpias = 0, total = 0, capturas = 0;
+  for (let i = 0; i < 60; i++) {
+    const { h } = jugarHistoria(orbe, 'votos');
+    total++;
+    capturas += h.s.capturas;
+    if (h.s.fase === 'fin' && !h.s.derrota && !h.s.capturas && Object.values(h.s.vida).every((v) => v.hp === v.max)) limpias++;
+  }
+  assert.ok(limpias < total / 3, `${limpias} de ${total} salieron sin un rasguño`);
+  console.log(`# de ${total} partidas: ${limpias} sin un rasguño, ${capturas} capturas en total`);
+});
+
+test('los personajes entran al combate con su ficha y los enemigos se ajustan', () => {
+  const pj = (name, level, hp) => ({ name, level, hp, ac: 14, speed: 30, class: 'Guerrero', classKey: 'guerrero', attacks: [{ name: 'Espada', bonus: 5, dice: '1d8+3', type: 'cortante' }], attacksPerAction: 1 });
+  const quienes = [{ id: 'u1', name: 'Ana', pj: pj('Brunna', 1, 12) }, { id: 'u2', name: 'Beto', pj: pj('Sable', 1, 10) }];
+  for (const scenarioId of Object.keys(SC.SCENARIOS)) {
+    const c = S.combatSession({ scenarioId, seed: 5, players: quienes }, deps);
+    const heroes = c.g.all().filter((x) => x.side === 'heroes');
+    assert.ok(['Brunna', 'Sable'].every((n) => heroes.some((h) => h.name === n)), scenarioId);
+    heroes.forEach((h) => assert.ok(h.pos.x >= 0 && h.pos.x < c.g.map.w && h.pos.y >= 0 && h.pos.y < c.g.map.h, `${scenarioId}: ${h.name} fuera del mapa`));
+    assert.equal(c.ownerOf(heroes.find((h) => h.name === 'Sable').id).id, 'u2');
+    let turnos = 0;
+    while (!c.g.state.over && turnos++ < 600) c.apply('u1', { c: 'auto' }, 'u1');
+    assert.ok(c.g.state.over, `${scenarioId} no terminó`);
   }
 });

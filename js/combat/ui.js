@@ -22,6 +22,32 @@
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
   function signed(n) { return (n >= 0 ? '+' : '−') + Math.abs(n); }
 
+  // ── Fichas con dibujo y fondos del tablero virtual ──
+  var ARTE = '../images/vtt/';
+  var BICHOS = { osoLechuza: 'oso-lechuza', loboTerrible: 'lobo', lobo: 'lobo', aparicion: 'fantasma', armaduraAnimada: 'golem-hierro', guardianEscudo: 'golem-hierro',
+    centinelaRunico: 'golem', elementalFuego: 'elemental-fuego', gargola: 'demonio-alado', fragmentoSombra: 'fantasma', obispoCeniza: 'liche', thir: 'diablo-cornudo', mimico: 'mimico', espectro: 'espectro' };
+  var RAZAS = ['aasimar', 'draconido', 'semielfo', 'semiorco', 'elfo', 'enano', 'gnomo', 'mediano', 'tiefling', 'humano'];
+  var PREGEN = { guerrero5: 'humano_guerrero', guerrero7: 'humano_guerrero', paladin4: 'humano_paladin', explorador7: 'semielfo_explorador', clerigo7: 'enano_clerigo', monje7: 'humano_monje', picaro7: 'mediano_picaro', maga7: 'elfo_mago' };
+  var CLASES = ['barbaro', 'bardo', 'brujo', 'clerigo', 'druida', 'explorador', 'guerrero', 'hechicero', 'mago', 'monje', 'paladin', 'picaro'];
+  var FONDOS = { 'ecos-devorador': 'cueva', 'caza-alfa-gris': 'bosque', 'trono-malefico': 'castillo', 'catedral-cenizas': 'cementerio', 'sombras-disonantes': 'mazmorra',
+    'cetro-mimico': 'mansion', 'cetro-armaduras': 'castillo', 'cetro-gargolas': 'circulo-de-piedras', 'cetro-centinela': 'mazmorra', 'cetro-elemental': 'cueva',
+    'cetro-espectros': 'cementerio', 'cetro-aparicion': 'cementerio', 'cetro-guardian': 'castillo' };
+  function art(c) {
+    if (c.portrait && /^https:\/\//.test(c.portrait)) return c.portrait;
+    if (c.kind === 'pj') {
+      var r = String(c.raceName || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      var raza = RAZAS.find(function (x) { return r.indexOf(x) >= 0; }) || (r.indexOf('elf') >= 0 ? 'elfo' : 'humano');
+      return ARTE + 'tokens/cenital/raza-clase/' + raza + '_' + (CLASES.indexOf(c.classKey) >= 0 ? c.classKey : 'guerrero') + '.svg';
+    }
+    if (PREGEN[c.kind]) return ARTE + 'tokens/cenital/raza-clase/' + PREGEN[c.kind] + '.svg';
+    return BICHOS[c.kind] ? ARTE + 'tokens/cenital/monstruos/' + BICHOS[c.kind] + '.svg' : '';
+  }
+  /** Las letras quedan debajo: si el dibujo no carga, la ficha se sigue leyendo. */
+  function face(c) {
+    var src = art(c);
+    return esc(c.token) + (src ? '<img class="cx-face" src="' + esc(src) + '" alt="" draggable="false" onerror="this.remove()">' : '');
+  }
+
   // ───────────────────────── Pantalla de inicio ─────────────────────────
 
   function statLine(d) {
@@ -35,7 +61,7 @@
     var sub = foe ? (d.srd ? 'SRD 5.1 · ' + d.srd + (d.cr ? ' · VD ' + d.cr : '') : 'Criatura propia' + (d.cr ? ' · VD ' + d.cr : '')) : (d.className || '') + (d.ancestry ? ' · ' + d.ancestry : '');
     var details = foe ? (d.notes || '') : (d.features || []).join(' · ');
     return '<li class="cx-roster__item">' +
-      '<span class="cx-seal ' + (foe ? 'cx-seal--foe' : 'cx-seal--hero') + '" aria-hidden="true">' + esc(d.token) + '</span>' +
+      '<span class="cx-seal ' + (foe ? 'cx-seal--foe' : 'cx-seal--hero') + '" aria-hidden="true">' + face(d) + '</span>' +
       '<div><p class="cx-roster__name">' + esc(d.name) + (d.player ? ' <span class="cx-muted">· ' + esc(d.player) + '</span>' : '') + '</p>' +
       '<p class="cx-roster__sub">' + esc(sub) + '</p>' +
       '<p class="cx-roster__stats">' + esc(statLine(d)) + '</p>' +
@@ -277,7 +303,7 @@
     var decide = online && g.state.pending && online.session.ownerOf(g.state.pending.who);
     if (decide && decide.id !== online.me) who = 'esperando que decida ' + esc(decide.name);
     $t.innerHTML = '<span class="cx-turnbar__round">Ronda ' + g.state.round + '</span>' +
-      '<span class="cx-turnbar__who"><span class="cx-seal cx-seal--sm ' + (c.side === 'heroes' ? 'cx-seal--hero' : 'cx-seal--foe') + '" aria-hidden="true">' + esc(c.token) + '</span> Turno de <strong>' + esc(c.name) + '</strong> · ' + who + '</span>';
+      '<span class="cx-turnbar__who"><span class="cx-seal cx-seal--sm ' + (c.side === 'heroes' ? 'cx-seal--hero' : 'cx-seal--foe') + '" aria-hidden="true">' + face(c) + '</span> Turno de <strong>' + esc(c.name) + '</strong> · ' + who + '</span>';
     $t.dataset.side = c.side;
   }
 
@@ -289,7 +315,7 @@
       var down = c.dead || c.hp <= 0;
       return '<li class="cx-order__item' + (cur && cur.id === id ? ' is-active' : '') + (down ? ' is-down' : '') + '">' +
         '<button type="button" data-id="' + id + '" class="cx-order__btn" title="' + esc(c.name) + ' · iniciativa ' + c.initiative + '">' +
-        '<span class="cx-seal cx-seal--sm ' + (c.side === 'heroes' ? 'cx-seal--hero' : 'cx-seal--foe') + '">' + esc(c.token) + '</span>' +
+        '<span class="cx-seal cx-seal--sm ' + (c.side === 'heroes' ? 'cx-seal--hero' : 'cx-seal--foe') + '">' + face(c) + '</span>' +
         '<span class="cx-order__ini">' + c.initiative + '</span></button></li>';
     }).join('');
     Array.prototype.forEach.call($o.querySelectorAll('button'), function (b) {
@@ -355,9 +381,12 @@
       if (down) cls += ' is-down';
       if (o.conditions.length) cls += ' has-cond';
       return '<span class="' + cls + '" style="--x:' + o.pos.x + ';--y:' + o.pos.y + ';--s:' + o.size + '" aria-label="' + esc(o.name) + ', ' + o.hp + ' de ' + o.maxHp + ' PG">' +
-        '<span class="cx-token__seal">' + esc(o.token) + '</span>' +
+        '<span class="cx-token__seal">' + face(o) + '</span>' +
         '<span class="cx-token__hp"><span style="width:' + pct + '%"></span></span></span>';
     }).join('');
+    var fondo = FONDOS[sc.id];
+    $b.classList.toggle('has-art', !!fondo);
+    if (fondo) $b.style.setProperty('--fondo', 'url("' + new URL(ARTE + 'mapas/' + fondo + '.webp', location.href).href + '")');
     $b.innerHTML = cells + tokens;
     $b.classList.toggle('is-targeting', !!ui.targeting);
   }
@@ -388,7 +417,7 @@
     var conds = condList(o);
     var res = resourceList(o);
     $s.innerHTML =
-      '<div class="cx-sheet__head"><span class="cx-seal ' + (o.side === 'heroes' ? 'cx-seal--hero' : 'cx-seal--foe') + '" aria-hidden="true">' + esc(o.token) + '</span>' +
+      '<div class="cx-sheet__head"><span class="cx-seal ' + (o.side === 'heroes' ? 'cx-seal--hero' : 'cx-seal--foe') + '" aria-hidden="true">' + face(o) + '</span>' +
       '<div><p class="cx-sheet__name">' + esc(o.name) + '</p><p class="cx-sheet__sub">' + esc(o.className || (o.srd ? 'SRD 5.1 · ' + o.srd : o.own ? 'Criatura propia' : '') || '') + '</p></div></div>' +
       '<div class="cx-hp"><div class="cx-hp__bar"><span style="width:' + pct + '%"></span></div><p class="cx-hp__num"><strong>' + o.hp + '</strong> / ' + o.maxHp + ' PG</p></div>' +
       '<dl class="cx-stats"><div><dt>CA</dt><dd>' + g.effectiveAC(o.id) + '</dd></div><div><dt>Velocidad</dt><dd>' + o.speed + ' pies</dd></div><div><dt>Iniciativa</dt><dd>' + (o.initiative != null ? o.initiative : '—') + '</dd></div><div><dt>Reacción</dt><dd>' + (o.reaction && !o.dead && o.hp > 0 ? 'disponible' : 'usada') + '</dd></div></dl>' +
