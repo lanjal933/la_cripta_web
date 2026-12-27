@@ -204,7 +204,10 @@
   /** Estilo de los avisos de la campaña (los valores posibles están en lib/campaignExtras.js). */
   const lookOf = (raw) => ({
     accent: ['violeta', 'carmesi', 'esmeralda', 'oceano', 'oro', 'abismo'].includes(raw?.accent) ? raw.accent : 'violeta',
-    emblem: ['cripta', 'espada', 'dragon', 'calavera', 'corona', 'luna'].includes(raw?.emblem) ? raw.emblem : 'cripta'
+    emblem: ['cripta', 'espada', 'dragon', 'calavera', 'corona', 'luna'].includes(raw?.emblem) ? raw.emblem : 'cripta',
+    // Fondo del registro y la bandeja: solo se guarda si es un color, una escena de la casa o un enlace https sin caracteres raros
+    ...(/^#[0-9a-f]{6}$/i.test(raw?.bg || '') ? { bg: raw.bg.toLowerCase() } : {}),
+    ...(/^(taberna|bosque|mazmorra|cripta|puerto|nieve|pantano|guarida|volcan|trono|biblioteca|ciudad|https:\/\/[^\s"'<>\\]{4,500})$/i.test(raw?.image || '') ? { image: raw.image } : {})
   });
 
   function settingsOf(raw) {

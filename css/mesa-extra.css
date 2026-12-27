@@ -100,3 +100,31 @@ body.mesa-body .rt-die.is-drop { opacity: .4; text-decoration: line-through; }
 .photo__opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo__opt:hover, .photo__opt[aria-pressed="true"] { border-color: #a48bff; }
 .mesa-dlg:has(.photo__stock) { overflow-x: hidden; }
+
+/* Aviso propio dentro del registro de tiradas: chico y sin competir con las tiradas */
+.roll-ad { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 12px; border: 1px dashed rgba(164, 139, 255, 0.45); border-radius: 10px; font-size: 0.85rem; }
+.roll-ad small { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
+.roll-ad p { flex: 1; min-width: 180px; margin: 0; }
+
+/* Fondo de la campaña (lo elige el DM). El color se oscurece siempre para que el texto claro se lea. */
+body.mesa-body.camp-skin :is(.mesa-history, .mesa-tray), .look__preview.camp-skin {
+  --cm-ink: #f2f4f7; --cm-muted: #d5d9e3; --cm-faint: #b4bbc9; --cm-panel: rgb(10 11 16 / 0.7); --cm-panel-2: rgb(10 11 16 / 0.82); --cm-line: rgb(255 255 255 / 0.16);
+  color: #f2f4f7;
+  background: linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--camp-bg) 55%, #07080c) 68%, transparent), color-mix(in srgb, color-mix(in srgb, var(--camp-bg) 55%, #07080c) 68%, transparent)),
+    var(--camp-img) center / cover no-repeat, color-mix(in srgb, var(--camp-bg) 55%, #07080c);
+}
+body.mesa-body.camp-skin .mesa-history .roll { background-color: rgb(10 11 16 / 0.72); color: #f2f4f7; }
+.look__color { display: flex; align-items: center; gap: .5rem; width: 100%; font-size: .85rem; }
+.look__color input[type=color] { width: 2.6rem; height: 1.8rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.look__color small { font-size: .65rem; opacity: .7; }
+.look__bgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .4rem; width: 100%; }
+.look__bg > span { flex-direction: column; justify-content: flex-end; gap: 0; min-height: 4rem; background-size: cover; background-position: center; color: #fff; text-shadow: 0 1px 4px #000; font-size: .75rem; }
+.look__bg input:not(:checked) + span { border-color: rgb(160 150 200 / .3); }
+.look__preview { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 1.1rem .9rem; border-radius: 12px; border: 1px solid rgb(160 150 200 / .3); }
+.look__preview b { font-size: 1.6rem; color: #d3b577; }
+/* En tema claro el registro con fondo sigue siendo oscuro: campo, comandos y totales con sus colores de oscuro */
+body.mesa-body.camp-skin .mesa-history { --cm-gold: #e3c583; --cm-accent: #c0abff; --cm-low: #f0a89e; }
+body.mesa-body.camp-skin .mesa-history input { background: rgb(8 9 13 / 0.75) !important; color: #f2f4f7 !important; border-color: rgb(255 255 255 / 0.22); }
+body.mesa-body.camp-skin .mesa-history input::placeholder { color: #b4bbc9; }
+body.mesa-body.camp-skin .mesa-history :is(.mesa-cmd-help, code) { color: #d5d9e3; }
+body.mesa-body.camp-skin .mesa-history .roll__total { color: #e3c583; }

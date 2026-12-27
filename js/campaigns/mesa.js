@@ -50,6 +50,7 @@
   })));
   async function loadStyles() {
     try { styles = Object.fromEntries((await apiClient.get(`/campaigns/${encodeURIComponent(ref)}/styles`)).users.map((u) => [u.id, u])); } catch { styles = {}; }
+    if (state.rolls.length) renderHistory();
   }
 
   function handSlot(h, label) {
@@ -343,9 +344,36 @@
       </dl>`);
   }
 
+  // Avisos propios del registro: uno cada 12 tiradas, turnándose en este orden
+  const ADS = [
+    ['Plus y Plus King', 'Dados, efectos y marcos para lucir en la mesa.', '<a class="mesa-link" href="estudio.html" target="_blank" rel="noopener">Ver planes</a>'],
+    ['¿Jugás con amigos?', 'Pasales La Cripta y sumalos a la mesa.', '<button class="mesa-link" type="button" data-share>Compartir</button>'],
+    ['¿Tenés tu propia comunidad?', 'Usá La Cripta en tu servidor de Discord.', '<a class="mesa-link" href="comunidades.html" target="_blank" rel="noopener">Conocer más</a>']
+  ];
+  /** El registro va de lo nuevo a lo viejo; se cuenta desde la tirada más vieja para que el aviso no se corra con cada tirada. */
+  function historyHtml() {
+    // Con que una persona de la mesa tenga Plus, nadie ve avisos. Sin saber aún quién es quién, tampoco se muestran.
+    const ads = styles && !Object.values(styles).some((u) => u.tier > 0);
+    let n = 0;
+    return state.rolls.slice().reverse().map((r) => {
+      const html = rollHtml(r);
+      if (!ads || !(r.terms || []).some((t) => t.kind === 'dice') || ++n % 12) return html;
+      const [title, text, action] = ADS[(n / 12 - 1) % ADS.length];
+      return `<li class="roll-ad"><small>Publicidad</small><p><strong>${title}</strong> ${text}</p>${action}</li>${html}`;
+    }).reverse().join('');
+  }
+  async function shareSite() {
+    const data = { title: 'La Cripta', text: 'Jugamos D&D en La Cripta', url: 'https://cripta20.lat/' };
+    try {
+      if (navigator.share) return await navigator.share(data);
+      await navigator.clipboard.writeText(data.url);
+      toast('Enlace copiado: pegáselo a tus amigos.');
+    } catch (e) { if (e?.name !== 'AbortError') toast(`Pasales este enlace: ${data.url}`); }
+  }
+
   function renderHistory() {
     $('mesaHistory').innerHTML = state.rolls.length
-      ? state.rolls.map(rollHtml).join('') + (state.moreRolls ? '<li class="roll-more"><button class="mesa-link" type="button" id="mesaMore">Ver tiradas anteriores</button></li>' : '')
+      ? historyHtml() + (state.moreRolls ? '<li class="roll-more"><button class="mesa-link" type="button" id="mesaMore">Ver tiradas anteriores</button></li>' : '')
       : '<li class="mesa-empty">Todavía no hay tiradas en esta campaña.</li>';
   }
 
@@ -666,6 +694,7 @@
   }
 
   function bind() {
+    $('mesaHistory').addEventListener('click', (e) => { if (e.target.closest('[data-share]')) shareSite(); });
     $('mesaDice').addEventListener('click', (e) => {
       const add = e.target.closest('[data-die]');
       const minus = e.target.closest('[data-die-minus]');

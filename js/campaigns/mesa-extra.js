@@ -10,6 +10,15 @@
   };
   const ACCENTS = { violeta: ['Violeta', 0], carmesi: ['Carmesí', 1], esmeralda: ['Esmeralda', 1], oceano: ['Océano', 1], oro: ['Oro', 2], abismo: ['Abismo', 2] };
   const EMBLEMS = { cripta: ['Cripta', 0], espada: ['Espada', 0], dragon: ['Dragón', 1], calavera: ['Calavera', 1], corona: ['Corona', 2], luna: ['Luna', 2] };
+  // Fondos del registro y la bandeja: [nombre, nivel]
+  const BACKDROPS = { '': ['Sin imagen', 0], taberna: ['Taberna', 1], bosque: ['Bosque', 1], mazmorra: ['Mazmorra', 1], cripta: ['Cripta', 1], puerto: ['Puerto', 1], nieve: ['Paso nevado', 1], pantano: ['Pantano', 1], guarida: ['Guarida', 2], volcan: ['Volcán', 2], trono: ['Trono', 2], biblioteca: ['Biblioteca', 2], ciudad: ['Ciudad', 2] };
+  const backdropUrl = (image) => (!image ? '' : /^https:/i.test(image) ? image : new URL(`../images/escenas/${image}.webp`, location.href).href);
+  /** Pone el fondo de la campaña en un elemento (la mesa entera o la vista previa). */
+  function skin(el, l) {
+    el.classList.toggle('camp-skin', !!(l.bg || l.image));
+    el.style.setProperty('--camp-bg', l.bg || '#111219');
+    el.style.setProperty('--camp-img', l.image ? `url("${backdropUrl(l.image)}")` : 'none');
+  }
   const CATS = { action: 'Acción', bonus: 'Adicional', reaction: 'Reacción', free: 'Libre' };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k] || ICON.cripta}"/></svg>`;
   let env = null, look = { accent: 'violeta', emblem: 'cripta' }, table = null;
@@ -52,6 +61,7 @@
     const s = t.campaign.settings;
     look = s.look || look;
     document.body.dataset.look = look.accent;
+    skin(document.body, look);
     let foot = $('campFooter');
     if (!foot) { foot = document.createElement('footer'); foot.id = 'campFooter'; foot.className = 'camp-footer'; $('mesaMain').append(foot); }
     foot.innerHTML = `<span class="camp-footer__mark">${svg(look.emblem)}</span><strong>${esc(t.campaign.name)}</strong>${s.footer ? `<span>${esc(s.footer)}</span>` : ''}
@@ -72,11 +82,30 @@
     const d = env.dialog('Estilo de la campaña', `<form class="look">
       <fieldset><legend>Color de los avisos</legend>${pick('accent', ACCENTS, look.accent, () => '<i></i>')}</fieldset>
       <fieldset><legend>Emblema</legend>${pick('emblem', EMBLEMS, look.emblem, svg)}</fieldset>
+<fieldset><legend>Fondo del registro y la bandeja</legend>
+        <label class="look__color"><input type="checkbox" name="useBg" ${look.bg ? 'checked' : ''} ${me.tier < 1 && !look.bg ? 'disabled' : ''}>Color propio <input type="color" name="bg" value="${esc(look.bg || '#2a1a4a')}" aria-label="Color de fondo">${me.tier < 1 ? '<small>Plus</small>' : ''}</label>
+        <div class="look__bgs">${Object.entries(BACKDROPS).map(([id, [label, tier]]) => `<label class="look__opt look__bg"><input type="radio" name="image" value="${id}" ${(look.image || '') === id ? 'checked' : ''} ${tier > me.tier && look.image !== id ? 'disabled' : ''}>
+          <span ${id ? `style="background-image:url('${backdropUrl(id)}')"` : ''}><b>${label}</b>${tier > me.tier ? `<small>${tier === 2 ? 'Plus King' : 'Plus'}</small>` : ''}</span></label>`).join('')}</div>
+        <label class="look__foot">O una imagen tuya (enlace https)${me.tier < 2 ? ' · Plus King' : ''}<input name="url" type="url" maxlength="500" value="${esc(/^https:/i.test(look.image || '') ? look.image : '')}" ${me.tier < 2 ? 'disabled' : ''}></label>
+        <div class="look__preview" data-preview><span>Prueba DM · Ataque</span><b>18</b></div>
+        ${me.tier < 1 ? '<a class="mesa-link" href="estudio.html" target="_blank" rel="noopener">Desbloqueá colores y fondos con Plus</a>' : ''}</fieldset>
       <label class="look__foot">Pie de la campaña<input name="footer" maxlength="200" value="${esc(s.footer || '')}" placeholder="Jugamos los viernes a las 21"></label>
       <p class="res__err" data-err role="alert"></p>
       <div class="hpd__btns"><button type="button" class="hpd__b" data-try>Probar aviso</button><button class="hpd__b">Guardar</button></div></form>`);
     const f = d.querySelector('form');
-    const read = () => ({ accent: f.elements.accent.value, emblem: f.elements.emblem.value });
+    const read = () => ({
+      accent: f.elements.accent.value, emblem: f.elements.emblem.value,
+      bg: f.elements.useBg.checked ? f.elements.bg.value : '',
+      image: f.elements.url.value.trim() || f.querySelector('[name=image]:checked')?.value || ''
+    });
+    const preview = () => skin(d.querySelector('[data-preview]'), read());
+    // Elegir un color marca «Color propio»; elegir una escena vacía el enlace para que no la tape
+    f.addEventListener('input', (e) => {
+      if (e.target.name === 'bg') f.elements.useBg.checked = true;
+      if (e.target.name === 'image') f.elements.url.value = '';
+      preview();
+    });
+    preview();
     d.querySelector('[data-try]').addEventListener('click', () => { const keep = look; look = read(); notice('Así se ven los avisos de tu campaña.', 'ok', table.campaign.name); look = keep; });
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
