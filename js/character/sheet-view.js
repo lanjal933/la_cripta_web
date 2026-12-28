@@ -39,6 +39,7 @@
   const canEditBuild = () => canEditSheet() && !editable().narrativeOnly;        // la ficha completa
   const controlled = (m) => m === 'CRIPTA' || m === 'COMUNIDAD';
   const canEditItems = () => canEditBuild() && !controlled(character.mode);      // objetos propios: solo modo libre
+  const canPrepare = () => canEditSheet() && !shared;                           // también con el personaje aprobado
 
   // ─────────────── Derivar y guardar ───────────────
   const fxKey = () => `ficha-efectos:${character.shortId}`;
@@ -1009,26 +1010,42 @@
     };
   }
 
-  /** Acciones de edición posibles para un conjuro, según el tipo de lanzador. */
-  function spellOps(s) {
-    if (!canEditBuild() || !d.spellcasting) return [];
+  /** 'prep+' o 'prep-' si el conjuro se puede preparar o despreparar; null si no corresponde. */
+  function prepareOp(s) {
+    if (!canPrepare() || !d.spellcasting || !s.level || s.always || s.racial || s.racialUnlock) return null;
     const owner = spellOwner(s);
     const lim = owner.limits;
-    if (s.always || s.racial) return [];
+    if (!lim.caster?.prepared) return null;
+    if (s.mine && s.prepared) return 'prep-';
+    if (lim.spellbook) return s.mine ? 'prep+' : null;
+    const inClass = R.classSpells(owner.classKey, buildOf(owner).subclass).some((x) => x.id === s.id && (!x.optional || !enabledBooks || enabledBooks.has('tasha')));
+    return s.level <= lim.maxLevel && inClass ? 'prep+' : null;
+  }
+
+  /** Acciones de edición posibles para un conjuro, según el tipo de lanzador. */
+  function spellOps(s) {
+    if (!d.spellcasting || s.always || s.racial) return [];
+    const prep = prepareOp(s);
+    const prepOps = prep ? [[prep, prep === 'prep-' ? 'Despreparar' : 'Preparar']] : [];
+    // Con el personaje aprobado lo único que se cambia son los preparados.
+    if (!canEditBuild()) return prepOps;
+    const owner = spellOwner(s);
+    const lim = owner.limits;
     const inClass = () => R.classSpells(owner.classKey, buildOf(owner).subclass).some((x) => x.id === s.id && (!x.optional || !enabledBooks || enabledBooks.has('tasha')));
     if (s.level === 0) return s.mine ? [['cantrip-', 'Olvidar']] : (lim.cantrips && inClass() ? [['cantrip+', 'Aprender']] : []);
     if (s.mine) {
-      if (lim.spellbook) return [[s.prepared ? 'prep-' : 'prep+', s.prepared ? 'Despreparar' : 'Preparar'], ['book-', 'Quitar del libro']];
+      if (lim.spellbook) return [...prepOps, ['book-', 'Quitar del libro']];
       if (lim.caster?.known) return [['known-', 'Olvidar']];
-      return [['prep-', 'Despreparar']];
+      return prepOps;
     }
     if (s.level > lim.maxLevel || !inClass()) return [];
     if (lim.spellbook) return [['book+', 'Copiar al libro']];
     if (lim.caster?.known) return [['known+', 'Aprender']];
-    return [['prep+', 'Preparar']];
+    return prepOps;
   }
 
   async function applySpellOp(id, op) {
+    if (op === 'prep+' || op === 'prep-') return setPrepared(id, op === 'prep+');
     const b = character.sheet.build;
     const spell = spellCollections().todos.find((x) => x.id === id) || { id };
     const owner = spellOwner(spell);
@@ -1036,12 +1053,10 @@
     const list = (k) => (Array.isArray(sp[k]) ? sp[k].slice() : []);
     const add = (k) => { sp[k] = [...new Set([...list(k), id])]; };
     const del = (k) => { sp[k] = list(k).filter((x) => x !== id); };
-    const lim = owner.limits;
     ({
       'cantrip+': () => add('cantrips'), 'cantrip-': () => del('cantrips'),
       'book+': () => add('spellbook'), 'book-': () => { del('spellbook'); del('prepared'); },
-      'known+': () => add('known'), 'known-': () => del('known'),
-      'prep+': () => { add('prepared'); if (lim.spellbook && !list('spellbook').includes(id)) add('spellbook'); }, 'prep-': () => del('prepared')
+      'known+': () => add('known'), 'known-': () => del('known')
     })[op]();
     try {
       // Clase inicial: build.spells; clase secundaria: build.multiclass[i].spells
@@ -1051,6 +1066,29 @@
       toast('Conjuros actualizados');
     } catch (e) {
       toast(e.message, 'error');
+    }
+  }
+
+  /** Preparar va por su propia ruta: el servidor controla el límite y sirve con el personaje aprobado. */
+  let preparing = false;
+  async function setPrepared(id, prepared) {
+    if (preparing) return;
+    preparing = true;
+    const spell = spellCollections().todos.find((x) => x.id === id) || { id };
+    const openRows = [...$('panel-hechizos').querySelectorAll('.spell-row[open][data-id]')].map((el) => el.dataset.id);
+    try {
+      const updated = await apiClient.setPreparedSpell(character.shortId, { spell: id, classKey: spellOwner(spell).classKey, prepared });
+      character = { ...character, ...updated, editable: character.editable };
+      derive();
+      renderAll(true);
+      for (const open of openRows) $('panel-hechizos').querySelector(`.spell-row[data-id="${CSS.escape(open)}"]`)?.setAttribute('open', '');
+      $('panel-hechizos').querySelector(`[data-spell-mark][data-spell="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+      toast(prepared ? `Preparaste ${spell.name || 'el conjuro'}` : `Despreparaste ${spell.name || 'el conjuro'}`);
+    } catch (e) {
+      toast(e.message, 'error');
+      renderSpellList();
+    } finally {
+      preparing = false;
     }
   }
 
@@ -1085,7 +1123,10 @@
     ].join('') : '';
     const racialNote = s.uses ? `<p class="text-sm text-silver-soft mb-2"><span class="col-label">uso racial</span> ${esc(s.uses)}. Característica: ${esc(s.castAbilityName)} (CD ${s.dc}, ataque ${sign(s.attack)}).</p>` : '';
     const ops = spellOps(s).map(([op, label]) => `<button type="button" class="btn-secondary !py-1 !px-3 text-sm" data-spell-op="${op}" data-spell="${esc(s.id)}">${label}</button>`).join('');
-    return `<details class="spell-row">
+    const prep = prepareOp(s);
+    const mark = prep ? `<button type="button" class="spell-mark" data-spell-mark data-spell-op="${prep}" data-spell="${esc(s.id)}" aria-pressed="${prep === 'prep-'}" aria-label="Preparado: ${esc(s.name)}" title="${prep === 'prep-' ? 'Despreparar' : 'Preparar'}"></button>`
+      : s.always && s.level ? '<span class="spell-mark is-fixed" title="Siempre preparado" aria-hidden="true"></span>' : '';
+    const row = `<details class="spell-row" data-id="${esc(s.id)}">
       <summary>
         ${schoolIcon(s.school, s.id)}
         <span class="spell-row__name"><span class="text-white-warm">${esc(s.name)}</span> ${tags}</span>
@@ -1108,6 +1149,7 @@
         ${ops ? `<div class="flex flex-wrap gap-2 mt-3">${ops}</div>` : ''}
       </div>
     </details>`;
+    return mark ? `<div class="spell-item">${mark}${row}</div>` : row;
   }
 
   // Conjuro racial que todavía no está en el catálogo de conjuros: nombre, nivel de desbloqueo y cómo se lanza
@@ -1199,7 +1241,8 @@
           <button type="button" class="chip" data-spell-toggle="conc" aria-pressed="${spellFilter.conc}">Concentración</button>
           <button type="button" class="chip" data-spell-toggle="ritual" aria-pressed="${spellFilter.ritual}">Ritual</button>
         </div>
-        ${canEditBuild() ? '<p class="text-xs text-silver-muted mb-2">Abrí un conjuro para prepararlo, aprenderlo o copiarlo al libro. El servidor revisa que respetes los límites de tu clase.</p>' : ''}
+        ${canPrepare() && lim.prepared ? `<p class="text-sm text-silver-soft mb-2">Tocá el círculo de un conjuro para prepararlo o desprepararlo${lim.spellbook ? ' (solo los de tu libro)' : ' (para sumar otros, mirá en Disponibles)'}. Se cambian después de un descanso largo.</p>` : ''}
+        ${canEditBuild() ? '<p class="text-xs text-silver-muted mb-2">Abrí un conjuro para aprenderlo, olvidarlo o copiarlo al libro.</p>' : ''}
         <div id="spellList"></div>
       </div>`;
     }

@@ -101,6 +101,7 @@ class APIClient {
   getCharacter(ref) { return this.get(`/characters/${encodeURIComponent(ref)}`); }
   createCharacter(data) { return this.post('/characters', data); }
   updateCharacter(ref, data) { return this.patch(`/characters/${encodeURIComponent(ref)}`, data); }
+  setPreparedSpell(ref, data) { return this.post(`/characters/${encodeURIComponent(ref)}/prepared`, data); }
   characterAction(ref, action, reason) {
     return this.post(`/characters/${encodeURIComponent(ref)}/${action}`, reason ? { reason } : {});
   }
