@@ -50,7 +50,6 @@
                 <button type="button" id="mesaConfigBtn" hidden>Configuración</button>
             </nav>
             <span class="mesa-tools">
-                <button type="button" class="mesa-switch" id="mesaGuideBtn" aria-pressed="true"><i aria-hidden="true"></i>Guiado</button>
                 <button type="button" class="mesa-tool" id="mesaSearchBtn">Buscar <kbd>/</kbd></button>
             </span>
         </div>
@@ -66,7 +65,7 @@
                 <div class="mesa-tray" id="mesaTray">
                     <canvas id="mesaCanvas" aria-hidden="true"></canvas>
                     <a class="mesa-link mesa-style" href="estudio.html">Personalizar dados</a>
-                    <div class="mesa-result" id="mesaResult" aria-live="polite"><p class="res__hint">Elegí una acción o tocá un dado.</p></div>
+                    <div class="mesa-result" id="mesaResult" aria-live="polite"></div>
                 </div>
                 <div class="mesa-traytools">
                     <div class="mesa-seg" id="mesaSeg" role="group" aria-label="Modo de tirada">
@@ -78,7 +77,6 @@
                     <button type="button" class="mesa-link" id="mesaBuild">Armar una tirada</button>
                 </div>
                 <div class="mesa-dock">
-                <p class="mesa-coach" id="mesaCoach" hidden></p>
                 <div class="mesa-turnbar" id="mesaTurnbar" hidden></div>
                 <div class="mesa-quickbar" id="mesaQuick" role="group" aria-label="Qué querés hacer"></div>
                 <div class="mesa-dm" id="mesaDm" hidden></div>
@@ -134,7 +132,6 @@
                     <input id="mesaCmdIn" autocomplete="off" spellcheck="false" maxlength="120" aria-label="Comando de tirada" placeholder="Tirá con un comando: 2d6+1d8+3">
                     <button type="submit">Tirar</button>
                 </form>
-                <p class="mesa-cmd-help"><code>4d6kh3</code> se quedan los 3 más altos · <code>2d20kl1</code> el más bajo · <code>1d20+5 sigilo</code> con nombre</p>
                 <ol class="mesa-history__list" id="mesaHistory"></ol>
             </aside>
         </section>

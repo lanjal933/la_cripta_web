@@ -1,5 +1,5 @@
 /* Tablero virtual: disposición tipo mesa (mapa a pantalla completa, herramientas flotantes). */
-:root { --bg: #17151f; --panel: #252233; --panel-2: #302c42; --ink: #f2f0f7; --ink-2: #b9b4c9; --line: #3d3852; --accent: #a48bff; --accent-ink: #170f33; --danger: #ff7b7b; --ok: #6fd6a0; }
+:root { --bg: #16131f; --panel: #231e33; --panel-2: #312a48; --ink: #f4f1fb; --ink-2: #bfb8d4; --line: #433a63; --icon: #cdbdff; --accent: #a989ff; --accent-ink: #170f33; --danger: #ff7b7b; --ok: #6fd6a0; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 14px/1.4 Inter, system-ui, sans-serif; }
@@ -338,3 +338,44 @@ body.no-scenes .dock .bottom { display: none !important; }
 @media (max-width: 700px) { .dock .bottom { bottom: auto; left: auto; right: auto; flex-direction: row; } }
 .dock__bar > .btn { white-space: nowrap; flex: 0 0 auto; }
 @media (max-width: 700px) { .bar--top { left: 188px; } }
+
+/* ── Todo un poco más grande, iconos con color y la lista de personajes con retrato ── */
+html, body { font-size: 15px; }
+.bar { gap: 3px; padding: 6px; border: 1px solid var(--line); }
+.panel, .options { border: 1px solid var(--line); }
+.tool { min-width: 42px; height: 42px; color: var(--icon); }
+.tool svg { width: 24px; height: 24px; stroke-width: 1.9; }
+.tool--text { color: var(--ink); }
+.tool[aria-pressed="true"] { color: var(--accent-ink); }
+.tool[data-mode="erase"], .tool[data-do="bag"] { color: #ff9f8a; }
+.tool[data-do="dice"], .tool[data-do="lever"], .tool[data-mode="light"], .tool[data-do="autorun"], .tool[data-do="timer"] { color: #ffd27a; }
+.tool[data-do="wallkind"], .tool[data-mode="zone"], .tool[data-do="map"], .tool[data-do="grid"] { color: #8fd9b6; }
+.tool[data-mode="ping"], .tool[data-mode="ruler"], .tool[data-mode="draw"], .tool[data-mode="text"], .tool[data-mode="fog"] { color: #8cc8ff; }
+.tool[aria-pressed="true"][data-do], .tool[aria-pressed="true"][data-mode] { color: var(--accent-ink); }
+.options { right: 74px; top: 74px; width: 230px; }
+.options h3, .panel h3 { font-size: 15px; }
+.players { top: 72px; width: 292px; }
+.players ul { gap: 4px; }
+.row { gap: 10px; padding: 6px; }
+.row .face { width: 40px; height: 40px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; border: 2px solid; background: var(--panel-2); }
+.row .face img { width: 100%; height: 100%; object-fit: cover; }
+.row span.who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.row .life { display: block; position: relative; height: 15px; margin-top: 3px; border-radius: 5px; overflow: hidden; background: #3a3446; font-style: normal; }
+.row .life b { position: absolute; inset: 0 auto 0 0; height: 100%; background: #c43a48; }
+.row .life.life--mid b { background: #b9722f; }
+.row .life.life--low b { background: #8e2430; }
+.row .life em { position: relative; display: block; font: 700 11px/15px Inter, system-ui, sans-serif; text-align: center; color: #fff; text-shadow: 0 1px 2px #000; }
+.noart { display: inline-block; width: 66%; height: 66%; background: url(../images/icons/lorc/cowled.svg) center / contain no-repeat; }
+.sheet { width: 290px; right: 74px; }
+.bar--right { top: 72px; }
+.btn { padding: 8px 13px; }
+
+@media (max-width: 700px) {
+  html, body { font-size: 14px; }
+  .tool { min-width: 40px; height: 40px; }
+  .tool svg { width: 22px; height: 22px; }
+  .bar--top { left: 200px; }
+  .bar--right { top: 68px; }
+  .options, .sheet { right: 68px; max-width: calc(100vw - 80px); }
+  .players { width: min(292px, calc(100vw - 86px)); }
+}

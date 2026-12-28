@@ -35,14 +35,14 @@
   }
   /** Retrato, o la ficha dibujada según especie y clase. */
   function ficha(p, extra) {
-    var pj = p && p.pj, inicial = esc(String((pj ? pj.name : p ? p.name : '?')).slice(0, 1).toUpperCase());
+    var pj = p && p.pj;
     var src = '';
     if (pj) {
       var r = String(pj.race || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       var raza = ['aasimar', 'draconido', 'semielfo', 'semiorco', 'elfo', 'enano', 'gnomo', 'mediano', 'tiefling', 'humano'].find(function (x) { return r.indexOf(x) >= 0; }) || 'humano';
       src = pj.portrait || (pj.classKey ? '../images/vtt/tokens/cenital/raza-clase/' + raza + '_' + pj.classKey + '.svg' : '');
     }
-    return '<span class="sala-ficha ' + (extra || '') + '" aria-hidden="true">' + inicial + (src ? '<img src="' + esc(src) + '" alt="" onerror="this.remove()">' : '') + '</span>';
+    return '<span class="sala-ficha ' + (extra || '') + '" aria-hidden="true"><span class="noart"></span>' + (src ? '<img src="' + esc(src) + '" alt="" onerror="this.remove()">' : '') + '</span>';
   }
 
   function notice(text) {

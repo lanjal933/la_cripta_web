@@ -20,7 +20,6 @@
   
   const panelOn = (id) => ctx.isDm || !ctx.settings || ctx.settings.panels[id] !== false;
   const diceOn = () => ctx.isDm || !ctx.settings || ctx.settings.freeRolls;
-  const guideOn = () => { const v = localStorage.getItem('mesaGuide'); return v ? v === '1' : ctx.settings?.guide !== false; };
   let dm = null; // panel «Dirigir»: null = abierto solo si el DM no eligió personaje
 
   const dmOpen = (info) => ctx.isDm && info.tab !== 'dice' && (dm ?? !info.linkId);
@@ -39,15 +38,6 @@
     }
     if (ctx.isDm) t.push(['dm', 'Dirigir']);
     return t;
-  }
-
-  /** Una frase que dice qué hacer ahora, según lo que está abierto y de quién es el turno. */
-  function coach(info) {
-    if (dmOpen(info)) return 'Desde acá manejás el combate. Para jugar con un personaje, tocá su retrato en el grupo.';
-    if (!info.linkId) return 'Tocá el retrato de tu personaje para ver sus acciones.';
-    const cb = info.con?.combat;
-    if (cb?.inCombat && !cb.isTurn && !ctx.isDm) return 'Ahora juega otro. Mientras tanto podés tirar pruebas o usar tu reacción.';
-    return info.tab === 'dice' ? 'Tocá los dados que necesites y después «Tirar».' : 'Tocá «Ver más» y tirá desde ahí. Si te equivocás, tocá «Anular».';
   }
 
   const combatBtn = (sel) => $('mesaCombat').querySelector(sel);
@@ -94,9 +84,6 @@
     if (isOpen && !info.linkId) $('mesaTurnbar').hidden = true;
     const mode = info.mode || $('mesaMode').value;
     for (const b of $('mesaSeg').children) b.setAttribute('aria-pressed', String(b.dataset.seg === mode));
-    $('mesaCoach').hidden = !guideOn();
-    $('mesaCoach').textContent = coach(info);
-    $('mesaGuideBtn').setAttribute('aria-pressed', String(guideOn()));
     const b = document.body.classList;
     b.toggle('mesa-nohistory', !panelOn('history'));
     b.toggle('mesa-nodice', !diceOn());
@@ -169,7 +156,6 @@
       [...$('mesaCombat').querySelectorAll('.cmb-tools button, .cmb-bar > button')][Number(b.dataset.dmtool)]?.click();
     });
     $('mesaSearchBtn').addEventListener('click', openSearch);
-    $('mesaGuideBtn').addEventListener('click', () => { localStorage.setItem('mesaGuide', guideOn() ? '0' : '1'); sync(); });
     $('mesaConfigBtn').addEventListener('click', () => window.MesaConfig.open());
     $('mesaFind').addEventListener('input', () => { sel = 0; paint(); });
     $('mesaFind').addEventListener('keydown', (e) => {

@@ -90,7 +90,6 @@
   function row(c) {
     const d = stats(c);
     const meta = [c.race, c.classLabel || c.class, c.community?.name].filter(Boolean).map(esc).join(' · ');
-    const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
     return `
       <button type="button" class="pj-row" data-open="${esc(c.shortId)}" aria-haspopup="dialog">
         <span class="pj-face pj-face--pic${CriptaStudio.ring(studio)}">${CriptaStudio.portrait(c.portrait, c.shortId, studio)}</span>
@@ -119,7 +118,6 @@
       .map(([act, label, kind]) => `<button type="button" data-act="${act}" data-ref="${esc(c.shortId)}" class="${btnClass[kind]} !py-2 !px-4 text-sm">${label}</button>`)
       .join('');
     const meta = [c.race, c.classLabel || c.class, c.background, c.community?.name].filter(Boolean).map(esc).join(' · ');
-    const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
 
     return `
       <article class="card ${isNew ? 'ring-2 ring-violet-soft/60' : ''}" aria-labelledby="n-${esc(c.shortId)}">

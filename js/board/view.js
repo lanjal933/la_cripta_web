@@ -23,7 +23,7 @@
   function menu() {
     const modal = document.getElementById('modal');
     modal.onclose = null;
-    modal.innerHTML = `<form method="dialog"><h2>Qué se ve</h2><p>Solo cambia tu pantalla. Con la tecla H escondés y recuperás todo.</p>
+    modal.innerHTML = `<form method="dialog"><h2>Qué se ve</h2>
       ${ITEMS.map(([id, name]) => `<label class="check"><input type="checkbox" data-view="${id}"${hidden.has(id) ? '' : ' checked'}> ${esc(name)}</label>`).join('')}
       <div class="btns"><button type="button" class="btn" data-zen>Ocultar todo</button><button type="button" class="btn" data-reset>Mostrar todo</button><button class="btn btn--main">Listo</button></div></form>`;
     modal.querySelectorAll('[data-view]').forEach((i) => i.addEventListener('change', () => set(i.dataset.view, i.checked)));

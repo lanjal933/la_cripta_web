@@ -15,7 +15,7 @@
 
   function photo(p, small) {
     const cls = `pf-photo${small ? ' pf-photo--sm' : ''}`;
-    return p.photo ? `<img class="${cls}" src="${esc(p.photo)}" alt="">` : `<span class="${cls}" aria-hidden="true">${esc((p.username || '?').slice(0, 1).toUpperCase())}</span>`;
+    return p.photo ? `<img class="${cls}" src="${esc(p.photo)}" alt="">` : `<span class="${cls}" aria-hidden="true"><span class="noart"></span></span>`;
   }
 
   const head = (p, extra) => `<section class="pf-box pf-head">${photo(p)}<div>

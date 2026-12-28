@@ -13,7 +13,7 @@
   // ─────────────── Tarjeta y ficha ───────────────
   function cardHtml(n) {
     return `<button type="button" class="npc-card" data-npc="${esc(n.shortId)}">
-      <span class="npc-card__seal" aria-hidden="true">${esc(n.name.charAt(0))}</span>
+      <span class="npc-card__seal" aria-hidden="true"><span class="noart"></span></span>
       <span class="npc-card__body">
         <span class="npc-card__name">${esc(n.name)}</span>
         <span class="npc-card__role">${esc(n.jobName)} · ${esc(n.cityName)}</span>

@@ -43,8 +43,8 @@
     if (open === 'layer') return `<div class="tm__pop tm__pop--list">${LAYERS.map(([id, name]) => `<button type="button" class="btn${layerName(t) === id ? ' btn--main' : ''}" data-tm="layer" data-id="${id}">${name}</button>`).join('')}</div>`;
     if (open === 'vision') {
       const l = t.light, soft = t.soft ?? api.softDefault();
-      const sight = t.prop ? '' : !api.can('vision') ? `<p>Tu visión: <b>${t.vision || 0} pies</b>. La define el DM.</p>` : `<label>Alcance de visión (pies)<input type="number" data-tmf="vision" min="0" max="1000" step="5" value="${t.vision || 0}"></label>
-        <label class="check"><input type="checkbox" data-tmf="soft"${soft ? ' checked' : ''}> Visión degradada en los bordes</label><p>Con 0 pies no revela nada de la niebla.</p>`;
+      const sight = t.prop ? '' : !api.can('vision') ? `<p>Tu visión: <b>${t.vision || 0} pies</b>.</p>` : `<label>Alcance de visión (pies)<input type="number" data-tmf="vision" min="0" max="1000" step="5" value="${t.vision || 0}"></label>
+        <label class="check"><input type="checkbox" data-tmf="soft"${soft ? ' checked' : ''}> Visión degradada en los bordes</label>`;
       return `<div class="tm__pop">${title('Visión y luz')}${sight}<label class="check"><input type="checkbox" data-tmf="lon"${l ? ' checked' : ''}> Lleva una antorcha o luz</label>
         ${l ? `<label>Alcance de la luz (pies)<input type="number" data-tmf="lfeet" min="5" step="5" value="${l.feet}"></label><label>Color<input type="color" data-tmf="lcolor" value="${l.color}"></label><label class="check"><input type="checkbox" data-tmf="lsoft"${l.soft ? ' checked' : ''}> Luz degradada</label>` : ''}</div>`;
     }
@@ -150,7 +150,7 @@
     if (!src) return;
     const modal = document.getElementById('modal');
     const crop = { x: 0, y: 0, z: 1, ...t.crop };
-    modal.innerHTML = `<h3>Encuadrar la imagen</h3><p>Arrastrá para mover y usá el zoom para acercar la cabeza.</p>
+    modal.innerHTML = `<h3>Encuadrar la imagen</h3>
       <canvas class="crop" width="260" height="260"></canvas>
       <label class="field">Zoom<input type="range" min="1" max="6" step="0.05" value="${crop.z}"></label>
       <div class="modal__actions"><button type="button" class="btn" data-c="reset">Restablecer</button><button type="button" class="btn" data-c="cancel">Cancelar</button><button type="button" class="btn btn--main" data-c="save">Guardar</button></div>`;

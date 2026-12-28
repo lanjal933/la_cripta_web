@@ -21,7 +21,6 @@
 
   // Cada nombre tiene su color fijo y sus iniciales
   const hue = (name) => [...String(name)].reduce((n, ch) => (n * 31 + ch.codePointAt(0)) % 360, 7);
-  const initials = (name) => String(name).trim().split(/[\s_-]+/).slice(0, 2).map((w) => [...w][0] || '').join('').toUpperCase();
   const skeleton = (n = 6, kind = 'card') => `<div class="com-skel com-skel--${kind}" role="status" aria-label="Cargando">${'<i></i>'.repeat(n)}</div>`;
   const empty = (title, text, action = '') => `<div class="com-empty"><h3>${title}</h3><p>${text}</p>${action}</div>`;
   const relative = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
@@ -172,7 +171,7 @@
     $('hero').innerHTML = `
       <div class="com-hero__art" aria-hidden="true">${com.banner ? img(com.banner) : ''}</div>
       <div class="com-hero__copy">
-        <span class="com-badge">${com.logo ? img(com.logo) : esc(initials(com.name))}</span>
+        <span class="com-badge">${com.logo ? img(com.logo) : '<span class="noart noart--crest"></span>'}</span>
         ${member ? `<p class="com-role">Sos ${ROLE[com.myRole]}</p>` : ''}
         <h1>${esc(com.name)}</h1>
         ${l.tagline ? `<p class="com-hero__tag">${esc(l.tagline)}</p>` : ''}
@@ -186,7 +185,7 @@
 
   // ─────────────── Personajes ───────────────
 
-  const face = (c) => `<span class="com-face" style="--h:${hue(c.name)}"><span>${esc(initials(c.name))}</span>${c.portrait ? img(c.portrait) : ''}</span>`;
+  const face = (c) => `<span class="com-face" style="--h:${hue(c.name)}"><span class="noart"></span>${c.portrait ? img(c.portrait) : ''}</span>`;
   const charCards = (items, none) => (items.length ? `<ul class="com-grid com-grid--pj">${items.map((c) => `<li><button type="button" data-do="character" data-ref="${esc(c.shortId)}">
       ${face(c)}<strong>${esc(c.name)}</strong><small>${esc([c.race, c.class].filter(Boolean).join(' · '))}</small>
       <small><em>Nivel ${c.level}</em>${c.owner?.username ? ` ${esc(c.owner.username)}` : ''}</small></button></li>`).join('')}</ul>` : `<p class="craft-hint">${none}</p>`);
@@ -263,7 +262,7 @@
   // ─────────────── Campañas ───────────────
 
   const campaignCards = (items) => `<ul class="com-grid com-grid--camp">${items.map((c) => {
-    const inner = `<span class="com-cover" style="--h:${hue(c.name)}"><span aria-hidden="true">${esc(c.name.charAt(0).toUpperCase())}</span>${c.cover ? img(c.cover) : ''}<strong>${esc(c.name)}</strong></span>
+    const inner = `<span class="com-cover" style="--h:${hue(c.name)}"><span class="noart noart--crest" aria-hidden="true"></span>${c.cover ? img(c.cover) : ''}<strong>${esc(c.name)}</strong></span>
       <small>DM ${esc(c.dm)} · ${c.players} ${c.players === 1 ? 'jugador' : 'jugadores'}</small>
       ${c.description ? `<small class="com-clamp">${esc(c.description)}</small>` : ''}<small class="com-cta">${c.joined ? 'Entrar →' : 'Pedile la invitación al DM'}</small>`;
     return `<li>${c.joined ? `<a href="campanas.html?c=${enc(c.shortId)}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
@@ -281,7 +280,7 @@
     DM_AVANZADO: 'DM que también crea objetos, rasgos y criaturas propias.',
     ADMIN: 'Además cambia la apariencia, invita y maneja roles.'
   };
-  const avatar = (m) => `<span class="com-avatar" style="--h:${hue(m.username)}"><span>${esc(initials(m.username))}</span>${m.avatar && /^https:/.test(m.avatar) ? img(m.avatar) : ''}</span>`;
+  const avatar = (m) => `<span class="com-avatar" style="--h:${hue(m.username)}"><span class="noart"></span>${m.avatar && /^https:/.test(m.avatar) ? img(m.avatar) : ''}</span>`;
   const memberRows = (items) => `<ul class="com-people">${items.map((m) => `<li><button type="button" data-do="person" data-user="${esc(m.id)}">
       ${avatar(m)}<strong>${esc(m.username)}</strong><span>${m.status === 'EXPULSADO' ? 'Expulsado' : ROLE[m.role]}</span></button></li>`).join('')}</ul>`;
 

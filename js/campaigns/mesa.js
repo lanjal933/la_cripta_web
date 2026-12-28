@@ -37,7 +37,6 @@
 
   // ─────────────── Tarjetas ───────────────
 
-  function initials(name) { return String(name).split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase(); }
 
   // Estética de cada persona de la mesa (dados, marcos, fichas)
   const S = window.CriptaStudio;
@@ -100,6 +99,7 @@
           <button class="mc-mini mc-mini--open" type="button" data-expand="${cd.linkId}" aria-label="Ver la ficha de ${esc(ch.name)}" title="Ver la ficha"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M15 9h3M15 13h3"/></svg></button>
         </header>
         ${hpHtml(cd)}
+        ${ch.ac != null || ch.level ? `<dl class="mc-row"><div><dt>CA</dt><dd>${ch.ac ?? '—'}</dd></div><div><dt>Nivel</dt><dd>${ch.level ?? '—'}</dd></div>${ch.blines != null ? `<div><dt>Blines</dt><dd>${ch.blines}</dd></div>` : ''}</dl>` : ''}
         ${cd.conditions.length ? `<div class="mc-conds">${cd.conditions.map((x) => `<span class="mc-cond">${esc(x.name)}</span>`).join('')}</div>` : ''}
         ${cd.hp.current <= 0 && cd.life.id !== 'muerto' ? deathHtml(cd) : ''}
       </article>`;
@@ -294,7 +294,7 @@
     const extra = [off ? `Anulada por ${off.by}` : '', r.context?.target ? `→ ${r.context.target}` : '', ...(r.context?.spent || []), r.context?.approval === 'PENDIENTE' ? '⏳ Para aprobar por el DM' : ''].filter(Boolean);
     return `
       <li class="roll ${off ? 'roll--void' : ''} ${r.visibility !== 'PUBLICA' ? 'roll--hidden' : ''} ${nat === 20 ? 'roll--crit' : nat === 1 ? 'roll--fumble' : ''}">
-        ${rollPortrait(r) || `<span class="roll__pic" aria-hidden="true">${esc(initials(who))}</span>`}
+        ${rollPortrait(r) || `<span class="roll__pic" aria-hidden="true"><span class="noart"></span></span>`}
         <div class="roll__main">
           <p class="roll__head"><strong>${esc(who)}</strong>${r.label ? ` <span class="roll__label">${esc(r.label)}</span>` : ''}${nat === 20 ? ' <span class="roll__nat">¡Crítico!</span>' : nat === 1 ? ' <span class="roll__nat">Pifia</span>' : ''}${r.visibility !== 'PUBLICA' ? ` <span title="${visLabel}">${visIcon}</span>` : ''}</p>
           ${used ? '<p class="roll__extra">Uso registrado</p>' : `<div class="roll__terms">${termsHtml(r.terms)}</div>`}
@@ -353,7 +353,8 @@
   /** El registro va de lo nuevo a lo viejo; se cuenta desde la tirada más vieja para que el aviso no se corra con cada tirada. */
   function historyHtml() {
     // Con que una persona de la mesa tenga Plus, nadie ve avisos. Sin saber aún quién es quién, tampoco se muestran.
-    const ads = styles && !Object.values(styles).some((u) => u.tier > 0);
+    // Solo cuenta quien tiene Plus de verdad: la cuenta administradora figura como Plus King y los apagaba en todas sus mesas
+    const ads = styles && !Object.values(styles).some((u) => u.supporter ?? u.tier > 0);
     let n = 0;
     return state.rolls.slice().reverse().map((r) => {
       const html = rollHtml(r);
@@ -512,7 +513,7 @@
     const pic = cd.character.portrait;
     const d = dialog(`Foto de ${cd.character.name}`, `
       <div class="photo">
-        <span class="photo__view">${pic ? `<img src="${esc(pic)}" alt="">` : esc(initials(cd.character.name))}</span>
+        <span class="photo__view">${pic ? `<img src="${esc(pic)}" alt="">` : '<span class="noart"></span>'}</span>
         <label class="photo__pick">Subir una imagen<input type="file" accept="image/*" class="sr-only"></label>
         <div class="photo__stock">
           <input type="search" class="photo__find" placeholder="Buscar: elfo, maga, bárbaro…" aria-label="Buscar entre las imágenes que ya vienen">

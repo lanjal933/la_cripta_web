@@ -272,7 +272,7 @@
       const out = await form({ title: 'Nueva nota', fields: [{ name: 'text', label: 'Texto', type: 'textarea', value: '' }], ok: 'Poner nota' });
       if (out?.text) { const [x, y] = api.center(); api.send({ t: 'token.add', x, y, prop: true, layer: 'note', text: out.text, name: 'Nota' }); }
     } else if (cat === 'map') {
-      const out = await form({ title: 'Guardar un mapa', help: 'Pegá el enlace https de la imagen: así no pierde calidad.', fields: [{ name: 'name', label: 'Nombre', type: 'text', value: '' }, { name: 'url', label: 'Enlace de la imagen', type: 'text', value: '' }], ok: 'Guardar' });
+      const out = await form({ title: 'Guardar un mapa', fields: [{ name: 'name', label: 'Nombre', type: 'text', value: '' }, { name: 'url', label: 'Enlace de la imagen', type: 'text', value: '' }], ok: 'Guardar' });
       if (!out?.url) return;
       try { await loadSize(out.url); await save({ name: out.name || 'Mapa', kind: 'map', data: out.url }); render(); } catch (e) { toast(e.message); }
     }

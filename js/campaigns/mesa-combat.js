@@ -18,7 +18,6 @@
   const st = { shared: null, ref: '', data: null, combat: null, seen: new Map(), turnDlg: null, reviewDlg: null, busy: false };
   const errText = (e) => e?.message || 'Algo salió mal.';
   const isDm = () => !!st.data?.isDm;
-  const initials = (name) => String(name).split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
   const cbOf = (id) => st.combat?.combatants.find((x) => x.id === id);
   const current = () => st.combat?.combatants.find((x) => x.current) || null;
   const myCurrent = () => { const c = current(); return c && c.mine ? c : null; };
@@ -42,7 +41,7 @@
         <button type="button" class="ci__btn" data-cb="${cb.id}" aria-current="${cb.current ? 'true' : 'false'}"
           aria-label="${esc(`${cb.name}. Iniciativa ${showInit}.${cb.current ? ' Turno actual.' : ''}${life ? ` Vida ${life}.` : ''}`)}">
           <span class="ci__init" title="Iniciativa">${esc(String(showInit))}</span>
-          <span class="ci__portrait" aria-hidden="true">${cb.portrait ? `<img src="${esc(cb.portrait)}" alt="">` : cb.kind === 'CRIATURA' ? `<img class="ci__icon" src="../images/retratos/${creatureIcon(cb)}.svg" alt="">` : esc(initials(cb.name))}</span>
+          <span class="ci__portrait" aria-hidden="true">${cb.portrait ? `<img src="${esc(cb.portrait)}" alt="">` : cb.kind === 'CRIATURA' ? `<img class="ci__icon" src="../images/retratos/${creatureIcon(cb)}.svg" alt="">` : '<span class="noart"></span>'}</span>
           <span class="ci__name">${esc(cb.name)}</span>
           ${cb.current ? '<span class="ci__turn">▶ Turno</span>' : ''}
           ${cb.hidden ? '<span class="ci__tag" title="Oculto para los jugadores">🜏 Oculto</span>' : ''}
@@ -201,7 +200,7 @@
       const missing = (st.cards?.() || []).filter((p) => !have.has(p.linkId));
       body.innerHTML = `
         <ul class="prep__list">${enc.combatants.map((x) => `
-          <li><span class="prep__pic" aria-hidden="true">${x.kind === 'CRIATURA' ? `<img src="../images/retratos/${creatureIcon(x)}.svg" alt="">` : esc(initials(x.name))}</span>
+          <li><span class="prep__pic" aria-hidden="true">${x.kind === 'CRIATURA' ? `<img src="../images/retratos/${creatureIcon(x)}.svg" alt="">` : '<span class="noart"></span>'}</span>
             <span class="prep__name">${esc(x.name)}<small>${x.kind === 'CRIATURA' ? `Criatura · ${x.hp} PG` : 'Personaje'}</small></span>
             <button type="button" data-drop="${esc(x.id)}" aria-label="Sacar a ${esc(x.name)}">✕</button></li>`).join('') || '<li class="mesa-empty">Todavía no entra nadie.</li>'}</ul>
         <div class="prep__add"><button type="button" class="hpd__b" data-p="creature">＋ Criatura</button>

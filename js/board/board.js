@@ -58,6 +58,7 @@
     if (drag?.kind === 'token' && drag.moved) shift(drag.id, drag.x, drag.y);
     else if (drag?.kind === 'drawing' && drag.moved) slideDrawing();
     else if (drag?.kind === 'light' && drag.to) slideLight();
+    else if (drag?.kind === 'items' && drag.moved) slideItems();
   }
   function slideDrawing() {
     const d = floor().drawings.find((x) => x.id === drag.id);
@@ -116,6 +117,8 @@
   }
 
   function apply(data) {
+    // Un aviso viejo que llega tarde no pisa lo más nuevo (las fichas saltaban para atrás)
+    if (view && data.campaign === view.campaign && data.rev < view.rev) return;
     // Si el DM cambió de sala, quien estaba mirando la anterior (otro DM) la sigue
     if (view && data.active !== view.active && sceneId === view.active) { sceneId = data.active; floorId = null; selected = null; }
     view = data;
@@ -127,8 +130,11 @@
     if (selected && !tokenById(selected) && !(data.dm && findItem(selected)) && !floor().drawings.some((d) => d.id === selected)) selected = null;
     keepLive();
     document.title = `${data.campaignName} · Tablero`;
-    renderAll();
+    // Con algo en la mano solo se redibuja el mapa: rehacer los paneles en cada aviso trababa el movimiento
+    if (drag?.moved) { stale = true; redraw(); } else renderAll();
   }
+  let stale = false;
+  const flushStale = () => { if (stale) { stale = false; renderAll(); } };
 
   // ── Mover sin esperar ──
   // La ficha se mueve en pantalla al instante; los pasos que llegan mientras el servidor contesta van juntos en el siguiente envío.
@@ -150,25 +156,23 @@
     flush(t.id, fresh);
   }
   async function flush(id, q) {
-    const post = (list) => apiClient.post(`${url}/ops`, { ops: [{ t: 'token.move', scene: q.scene, id, path: list, live: q.live || undefined }] });
     let res = null;
     while (q.next.length) {
       q.sent = q.next.splice(0, 60);
-      try { res = await post(q.sent); } catch (e) {
-        // Algo frenó el recorrido: se avanza de a un paso hasta donde se pueda
-        const list = [...q.sent, ...q.next];
-        q.sent = []; q.next = [];
-        if (list.length > 1) for (const p of list) { try { await post([p]); } catch { break; } }
+      try {
+        res = await apiClient.post(`${url}/ops`, { ops: [{ t: 'token.move', scene: q.scene, id, path: q.sent, live: q.live || undefined, partial: true }] });
+      } catch (e) {
         steps.delete(id);
         if (drag?.id === id) drag.blocked = true;
         toast(e.message);
         return void load().catch(() => {});
       }
-      // Si una escalera o un teleport la llevó a otro lado, lo que quedaba ya no vale
+      // Si algo la frenó a mitad de camino, o una escalera o un teleport la llevó a otro lado, lo que quedaba ya no vale
       const now = res.view?.scenes.flatMap((s) => s.tokens).find((x) => x.id === id);
       const end = q.sent[q.sent.length - 1];
       q.sent = [];
-      if (now && !near([now.x, now.y], end, 2)) q.next = [];
+      if (res.result?.blocked) { if (drag?.id === id) drag.blocked = true; toast('Hay una pared en el camino'); }
+      if (res.result?.blocked || (now && !near([now.x, now.y], end, 2))) q.next = [];
     }
     steps.delete(id);
     if (res?.view) apply(res.view);
@@ -310,12 +314,13 @@
     const g = scene().grid;
     // Gana la capa de arriba; las notas y los objetos se miden como rectángulos (girados)
     const list = scene().tokens.filter((t) => t.floor === floor().id).sort((a, b) => R.layerOf(a) - R.layerOf(b)).reverse();
-    return list.find((t) => {
+    const hits = list.filter((t) => {
       if (!t.prop) return near(p, [t.x, t.y], R.tokenRadius(g, t));
       const size = t.layer === 'note' ? { w: t.w || 150, h: t.h || 60 } : R.dims(g, t);
       const a = (-(t.rot || 0) * Math.PI) / 180, dx = p[0] - t.x, dy = p[1] - t.y;
       return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= size.w / 2 && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= size.h / 2;
-    }) || null;
+    });
+    return hits.find((t) => t.id === selected && canControl(t)) || hits.find((t) => canControl(t) && !t.locked && t.layer !== 'map') || hits[0] || null;
   }
   const hitThing = (p) => floor().things.find((t) => near(p, [t.x, t.y], scene().grid.size * 0.35));
   const hitPad = (p) => floor().pads.find((t) => near(p, [t.x, t.y], scene().grid.size * 0.42));
@@ -347,14 +352,24 @@
   groupBar.hidden = true;
   document.body.appendChild(groupBar);
   const grouped = () => scene().tokens.filter((t) => group?.has(t.id));
+  const DELETE = { walls: 'wall.remove', zones: 'zone.remove', lights: 'light.remove', drawings: 'draw.remove', pads: 'pad.remove', things: 'thing.remove', roofs: 'roof.remove' };
+  const groupedItems = () => Object.keys(DELETE).flatMap((cat) => (floor()[cat] || []).filter((x) => group?.has(x.id) && !(cat === 'walls' && x.draw)).map((x) => ({ t: DELETE[cat], id: x.id })));
   function renderGroup() {
     groupBar.hidden = !group;
     if (!group) return;
-    const n = grouped().length;
-    groupBar.innerHTML = `<b>${n} ficha${n === 1 ? '' : 's'}</b><span>Tocá o marcá con un recuadro</span>${dm() ? '<button type="button" class="btn" data-g="folder">Guardar en carpeta</button>' : ''}<button type="button" class="btn btn--danger" data-g="del">Eliminar</button><button type="button" class="btn" data-g="done">Listo</button>`;
+    const n = grouped().length, total = n + groupedItems().length;
+    const what = total === n ? `ficha${n === 1 ? '' : 's'}` : `elegido${total === 1 ? '' : 's'}`;
+    groupBar.innerHTML = `<b>${total} ${what}</b>${dm() && n ? '<button type="button" class="btn" data-g="folder">Guardar en carpeta</button>' : ''}<button type="button" class="btn btn--danger" data-g="del">Eliminar</button><button type="button" class="btn" data-g="done">Listo</button>`;
   }
   function endGroup() { group = null; renderGroup(); redraw(); }
-  const startGroup = (id) => { window.BoardMenu.close(); selected = null; group = new Set([id]); renderSheet(); renderGroup(); redraw(); };
+  const startGroup = (id) => { window.BoardMenu.close(); selected = null; group = new Set(id ? [id] : []); renderSheet(); renderGroup(); redraw(); };
+  async function removeGroup() {
+    const ops = [...grouped().map((t) => ({ t: 'token.remove', id: t.id })), ...(dm() ? groupedItems() : [])];
+    if (!ops.length || (ops.length > 1 && !confirm(`¿Eliminar ${ops.length} cosas del tablero?`))) return;
+    for (let i = 0; i < ops.length; i += 40) if (!(await send(...ops.slice(i, i + 40)))) break;
+    selected = null;
+    endGroup();
+  }
   async function removeTokens(list) {
     if (list.length > 1 && !confirm(`¿Eliminar ${list.length} fichas del tablero?`)) return;
     for (let i = 0; i < list.length; i += 40) if (!(await send(...list.slice(i, i + 40).map((t) => ({ t: 'token.remove', id: t.id }))))) break;
@@ -372,7 +387,7 @@
   groupBar.addEventListener('click', (e) => {
     const act = e.target.closest('[data-g]')?.dataset.g;
     if (act === 'done') endGroup();
-    else if (act === 'del') removeTokens(grouped());
+    else if (act === 'del') removeGroup();
     else if (act === 'folder') fileTokens(grouped());
   });
   function tokenContext(id, x, y) {
@@ -428,10 +443,10 @@
     if (kind === 'poi' || kind === 'trap') { await editPoi(null, { x, y, trap: kind === 'trap' }); return setMode('move'); }
     if (kind === 'lever') {
       const doors = floor().walls.filter((w) => w.kind === 'door');
-      const v = await form({ title: 'Nueva palanca', help: 'Al usarla abre o cierra la puerta que elijas.', ok: 'Crear', fields: [{ name: 'name', label: 'Nombre', value: 'Palanca' }, { name: 'door', label: 'Puerta que acciona', type: 'select', value: doors[0]?.id || '', options: [['', 'Ninguna (solo avisa)'], ...doors.map((d, i) => [d.id, `Puerta ${i + 1}`])] }] });
+      const v = await form({ title: 'Nueva palanca', ok: 'Crear', fields: [{ name: 'name', label: 'Nombre', value: 'Palanca' }, { name: 'door', label: 'Puerta que acciona', type: 'select', value: doors[0]?.id || '', options: [['', 'Ninguna (solo avisa)'], ...doors.map((d, i) => [d.id, `Puerta ${i + 1}`])] }] });
       if (v) await send({ t: 'thing.add', kind, x, y, ...v });
     } else if (kind === 'text') {
-      const v = await form({ title: 'Nuevo cartel o nota', help: 'Los jugadores lo leen cuando están al lado.', ok: 'Crear', fields: [{ name: 'name', label: 'Nombre', value: 'Cartel' }, { name: 'text', label: 'Texto', type: 'textarea' }, { name: 'hidden', label: 'Escondido (solo lo ves vos)', type: 'checkbox' }] });
+      const v = await form({ title: 'Nuevo cartel o nota', ok: 'Crear', fields: [{ name: 'name', label: 'Nombre', value: 'Cartel' }, { name: 'text', label: 'Texto', type: 'textarea' }, { name: 'hidden', label: 'Escondido (solo lo ves vos)', type: 'checkbox' }] });
       if (v) await send({ t: 'thing.add', kind, x, y, ...v });
     } else {
       const v = await form({ title: 'Nuevo cofre', ok: 'Crear', fields: [{ name: 'name', label: 'Nombre', value: 'Cofre' }, { name: 'cols', label: 'Columnas', type: 'number', value: 5, min: 1, maxValue: 10 }, { name: 'rows', label: 'Filas', type: 'number', value: 4, min: 1, maxValue: 8 }] });
@@ -541,7 +556,7 @@
   async function autoDialog() {
     if (locked()) return;
     const v = await form({
-      title: 'Enemigos automáticos', help: 'Configurá cada enemigo y después tocá «Juegan los enemigos». Vienen apagados.',
+      title: 'Enemigos automáticos',
       fields: [{ name: 'on', label: 'Prendidos', type: 'checkbox', value: view.auto?.on }, { name: 'damage', label: 'Restar el daño a los personajes automáticamente', type: 'checkbox', value: view.auto?.damage }],
       extra: [['one', 'Configurar un enemigo']]
     });
@@ -647,14 +662,14 @@
   async function lockDoor(door) {
     if (!door) return toast('Tocá sobre una puerta (Esc para salir).');
     setMode('move');
-    const v = await form({ title: 'Puerta con llave', help: 'El nombre tiene que ser igual al del objeto que pongas en un cofre.', fields: [{ name: 'locked', label: 'Cerrada con llave', type: 'checkbox', value: door.locked ?? true }, { name: 'key', label: 'Objeto que la abre (vacío: solo vos)', value: door.key || 'Llave' }] });
+    const v = await form({ title: 'Puerta con llave', fields: [{ name: 'locked', label: 'Cerrada con llave', type: 'checkbox', value: door.locked ?? true }, { name: 'key', label: 'Objeto que la abre (vacío: solo vos)', value: door.key || 'Llave' }] });
     if (v) send({ t: 'wall.update', id: door.id, locked: v.locked, key: v.key });
   }
 
   async function setReveal(t, thing) {
     if (!t && !thing) return toast('Tocá una ficha, un cofre o un cartel (Esc para salir).');
     setMode('move');
-    const v = await form({ title: `Revelar ${(t || thing).name || 'esto'}`, help: 'Queda escondido y aparece cuando un personaje llega a esa distancia y lo tiene a la vista.', ok: 'Esconder', fields: [{ name: 'reveal', label: 'Distancia (pies)', type: 'number', value: (t || thing).reveal || 10, min: 0 }] });
+    const v = await form({ title: `Revelar ${(t || thing).name || 'esto'}`, ok: 'Esconder', fields: [{ name: 'reveal', label: 'Distancia (pies)', type: 'number', value: (t || thing).reveal || 10, min: 0 }] });
     if (v) send({ t: t ? 'token.update' : 'thing.update', id: (t || thing).id, hidden: true, reveal: v.reveal });
   }
 
@@ -702,7 +717,7 @@
         cells.push(`<button type="button" class="cell${it ? ' cell--full' : ''}" data-x="${x}" data-y="${y}" ${!it && !dm() ? 'disabled' : ''} title="${it?.desc ? esc(it.desc) : ''}" aria-label="${it ? esc(it.name) : 'Casillero vacío'}">${it ? `${esc(it.name)}${it.qty > 1 ? ` ×${it.qty}` : ''}` : ''}</button>`);
       }
     }
-    modal.innerHTML = `<form method="dialog"><h2>${esc(thing.name || 'Cofre')}</h2><p>${dm() ? 'Tocá un casillero para poner, cambiar o sacar un objeto.' : thing.items.length ? 'Tocá un objeto para tomarlo. Queda anotado en el registro.' : 'Está vacío.'}</p>
+    modal.innerHTML = `<form method="dialog"><h2>${esc(thing.name || 'Cofre')}</h2>${!dm() && !thing.items.length ? '<p>Está vacío.</p>' : ''}
       <div class="loot" style="grid-template-columns:repeat(${thing.cols},1fr)">${cells.join('')}</div>
       <div class="btns">${dm() ? '<button type="button" class="btn" data-img>Imagen del cofre</button><button type="button" class="btn btn--danger" data-del>Borrar cofre</button>' : ''}<button class="btn">Cerrar</button></div></form>`;
     modal.onclose = null;
@@ -725,6 +740,68 @@
       }
       openLoot(id);
     }));
+  }
+
+  // ─────────────── Arrastrar cualquier cosa (DM) ───────────────
+
+  const hitRoof = (p) => [...(floor().roofs || [])].reverse().find((r) => G.inRect(p, r));
+  const hitZone = (p) => [...floor().zones].reverse().find((z) => G.inRect(p, z));
+  /** Lo que hay bajo el puntero además de las fichas, de lo más chico a lo más grande. */
+  const hitItem = (p) => hitLight(p) || hitThing(p) || hitPad(p) || hitDoor(p) || hitDrawing(p) || hitWall(p, ['wall', 'window']);
+  /** Hay algo agarrable encima del mapa: un doble toque ahí no elige el mapa de abajo. */
+  const onItem = (p) => hitLight(p) || hitThing(p) || hitPad(p) || hitDrawing(p) || [hitWall(p, ['wall', 'window']), hitZone(p), hitRoof(p)].some((x) => x && x.id === selected);
+  const anchorOf = (id) => {
+    const t = tokenById(id);
+    if (t) return [t.x, t.y];
+    const f = floor();
+    const d = f.drawings.find((x) => x.id === id);
+    if (d) return d.pts[0];
+    const w = f.walls.find((x) => x.id === id);
+    if (w) return w.a;
+    const o = [f.things, f.pads, f.lights, f.zones, f.roofs || []].flat().find((x) => x.id === id);
+    return o ? [o.x, o.y] : null;
+  };
+  /** Prepara el arrastre de esas cosas: guarda dónde estaban para poder correrlas desde ahí. */
+  function itemsDrag(ids, lead, p, e) {
+    const f = floor(), s = scene(), tokens = new Map(), was = new Map();
+    const add = (t) => { if (tokens.has(t.id)) return; tokens.set(t.id, [t.x, t.y]); s.tokens.filter((c) => c.parent === t.id).forEach(add); };
+    s.tokens.filter((t) => ids.has(t.id) && !t.locked && t.floor === f.id).forEach(add);
+    for (const o of [f.things, f.pads, f.lights, f.zones, f.roofs || []].flat()) if (ids.has(o.id)) was.set(o.id, [o.x, o.y]);
+    for (const d of f.drawings) if (ids.has(d.id)) was.set(d.id, d.pts.map((q) => [...q]));
+    for (const w of f.walls) if (w.draw ? ids.has(w.draw) : ids.has(w.id)) was.set(w.id, [[...w.a], [...w.b]]);
+    // Las que van enganchadas a otra elegida las arrastra esa
+    const roots = [...tokens].filter(([id]) => !tokens.has(tokenById(id)?.parent));
+    const anchor = anchorOf(lead) || p;
+    const snap = tokens.has(lead) || f.things.concat(f.pads, f.lights).some((o) => o.id === lead) ? snapSpot : f.drawings.some((d) => d.id === lead) ? (q) => q : snapCorner;
+    return { kind: 'items', ids: new Set([...ids, ...tokens.keys()]), lead, from: p, anchor, snap, roots, was, by: [0, 0], moved: false, sx: e.clientX, sy: e.clientY };
+  }
+  function slideItems() {
+    const f = floor(), [dx, dy] = drag.by;
+    const to = ([x, y]) => [x + dx, y + dy];
+    for (const [id, from] of drag.roots) shift(id, ...to(from));
+    for (const o of [f.things, f.pads, f.zones, f.roofs || []].flat()) if (drag.was.has(o.id)) [o.x, o.y] = to(drag.was.get(o.id));
+    for (const l of f.lights) if (drag.was.has(l.id)) { const [x, y] = to(drag.was.get(l.id)); if (x !== l.x || y !== l.y) relight(f, l, x, y); }
+    for (const d of f.drawings) if (drag.was.has(d.id)) d.pts = drag.was.get(d.id).map(to);
+    for (const w of f.walls) if (drag.was.has(w.id)) [w.a, w.b] = drag.was.get(w.id).map(to);
+  }
+  /** Tocar sin arrastrar hace lo de siempre: abrir la puerta, el cofre… */
+  function tapItem(id) {
+    const f = floor();
+    const door = f.walls.find((w) => w.id === id && (w.kind === 'door' || w.kind === 'window'));
+    if (door) return void send({ t: 'door.toggle', id });
+    const thing = f.things.find((t) => t.id === id);
+    if (thing) openThing(thing);
+  }
+  /** Recuadro: suma todo lo que queda adentro. */
+  function boxSelect(r) {
+    const f = floor(), inside = (p) => G.inRect(p, r);
+    const found = scene().tokens.filter((t) => t.floor === f.id && canControl(t) && inside([t.x, t.y]));
+    if (dm()) found.push(
+      ...[...f.things, ...f.pads, ...f.lights].filter((o) => inside([o.x, o.y])),
+      ...f.walls.filter((w) => !w.draw && inside(w.a) && inside(w.b)),
+      ...f.drawings.filter((d) => d.pts.every(inside)),
+      ...[...f.zones, ...(f.roofs || [])].filter((z) => inside([z.x, z.y]) && inside([z.x + z.w, z.y + z.h])));
+    found.forEach((x) => group.add(x.id));
   }
 
   // ─────────────── Puntero ───────────────
@@ -776,11 +853,15 @@
       const t = hitToken(p);
       if (t && canControl(t)) { drag = { kind: 'menu', id: t.id, from: p, sx: e.clientX, sy: e.clientY }; return; }
     }
-    // Eligiendo varias: tocar suma o saca; arrastrar en el vacío marca un recuadro
+    if (!group && e.shiftKey && dm() && e.button === 0 && mode === 'move' && !picking) startGroup();
+    // Eligiendo varias: tocar suma o saca; arrastrar lo elegido mueve todo; arrastrar en el vacío marca un recuadro
     if (group && e.button === 0 && mode === 'move') {
       const t = hitToken(p);
-      if (!t) { drag = { kind: 'group', from: p }; return; }
-      if (canControl(t) && !group.delete(t.id)) group.add(t.id);
+      const hit = t ? (canControl(t) && t) : dm() && (hitItem(p) || [hitZone(p), hitRoof(p)].find((z) => z && group.has(z.id)));
+      if (!hit) { drag = { kind: 'group', from: p, sx: e.clientX, sy: e.clientY }; return; }
+      const had = group.has(hit.id);
+      group.add(hit.id);
+      if (dm()) { drag = itemsDrag(group, hit.id, p, e); drag.had = had; } else if (had) group.delete(hit.id);
       renderGroup(); redraw();
       return;
     }
@@ -791,7 +872,7 @@
       return;
     }
     const free = isFree(e);
-    if (dm() && e.button === 0 && (mode === 'move' || mode === 'mapmove') && !hitToken(p) && !hitDoor(p)) {
+    if (dm() && e.button === 0 && (mode === 'move' || mode === 'mapmove') && !hitToken(p) && !hitDoor(p) && !onItem(p)) {
       const m = mapAt(p), id = m && (m.id || 'main');
       const double = m && lastTap && lastTap.id === id && Date.now() - lastTap.at < 400 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24;
       lastTap = m ? { id, at: Date.now(), x: e.clientX, y: e.clientY } : null;
@@ -838,6 +919,9 @@
       }
       const light = dm() && hitLight(p);
       if (light) { selected = light.id; drag = { kind: 'light', id: light.id, moved: false }; renderSheet(); redraw(); return; }
+      // El DM agarra puertas, objetos y teleports: arrastrar los mueve, tocar los usa
+      const small = dm() && (hitThing(p) || hitPad(p) || hitDoor(p));
+      if (small) { selected = small.id; drag = itemsDrag(new Set([small.id]), small.id, p, e); renderSheet(); redraw(); return; }
       const door = hitDoor(p);
       if (door) return void send({ t: 'door.toggle', id: door.id });
       const thing = hitThing(p);
@@ -845,11 +929,12 @@
       // Los dibujos propios se agarran y se arrastran
       const line = hitDrawing(p);
       if (line && (dm() || line.mine)) { selected = line.id; drag = { kind: 'drawing', id: line.id, from: p, pts: line.pts, by: [0, 0] }; renderSheet(); redraw(); return; }
-      // El DM puede elegir cualquier cosa del mapa para verla o borrarla
-      const item = dm() && (hitWall(p, ['wall', 'window']) || hitPad(p) || hitDrawing(p) || [...floor().zones].reverse().find((z) => G.inRect(p, z)));
+      // Paredes, alturas y techos: un toque los elige y ya elegidos se arrastran (así no se corren al pasear el mapa)
+      const item = dm() && (hitWall(p, ['wall', 'window']) || hitZone(p) || hitRoof(p));
+      const held = item && selected === item.id;
       selected = item ? item.id : null;
+      drag = held ? itemsDrag(new Set([item.id]), item.id, p, e) : pan;
       renderSheet();
-      drag = pan;
     } else if (mode === 'light') {
       const l = hitLight(p);
       if (l) { selected = l.id; drag = { kind: 'light', id: l.id, moved: false }; }
@@ -926,6 +1011,13 @@
         // Con niebla la luz se va guardando mientras se arrastra, para que los jugadores la vean moverse
         if (floor().fog.on && Date.now() - (drag.sentAt || 0) > 450) { drag.sentAt = Date.now(); apiClient.post(`${url}/ops`, { ops: [{ t: 'light.update', scene: scene().id, floor: floor().id, id: drag.id, x: drag.to[0], y: drag.to[1] }] }).catch(() => {}); }
       }
+    } else if (drag.kind === 'items') {
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+      drag.moved = true;
+      const target = [drag.anchor[0] + p[0] - drag.from[0], drag.anchor[1] + p[1] - drag.from[1]];
+      const q = drag.snap(target, free);
+      drag.by = [q[0] - drag.anchor[0], q[1] - drag.anchor[1]];
+      slideItems();
     } else if (drag.kind === 'token') {
       if (!drag.moved && Math.hypot(p[0] - drag.ox, p[1] - drag.oy) * camera.zoom < 4) return;
       drag.x = p[0]; drag.y = p[1]; drag.moved = true; drag.free = free || drag.noSnap;
@@ -965,15 +1057,24 @@
     if (!drag || !view) return;
     const d = drag;
     drag = null;
+    flushStale();
     if (d.kind === 'menu') { tokenContext(d.id, e.clientX, e.clientY); return; }
     if (d.kind === 'group') {
       const r = preview?.rect;
       preview = null;
-      if (r) scene().tokens.filter((t) => t.floor === floor().id && canControl(t) && G.inRect([t.x, t.y], r)).forEach((t) => group.add(t.id));
+      if (r && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 6) boxSelect(r);
+      // Un toque sin arrastrar sobre una altura o un techo también lo suma
+      else { const z = dm() && (hitZone(d.from) || hitRoof(d.from)); if (z && !group.delete(z.id)) group.add(z.id); }
       renderGroup();
     } else if (d.kind === 'laser') {
       if (!d.moved) { addPing({ floor: floor().id, x: d.from[0], y: d.from[1], by: 'Vos' }); send({ t: 'ping', x: d.from[0], y: d.from[1] }); }
       else { drag = d; sendLaser(true); drag = null; }
+    } else if (d.kind === 'items') {
+      if (d.moved && (d.by[0] || d.by[1])) {
+        const ids = [...d.ids];
+        await send({ t: 'items.move', ids, dx: d.by[0], dy: d.by[1] });
+      } else if (!d.moved && group) { if (d.had) group.delete(d.lead); renderGroup(); }
+      else if (!d.moved) tapItem(d.lead);
     } else if (d.kind === 'light') {
       if (d.moved) await send({ t: 'light.update', id: d.id, x: d.to[0], y: d.to[1] });
       renderSheet();
@@ -1027,7 +1128,7 @@
     redraw();
   }
   canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); if (drag?.moved) load().catch(() => {}); drag = null; preview = null; redraw(); });
+  canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); if (drag?.moved) load().catch(() => {}); drag = null; preview = null; flushStale(); redraw(); });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerleave', () => { if (hover) { hover = null; redraw(); } });
   canvas.addEventListener('dblclick', (e) => {
@@ -1052,7 +1153,7 @@
     }
     if (e.altKey) return;
     if (group && key === 'escape') { e.preventDefault(); return endGroup(); }
-    if (group && (key === 'delete' || key === 'backspace')) { e.preventDefault(); return void removeTokens(grouped()); }
+    if (group && (key === 'delete' || key === 'backspace')) { e.preventDefault(); return void removeGroup(); }
     if (mapSel && key === 'escape') { e.preventDefault(); return void mapAction('close'); }
     if (mapSel && (key === 'delete' || key === 'backspace')) { e.preventDefault(); return void mapAction('remove'); }
     const dir = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[key];
@@ -1099,8 +1200,9 @@
     const floors = scene().floors;
     const list = (items) => items.map((t) => {
       const life = t.hp !== undefined && t.hpMax > 0 ? Math.max(0, Math.min(100, (t.hp / t.hpMax) * 100)) : null;
+      const art = !t.img ? null : t.img.startsWith('asset:') ? window.BoardAssets.data(t.img.slice(6), () => renderPlayers()) : t.img.replace(/^site:/, '../');
       return `<li><button type="button" class="row" data-do="pick" data-id="${t.id}"${selected === t.id ? ' aria-current="true"' : ''}>
-      <span class="dot" style="background:${esc(t.color)}"></span><span>${esc(t.name || '???')}${t.hidden ? ' (oculta)' : ''}${life === null ? '' : `<i class="life${life <= 20 ? ' life--low' : life <= 50 ? ' life--mid' : ''}"><b style="width:${life}%"></b></i>`}</span>
+      <span class="face" style="border-color:${esc(t.color)}" aria-hidden="true">${art ? `<img src="${esc(art)}" alt="" referrerpolicy="no-referrer">` : '<span class="noart"></span>'}</span><span class="who">${esc(t.name || '???')}${t.hidden ? ' (oculta)' : ''}${life === null ? '' : `<i class="life${life <= 20 ? ' life--low' : life <= 50 ? ' life--mid' : ''}"><b style="width:${life}%"></b><em>${t.hp} / ${t.hpMax}</em></i>`}</span>
       <small>${floors.length > 1 ? esc(floors.find((f) => f.id === t.floor)?.name || '') : t.mine ? 'vos' : ''}</small></button></li>`;
     }).join('');
     const as = players ? `<label class="field">Ver el tablero como<select data-change="as"><option value="">DM (todo)</option>${players.map((p) => `<option value="${esc(p.id)}"${p.id === viewAs ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>` : '';
@@ -1146,6 +1248,7 @@
       tool('mode', 'text', 'Escribir en el mapa', { ...p('text'), data: 'data-mode="text"' }), tool('mode', 'erase', 'Borrar', { ...p('erase'), data: 'data-mode="erase"' })];
     if (!dm()) list.push('<span class="sep"></span>', ...history());
     if (!dm()) list.splice(4, 1);
+    else list.splice(1, 0, tool('multi', 'multi', 'Elegir y mover varias cosas (o Shift + arrastrar)', { pressed: !!group }));
     if (dm()) {
       list.push('<span class="sep"></span>', tool('mode', 'fog', 'Niebla de guerra', { ...p('fog'), data: 'data-mode="fog"' }),
         ...[['wall', 'Pared'], ['door', 'Puerta'], ['window', 'Ventana']].map(([k, n]) => tool('wallkind', k, n, { pressed: mode === 'wall' && opts.wall === k, data: `data-kind="${k}"` })),
@@ -1158,40 +1261,38 @@
   function renderOptions() {
     const box = $('options');
     const seg = (act, value, label) => `<button type="button" class="btn${opts[act] === value ? ' btn--main' : ''}" data-do="${act}" data-kind="${value}">${label}</button>`;
-    const free = '<p>Mantené <b>Ctrl</b> para colocar sin encajar en la cuadrícula.</p>';
     let html = '';
     if (mode === 'fog') {
       html = `<h3>Niebla de guerra</h3><label class="check"><input type="checkbox" data-change="fogon"${floor().fog.on ? ' checked' : ''}> Activada en este piso</label>
         <div class="btns">${seg('brush', 'reveal', 'Revelar')}${seg('brush', 'hide', 'Tapar')}</div>
         <label class="check"><input type="checkbox" data-change="soft"${scene().soft ? ' checked' : ''}> Visión degradada en los bordes</label>
         <label class="check"><input type="checkbox" data-change="shared"${scene().shared ? ' checked' : ''}> Los jugadores comparten visión</label>
-        ${free}${inventory('fog')}`;
+        ${inventory('fog')}`;
     } else if (mode === 'light') {
-      html = `<h3>Luces</h3><p>Tocá para poner una luz; arrastrala para moverla.</p>
+      html = `<h3>Luces</h3>
         <label class="field">Alcance (pies)<input type="number" min="5" step="5" data-change="ofeet" value="${opts.light.feet}"></label>
         <label class="field">Color<input type="color" data-change="ocolor" value="${opts.light.color}"></label>
         <label class="check"><input type="checkbox" data-change="osoft"${opts.light.soft ? ' checked' : ''}> Degradada en los bordes</label>
         ${floor().fog.on ? '' : '<p>La niebla está apagada: la luz solo da color.</p>'}${inventory('lights')}`;
-    } else if (mode === 'wall') html = `<h3>Paredes</h3>${opts.wall === 'wall' ? `<div class="btns">${Object.entries(window.BoardExtras.SHAPES).map(([k, n]) => seg('wallShape', k, n)).join('')}</div>` : ''}<p>${opts.wall !== 'wall' ? 'Tocá los dos extremos.' : opts.wallShape === 'line' ? 'Tocá punto por punto. Terminá con Enter o doble toque.' : 'Arrastrá para dibujar la forma.'}</p>${free}${inventory('walls')}`;
-    else if (mode === 'deco') html = `<h3>Mobiliario</h3><div class="btns">${Object.entries(window.BoardExtras.DECOS).map(([k, d]) => seg('deco', k, d[0])).join('')}</div><p>Tocá el mapa para colocar. Con «Mover», tocalo para editarlo o esconderlo.</p>`;
-    else if (mode === 'mapmove') html = '<h3>Mover mapas</h3><p>Arrastrá un mapa: se lleva todo lo que tiene encima. Con Ctrl lo movés sin ajustar a la cuadrícula. Para terminar, elegí «Mover».</p>';
+    } else if (mode === 'wall') html = `<h3>Paredes</h3>${opts.wall === 'wall' ? `<div class="btns">${Object.entries(window.BoardExtras.SHAPES).map(([k, n]) => seg('wallShape', k, n)).join('')}</div>` : ''}${inventory('walls')}`;
+    else if (mode === 'deco') html = `<h3>Mobiliario</h3><div class="btns">${Object.entries(window.BoardExtras.DECOS).map(([k, d]) => seg('deco', k, d[0])).join('')}</div>`;
+    else if (mode === 'mapmove') html = '<h3>Mover mapas</h3>';
     else if (mode === 'house' || mode === 'roof') {
       const houses = window.BoardPack.data?.edificios || [];
       if (!window.BoardPack.data) window.BoardPack.load().then(renderOptions);
       const list = (floor().roofs || []).map((r, i) => `<li data-hl="${r.id}"><span>Techo ${i + 1}</span><select data-change="roofmode" data-id="${r.id}" aria-label="Cómo se ve el techo ${i + 1}">${[['auto', 'Automático'], ['show', 'Abierto'], ['hide', 'Cerrado']].map(([v, n]) => `<option value="${v}"${r.mode === v ? ' selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="btn btn--danger" data-do="roofdel" data-id="${r.id}">Quitar</button></li>`).join('');
-      html = mode === 'house' ? `<h3>Casas con techo</h3><div class="btns">${houses.map((h) => seg('house', h.id, h.nombre)).join('') || 'Cargando…'}</div><p>Tocá el mapa para colocarla. Con «Mover», tocá una puerta o ventana para abrirla.</p>` : `<h3>Techo a medida</h3><p>Arrastrá sobre lo que querés techar. Las puertas y ventanas que dibujes en su borde dejan ver adentro cuando están abiertas.</p>`;
+      html = mode === 'house' ? `<h3>Casas con techo</h3><div class="btns">${houses.map((h) => seg('house', h.id, h.nombre)).join('') || 'Cargando…'}</div>` : `<h3>Techo a medida</h3>`;
       if (list) html += `<ul class="rooflist">${list}</ul>`;
-    } else if (mode === 'sheet') html = `<h3>Cuadros de mapa</h3><p>Tocá un espacio libre para agregar un cuadro blanco. Arrastrá para moverlo y tocalo para ponerle una imagen o borrarlo.</p>${free}`;
+    } else if (mode === 'sheet') html = `<h3>Cuadros de mapa</h3>`;
     else if (mode === 'draw') {
       html = `<h3>Dibujar</h3><div class="btns">${seg('shape', 'free', 'Libre')}${seg('shape', 'line', 'Línea')}${seg('shape', 'arrow', 'Flecha')}${seg('shape', 'rect', 'Rect.')}${seg('shape', 'circle', 'Círculo')}${seg('shape', 'diamond', 'Rombo')}${seg('shape', 'triangle', 'Triángulo')}${seg('shape', 'hex', 'Hexágono')}${seg('shape', 'star', 'Estrella')}</div>
         <div class="swatches">${['#f5d76e', '#ff5d73', '#63d69a', '#58b8e8', '#c084fc', '#ffffff'].map((c) => `<button type="button" class="swatch" data-do="swatch" data-kind="${c}" style="background:${c}" aria-pressed="${opts.draw === c}" aria-label="Color ${c}"></button>`).join('')}<input type="color" data-change="color" value="${opts.draw}" aria-label="Otro color"></div>
         <label class="field">Grosor<input type="range" min="2" max="16" data-change="width" value="${opts.width}"></label>
         <label class="check"><input type="checkbox" data-change="fill"${opts.fill ? ' checked' : ''}> Rellenar las formas</label>${dm() ? `<label class="check"><input type="checkbox" data-change="solid"${opts.solid ? ' checked' : ''}> Tangible: frena fichas y vista (las flechas no)</label>` : ''}${inventory('drawings')}`;
-    } else if (mode === 'zone') html = `<h3>Alturas</h3><p>Arrastrá sobre el terreno y después poné la altura.</p>${free}${inventory('zones')}`;
-    else if (mode === 'pad') html = `<h3>Teleport</h3><p>Tocá la entrada y después la salida. Sirve entre pisos.</p>${inventory('pads')}`;
-    else if (mode === 'erase') html = `<h3>Borrar</h3><p>Tocá algo del mapa, o borrá por categoría en este piso.</p>${dm() ? `<div class="btns">${Object.keys(CATS).filter((c) => listOf(c).length).map((c) => `<button type="button" class="btn btn--danger" data-do="clear" data-what="${c}">${CATS[c].title} (${listOf(c).length})</button>`).join('') || '<p>El piso está limpio.</p>'}</div>` : inventory('drawings')}`;
-    else if (mode === 'ping') html = '<p>Arrastrá para usar el puntero; un toque marca el punto. También sirve el botón derecho en cualquier herramienta.</p>';
-    else if (mode === 'ruler') html = `<p>Arrastrá de un punto a otro. Cuenta la altura del terreno y el vuelo.</p>${free}`;
+    } else if (mode === 'zone') html = `<h3>Alturas</h3>${inventory('zones')}`;
+    else if (mode === 'pad') html = `<h3>Teleport</h3>${inventory('pads')}`;
+    else if (mode === 'erase') html = `<h3>Borrar</h3>${dm() ? `<div class="btns">${Object.keys(CATS).filter((c) => listOf(c).length).map((c) => `<button type="button" class="btn btn--danger" data-do="clear" data-what="${c}">${CATS[c].title} (${listOf(c).length})</button>`).join('') || '<p>El piso está limpio.</p>'}</div>` : inventory('drawings')}`;
+    
     box.innerHTML = html;
     box.hidden = !html;
   }
@@ -1218,9 +1319,10 @@
     fog: { title: 'Zonas pintadas de niebla', del: 'fog.remove', name: (s, i) => `${s.show ? 'Revelado' : 'Tapado'} ${i + 1}` },
     drawings: { title: 'Dibujos y textos', del: 'draw.remove', name: (d, i) => d.text || `${{ free: 'Trazo', line: 'Línea', arrow: 'Flecha', rect: 'Rectángulo', circle: 'Círculo', diamond: 'Rombo', triangle: 'Triángulo', hex: 'Hexágono', star: 'Estrella' }[d.shape || 'free']} ${i + 1}` },
     pads: { title: 'Teleports', del: 'pad.remove', name: (p) => p.name },
-    things: { title: 'Cofres, notas y palancas', del: 'thing.remove', name: (t) => t.name || { loot: 'Cofre', text: 'Nota', lever: 'Palanca', poi: 'Punto de interés' }[t.kind] }
+    things: { title: 'Cofres, notas y palancas', del: 'thing.remove', name: (t) => t.name || { loot: 'Cofre', text: 'Nota', lever: 'Palanca', poi: 'Punto de interés', deco: 'Mueble' }[t.kind] },
+    roofs: { title: 'Techos', del: 'roof.remove', name: (r, i) => `Techo ${i + 1}` }
   };
-  const listOf = (cat) => (cat === 'fog' ? floor().fog.shapes : cat === 'walls' ? floor().walls.filter((w) => !w.draw) : floor()[cat]);
+  const listOf = (cat) => (cat === 'fog' ? floor().fog.shapes : cat === 'walls' ? floor().walls.filter((w) => !w.draw) : floor()[cat] || []);
   const findItem = (id) => Object.keys(CATS).map((cat) => ({ cat, item: listOf(cat).find((x) => x.id === id) })).find((x) => x.item);
 
   function inventory(cat) {
@@ -1249,7 +1351,7 @@
       const zone = cat === 'zones' ? `<label class="field">Altura (pies, negativo = pozo)<input type="number" step="5" data-change="zfeet" value="${item.feet}"></label><label class="field">Etiqueta<input type="text" maxlength="40" data-change="zlabel" value="${esc(item.label)}"></label><label class="check"><input type="checkbox" data-change="zhidden"${item.hidden ? ' checked' : ''}> Invisible para los jugadores</label>` : '';
       const light = cat === 'lights' ? `<label class="field">Alcance (pies)<input type="number" min="5" step="5" data-change="lfeet" value="${item.feet}"></label><label class="field">Color<input type="color" data-change="lcolor" value="${item.color}"></label><label class="check"><input type="checkbox" data-change="lsoft"${item.soft ? ' checked' : ''}> Degradada en los bordes</label>` : '';
       const portal = cat === 'pads' ? `<label class="field">Nombre del portal<input type="text" data-change="pname" maxlength="40" value="${esc(item.name)}"></label><div class="btns"><button type="button" class="btn" data-do="pimg">Poner imagen</button>${item.img ? '<button type="button" class="btn" data-do="pnoimg">Quitar imagen</button>' : ''}</div>` : '';
-      const line = cat === 'drawings' && !item.text ? `<label class="check"><input type="checkbox" data-change="dsolid"${item.solid ? ' checked' : ''}> Tangible: frena fichas y vista</label><p><small>Arrastrala para moverla.</small></p>` : '';
+      const line = cat === 'drawings' && !item.text ? `<label class="check"><input type="checkbox" data-change="dsolid"${item.solid ? ' checked' : ''}> Tangible: frena fichas y vista</label>` : '';
       box.innerHTML = `<div class="panel__head"><h3>${esc(name)}</h3><button type="button" class="btn" data-do="close">✕</button></div>${line}${portal}${zone}${light}<button type="button" class="btn btn--danger" data-do="remove">Borrar</button>`;
       box.hidden = false;
       return;
@@ -1305,7 +1407,7 @@
     const g = scene().grid;
     let size = null;
     const v = await form({
-      title: `Mapa de ${floor().name}`, help: 'Pegá el enlace directo a una imagen. La Cripta guarda solo el enlace.', ok: 'Poner mapa',
+      title: `Mapa de ${floor().name}`, ok: 'Poner mapa',
       fields: [{ name: 'url', label: 'Enlace de la imagen (https)', value: m?.url || '' }, { name: 'cells', label: 'Ancho del mapa en cuadros', type: 'number', value: m ? Math.round(m.w / g.size) : 30, min: 2, maxValue: 200 }],
       extra: m ? [['del', 'Quitar mapa', true]] : [],
       check: async ({ url: link }) => {
@@ -1368,6 +1470,7 @@
     deco: (el) => { opts.deco = el.dataset.kind; renderOptions(); },
     house: (el) => { opts.house = el.dataset.kind; renderOptions(); },
     roofdel: (el) => send({ t: 'roof.remove', id: el.dataset.id }),
+    multi: () => (group ? endGroup() : (setMode('move'), startGroup())),
     wallkind: (el) => { opts.wall = el.dataset.kind; setMode('wall'); renderTop(); renderSheet(); },
     brush: (el) => { opts.brush = el.dataset.kind; renderOptions(); },
     shape: (el) => { opts.shape = el.dataset.kind; renderOptions(); },
@@ -1383,7 +1486,7 @@
     prefs: () => window.BoardExtras.settings(renderAll),
     seeas: async () => {
       if (!players?.length) return toast('Todavía no hay jugadores en la campaña.');
-      const v = await form({ title: 'Ver como un jugador', help: 'Ves exactamente lo que ve esa persona.', ok: 'Ver', fields: [{ name: 'as', label: 'Jugador', type: 'select', value: players[0].id, options: players.map((p) => [p.id, p.name]) }] });
+      const v = await form({ title: 'Ver como un jugador', ok: 'Ver', fields: [{ name: 'as', label: 'Jugador', type: 'select', value: players[0].id, options: players.map((p) => [p.id, p.name]) }] });
       if (v?.as) changes.as({ value: v.as });
     },
     unsee: () => changes.as({ value: '' }),

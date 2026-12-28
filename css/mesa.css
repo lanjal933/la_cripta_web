@@ -189,7 +189,6 @@ body.mesa-body .mesa-qd button:hover { border-color: #7e5bef; transform: transla
 .mesa-traytools .mesa-link { font-size: 0.82rem; }
 body.mesa-nodice :is(.mesa-qd, .mesa-traytools .mesa-link, .mesa-cmd, .mesa-cmd-help) { display: none; }
 .mesa-dock { display: flex; flex-direction: column; gap: 0.8rem; padding: 0.9rem; background: var(--cm-panel); border: 1px solid var(--cm-line); border-radius: 18px !important; }
-.mesa-coach { margin: 0; padding: 0.6rem 0.85rem; border-radius: var(--m-r) !important; background: rgb(140 104 255 / 0.14); color: var(--cm-ink); font-size: 0.88rem; line-height: 1.45; }
 .mesa-turnbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .mesa-turnbar[hidden] { display: none; }
 .mesa-econ { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; font-size: 0.82rem; font-weight: 600; }
@@ -405,7 +404,6 @@ body.mesa-body .roll--void { border-style: dashed !important; }
   body.mesa-body .mesa-tray { height: 7.5rem; border-bottom: 1px solid var(--cm-line); border-radius: 14px !important; margin-bottom: 0.5rem; }
   body.mesa-body .mesa-dock { order: 1; }
   body.mesa-body .mesa-traytools { order: 2; border-radius: 14px !important; margin: 0.5rem 0 0.8rem; }
-  body.mesa-body .mesa-coach { display: none; }
 }
 /* Sin combate, el panel del DM ya ofrece iniciarlo: no se repite arriba */
 @media (max-width: 700px) {

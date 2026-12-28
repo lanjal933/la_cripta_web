@@ -2,9 +2,10 @@
 (function () {
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const PATHS = {
+    multi: 'M4 7V4h3M10 4h4M17 4h3v3M20 10v4M20 17v3h-3M14 20h-4M7 20H4v-3M4 14v-4M9 9l7 3-3 1-1 3z',
     redo: 'M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6',
     shapes: 'M7 3l4 7H3zM17 3a4 4 0 110 8 4 4 0 010-8zM4 14h7v7H4zM17.500 13.500l4 4-4 4-4-4z',
-    dice: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', bag: 'M6 9h12l1 11H5zM9 9V7a3 3 0 016 0v2', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+    dice: 'M12 2.5l8.5 5v9l-8.5 5-8.5-5v-9zM12 7.5l4.5 8h-9zM12 2.5v5M3.5 7.5l4 8-4 1M20.5 7.5l-4 8 4 1M7.5 15.5L12 21.5l4.5-6', bag: 'M7 9a5 5 0 0110 0v11H7zM9 9V7a3 3 0 016 0v2M7 14h10M10 14v3h4v-3', shield: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
     tools: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18M10 13v2h4v-2',
     vision: 'M7 17a4 4 0 100-8 4 4 0 000 8zM17 17a4 4 0 100-8 4 4 0 000 8zM11 13c.500-.700 1.500-.700 2 0M3 13l2-7M21 13l-2-7',
     eye: 'M2 12s3.500-6 10-6 10 6 10 6-3.500 6-10 6S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z', eyeoff: 'M4 4l16 16M9.500 6.300A10 10 0 0112 6c6.500 0 10 6 10 6a17 17 0 01-3 3.600M6 8a16 16 0 00-4 4s3.500 6 10 6a10 10 0 003.500-.600',
@@ -21,7 +22,7 @@
     zone: 'M2 20l7-12 4 7 3-4 6 9H2z', pad: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16a4 4 0 100-8 4 4 0 000 8z', loot: 'M3 10h18v10H3zM3 10l2-6h14l2 6M10 13h4',
     note: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5', lever: 'M5 21h14M12 21v-6M12 15L17 5M17 6.500a1.500 1.500 0 100-3 1.500 1.500 0 000 3z', erase: 'M4 15l9-10 7 6.500-8 8.500H8l-4-5zM9 20h11',
     undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 016 6', clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 3', talk: 'M4 5h16v11H9l-5 4V5z', grid: 'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16M15 4v16',
-    map: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', sync: 'M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5', plus: 'M12 5v14M5 12h14', gear: 'M12 15.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', token: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 8v8M8 12h8'
+    map: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', sync: 'M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5', plus: 'M12 5v14M5 12h14', gear: 'M12 15a3 3 0 100-6 3 3 0 000 6zM10.3 3h3.4l.5 2.6 1.6.9 2.5-.9 1.7 3-2 1.7v1.8l2 1.7-1.7 3-2.500-.9-1.600.9-.5 2.6h-3.4l-.5-2.600-1.600-.9-2.500.9-1.700-3 2-1.700v-1.800l-2-1.700 1.700-3 2.500.9 1.600-.9z', token: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 8v8M8 12h8'
   };
   const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[name]}"/></svg>`;
   const tool = (action, name, title, { pressed, text, disabled, data = '' } = {}) => `<button type="button" class="tool${text ? ' tool--text' : ''}" data-do="${action}" ${data} title="${esc(title)}" aria-label="${esc(title)}"${pressed === undefined ? '' : ` aria-pressed="${!!pressed}"`}${disabled ? ' disabled' : ''}>${text ? esc(text) : icon(name)}</button>`;

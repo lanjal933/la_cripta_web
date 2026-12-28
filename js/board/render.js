@@ -333,11 +333,11 @@
       c.save(); dot(c, t.x, t.y, r - 2); c.clip(); paint(); c.restore();
       c.strokeStyle = active ? '#fff' : 'rgba(255,255,255,.6)'; c.lineWidth = active ? 2.2 : 1; dot(c, t.x, t.y, r - 2); c.stroke();
     } else {
-      // Sin imagen: ficha de color con las iniciales
+      // Sin imagen: ficha de color con una silueta
       c.fillStyle = t.color; dot(c, t.x, t.y, r - 2); c.fill();
       c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
-      c.fillStyle = '#fff'; c.font = `700 ${r * 0.85}px Sora, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText((t.name || '?').slice(0, 2).toUpperCase(), t.x, t.y + 1);
+      const silhouette = img('site:images/icons/lorc/cowled.svg', state.redraw);
+      if (silhouette) c.drawImage(silhouette, t.x - r * 0.68, t.y - r * 0.68, r * 1.36, r * 1.36);
     }
     c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
     const frameRing = state.styles?.[ownerId]?.ring;
@@ -525,7 +525,7 @@
     const z = camera.zoom;
     const view = { x0: camera.x - w / 2 / z, y0: camera.y - h / 2 / z, x1: camera.x + w / 2 / z, y1: camera.y + h / 2 / z };
     const g = scene.grid;
-    const glow = (id) => highlight === id || state.selected === id;
+    const glow = (id) => highlight === id || state.selected === id || !!state.group?.has(id);
 
     // Fondo: mapa o cuadro blanco
     const m = floor.map;
@@ -627,7 +627,7 @@
       c.restore();
       state.show.names && pill(c, p.name, p.x, p.y + g.size * 0.45, z, { size: 10 });
     }
-    const glyph = { loot: '▣', text: '✎', lever: '⏽', poi: '★' };
+    const glyph = { loot: 'lorc/locked-chest', text: 'lorc/scroll-unfurled', lever: null, poi: 'delapouite/position-marker' };
     for (const th of floor.things) {
       if (th.kind === 'deco' && !th.img) {
         const art = window.BoardExtras.DECOS[th.deco] || window.BoardExtras.DECOS.silla;
@@ -656,8 +656,13 @@
       c.fillStyle = th.kind === 'poi' ? th.color || '#38bdf8' : th.kind === 'loot' ? '#c8952b' : th.kind === 'lever' ? '#4f8a63' : '#5b5478';
       if (th.kind === 'poi') { dot(c, th.x, th.y, s); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); } else { rounded(c, th.x - s, th.y - s, s * 2, s * 2, 9); c.fill(); }
       c.shadowBlur = 0;
-      c.fillStyle = '#fff'; c.font = `${g.size * 0.34}px system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(glyph[th.kind], th.x, th.y + 1);
+      const mark = glyph[th.kind] && img(`site:images/icons/${glyph[th.kind]}.svg`, redraw);
+      if (mark) c.drawImage(mark, th.x - s * 0.75, th.y - s * 0.75, s * 1.5, s * 1.5);
+      else if (th.kind === 'lever') {
+        c.strokeStyle = '#fff'; c.lineWidth = s * 0.22; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(th.x - s * 0.55, th.y + s * 0.55); c.lineTo(th.x + s * 0.55, th.y + s * 0.55); c.moveTo(th.x, th.y + s * 0.55); c.lineTo(th.x + s * 0.4, th.y - s * 0.4); c.stroke();
+        c.fillStyle = '#fff'; dot(c, th.x + s * 0.42, th.y - s * 0.43, s * 0.2); c.fill();
+      }
       c.restore();
       if (th.name && state.show.names) pill(c, th.name, th.x, th.y + s + 4, z, { size: 10 });
     }

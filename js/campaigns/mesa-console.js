@@ -143,7 +143,7 @@
     $('mesaPane').setAttribute('aria-labelledby', `mtab-${st.tab}`);
     if (dice) return;
     const box = $('mesaPane');
-    if (!st.linkId) { box.innerHTML = '<p class="mesa-empty">Elegí un personaje: tocá su retrato o «Usar este personaje» para ver sus acciones.</p>'; return; }
+    if (!st.linkId) { box.innerHTML = '<p class="mesa-empty">Sin personaje elegido.</p>'; return; }
     if (st.loading && !st.con) { box.innerHTML = '<p class="mesa-empty" role="status">Cargando la consola…</p>'; return; }
     if (st.err) { box.innerHTML = `<p class="mesa-empty" role="alert">${esc(st.err)}</p>`; return; }
     if (st.con.legacy) { box.innerHTML = '<p class="mesa-empty">Esta ficha es del formato anterior: actualizala desde Personajes para usar la consola.</p>'; return; }
@@ -169,7 +169,7 @@
     });
   }
 
-  const artOf = (path, fallback) => catIcon(path) || `<b>${esc(fallback.charAt(0).toUpperCase())}</b>`;
+  const artOf = (path, fallback) => catIcon(path) || catIcon('lorc/crystal-wand');
 
   /** «Ver más» de cualquier cosa de la ficha: conjuro, arma, objeto, rasgo o acción. */
   function openMore(ref) {

@@ -18,7 +18,7 @@
   // Toda la tarjeta es el enlace; el color de cada comunidad la distingue
   const card = (c) => `<li><a href="comunidad.html?c=${encodeURIComponent(c.slug)}" style="--com:${esc(c.color || '#7b5ce8')}">
       <span class="com-tile__art"></span>
-      <span class="com-badge" aria-hidden="true">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : esc(c.name.charAt(0).toUpperCase())}</span>
+      <span class="com-badge" aria-hidden="true">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : '<span class="noart noart--crest"></span>'}</span>
       <strong>${esc(c.name)}</strong>
       <small>${esc(ROLE[c.myRole] || '')}${c.visibility === 'PRIVADA' ? ' · Privada' : ' · Abierta'}</small>
     </a></li>`;

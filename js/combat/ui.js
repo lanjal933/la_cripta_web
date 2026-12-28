@@ -45,7 +45,7 @@
   /** Las letras quedan debajo: si el dibujo no carga, la ficha se sigue leyendo. */
   function face(c) {
     var src = art(c);
-    return esc(c.token) + (src ? '<img class="cx-face" src="' + esc(src) + '" alt="" draggable="false" onerror="this.remove()">' : '');
+    return '<span class="noart"></span>' + (src ? '<img class="cx-face" src="' + esc(src) + '" alt="" draggable="false" onerror="this.remove()">' : '');
   }
 
   // ───────────────────────── Pantalla de inicio ─────────────────────────

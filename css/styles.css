@@ -1549,3 +1549,23 @@ html[data-gate="world"]:not(.cripta-world) body > *:not(nav):not(.world-lock):no
 .vtt-badge { display: inline-flex; align-items: center; gap: .55rem; padding: .45rem .9rem; border-radius: 999px; border: 1px solid rgb(147 112 255 / .55); background: rgb(147 112 255 / .12); font-size: .9rem; }
 .vtt-badge b { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: rgb(178 156 255); }
 .vtt-badge:hover { background: rgb(147 112 255 / .24); }
+
+/* Sin retrato ni símbolo: una silueta o un emblema dibujado, nunca letras. Íconos de game-icons.net (images/icons/LICENSE.txt). */
+.noart { display: inline-block; width: 64%; height: 64%; min-width: 1em; min-height: 1em; background: url(../images/icons/lorc/cowled.svg) center / contain no-repeat; }
+.noart--crest { background-image: url(../images/icons/lorc/dragon-head.svg); }
+.emblem--0 { background: linear-gradient(160deg, #7e5bef, #35276b) !important; }
+.emblem--0 .noart { background-image: url(../images/icons/lorc/dragon-head.svg); width: 72%; height: 72%; }
+.emblem--1 { background: linear-gradient(160deg, #b0486f, #4a1c3a) !important; }
+.emblem--1 .noart { background-image: url(../images/icons/lorc/crossed-swords.svg); width: 72%; height: 72%; }
+.emblem--2 { background: linear-gradient(160deg, #3f7fa8, #172c47) !important; }
+.emblem--2 .noart { background-image: url(../images/icons/lorc/crowned-skull.svg); width: 72%; height: 72%; }
+.emblem--3 { background: linear-gradient(160deg, #3f8a6b, #14332a) !important; }
+.emblem--3 .noart { background-image: url(../images/icons/lorc/evil-tree.svg); width: 72%; height: 72%; }
+.emblem--4 { background: linear-gradient(160deg, #c0693a, #4d2416) !important; }
+.emblem--4 .noart { background-image: url(../images/icons/lorc/campfire.svg); width: 72%; height: 72%; }
+.emblem--5 { background: linear-gradient(160deg, #5b62d6, #1e1f55) !important; }
+.emblem--5 .noart { background-image: url(../images/icons/lorc/evil-moon.svg); width: 72%; height: 72%; }
+.emblem--6 { background: linear-gradient(160deg, #9a4fc4, #371a52) !important; }
+.emblem--6 .noart { background-image: url(../images/icons/lorc/rune-sword.svg); width: 72%; height: 72%; }
+.emblem--7 { background: linear-gradient(160deg, #6b7392, #252a3d) !important; }
+.emblem--7 .noart { background-image: url(../images/icons/lorc/ghost.svg); width: 72%; height: 72%; }

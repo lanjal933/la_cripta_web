@@ -30,7 +30,7 @@
     try { data = await A.list(); } catch (e) { return fail(e); }
     const cards = data.campaigns.map((c) => `
       <a class="camp-card" href="campanas.html?c=${esc(c.shortId)}">
-        <span class="camp-card__crest" aria-hidden="true">${esc((c.name || '?').trim().charAt(0).toUpperCase())}</span>
+        <span class="camp-card__crest emblem--${[...String(c.shortId)].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 8}" aria-hidden="true"><span class="noart"></span></span>
         <span class="camp-card__name">${esc(c.name)}</span>
         <span class="camp-card__meta">DM ${esc(c.dm)} · ${c.players} ${c.players === 1 ? 'miembro' : 'miembros'} · ${c.characters} PJ</span>
         ${c.membership?.status === 'PENDIENTE' ? '<span class="camp-tag camp-tag--wait">Ingreso pendiente</span>' : c.isDm ? '<span class="camp-tag">Sos el DM</span>' : ''}
@@ -115,7 +115,7 @@
     const actRow = (a) => `<li class="camp-act"><span class="camp-act__text"><strong>${esc(a.by)}</strong> ${esc(a.text)}${a.reason ? ` <span class="camp-hint">· ${esc(a.reason)}</span>` : ''}</span><time class="camp-act__when" datetime="${esc(a.at)}">${when(a.at)}</time></li>`;
     const face = (p) => `
       <button class="camp-face" type="button" data-go="personajes">
-        <span class="camp-face__pic">${p.character.portrait ? `<img src="${esc(p.character.portrait)}" alt="">` : esc(p.character.name.charAt(0).toUpperCase())}</span>
+        <span class="camp-face__pic">${p.character.portrait ? `<img src="${esc(p.character.portrait)}" alt="">` : '<span class="noart"></span>'}</span>
         <strong>${esc(p.character.name)}</strong>
         <span>Nv ${p.character.level} · ${esc(p.character.className || '')}</span>
       </button>`;

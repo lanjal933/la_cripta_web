@@ -35,7 +35,7 @@
   const pointer = () => ({ color: '', tip: 'punto', ...read('boardPointer', {}) });
   function pointerDialog() {
     const p = pointer();
-    form({ title: 'Tu puntero', help: 'Así te ve el resto de la mesa cuando señalás.', fields: [
+    form({ title: 'Tu puntero', fields: [
       { name: 'tip', label: 'Forma', type: 'select', value: p.tip, options: Object.entries(TIPS) },
       { name: 'color', label: 'Color', type: 'color', value: p.color || '#c084fc' }] })
       .then((v) => { if (v) { save('boardPointer', { tip: v.tip, color: v.color }); toast('Puntero guardado.'); } });
@@ -46,7 +46,7 @@
   const prefs = () => ({ ...DEFAULTS, ...read('boardPrefs', {}) });
   function settings(done) {
     const p = prefs();
-    form({ title: 'Ajustes de este dispositivo', help: 'No cambian nada para los demás.', fields: [
+    form({ title: 'Ajustes de este dispositivo', fields: [
       { name: 'quality', label: 'Calidad del dibujo', type: 'select', value: p.quality, options: [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja (equipos lentos)']] },
       { name: 'motion', label: 'Animaciones (clima, auras, marcos)', type: 'checkbox', value: p.motion },
       { name: 'roofDoors', label: 'Puertas y ventanas sobre los techos', type: 'checkbox', value: p.roofDoors },
@@ -73,7 +73,7 @@
     const favs = favorites();
     const all = groups.flatMap(([, list]) => list);
     const card = (t) => `<li><button type="button" data-run="${t.id}"><b>${esc(t.name)}</b><span>${esc(t.help)}</span></button><button type="button" class="star" data-fav="${t.id}" aria-pressed="${favs.includes(t.id)}" title="Fijar en la barra" aria-label="Fijar ${esc(t.name)} en la barra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button></li>`;
-    modal.innerHTML = `<form method="dialog" class="tbx"><h2>Caja de herramientas</h2><p>Con la estrella dejás a mano tus favoritas.</p>
+    modal.innerHTML = `<form method="dialog" class="tbx"><h2>Caja de herramientas</h2>
       ${groups.map(([title, list]) => `<h3>${esc(title)}</h3><ul class="toolbox toolbox--grid">${list.map(card).join('')}</ul>`).join('')}
       <div class="btns"><button class="btn btn--main">Cerrar</button></div></form>`;
     modal.onclose = null;

@@ -25,7 +25,7 @@
     panel.setAttribute('aria-label', 'Tiradas de dados');
     panel.hidden = true;
     panel.innerHTML = `<div class="panel__head"><h3>Dados</h3><a class="btn" data-mesa target="_blank" rel="noopener">Mesa completa</a><button type="button" class="btn" data-close aria-label="Cerrar">✕</button></div>
-      <div class="dice__tray"><canvas id="mesaCanvas" aria-hidden="true"></canvas><p class="dice__result" aria-live="polite">Tocá un dado.</p></div>
+      <div class="dice__tray"><canvas id="mesaCanvas" aria-hidden="true"></canvas><p class="dice__result" aria-live="polite"></p></div>
       <div class="dice__grid">${SIDES.map((n) => `<button type="button" class="btn" data-die="${n}">d${n}</button>`).join('')}</div>
       <div class="dice__opts">
         <label>Cantidad<input type="number" data-o="count" min="1" max="20" value="1" inputmode="numeric"></label>
@@ -147,7 +147,6 @@
     modal.innerHTML = `<form method="dialog"><h2>Mochila de campaña</h2>
       ${bags.length > 1 ? `<label class="field">Personaje<select name="who">${bags.map((b) => `<option value="${esc(b.linkId)}"${b.linkId === bagId ? ' selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>` : `<p><b>${esc(bag.name)}</b></p>`}
       <div class="load${over ? ' load--over' : ''}"><span>Carga total: <b>${num(bag.carried)}</b>${bag.capacity ? ` / ${num(bag.capacity)}` : ''} lb (${num(bag.carried * 0.4536)} kg)</span>${bag.capacity ? `<i><u style="width:${Math.min(100, (bag.carried / bag.capacity) * 100)}%"></u></i>` : '<small>La capacidad se calcula cuando la ficha tiene Fuerza cargada.</small>'}${over ? '<strong>Sobrecargado: la velocidad baja a 5 pies.</strong>' : ''}</div>
-      <p>Lo de esta lista queda solo en esta campaña: no pasa a la hoja base del personaje.</p>
       <ul class="bag">${bag.items.map((i) => row(i, true)).join('') + bag.granted.map((i) => row(i, false)).join('') || '<li><span><small>Todavía no encontraste nada.</small></span></li>'}</ul>
       <div class="btns">${api.dm() ? '<button type="button" class="btn btn--main" data-add>Agregar objeto</button>' : ''}<button class="btn">Cerrar</button></div></form>`;
     modal.onclose = null;
@@ -173,7 +172,7 @@
     const view = api.view();
     const scene = api.scene();
     const v = await window.BoardUI.form({
-      title: 'Permisos de los jugadores', help: 'Ocultar y fijar fichas siempre es solo tuyo.',
+      title: 'Permisos de los jugadores', 
       fields: [...RULES.map(([name, label]) => ({ name, label, type: 'checkbox', value: view.rules[name] })), { name: 'shared', label: 'Comparten la visión entre ellos (en esta sala)', type: 'checkbox', value: scene.shared }]
     });
     if (!v) return;

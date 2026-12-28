@@ -130,7 +130,7 @@
     $('cities').innerHTML = items.map((it) => `
       <article class="city-folio" id="ciudad-${esc(it.id)}">
         <header class="city-folio__head">
-          <span class="city-folio__seal" aria-hidden="true">${esc(clean(it.title).charAt(0))}</span>
+          <span class="city-folio__seal" aria-hidden="true"><span class="noart noart--crest"></span></span>
           <div>
             <p class="city-folio__kind">Ciudad de Expencior</p>
             <h2 class="city-folio__name">${esc(clean(it.title))}</h2>
@@ -248,7 +248,7 @@
     $('places').innerHTML = items.map((it) => `
       <article class="city-folio" id="lugar-${esc(it.id)}">
         <header class="city-folio__head">
-          <span class="city-folio__seal" aria-hidden="true">${esc(clean(it.title).charAt(0))}</span>
+          <span class="city-folio__seal" aria-hidden="true"><span class="noart noart--crest"></span></span>
           <div>
             <p class="city-folio__kind">${esc(clean(it.metadata?.tipo || 'Ubicación de Expencior'))}</p>
             <h2 class="city-folio__name">${esc(clean(it.title))}</h2>
