@@ -1479,7 +1479,12 @@
     };
   }
 
+  // Lo que se gasta al usarlo: la ficha web lo retira del personaje para siempre (no cura solo)
+  const CONSUMABLE = /^(poci[oó]n|elixir|pergamino de |ant[ií]doto|antitoxina|raci[oó]n|frasco|vial|veneno|agua bendita|fuego de alquimista|[aá]cido|vendaje|vendas|sales curativas)/i;
+  const isConsumable = (it) => !!it && (it.type === 'consumible' || it.shopSubcategory === 'Consumibles Mundanos' || CONSUMABLE.test(String(it.name || '').trim()));
+
   return {
+    isConsumable,
     WIZARD_VERSION, POINT_BUY_BUDGET, POINT_BUY_COST, STANDARD_ARRAY,
     norm, mod, profBonus, signed,
     findRace, findBackground, findClass,

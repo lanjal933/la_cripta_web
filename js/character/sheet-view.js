@@ -1258,6 +1258,88 @@
     </div>`;
   }
 
+  // ─────────────── Consumibles: se usan manteniendo apretado y no vuelven ───────────────
+  const HOLD_MS = 1500;
+  let hold = null; // { btn, timer }
+
+  /** Si este objeto se puede gastar desde acá, el verbo del botón; si no, null. */
+  function consumeVerb(sel) {
+    if (shared) return null;
+    let ok = false;
+    if (sel.from === 'inv' && canEditSheet()) {
+      const en = (inventory?.entries || []).find((x) => `inv:${x.id}` === sel.key);
+      ok = !!en && (en.consumable ?? R.isConsumable(en.item));
+    } else if (sel.from === 'item' && canEditItems()) ok = R.isConsumable(sel);
+    return ok ? (/^(poci|elixir|ant[ií])/i.test(sel.name) ? 'tomar' : 'usar') : null;
+  }
+
+  function consumeBlock(sel) {
+    const verb = consumeVerb(sel);
+    if (!verb) return '';
+    return `<div class="consume">
+      <p class="inv-warn" id="consumeWarn">⚠️ Si lo ${verb === 'tomar' ? 'tomás' : 'usás'}, se retira de tu personaje <strong>para siempre</strong>. No suma vida solo: el efecto se resuelve en la mesa.</p>
+      <button type="button" class="btn-primary !py-1.5 !px-3 text-sm consume__btn" data-consume="${esc(sel.key)}" aria-describedby="consumeWarn" style="--hold:${HOLD_MS}ms"><span>Mantené apretado para ${verb}</span></button>
+    </div>`;
+  }
+
+  async function consumeItem(key) {
+    try {
+      let name, left;
+      if (key.startsWith('inv:')) {
+        const url = `/characters/${encodeURIComponent(character.shortId)}/inventory`;
+        ({ item: name, left } = await apiClient.post(`${url}/${encodeURIComponent(key.slice(4))}/consume`, {}));
+        inventory = await apiClient.get(url);
+      } else {
+        const items = (character.sheet.items || []).map((x) => ({ ...x }));
+        const it = items.find((x) => `item:${x.id}` === key);
+        if (!it) return;
+        name = it.name; left = (Number(it.qty) || 1) - 1;
+        it.qty = left;
+        await saveSheet({ items: left > 0 ? items : items.filter((x) => x !== it) });
+      }
+      if (!left) selectedKey = null;
+      derive();
+      renderHead(); renderEquipment(); renderActions();
+      toast(left ? `Usaste ${name}. Te quedan ${left}.` : `Usaste ${name}. Ya no te queda.`);
+    } catch (e) {
+      toast(e.message, 'error');
+      renderEquipment();
+    }
+  }
+
+  function startHold(btn) {
+    if (hold || btn.disabled) return;
+    btn.classList.add('is-holding');
+    hold = {
+      btn,
+      timer: setTimeout(() => {
+        hold = null;
+        btn.classList.remove('is-holding');
+        btn.disabled = true;
+        consumeItem(btn.dataset.consume);
+      }, HOLD_MS)
+    };
+  }
+
+  function cancelHold() {
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    hold.btn.classList.remove('is-holding');
+    hold = null;
+  }
+
+  function bindHold() {
+    const target = (e) => e.target.closest?.('[data-consume]');
+    document.addEventListener('pointerdown', (e) => { const b = target(e); if (b && e.button === 0) startHold(b); });
+    ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, cancelHold));
+    document.addEventListener('pointerout', (e) => { if (hold && target(e) === hold.btn && !hold.btn.contains(e.relatedTarget)) cancelHold(); });
+    document.addEventListener('keydown', (e) => { const b = target(e); if (b && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) startHold(b); } });
+    document.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') cancelHold(); });
+    document.addEventListener('focusout', cancelHold);
+    document.addEventListener('contextmenu', (e) => { if (target(e)) e.preventDefault(); });
+  }
+  bindHold();
+
   function itemDetail(sel) {
     if (!sel) return '<p class="text-sm text-silver-muted mt-3">Tocá un casillero para ver el objeto.</p>';
     const atk = d.attacks.find((a) => a.item === sel.key);
@@ -1290,6 +1372,7 @@
         ${sel.options ? `<p class="text-sm text-violet-soft mt-1">${canEditSheet() && !shared ? 'Elegí una opción y te quedás solo con esa:' : `Elección pendiente entre ${sel.options.length} opciones.`}</p>` : ''}
         <p class="text-xs text-silver-muted mt-1">${esc(sel.origin)}</p>
         ${buttons ? `<div class="flex flex-wrap items-center gap-2 mt-2">${buttons}</div>` : ''}
+        ${consumeBlock(sel)}
       </div>
     </div>`;
   }
