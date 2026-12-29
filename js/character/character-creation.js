@@ -46,6 +46,8 @@ let characterState = freshState();
 // Modo edición (creacion-personaje.html?editar=CR-XXXXXX): se reabre el asistente con un PJ sin verificar.
 const EDIT_REF = new URLSearchParams(location.search).get('editar');
 let editing = null; // el personaje que se está editando
+// Edición de un PJ ya aprobado que un guía verificado habilitó: conserva lo ganado al subir de nivel
+const unlockedEdit = () => !!editing && editing.status === 'APROBADO' && !!editing.editUnlockedUntil;
 // Sin cambios de clase ni trasfondo y sin elegir equipo de nuevo, se conserva el equipo que ya tiene.
 const keepsEquipment = () => !!editing && characterState.class === editing.class && characterState.background === editing.background
     && !Object.keys(characterState.equipmentChoices).length && !Object.keys(characterState.weaponPicks).length;
@@ -56,8 +58,9 @@ async function loadForEdit() {
     try { c = await apiClient.getCharacter(EDIT_REF); } catch (e) { return fail(e.message); }
     const unverified = c.mode === 'CRIPTA' || c.mode === 'COMUNIDAD' ? ['BORRADOR', 'SIN_APROBAR', 'PENDIENTE'].includes(c.status) : c.mode === 'LIBRE' && !['ARCHIVADO', 'SUSPENDIDO'].includes(c.status);
     const build = c.sheet?.build;
-    if (!c.isMine || !unverified) return fail('Este personaje ya no se puede editar.');
-    if (!build || c.level > 1 || build.multiclass?.length) return fail('El asistente solo edita personajes de nivel 1 creados con él.');
+    const unlocked = c.mode === 'CRIPTA' && c.status === 'APROBADO' && !!c.editUnlockedUntil;
+    if (!c.isMine || !(unverified || unlocked)) return fail('Este personaje ya no se puede editar.');
+    if (!build || (!unlocked && (c.level > 1 || build.multiclass?.length))) return fail('El asistente solo edita personajes de nivel 1 creados con él.');
     editing = c;
 
     const base = freshState();
@@ -1034,6 +1037,9 @@ function buildCharacterSheet() {
     const out = { ...old, ...sheet, companions: old.companions || [] };
     const { feats } = old.build || {};
     if (feats && characterState.race === editing.race && characterState.class === editing.class) out.build.feats = feats;
+    if (unlockedEdit() && characterState.class === editing.class) {
+        for (const k of ['multiclass', 'subclass', 'subclassName', 'fightingStyle']) if (!out.build[k] && old.build?.[k]) out.build[k] = old.build[k];
+    }
     if (keepsEquipment()) out.equipment = old.equipment || [];
     else { delete out.equipped; delete out.hands; }
     return out;
@@ -1042,7 +1048,8 @@ function buildCharacterSheet() {
 // Errores que impiden guardar una ficha Cripta (mismas reglas que el backend).
 function criptaErrors() {
     return RULES.validateBuild(buildCharacterSheet(), {
-        mode: 'CRIPTA', race: characterState.race, class: characterState.class, background: characterState.background
+        mode: 'CRIPTA', race: characterState.race, class: characterState.class, background: characterState.background,
+        level: unlockedEdit() ? editing.level : undefined
     });
 }
 

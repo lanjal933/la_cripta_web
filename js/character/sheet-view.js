@@ -224,6 +224,7 @@
       ? '<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-send-review>Mandar a revisión</button>' : '';
     return `<div class="ficha-head__actions">
       ${sendBtn}
+      ${isOwner() ? window.PjEdit.html(c, '!py-1.5 !px-3 text-sm') : ''}
       ${pickSub}
       ${optBtn}
       ${featBtn}

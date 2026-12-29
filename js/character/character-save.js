@@ -21,7 +21,7 @@
     $('saveSubmitBtn').textContent = mode === 'CRIPTA' ? 'Guardar y mandar a revisión' : 'Guardar personaje';
     $('saveDraftBtn').classList.toggle('hidden', mode !== 'CRIPTA');
     if (editing) {
-      const canSubmit = mode === 'CRIPTA' && editing.status !== 'PENDIENTE';
+      const canSubmit = mode === 'CRIPTA' && !['PENDIENTE', 'APROBADO'].includes(editing.status);
       $('saveSubmitBtn').textContent = canSubmit ? 'Guardar y mandar a revisión' : 'Guardar cambios';
       $('saveDraftBtn').textContent = 'Guardar cambios';
       $('saveDraftBtn').classList.toggle('hidden', !canSubmit);
@@ -84,7 +84,7 @@
 
     const buttons = [$('saveSubmitBtn'), $('saveDraftBtn')];
     const original = event.submitter?.textContent;
-    const tab = mode === 'CRIPTA' && !chosenCommunity() && editing?.mode !== 'COMUNIDAD' && intent === 'submit' && editing?.status !== 'PENDIENTE' ? CriptaUI.reviewTab() : null;
+    const tab = mode === 'CRIPTA' && !chosenCommunity() && editing?.mode !== 'COMUNIDAD' && intent === 'submit' && !['PENDIENTE', 'APROBADO'].includes(editing?.status) ? CriptaUI.reviewTab() : null;
     buttons.forEach((b) => (b.disabled = true));
     if (event.submitter) event.submitter.textContent = 'Guardando…';
 
@@ -103,7 +103,7 @@
           : await apiClient.createCharacter({ mode, ...data });
 
       let sent = false;
-      if (mode === 'CRIPTA' && intent === 'submit' && editing?.status !== 'PENDIENTE') {
+      if (mode === 'CRIPTA' && intent === 'submit' && !['PENDIENTE', 'APROBADO'].includes(editing?.status)) {
         try {
           await apiClient.characterAction(created.shortId, 'submit');
           sent = true;
