@@ -3479,6 +3479,212 @@
     const add = sub.features.length ? feats.filter((f) => !have.has(f.level)) : feats;
     sub.features = sub.features.concat(add).sort((a, b) => a.level - b.level);
   }
+  // Subclases de la Guía del DM, Wildemount y Gloria de los gigantes, con texto propio.
+  Object.assign(SUBCLASSES, {
+    "muerte": {
+      "id": "muerte",
+      "name": "Dominio de la Muerte",
+      "classKey": "Clerigo",
+      "book": "dmg",
+      "features": [
+        {
+          "level": 1,
+          "name": "Conjuros de dominio",
+          "text": "Siempre preparados: Falsa vida y Rayo de enfermedad; más adelante Ceguera/sordera, Rayo debilitador, Animar a los muertos, Toque vampírico, Marchitar, Guarda contra la muerte, Caparazón antivida y Nube aniquiladora. Ganás competencia con armas marciales."
+        },
+        {
+          "level": 1,
+          "name": "Segador",
+          "text": "Aprendés un truco de nigromancia de cualquier lista; los de un solo objetivo pueden afectar a dos que estén a 5 pies entre sí."
+        },
+        {
+          "level": 2,
+          "name": "Canalizar: Toque de la muerte",
+          "text": "Al acertar un ataque cuerpo a cuerpo, sumás daño necrótico igual a 5 + el doble de tu nivel de clérigo."
+        },
+        {
+          "level": 6,
+          "name": "Destrucción ineludible",
+          "text": "Tu daño necrótico de clérigo ignora la resistencia."
+        },
+        {
+          "level": 8,
+          "name": "Golpe divino",
+          "text": "Una vez por turno sumás 1d8 necrótico a un golpe con arma (2d8 a nivel 14)."
+        },
+        {
+          "level": 17,
+          "name": "Segador mejorado",
+          "text": "Los conjuros de nigromancia de nivel 1 a 5 de un objetivo pueden afectar a dos."
+        }
+      ]
+    },
+    "rompejuramentos": {
+      "id": "rompejuramentos",
+      "name": "Rompejuramentos",
+      "classKey": "Paladin",
+      "book": "dmg",
+      "features": [
+        {
+          "level": 3,
+          "name": "Conjuros de juramento",
+          "text": "Represalia infernal e Infligir heridas; más adelante Corona de locura, Oscuridad, Animar a los muertos, Lanzar maldición, Marchitar, Confusión, Contagio y Dominar persona."
+        },
+        {
+          "level": 3,
+          "name": "Canalizar divinidad",
+          "text": "Controlar muerto viviente (obedece 24 horas) o Aspecto terrible (asusta a las criaturas que elijas a 30 pies)."
+        },
+        {
+          "level": 7,
+          "name": "Aura de odio",
+          "text": "Vos y los infernales y muertos vivientes a 10 pies sumáis tu Carisma al daño cuerpo a cuerpo (30 pies a nivel 18)."
+        },
+        {
+          "level": 15,
+          "name": "Resistencia sobrenatural",
+          "text": "Resistencia al daño contundente, cortante y perforante de armas no mágicas."
+        },
+        {
+          "level": 20,
+          "name": "Señor del terror",
+          "text": "Durante 1 minuto te rodea una penumbra que daña a los asustados y desde la que atacan las sombras."
+        }
+      ]
+    },
+    "eco": {
+      "id": "eco",
+      "name": "Caballero Eco",
+      "classKey": "Guerrero",
+      "book": "wildemount",
+      "features": [
+        {
+          "level": 3,
+          "name": "Manifestar eco",
+          "text": "Como acción adicional creás un eco tuyo (CA 14 + competencia, 1 PG) desde el que podés atacar, y podés intercambiar lugares con él."
+        },
+        {
+          "level": 3,
+          "name": "Desatar encarnación",
+          "text": "Sumás un ataque desde el eco, tantas veces como tu modificador de Constitución por descanso largo."
+        },
+        {
+          "level": 7,
+          "name": "Avatar del eco",
+          "text": "Ves y oís a través del eco hasta a 1.000 pies durante 10 minutos."
+        },
+        {
+          "level": 10,
+          "name": "Mártir de sombra",
+          "text": "Con tu reacción interponés el eco para que reciba un ataque dirigido a otro. Una vez por descanso."
+        },
+        {
+          "level": 15,
+          "name": "Recuperar potencial",
+          "text": "Cuando destruyen tu eco ganás 2d6 + Constitución PG temporales."
+        },
+        {
+          "level": 18,
+          "name": "Legión de uno",
+          "text": "Podés mantener dos ecos a la vez."
+        }
+      ]
+    },
+    "cronurgia": {
+      "id": "cronurgia",
+      "name": "Magia Cronúrgica",
+      "classKey": "Mago",
+      "book": "wildemount",
+      "features": [
+        {
+          "level": 2,
+          "name": "Desplazamiento cronal",
+          "text": "Con tu reacción obligás a repetir una tirada de d20 (dos veces por descanso largo)."
+        },
+        {
+          "level": 2,
+          "name": "Conciencia temporal",
+          "text": "Sumás tu Inteligencia a la iniciativa."
+        },
+        {
+          "level": 6,
+          "name": "Estasis momentánea",
+          "text": "Encerrás en el tiempo a una criatura Grande o menor, que queda incapacitada."
+        },
+        {
+          "level": 10,
+          "name": "Suspensión arcana",
+          "text": "Guardás un conjuro de nivel 4 o menor en una cuenta para que otro lo libere."
+        },
+        {
+          "level": 14,
+          "name": "Futuro convergente",
+          "text": "Decidís el resultado de una tirada; ganás un nivel de agotamiento."
+        }
+      ]
+    },
+    "graviturgia": {
+      "id": "graviturgia",
+      "name": "Magia Graviturgia",
+      "classKey": "Mago",
+      "book": "wildemount",
+      "features": [
+        {
+          "level": 2,
+          "name": "Ajustar densidad",
+          "text": "Duplicás o reducís a la mitad el peso de una criatura u objeto."
+        },
+        {
+          "level": 6,
+          "name": "Pozo gravitacional",
+          "text": "Tus conjuros pueden mover 5 pies a su objetivo."
+        },
+        {
+          "level": 10,
+          "name": "Atracción violenta",
+          "text": "Con tu reacción sumás daño a un golpe con arma o a una caída."
+        },
+        {
+          "level": 14,
+          "name": "Horizonte de sucesos",
+          "text": "Un campo gravitatorio daña y frena a los enemigos a 30 pies."
+        }
+      ]
+    },
+    "gigante": {
+      "id": "gigante",
+      "name": "Senda del Gigante",
+      "classKey": "Barbaro",
+      "book": "gigantes",
+      "features": [
+        {
+          "level": 3,
+          "name": "Poder del gigante",
+          "text": "Aprendés gigante (u otro idioma) y el truco Saber druídico o Taumaturgia."
+        },
+        {
+          "level": 3,
+          "name": "Estragos del gigante",
+          "text": "En furia tus armas arrojadizas suman el daño de furia, ganás 5 pies de alcance y te volvés Grande."
+        },
+        {
+          "level": 6,
+          "name": "Hendedor elemental",
+          "text": "Imbuís un arma con ácido, frío, fuego, trueno o relámpago: +1d6, se puede arrojar y vuelve a tu mano."
+        },
+        {
+          "level": 10,
+          "name": "Impulso poderoso",
+          "text": "Como acción adicional lanzás a una criatura Mediana o menor hasta 30 pies."
+        },
+        {
+          "level": 14,
+          "name": "Coloso demiúrgico",
+          "text": "Más alcance, podés ser Enorme y el Hendedor sube a 2d6."
+        }
+      ]
+    }
+  });
   const norm = (s) => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
   const PLACEHOLDER = /^(Senda primaria|Colegio de bardo|Patrón de otro mundo|Dominio divino|Círculo druídico|Arquetipo de explorador|Arquetipo marcial|Origen hechicero|Tradición arcana|Tradición monástica|Juramento sagrado|Arquetipo de pícaro|Rasgo de .+)$/;
 

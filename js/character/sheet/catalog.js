@@ -85,12 +85,15 @@
     { name: "Dracónido Cromático", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Ataque de Aliento" },
     { name: "Dracónido Gema", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Ataque de Aliento" },
     { name: "Dracónido Metálico", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Ataque de Aliento, Ataque de Aliento Metálico Niv-5" },
+    { name: "Dracónido Rapaz", bonuses: "+2Fue/+1Con", languages: "Común/Dracónido", skills: "", tools: "", spells: "", extras: "Aliento de Dragón" },
+    { name: "Dracónido Sangredraco", bonuses: "+2Int/+1Car", languages: "Común/Dracónido", skills: "", tools: "", spells: "", extras: "Aliento de Dragón" },
     { name: "Duergar", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "Agrandar/Reducir Niv-3 car/sab/int, Invisibilidad Niv-5 car/sab int", extras: "" },
     { name: "Eladrin", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
     { name: "Elfo Astral", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "Luces danzantes, luz o llama sagrada car/int/sab", extras: "" },
     { name: "Elfo de los bosques", bonuses: "+2Des/+1Sab", languages: "Común/Élfico", skills: "Percepción", tools: "", spells: "", extras: "" },
     { name: "Elfo Drow (oscuro)", bonuses: "+2Des/+1Car", languages: "Común/Élfico", skills: "Percepción", tools: "", spells: "Luces danzantes car/int/sab, Fuego Feérico Niv-3 car/int/sab", extras: "" },
     { name: "Elfo Marino", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
+    { name: "Elfo pálido", bonuses: "+2Des/+1Sab", languages: "Común/Élfico", skills: "Percepción", tools: "", spells: "Luz sab, Dormir Niv-3 sab, Invisibilidad Niv-5 sab", extras: "" },
     { name: "Enano de las colinas", bonuses: "+2Con/+1Sab", languages: "Común/Enano", skills: "", tools: "Escoger: H. Armero/H. Cervecero/H. Albañil", spells: "", extras: "" },
     { name: "Enano de las Montañas", bonuses: "+2Con/+2Fue", languages: "Común/Enano", skills: "", tools: "Escoger: H. Armero/H. Cervecero/H. Albañil", spells: "", extras: "" },
     { name: "Enanos grises (Duergar)", bonuses: "+2Con/+1Fue", languages: "Común/Enano/infra común", skills: "", tools: "Escoger: H. Armero/H. Cervecero/H. Albañil", spells: "", extras: "" },
@@ -127,6 +130,7 @@
     { name: "Liebren", bonuses: "+2/+1", languages: "Común/+1", skills: "Percepción", tools: "", spells: "", extras: "" },
     { name: "Loxodonte", bonuses: "+2Con/+1Sab", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "" },
     { name: "Mediano Fornido", bonuses: "+2Dez/+1Car", languages: "Común/Mediano", skills: "", tools: "", spells: "", extras: "" },
+    { name: "Mediano Lotusden", bonuses: "+2Des/+1Sab", languages: "Común/Mediano", skills: "", tools: "", spells: "Saber druídico sab, Enredar Niv-3 sab, Crecimiento de espinas Niv-5 sab", extras: "" },
     { name: "Mediano Pies Ligeros", bonuses: "+2Dez/+1Con", languages: "Común/Mediano", skills: "", tools: "", spells: "", extras: "" },
     { name: "Medianos Fantasagaces", bonuses: "+2Dez/+1Sab", languages: "Común/Mediano", skills: "", tools: "", spells: "", extras: "" },
     { name: "Minotauro", bonuses: "+2/+1", languages: "Común/+1", skills: "", tools: "", spells: "", extras: "Cuernos" },
@@ -194,6 +198,7 @@
     { name: "Agente de una faccion (Con Religion)", languages: "+2/", skills: "Religion/Perpicacia", tools: "", equipment: "", extras: "" },
     { name: "Agente de una faccion (Con Supervivencia)", languages: "+2/", skills: "Supervivencia/Perpicacia", tools: "", equipment: "", extras: "" },
     { name: "Agente de una faccion (Con Trato con Animales)", languages: "+2/", skills: "Trato con animales/Perpicacia", tools: "", equipment: "", extras: "" },
+    { name: "Agente Volstrucker", languages: "+1/", skills: "Engañar/Sigilo", tools: "Útiles de envenenador", equipment: "Ropa común, capa negra con capucha, útiles de envenenador, bolsa con 10 po", extras: "" },
     { name: "Artesano de Clan", languages: "+1/", skills: "Perpicacia/Historia", tools: "H. Artesano", equipment: "H. Artesano", extras: "" },
     { name: "Artesano Gremial", languages: "+1/", skills: "Perpicacia/Persuacion", tools: "H. Artesano", equipment: "H. Artesano", extras: "" },
     { name: "Artista", languages: "", skills: "Acrobacias/Interpretacion", tools: "kit de Disfraz/Intrumento", equipment: "Instrumento", extras: "" },
@@ -210,12 +215,18 @@
     { name: "Caza Recompensas urbano (Con Persuacion y Sigilo)", languages: "", skills: "Persuacion/Sigilo", tools: "H. Ladron/Set de Juego", equipment: "", extras: "" },
     { name: "Charlatan", languages: "", skills: "Engañar/Juego de Manos", tools: "Kit de Disfraz/Kit de Falsificacion", equipment: "Kit de Disfraz, Dado Cargado o Mazo de cartas marcadas", extras: "" },
     { name: "Cortesano", languages: "+2/", skills: "Perpicacis/Persuacion", tools: "", equipment: "", extras: "" },
+    { name: "Criado entre gigantes", languages: "Gigante/+1", skills: "Intimidacion/Supervivencia", tools: "", equipment: "Mochila, ropa de viaje, piedra o ramita de tu hogar, bolsa con 10 po", extras: "" },
     { name: "Criminal", languages: "", skills: "Engaño/Sigilo", tools: "Set de Juego/H. Ladron", equipment: "Palanqueta", extras: "" },
     { name: "Ermitaño", languages: "+1/", skills: "Medicina/Religion", tools: "Kit de Herborista", equipment: "Kit de Herborista", extras: "" },
     { name: "Erudito", languages: "+2/", skills: "Arcanos/Historia", tools: "", equipment: "Tinta negra y pluma", extras: "" },
     { name: "Erudito Enclaustado (Con Arcanos)", languages: "+2/", skills: "Arcanos/Historia", tools: "", equipment: "Tinta negra y pluma", extras: "" },
     { name: "Erudito Enclaustado (Con Naturaleza)", languages: "+2/", skills: "Naturaleza/Historia", tools: "", equipment: "Tinta negra y pluma", extras: "" },
     { name: "Erudito Enclaustado (Con Religion)", languages: "+2/", skills: "Religion/Historia", tools: "", equipment: "Tinta negra y pluma", extras: "" },
+    { name: "Estudiante de Lorehold", languages: "+2/", skills: "Historia/Religion", tools: "", equipment: "Tinta, pluma, martillo, linterna con capucha, yesquero, uniforme, bolsa con 15 po", extras: "" },
+    { name: "Estudiante de Prismari", languages: "+1/", skills: "Acrobacias/Interpretacion", tools: "Un instrumento o herramientas de artesano", equipment: "Tinta, pluma, instrumento o herramientas, uniforme, bolsa con 10 po", extras: "" },
+    { name: "Estudiante de Quandrix", languages: "+1/", skills: "Arcanos/Naturaleza", tools: "Herramientas de artesano", equipment: "Tinta, pluma, ábaco, libro de teoría arcana, uniforme, bolsa con 15 po", extras: "" },
+    { name: "Estudiante de Silverquill", languages: "+2/", skills: "Intimidacion/Persuasion", tools: "", equipment: "Tinta, pluma, libro de poesía, uniforme, bolsa con 15 po", extras: "" },
+    { name: "Estudiante de Witherbloom", languages: "+1/", skills: "Naturaleza/Supervivencia", tools: "Útiles de herboristería", equipment: "Tinta, pluma, libro de plantas, olla de hierro, útiles de herboristería, uniforme, bolsa con 15 po", extras: "" },
     { name: "Forastero Errante", languages: "+1/", skills: "Perpicacia/Percepcion", tools: "Instrumento o Set de Juegos", equipment: "Instrumento o Set de Juegos", extras: "" },
     { name: "Guardia de la Ciudad", languages: "+2/", skills: "Atletismo/Perpicacia", tools: "", equipment: "", extras: "" },
     { name: "Guardia de la Ciudad (Variante Investigador)", languages: "+2/", skills: "Investigacion/Perpicacia", tools: "", equipment: "", extras: "" },
@@ -231,8 +242,11 @@
     { name: "Noble", languages: "+1/", skills: "Historia/Persuacion", tools: "Set de Juego", equipment: "", extras: "" },
     { name: "Noble Waterdeep", languages: "+1/", skills: "Historia/Persuacion", tools: "Set de Juego o Instrumento", equipment: "", extras: "" },
     { name: "Oriundo de la Luna", languages: "", skills: "Atletismo/Supervivencia", tools: "H. Navegante/Vehiculo Espacial", equipment: "", extras: "" },
+    { name: "Oriundo del Espacio Salvaje", languages: "", skills: "Atletismo/Supervivencia", tools: "Herramientas de navegante, vehículos espaciales", equipment: "Cabilla (garrote), ropa de viaje, gancho de escalada, cuerda de cáñamo, bolsa con 10 po", extras: "" },
     { name: "Salvaje", languages: "+1/", skills: "Atletismo/Supervivencia", tools: "Instrumento", equipment: "Baston, Trampa de Caza", extras: "" },
     { name: "Soldado", languages: "", skills: "Atletismo/Intimidacion", tools: "Set de Juego/Vehiculo (Terrestre)", equipment: "Daga, Dados o Naipes", extras: "" },
+    { name: "Sonriente (Grinner)", languages: "", skills: "Engañar/Interpretacion", tools: "Un instrumento, herramientas de ladrón", equipment: "Ropa fina, útiles de disfraz, instrumento, anillo de la sonrisa, herramientas de ladrón, bolsa con 15 po", extras: "" },
+    { name: "Tallador de runas", languages: "Gigante", skills: "Historia/Percepcion", tools: "Herramientas de artesano", equipment: "Herramientas de artesano, cuchillo pequeño, piedra de afilar, ropa común, bolsa con 10 po", extras: "" },
     { name: "Vagabundo Astral", languages: "+2/", skills: "Perspicacia/Religion", tools: "", equipment: "", extras: "" }
   ];
 
@@ -616,6 +630,24 @@
   const DARKVISION = { name: 'Visión en la oscuridad', text: 'Ves en luz tenue a 60 pies como si fuera luz brillante, y en la oscuridad como si fuera luz tenue. En la oscuridad no distinguís colores, solo tonos de gris.' };
   const FEY_ANCESTRY = { name: 'Linaje feérico', text: 'Tenés **ventaja** en las salvaciones para no quedar *hechizado*, y la magia no puede dormirte.' };
   const RACE_TRAITS = [
+    [/^drac[oó]nido rapaz/i, null, [
+      { ...DARKVISION, srd: false },
+      { srd: false, name: "Asalto vengativo", text: "Cuando una criatura a tu alcance te hace daño, podés usar tu reacción para atacarla con un arma. Una vez por descanso." },
+      { srd: false, name: "Arma de aliento", text: "Como los dracónidos, exhalás energía según tu ascendencia. Este linaje no tiene resistencia al daño." }
+    ]],
+    [/^drac[oó]nido sangredraco/i, null, [
+      { ...DARKVISION, srd: false },
+      { srd: false, name: "Presencia contundente", text: "Cuando hacés una prueba de Carisma (Intimidación o Persuasión), podés darte ventaja. Una vez por descanso." },
+      { srd: false, name: "Arma de aliento", text: "Como los dracónidos, exhalás energía según tu ascendencia. Este linaje no tiene resistencia al daño." }
+    ]],
+    [/^elfo p[aá]lido/i, null, [
+      { srd: false, name: "Sentido incisivo", text: "Ventaja en las pruebas de Inteligencia (Investigación) y Sabiduría (Perspicacia)." },
+      { srd: false, name: "Bendición de la Tejedora de la Luna", text: "Conocés Luz; a nivel 3 lanzás Dormir y a nivel 5 Invisibilidad (sobre vos), cada uno una vez por descanso largo." }
+    ]],
+    [/^mediano lotusden/i, null, [
+      { srd: false, name: "Hijo del bosque", text: "Conocés Saber druídico; a nivel 3 lanzás Enredar y a nivel 5 Crecimiento de espinas, cada uno una vez por descanso largo." },
+      { srd: false, name: "Paso del bosque", text: "No se te puede rastrear por medios no mágicos y el terreno difícil de plantas no mágicas no te frena." }
+    ]],
     [/^búhonido/i, null, [
       { ...DARKVISION, srd: false, text: DARKVISION.text.replace('60', '120') },
       { srd: false, name: 'Vuelo', text: 'Tenés velocidad de vuelo igual a la de caminar mientras no lleves armadura media ni pesada.' }
@@ -801,6 +833,16 @@
   };
 
   const BACKGROUND_FEATURES = {
+    "Oriundo del Espacio Salvaje": { name: "Adaptado al espacio", text: "Te da la dote **Duro**. Además te movés con soltura en gravedad cero." },
+    "Estudiante de Lorehold": { name: "Iniciado de Strixhaven", text: "Te da la dote **Iniciado de Strixhaven** (colegio Lorehold) y suma sus conjuros de colegio si lanzás conjuros." },
+    "Estudiante de Prismari": { name: "Iniciado de Strixhaven", text: "Te da la dote **Iniciado de Strixhaven** (colegio Prismari) y suma sus conjuros de colegio si lanzás conjuros." },
+    "Estudiante de Quandrix": { name: "Iniciado de Strixhaven", text: "Te da la dote **Iniciado de Strixhaven** (colegio Quandrix) y suma sus conjuros de colegio si lanzás conjuros." },
+    "Estudiante de Silverquill": { name: "Iniciado de Strixhaven", text: "Te da la dote **Iniciado de Strixhaven** (colegio Silverquill) y suma sus conjuros de colegio si lanzás conjuros." },
+    "Estudiante de Witherbloom": { name: "Iniciado de Strixhaven", text: "Te da la dote **Iniciado de Strixhaven** (colegio Witherbloom) y suma sus conjuros de colegio si lanzás conjuros." },
+    "Sonriente (Grinner)": { name: "Balada del bufón sonriente", text: "Conocés las canciones en clave de los Sonrientes: podés pedir refugio y ayuda a sus agentes." },
+    "Agente Volstrucker": { name: "Red de sombras", text: "Podés comunicarte y pedir apoyo a la red de agentes Volstrucker del Imperio Dwendaliano." },
+    "Criado entre gigantes": { name: "Golpe de los gigantes", text: "Te da la dote **Golpe de los gigantes**." },
+    "Tallador de runas": { name: "Formador de runas", text: "Te da la dote **Formador de runas**." },
     Acolito: { name: 'Refugio de los fieles', text: 'Tus compañeros y vos podés recibir curación y atención gratuitas en templos, santuarios u otros lugares de tu fe (los componentes materiales de los conjuros los pagan ustedes). Quienes comparten tu religión te ayudan con un estilo de vida modesto.' }
   };
 

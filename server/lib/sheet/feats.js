@@ -105,6 +105,16 @@
     ['runa-arana', 'Runa de Araña', 'celulas', '', ''],
     ['barista', 'Barista Cafeinómano', 'academia', '', ''],
     ['bestia-nocturna', 'Linaje de la Bestia Nocturna', 'academia', '', ''],
+    ["iniciado-strixhaven", "Iniciado de Strixhaven", "strixhaven", "", "Elegís colegio: dos trucos y un conjuro de nivel 1 de ese colegio. Lorehold: Luz, Llama sagrada o Taumaturgia + clérigo o mago. Prismari: Saeta de fuego, Prestidigitación o Rayo de escarcha + bardo o hechicero. Quandrix: Saber druídico, Orientación o Mano de mago + druida o mago. Silverquill: Llama sagrada, Taumaturgia o Burla cruel + bardo o clérigo. Witherbloom: Toque helado, Saber druídico o Piedad con los moribundos + druida o mago."],
+    ["mascota-strixhaven", "Mascota de Strixhaven", "strixhaven", "Nivel 4 e Iniciado de Strixhaven", "Invocás como ritual un familiar con forma de la mascota de tu colegio, puede atacar en tu lugar y podés intercambiar posiciones con él."],
+    ["golpe-gigantes", "Golpe de los gigantes", "gigantes", "Competencia con arma marcial o trasfondo Criado entre gigantes", "Elegís un golpe (nube, fuego, escarcha, colina, piedra o tormenta) que añade daño y un efecto a un ataque, tantas veces como tu competencia por descanso largo."],
+    ["formador-runas", "Formador de runas", "gigantes", "Lanzar conjuros o trasfondo Tallador de runas", "Aprendés Comprender idiomas y grabás runas (la mitad de tu competencia) que te dan conjuros de nivel 1; cada runa se puede invocar una vez sin gastar espacio."],
+    ["ascua-fuego", "Ascua del gigante de fuego", "gigantes", "Nivel 4 y Golpe de fuego", "+1 a FUE, CON o SAB, resistencia al fuego y podés cambiar un ataque por una explosión ígnea que además puede cegar.", ["FUE","CON","SAB"]],
+    ["furia-escarcha", "Furia del gigante de escarcha", "gigantes", "Nivel 4 y Golpe de escarcha", "+1 a FUE, CON o SAB, resistencia al frío y reacción helada contra quien te hiere, que puede frenarlo.", ["FUE","CON","SAB"]],
+    ["astucia-nubes", "Astucia del gigante de las nubes", "gigantes", "Nivel 4 y Golpe de nube", "+1 a FUE, CON o CAR; con tu reacción ganás resistencia a un golpe y te teletransportás 30 pies.", ["FUE","CON","CAR"]],
+    ["agudeza-piedra", "Agudeza del gigante de piedra", "gigantes", "Nivel 4 y Golpe de piedra", "+1 a FUE, CON o SAB, visión en la oscuridad y lanzás una roca como acción adicional que puede derribar.", ["FUE","CON","SAB"]],
+    ["alma-tormenta", "Alma del gigante de la tormenta", "gigantes", "Nivel 4 y Golpe de tormenta", "+1 a FUE, SAB o CAR; aura de viento y relámpagos que te protege y castiga a quienes empiezan su turno dentro.", ["FUE","SAB","CAR"]],
+    ["vigor-colina", "Vigor del gigante de las colinas", "gigantes", "Nivel 4 y Golpe de colina", "+1 a FUE, CON o SAB; evitás que te muevan o derriben y curás más al comer en un descanso corto.", ["FUE","CON","SAB"]],
     ['estilo-kaslana', 'Estilo Kaslana', 'academia', '', '']
   ];
 

@@ -424,5 +424,5 @@ test('rasgos por nivel y subclases (nivel 2+)', () => {
   // subclase de libro (solo nombre) y libros
   assert.equal(R.deriveSheet(ch(3, 'sombra'), {}).subclass, 'Camino de la Sombra');
   assert.ok(F.subclassesOf('Monje').some((s) => s.book === 'phb') && F.subclassesOf('Monje').some((s) => s.srd));
-  assert.ok(Object.values(F.SUBCLASSES).every((s) => ['srd51', 'phb', 'xanathar', 'tasha'].includes(s.book)));
+  assert.ok(Object.values(F.SUBCLASSES).every((s) => ['srd51', 'phb', 'xanathar', 'tasha', 'dmg', 'wildemount', 'gigantes'].includes(s.book)));
 });

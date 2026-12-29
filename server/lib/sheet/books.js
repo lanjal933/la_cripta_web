@@ -32,8 +32,13 @@
     { id: 'academia', name: 'Libro Oficial de la Academia de Héroes', kind: 'terceros', url: N20 + '706-academia-de-heroes-zafadm',
       note: 'Creación de Zafa en Nivel20.' },
     { id: 'cripta', name: 'Cripta20 Original', kind: 'propio', note: 'Contenido creado por La Cripta.' },
+    { id: 'dmg', name: 'Guía del Dungeon Master', kind: 'oficial', url: N20 + '26-guia-del-dungeon-master' },
+    { id: 'wildemount', name: 'Guía del explorador de Wildemount', kind: 'oficial', url: N20 + '106-guia-del-explorador-de-wildemount' },
+    { id: 'spelljammer', name: 'Spelljammer: Aventuras en el espacio', kind: 'oficial', url: N20 + '581-spelljammer-aventuras-en-el-espacio' },
+    { id: 'strixhaven', name: 'Strixhaven: un plan de estudios caótico', kind: 'oficial', url: N20 + '1237-strixhaven-un-plan-de-estudios-caotico' },
+    { id: 'gigantes', name: 'Bigby presenta: Gloria de los gigantes', kind: 'oficial', url: N20 + '973-bigby-presenta-gloria-de-los-gigantes' },
     { id: 'otros', name: 'Otros libros oficiales', kind: 'oficial',
-      note: 'Spelljammer, Ravnica, Strixhaven, Eberron, Theros, Dragonlance, Plane Shift y Mordenkainen: tomo de enemigos.' },
+      note: 'Ravnica, Eberron, Theros, Dragonlance, Plane Shift y Mordenkainen: tomo de enemigos.' },
     { id: 'homebrew', name: 'Homebrew de la comunidad', kind: 'terceros',
       note: 'Razas y variantes creadas por la comunidad (incluye las de Zafa) y la clase Pugilista.' }
   ];
@@ -69,9 +74,9 @@
     // Células Muertas
     'Decapitado': 'celulas', 'Cazador Cerúleo': 'celulas',
     // Otros oficiales: Spelljammer, Ravnica, Plane Shift, Tomo de enemigos
-    'Autognomo': 'otros', 'Elfo Astral': 'otros', 'Giff': 'otros', 'Hadozee': 'otros', 'Plasmoide': 'otros', 'Vedalken': 'otros',
-    'Búhonido': 'otros', 'Forjado de guerra': 'otros', 'Híbrido símico': 'otros', 'Kalashtar': 'otros', 'Kender': 'otros',
-    'Leonino': 'otros', 'Loxodonte': 'otros', 'Thri-kreen': 'otros',
+    'Autognomo': 'spelljammer', 'Elfo Astral': 'spelljammer', 'Giff': 'spelljammer', 'Hadozee': 'spelljammer', 'Plasmoide': 'spelljammer', 'Dracónido Rapaz': 'wildemount', 'Dracónido Sangredraco': 'wildemount', 'Elfo pálido': 'wildemount', 'Mediano Lotusden': 'wildemount', 'Vedalken': 'otros',
+    'Búhonido': 'strixhaven', 'Forjado de guerra': 'otros', 'Híbrido símico': 'otros', 'Kalashtar': 'otros', 'Kender': 'otros',
+    'Leonino': 'otros', 'Loxodonte': 'otros', 'Thri-kreen': 'spelljammer',
     'Aven (Cabeza de Búho)': 'otros', 'Aven (Cabeza de Halcón)': 'otros', 'Aven (Cabeza de Serpentario)': 'otros',
     'Tiefling Asmodeus': 'otros', 'Tiefling Baalzebul': 'otros', 'Tiefling Dispater': 'otros', 'Tiefling Fierna': 'otros',
     'Tiefling Glasya': 'otros', 'Tiefling Levintus': 'otros', 'Tiefling Mammon': 'otros', 'Tiefling Mefistofeles': 'otros',
@@ -94,7 +99,7 @@
     'Artesano de Clan': 'scag', 'Cortesano': 'scag', 'Guardia de la Ciudad': 'scag', 'Guardia de la Ciudad (Variante Investigador)': 'scag',
     'Mercenario Veterano': 'scag', 'Miembro de la Tribu Uthgardt': 'scag', 'Noble Waterdeep': 'scag',
     'Atormentado': 'vrgr', 'Investigador': 'vrgr',
-    'Vagabundo Astral': 'otros', 'Oriundo de la Luna': 'academia'
+    "Oriundo del Espacio Salvaje": 'spelljammer', "Estudiante de Lorehold": 'strixhaven', "Estudiante de Prismari": 'strixhaven', "Estudiante de Quandrix": 'strixhaven', "Estudiante de Silverquill": 'strixhaven', "Estudiante de Witherbloom": 'strixhaven', "Sonriente (Grinner)": 'wildemount', "Agente Volstrucker": 'wildemount', "Criado entre gigantes": 'gigantes', "Tallador de runas": 'gigantes', 'Vagabundo Astral': 'spelljammer', 'Oriundo de la Luna': 'academia'
   };
   const BACKGROUND_PREFIX = [
     ['Agente de una faccion', 'scag'], ['Caballero de la Orden', 'scag'], ['Caza Recompensas urbano', 'scag'],
