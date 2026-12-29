@@ -456,6 +456,7 @@
       guerra: 'divine-favor shield-of-faith, magic-weapon spiritual-weapon, crusaders-mantle spirit-guardians, freedom-of-movement stoneskin, flame-strike hold-monster',
       luz: 'burning-hands faerie-fire, flaming-sphere scorching-ray, daylight fireball, guardian-of-faith wall-of-fire, flame-strike scrying',
       naturaleza: 'animal-friendship speak-with-animals, barkskin spike-growth, plant-growth wind-wall, dominate-beast grasping-vine, insect-plague tree-stride',
+      muerte: 'false-life ray-of-sickness, blindness-deafness ray-of-enfeeblement, animate-dead vampiric-touch, blight death-ward, antilife-shell cloudkill',
       tempestad: 'fog-cloud thunderwave, gust-of-wind shatter, call-lightning sleet-storm, control-water ice-storm, destructive-wave insect-plague',
       forja: 'identify searing-smite, heat-metal magic-weapon, elemental-weapon protection-from-energy, fabricate wall-of-fire, animate-objects creation',
       tumba: 'bane false-life, gentle-repose ray-of-enfeeblement, revivify vampiric-touch, blight death-ward, antilife-shell raise-dead',
@@ -464,6 +465,7 @@
       paz: 'heroism sanctuary, aid warding-bond, beacon-of-hope sending, aura-of-purity resilient-sphere, greater-restoration telepathic-bond'
     },
     Paladin: {
+      rompejuramentos: 'hellish-rebuke inflict-wounds, crown-of-madness darkness, animate-dead bestow-curse, blight confusion, contagion dominate-person',
       devocion: 'protection-from-evil-and-good sanctuary, lesser-restoration zone-of-truth, beacon-of-hope dispel-magic, freedom-of-movement guardian-of-faith, commune flame-strike',
       antiguos: 'ensnaring-strike speak-with-animals, misty-step moonbeam, plant-growth protection-from-energy, ice-storm stoneskin, commune-with-nature tree-stride',
       venganza: 'bane hunters-mark, hold-person misty-step, haste protection-from-energy, banishment dimension-door, hold-monster scrying',
