@@ -5,7 +5,7 @@
     <script src="../js/core/shell.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Escribir en el blog - La Cripta</title>
+    <title>Escribir en la enciclopedia - La Cripta</title>
     <meta name="robots" content="noindex">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,18 +39,23 @@
     <main class="world-page camp-page">
         <header class="world-hero">
             <h1 class="world-hero__title">Escribir</h1>
-            <p class="world-hero__lede">Entradas en Markdown. Un borrador solo lo ves vos y la administración.</p>
+            <p class="world-hero__lede">Artículos en Markdown. Con [[Título]] enlazás a otro artículo, exista o no todavía.</p>
         </header>
         <div class="blog-root blog-root--wide">
             <p class="blog-note" id="status">Cargando…</p>
             <div id="editor" class="blog-editor" hidden>
                 <aside class="blog-list">
-                    <button type="button" class="btn-primary" id="newPost">Entrada nueva</button>
+                    <button type="button" class="btn-primary" id="newPost">Artículo nuevo</button>
                     <ul id="myPosts"></ul>
-                    <a class="blog-back" href="blog.html">Ver el blog</a>
+                    <a class="blog-back" id="seeAll" href="blog.html">Ver la enciclopedia</a>
                 </aside>
                 <form id="postForm" autocomplete="off">
                     <label>Título<input name="title" maxlength="140" required></label>
+                    <div class="wiki-fields">
+                        <label>Tipo<select name="kind"></select></label>
+                        <label>Forma parte de<select name="parentId"></select></label>
+                        <label>Año (para la cronología)<input name="year" type="number" step="1"></label>
+                    </div>
                     <label>Resumen (opcional)<input name="excerpt" maxlength="300"></label>
                     <label>Imagen de portada (opcional, enlace https://)<input name="cover" type="url" maxlength="500" placeholder="https://"></label>
                     <div class="blog-toolbar" role="toolbar" aria-label="Formato">
@@ -58,6 +63,7 @@
                         <button type="button" data-md="b"><b>N</b></button>
                         <button type="button" data-md="i"><i>C</i></button>
                         <button type="button" data-md="s"><s>T</s></button>
+                        <button type="button" data-md="wiki" title="Enlazar a otro artículo">[[ ]]</button>
                         <button type="button" data-md="link">Enlace</button>
                         <button type="button" data-md="img">Imagen</button>
                         <button type="button" data-md="ul">Lista</button>
@@ -71,6 +77,8 @@
                         <label>Texto<textarea name="body" rows="22" maxlength="40000" required></textarea></label>
                         <section aria-label="Vista previa"><span class="blog-split__label">Vista previa</span><div class="blog-prose" id="preview"></div></section>
                     </div>
+                    <label>Ficha de datos (una línea por dato, «Clave: valor»)<textarea name="facts" rows="5"></textarea></label>
+                    <label>Secreto, solo para quienes dirigen (opcional)<textarea name="secret" rows="5" maxlength="40000"></textarea></label>
                     <p class="blog-note" id="state"></p>
                     <div class="blog-buttons">
                         <button type="button" class="btn-secondary" data-save="draft">Guardar borrador</button>
@@ -87,6 +95,7 @@
     <script src="../js/api-client.js"></script>
     <script src="../js/core/cripta-ui.js"></script>
     <script src="../js/character/markdown.js"></script>
+    <script src="../js/wiki.js"></script>
     <script src="../js/blog-editor.js"></script>
 </body>
 </html>

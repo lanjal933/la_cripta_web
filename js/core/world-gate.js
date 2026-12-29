@@ -15,8 +15,8 @@
   var CACHE = 'criptaWorld';
   var GATED = ['npcs', 'market', 'mercado'];
   // Páginas de la sección La Cripta: llevan la barra secundaria
-  var SECTION = ['cripta', 'sala', 'lore', 'mapa', 'mapa-interactivo', 'ciudades', 'ciudades-new', 'ciudad', 'npcs', 'facciones', 'ubicaciones', 'aventuras', 'aventura-play', 'contrahechizo', 'eventos', 'mercado', 'market'];
-  var SUBNAV = [['cripta.html', 'Inicio', ['cripta']], ['lore.html', 'Lore', ['lore']], ['mapa-interactivo.html', 'Mapa', ['mapa', 'mapa-interactivo']],
+  var SECTION = ['cripta', 'sala', 'lore', 'mapa', 'mapa-interactivo', 'ciudades', 'ciudades-new', 'ciudad', 'npcs', 'facciones', 'ubicaciones', 'aventuras', 'aventura-play', 'contrahechizo', 'eventos', 'mercado', 'market', 'blog'];
+  var SUBNAV = [['cripta.html', 'Inicio', ['cripta']], ['lore.html', 'Lore', ['lore']], ['blog.html', 'Enciclopedia', ['blog']], ['mapa-interactivo.html', 'Mapa', ['mapa', 'mapa-interactivo']],
     ['ciudades.html', 'Ciudades', ['ciudades', 'ciudades-new', 'ciudad']], ['ubicaciones.html', 'Ubicaciones', ['ubicaciones']], ['mercado.html', 'Mercado', ['mercado', 'market']], ['npcs.html', 'NPCs', ['npcs']], ['facciones.html', 'Facciones', ['facciones']],
     ['aventuras.html', 'Juegos', ['aventuras', 'aventura-play', 'contrahechizo', 'eventos', 'sala']]];
 
@@ -82,6 +82,7 @@
   // Barra secundaria de La Cripta: segunda fila de la barra fija
   function addSubnav() {
     if (SECTION.indexOf(page) === -1 || document.getElementById('criptaSubnav')) return;
+    if (page === 'blog' && /[?&]c=/.test(location.search)) return; // enciclopedia de una comunidad: no es La Cripta
     var nav = document.querySelector('body > nav.fixed') || document.querySelector('body > nav');
     if (!nav) return;
     var bar = document.createElement('div');

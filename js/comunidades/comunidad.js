@@ -562,6 +562,16 @@
       ${m.canDelete ? `<div class="com-row">${btn('delscene', 'Dejar de compartir', { id: m.id }, 'com-link')}</div>` : ''}`);
   }
 
+  // La enciclopedia de la comunidad vive en su propia página; acá, lo último y las puertas
+  function worldPanel() {
+    const link = (page, extra = '') => `${page}?c=${enc(slug)}${extra}`;
+    const arts = data.world?.articles || [];
+    const last = arts.filter((a) => a.published).sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt))).slice(0, 6);
+    return panel('worldTitle', 'Mundo', `<p class="craft-hint">Lugares, personajes, facciones e historias de la comunidad, enlazados entre sí. Los DMs pueden guardar secretos que los jugadores no ven.</p>`
+      + (last.length ? list(last.map((a) => `<li><a href="${esc(link('blog.html', `&p=${enc(a.slug)}`))}">${esc(a.title)}</a><span>${esc(a.excerpt || '')}</span></li>`)) : empty('El mundo está en blanco', 'Todavía no hay artículos publicados.'))
+      + `<div class="craft-actions"><a class="btn-primary" href="${link('blog.html')}">Abrir la enciclopedia${arts.length ? ` (${arts.length})` : ''}</a>${is('DM') ? `<a class="btn-secondary" href="${link('blog-editor.html')}">Escribir un artículo</a>` : ''}</div>`);
+  }
+
   const TABS = {
     inicio: ['Inicio', () => nextUp() + about()
       + panel('heroesTitle', 'Personajes', charCards(data.roster.items, 'Todavía no hay personajes aprobados. El tuyo puede ser el primero.') + (data.roster.total > data.roster.items.length ? more('personajes', `Ver los ${data.roster.total}`) : more('personajes', 'Buscar personajes')))
@@ -569,6 +579,7 @@
     personajes: ['Personajes', () => (data.pending?.length ? panel('revTitle', `Por revisar (${data.pending.length})`, results('pending')) : '') + roster() + myCharacters()],
     campanias: ['Campañas', () => panel('camTitle', 'Campañas', (data.camps.length > 6 ? toolbar('camps', 'Buscar campaña o DM') : '') + results('camps') + (is('DM') ? newCampaign() : ''))],
     expediciones: ['Expediciones', () => panel('expTitle', 'Expediciones', agenda() + (is('DM') ? newExpedition() : ''))],
+    mundo: ['Mundo', worldPanel],
     escenas: ['Escenas', scenesPanel, 'DM'],
     miembros: ['Miembros', peoplePanel],
     administrar: ['Administrar', admin, 'ADMIN']
@@ -628,19 +639,20 @@
       return;
     }
     try {
-      const [chars, exps, roster, camps, pending, discord, invites, members, plan, me] = await Promise.all([
+      const [chars, exps, roster, camps, pending, discord, invites, members, plan, me, world] = await Promise.all([
         apiClient.listCharacters(), api('/expeditions?scope=upcoming'), api(`${path}/characters?limit=8`), api(`${path}/campaigns`),
         is('DM') ? api('/characters/review/pending') : null,
         is('ADMIN') ? api(`${path}/discord`).catch(() => null) : null,
         is('ADMIN') ? api(`${path}/invites`).catch(() => null) : null,
         api(`${path}/members?limit=1`).catch(() => null),
         is('ADMIN') ? api(`${path}/plan`).catch(() => null) : null,
-        is('ADMIN') ? CriptaUI.getMe().catch(() => null) : null
+        is('ADMIN') ? CriptaUI.getMe().catch(() => null) : null,
+        apiClient.get(`/blog/index?community=${enc(slug)}`).catch(() => null)
       ]);
       mine = chars.filter((c) => c.community?.slug === slug);
       expeditions = exps;
       const people = members?.counts ? Object.values(members.counts).reduce((a, b) => a + b, 0) : null;
-      data = { exps, roster, camps, pending, discord, invites, people, plan, platformAdmin: me?.role === 'ADMIN', when: data.when, onlyMine: data.onlyMine };
+      data = { world, exps, roster, camps, pending, discord, invites, people, plan, platformAdmin: me?.role === 'ADMIN', when: data.when, onlyMine: data.onlyMine };
       if (data.when === 'past') data.past = await api('/expeditions?scope=past');
       show(tab);
     } catch (e) { fail(e.message, true); }
