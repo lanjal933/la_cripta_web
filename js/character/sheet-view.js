@@ -119,17 +119,17 @@
       const num = (n) => n.toLocaleString('es-AR');
       return `<div class="lvl-progress">
       <div class="lvl-progress__bar" role="progressbar" aria-label="XP para el nivel ${c.level + 1}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(c.xp, goal)}"><span style="width:${Math.min(100, (c.xp / goal) * 100)}%"></span></div>
-      <p class="lvl-progress__note">Nivel ${c.level + 1}: ${num(c.xp)}/${num(goal)} XP · podés subir igual aunque no llegues${isOwner() && canEditBuild() ? ' · <button type="button" class="underline text-violet-soft" data-add-xp>Anotar XP</button>' : ''}</p>
+      <p class="lvl-progress__note"><strong>Nivel actual: ${c.level}</strong> · Para el ${c.level + 1}: ${num(c.xp)}/${num(goal)} XP · podés subir igual aunque no llegues${isOwner() && canEditBuild() ? ' · <button type="button" class="underline text-violet-soft" data-add-xp>Anotar XP</button>' : ''}</p>
     </div>`;
     }
     if (!controlled(c.mode) || !up) return '';
     if (!up.next) return '<p class="lvl-progress__note">Nivel máximo del servidor.</p>';
     const pct = Math.min(100, up.next.xp ? (c.xp / up.next.xp) * 100 : 100);
-    const cost = up.next.tokens ? `cuesta ${up.next.tokens} ${up.next.tokens === 1 ? 'ficha semanal' : 'fichas semanales'}` : 'sin costo de fichas';
+    const cost = up.next.tokens ? ` y ${up.next.tokens} ${up.next.tokens === 1 ? 'ficha semanal' : 'fichas semanales'}` : ' (sin costo de fichas)';
     const missing = up.ok ? '' : ` · ${up.reason.replace(/^Para el nivel \d+ /, '')}`;
     return `<div class="lvl-progress">
       <div class="lvl-progress__bar" role="progressbar" aria-label="XP para el nivel ${up.next.level}" aria-valuemin="0" aria-valuemax="${up.next.xp}" aria-valuenow="${Math.min(c.xp, up.next.xp)}"><span style="width:${pct}%"></span></div>
-      <p class="lvl-progress__note">Nivel ${up.next.level} (tier ${esc(up.next.tier)}): ${c.xp}/${up.next.xp} XP · ${cost}${esc(missing)}</p>
+      <p class="lvl-progress__note"><strong>Nivel actual: ${c.level}</strong> · Para subir al ${up.next.level} (tier ${esc(up.next.tier)}): ${c.xp}/${up.next.xp} XP${cost}${esc(missing)}</p>
     </div>`;
   }
   // ─────────────── Residencia y alistamiento ───────────────
