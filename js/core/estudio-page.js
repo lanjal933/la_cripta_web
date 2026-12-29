@@ -70,6 +70,7 @@
       const out = await apiClient.post('/patreon/link', { code: q.get('code'), state: q.get('state') });
       // La conexión de una comunidad vuelve a su pantalla
       if (out.community) return location.replace(`comunidad.html?c=${encodeURIComponent(out.community)}`);
+      if (out.back === 'plan') return location.replace('mi-plan.html');
       state = { ...state, ...out };
       $('linkMsg').textContent = out.tier ? `Listo: ya tenés ${S.PLANS[out.tier].name}.` : 'Patreon conectado, pero no encontramos un pago activo de Plus o Plus King.';
     } catch (err) { $('linkMsg').textContent = err.status === 401 ? 'Iniciá sesión y tocá «Conectar Patreon» otra vez.' : err.message; }

@@ -41,7 +41,7 @@
     'admin.source.create': 'Fuente registrada', 'admin.source.update': 'Fuente modificada', 'admin.source.status': 'Estado de una fuente',
     'admin.creature.review': 'Revisión de criatura', 'admin.creature.restore': 'Criatura global restaurada', 'campaign.creature.restore': 'Criatura restaurada'
   };
-  const TABS = [['resumen', 'Resumen'], ['roles', 'Gestión de roles'], ['auditoria', 'Auditoría'], ['campanas', 'Campañas'], ['biblioteca', 'Biblioteca global'], ['revision', 'Revisión'], ['fuentes', 'Fuentes y licencias'], ['libros', 'Libros'], ['resenas', 'Reseñas']];
+  const TABS = [['resumen', 'Resumen'], ['roles', 'Gestión de roles'], ['auditoria', 'Auditoría'], ['campanas', 'Campañas'], ['biblioteca', 'Biblioteca global'], ['revision', 'Revisión'], ['fuentes', 'Fuentes y licencias'], ['libros', 'Libros'], ['resenas', 'Reseñas'], ['planes', 'Planes']];
 
   let me = null;
   let summary = null;
@@ -98,7 +98,57 @@
     const pane = old.cloneNode(false);
     old.replaceWith(pane);
     pane.setAttribute('aria-labelledby', `admTab-${id}`);
-    ({ resumen: renderSummary, roles: renderRoles, auditoria: renderAudit, campanas: renderCampaigns, biblioteca: renderLibrary, revision: renderReview, fuentes: renderSources, libros: renderBooks, resenas: renderReviews })[id](pane);
+    ({ resumen: renderSummary, roles: renderRoles, auditoria: renderAudit, campanas: renderCampaigns, biblioteca: renderLibrary, revision: renderReview, fuentes: renderSources, libros: renderBooks, resenas: renderReviews, planes: renderPlans })[id](pane);
+  }
+
+  // ─────────────── Planes del Panteón (Patreon) ───────────────
+
+  async function renderPlans(pane) {
+    pane.innerHTML = '<p class="camp-empty" role="status">Cargando…</p>';
+    const paint = async () => {
+      let o;
+      try { o = await api.get('/admin/pantheon'); } catch (e) { pane.innerHTML = `<p class="camp-empty camp-empty--error" role="alert">${esc(errText(e))}</p>`; return; }
+      const pending = o.deliveries.filter((d) => !d.manualDoneAt);
+      const gained = (g) => [[g.blines, 'blines'], [g.xp, 'XP'], [g.tokens, 'fichas'], [g.vaultKeys, 'llave de bóveda']].filter(([n]) => n > 0).map(([n, l]) => `+${n} ${l}`).join(' · ') || 'ya entregado a mano';
+      const delivery = (d) => `<article class="review-card"><header><strong>${esc(d.username)} · ${esc(d.character || '—')} (${esc(d.shortId || '—')})</strong><time>${fmt(d.createdAt)}</time></header>
+        <p>${esc(d.planName)}${d.note ? ` (${esc(d.note)})` : ''}: ${gained(d.grant)}${d.potion ? ` · ${esc(d.potion)}` : ''}${d.gift ? ` · ${esc(d.gift)}` : ''}</p>
+        ${d.manual.length && !d.manualDoneAt ? `<ul>${d.manual.map((m) => `<li>${esc(m)}</li>`).join('')}</ul><button type="button" class="camp-btn" data-done="${esc(d.id)}">Marcar entregado</button>` : ''}</article>`;
+      const subscriber = (u) => `<article class="review-card"><header><strong>${esc(u.username)} · ${esc(u.planName)}</strong><time>${u.active ? 'hasta' : 'venció'} ${day(u.until)}</time></header>
+        <p>${u.terms ? 'Aceptó los términos' : 'Falta que acepte los términos'}</p>
+        <label>Personaje <select data-user="${esc(u.id)}"><option value="">Sin elegir</option>${u.characters.map((c) => `<option value="${esc(c.id)}" ${c.id === u.characterId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label></article>`;
+      pane.innerHTML = `<h2 class="camp-h2">Dar un plan a mano</h2>
+        <p class="camp-hint">Para quien paga por otra plataforma. Da un mes, con los mismos premios que Patreon.</p>
+        <form id="admGrant"><label>ID del personaje <input name="character" placeholder="CR-XXXXXX" required></label>
+          <label>Plan <select name="plan"><option value="mision">Plateado</option><option value="ejercito">Dorado</option><option value="region">Esmeralda</option></select></label>
+          <label>Por dónde pagó <input name="note" maxlength="60" placeholder="PayPal, Mercado Pago…"></label>
+          <button type="submit" class="camp-btn">Dar un mes</button></form>
+        <h2 class="camp-h2">Falta entregar a mano (${pending.length})</h2>${pending.map(delivery).join('') || '<p class="camp-empty">Nada pendiente.</p>'}
+        <h2 class="camp-h2">Suscriptores (${o.subscribers.length})</h2>${o.subscribers.map(subscriber).join('') || '<p class="camp-empty">Todavía nadie conectó un plan.</p>'}
+        <h2 class="camp-h2">Entregas recientes</h2>${o.deliveries.filter((d) => d.manualDoneAt).map(delivery).join('') || '<p class="camp-empty">Sin entregas.</p>'}`;
+    };
+    pane.addEventListener('submit', async (e) => {
+      if (e.target.id !== 'admGrant') return;
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      const plan = e.target.plan.selectedOptions[0].textContent;
+      if (!await confirm({ title: `¿Dar un mes de ${plan}?`, body: `Al personaje ${data.character.toUpperCase()}. Los premios se entregan en el momento.` })) return;
+      try { const r = await api.post('/admin/pantheon/grant', data); toast(`${r.planName} para ${r.character} hasta el ${day(r.until)}.`); await paint(); }
+      catch (err) { toast(errText(err), 'error'); }
+    });
+    pane.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-done]');
+      if (!b) return;
+      b.disabled = true;
+      try { await api.post(`/admin/pantheon/deliveries/${encodeURIComponent(b.dataset.done)}/done`, {}); await paint(); }
+      catch (err) { toast(errText(err), 'error'); b.disabled = false; }
+    });
+    pane.addEventListener('change', async (e) => {
+      const select = e.target.closest('[data-user]');
+      if (!select || !select.value) return;
+      try { await api.post(`/admin/pantheon/users/${encodeURIComponent(select.dataset.user)}/character`, { characterId: select.value }); toast('Personaje guardado.'); await paint(); }
+      catch (err) { toast(errText(err), 'error'); }
+    });
+    await paint();
   }
 
   // ─────────────── Reseñas ───────────────
