@@ -102,9 +102,9 @@ body.mesa-body .rt-die.is-drop { opacity: .4; text-decoration: line-through; }
 .mesa-dlg:has(.photo__stock) { overflow-x: hidden; }
 
 /* Aviso propio dentro del registro de tiradas: chico y sin competir con las tiradas */
-.roll-ad { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 12px; border: 1px dashed rgba(164, 139, 255, 0.45); border-radius: 10px; font-size: 0.85rem; }
-.roll-ad small { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
-.roll-ad p { flex: 1; min-width: 180px; margin: 0; }
+.roll-aviso { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 8px 12px; border: 1px dashed rgba(164, 139, 255, 0.45); border-radius: 10px; font-size: 0.85rem; }
+.roll-aviso small { font-size: 0.65rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
+.roll-aviso p { flex: 1; min-width: 180px; margin: 0; }
 
 /* Fondo de la campaña (lo elige el DM). El color se oscurece siempre para que el texto claro se lea. */
 body.mesa-body.camp-skin :is(.mesa-history, .mesa-tray), .look__preview.camp-skin {

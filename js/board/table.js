@@ -39,11 +39,11 @@
     panel.querySelector('[data-mesa]').href = `mesa.html?c=${encodeURIComponent(api.code)}`;
     panel.querySelector('[data-close]').addEventListener('click', () => { closedByHand = true; toggleDice(false); });
     panel.addEventListener('change', (e) => { const k = e.target.dataset.o; if (k) dice[k] = e.target.value; });
-    panel.addEventListener('click', (e) => { const b = e.target.closest('[data-die]'); if (b) roll(Number(b.dataset.die)); });
+    panel.addEventListener('click', (e) => { if (e.target.closest('[data-share]')) return window.MesaAvisos.share(toast); const b = e.target.closest('[data-die]'); if (b) roll(Number(b.dataset.die)); });
   }
 
   const line = (r) => `<li><span>${esc(r.character?.name || r.user || '')}${r.label ? ` · ${esc(r.label)}` : ''}<small>${esc(r.formula)}${r.visibility !== 'PUBLICA' ? ' · privada' : ''}</small></span><b>${r.context?.voided ? '<s>' : ''}${num(r.total)}${r.context?.voided ? '</s>' : ''}</b></li>`;
-  const paintLog = () => { if (panel) panel.querySelector('.dice__log').innerHTML = rolls.slice(0, 12).map(line).join('') || '<li><span><small>Todavía no hay tiradas.</small></span></li>'; };
+  const paintLog = () => { if (panel) panel.querySelector('.dice__log').innerHTML = (rolls.length ? window.MesaAvisos.html(rolls, line, styles) : '<li><span><small>Todavía no hay tiradas.</small></span></li>'); };
 
   function paintWho() {
     const select = panel.querySelector('[data-o="linkId"]');
@@ -65,13 +65,14 @@
     if (!show) return;
     paintWho();
     load3d();
-    try { rolls = await apiClient.get(`${rollsUrl()}?limit=12`); } catch (e) { toast(e.message); }
+    try { rolls = await apiClient.get(`${rollsUrl()}?limit=50`); } catch (e) { toast(e.message); }
+    if (!styles) await loadStyles(); // hacen falta para saber si la mesa tiene Plus
     paintLog();
   }
 
   function addRoll(r) {
     if (!panel) return;
-    rolls = [r, ...rolls.filter((x) => x.id !== r.id)].slice(0, 12);
+    rolls = [r, ...rolls.filter((x) => x.id !== r.id)].slice(0, 200);
     paintLog();
   }
 
@@ -87,10 +88,11 @@
 
   // Los dados de cada persona, con su personalización
   let styles = null;
+  async function loadStyles() {
+    try { styles = Object.fromEntries((await apiClient.get(`/campaigns/${encodeURIComponent(api.code)}/styles`)).users.map((u) => [u.id, u])); } catch { styles = {}; }
+  }
   async function styleOf(userId) {
-    if (!styles?.[userId]) {
-      try { styles = Object.fromEntries((await apiClient.get(`/campaigns/${encodeURIComponent(api.code)}/styles`)).users.map((u) => [u.id, u])); } catch { styles = {}; }
-    }
+    if (!styles?.[userId]) await loadStyles();
     return styles[userId] || {};
   }
 

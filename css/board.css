@@ -193,6 +193,10 @@ button { cursor: pointer; }
 .dice__log, .bag { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .dice__log li, .bag li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 8px; background: var(--panel-2); border-radius: 8px; }
 .dice__log small, .bag small { display: block; color: var(--ink-2); font-size: 11px; }
+.dice__log li.roll-aviso { flex-wrap: wrap; justify-content: flex-start; gap: 2px 8px; background: none; border: 1px dashed rgba(164, 139, 255, 0.45); font-size: 12px; }
+.roll-aviso small { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+.roll-aviso p { width: 100%; margin: 0; }
+.roll-aviso .mesa-link { background: none; border: 0; padding: 0; color: #a48bff; font: inherit; text-decoration: underline; cursor: pointer; }
 .bag { max-height: 40vh; overflow-y: auto; margin-bottom: 10px; }
 .load { display: grid; gap: 6px; margin-bottom: 10px; }
 .load i { display: block; height: 8px; background: var(--panel-2); border-radius: 8px; overflow: hidden; }
