@@ -334,6 +334,7 @@
         toast('Subclase elegida');
       } catch (err) { toast(err.message, 'error'); }
     });
+    return dlg;
   }
 
   async function openClassOptionsDialog() {
@@ -477,7 +478,9 @@
       derive();
       renderAll(true);
       toast(`¡${c.name} subió a nivel ${character.level}!${d.multiclass ? ` ${d.classLabel}.` : ''}`);
-      if (d?.subclassChoice?.pending) openSubclassDialog();
+      // Primero la subclase (puede ampliar la lista de conjuros) y después los conjuros nuevos
+      if (d?.subclassChoice?.pending) (await openSubclassDialog())?.addEventListener('close', () => openLearnDialog());
+      else openLearnDialog();
     } catch (e) {
       toast(e.message, 'error');
       btn.disabled = false;
@@ -1011,6 +1014,95 @@
     };
   }
 
+  // ── Conjuros ganados al subir de nivel ──
+  // Lo pendiente se calcula (límite de la clase menos lo que ya tiene): si se cierra la ventana no se
+  // pierde nada y se pueden elegir después desde "Disponibles".
+  const canLearn = () => canPrepare() && !!d.spellcasting && !!character.sheet?.build;
+
+  function pendingPicks(cc) {
+    const sp = buildOf(cc).spells || {};
+    const lim = cc?.limits || {};
+    const free = (max, list) => (canLearn() ? Math.max(0, (max || 0) - (list?.length || 0)) : 0);
+    return {
+      cantrips: free(lim.cantrips, sp.cantrips),
+      spells: lim.spellbook ? free(lim.spellbook, sp.spellbook) : free(lim.known, sp.known)
+    };
+  }
+
+  /** Lo que esta clase puede elegir gratis ahora mismo. */
+  function learnable(cc) {
+    const pend = pendingPicks(cc);
+    if (!pend.cantrips && !pend.spells) return [];
+    const mine = new Set(d.spellcasting.byLevel.flatMap((g) => g.spells.map((s) => s.id)));
+    const tashaOn = !enabledBooks || enabledBooks.has('tasha');
+    return R.classSpells(cc.classKey, buildOf(cc).subclass).filter((s) => !mine.has(s.id) && spellBookOk(s) && (tashaOn || !s.optional)
+      && (s.level === 0 ? pend.cantrips > 0 : pend.spells > 0 && s.level <= cc.limits.maxLevel));
+  }
+
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const pendingText = (p) => [p.cantrips && plural(p.cantrips, 'truco', 'trucos'), p.spells && plural(p.spells, 'conjuro', 'conjuros')].filter(Boolean).join(' y ');
+
+  async function learnSpells(spells, classKey) {
+    const updated = await apiClient.post(`/characters/${encodeURIComponent(character.shortId)}/learn`, { spells, classKey });
+    character = { ...character, ...updated };
+    derive();
+    renderAll(true);
+    toast(spells.length === 1 ? 'Conjuro aprendido' : `Aprendiste ${spells.length} conjuros`);
+  }
+
+  function openLearnDialog(classKey) {
+    if (!canLearn()) return;
+    const cc = classKey ? casterOf(classKey) : casterList().find((c) => learnable(c).length);
+    const options = cc ? learnable(cc) : [];
+    if (!options.length) return;
+    const pend = pendingPicks(cc);
+    const levels = [...new Set(options.map((s) => s.level))].sort((a, b) => a - b);
+    const item = (s) => `<label class="flex gap-2 items-start rounded border border-violet-primary/20 px-3 py-2 cursor-pointer" data-name="${esc(R.norm(s.name))}">
+        <input type="checkbox" name="spell" value="${esc(s.id)}" data-level="${s.level}" class="mt-1">
+        <span><span class="text-white-warm">${esc(s.name)}</span> <span class="text-sm text-silver-muted">${esc(s.school)}</span><span class="block text-sm text-silver-soft">${esc(s.text || '')}</span></span>
+      </label>`;
+    const dlg = openDialog(`
+      <form class="ficha-dialog__form" data-learn-form>
+        <header class="ficha-dialog__head"><h2>Conjuros nuevos${casterList().length > 1 ? ` · ${esc(cc.className)}` : ''}</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
+        <div class="ficha-dialog__body">
+          <p class="text-sm text-silver-soft">Tenés ${esc(pendingText(pend))} gratis para elegir. Si cerrás esta ventana, los encontrás en Hechizos → Disponibles.</p>
+          ${canEditBuild() ? '' : '<p class="text-sm text-silver-muted">Una vez aprendidos no se cambian.</p>'}
+          <label class="search"><span class="sr-only">Buscar conjuro</span><input type="search" class="ficha-field" data-learn-q placeholder="Buscar por nombre…"></label>
+          ${levels.map((l) => `<fieldset><legend>${l ? `Nivel ${l}` : 'Trucos'}</legend><div class="grid gap-2">${options.filter((s) => s.level === l).sort((a, b) => a.name.localeCompare(b.name, 'es')).map(item).join('')}</div></fieldset>`).join('')}
+        </div>
+        <footer class="ficha-dialog__foot" style="flex-wrap:wrap"><span class="ficha-note" style="flex-basis:100%" data-learn-count aria-live="polite"></span><button type="button" class="btn-secondary" data-close>Más tarde</button><button type="submit" class="btn-primary" disabled>Aprender</button></footer>
+      </form>`);
+    const form = dlg.querySelector('[data-learn-form]');
+    const boxes = [...form.querySelectorAll('input[name="spell"]')];
+    const sync = () => {
+      const on = boxes.filter((b) => b.checked);
+      const cantrips = on.filter((b) => b.dataset.level === '0').length;
+      const spells = on.length - cantrips;
+      // Al llegar al cupo se bloquean las demás casillas
+      for (const b of boxes) b.disabled = !b.checked && (b.dataset.level === '0' ? cantrips >= pend.cantrips : spells >= pend.spells);
+      form.querySelector('[data-learn-count]').textContent = [pend.cantrips && `Trucos ${cantrips}/${pend.cantrips}`, pend.spells && `Conjuros ${spells}/${pend.spells}`].filter(Boolean).join(' · ');
+      form.querySelector('[type="submit"]').disabled = !on.length;
+    };
+    form.addEventListener('change', sync);
+    form.addEventListener('input', (e) => {
+      if (!e.target.matches('[data-learn-q]')) return;
+      const q = R.norm(e.target.value);
+      for (const label of form.querySelectorAll('label[data-name]')) label.hidden = !!q && !label.dataset.name.includes(q);
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const picks = boxes.filter((b) => b.checked).map((b) => b.value);
+      if (!picks.length) return;
+      const btn = form.querySelector('[type="submit"]');
+      btn.disabled = true;
+      try {
+        await learnSpells(picks, cc.classKey);
+        dlg.close();
+      } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
+    });
+    sync();
+  }
+
   /** 'prep+' o 'prep-' si el conjuro se puede preparar o despreparar; null si no corresponde. */
   function prepareOp(s) {
     if (!canPrepare() || !d.spellcasting || !s.level || s.always || s.racial || s.racialUnlock) return null;
@@ -1028,8 +1120,11 @@
     if (!d.spellcasting || s.always || s.racial) return [];
     const prep = prepareOp(s);
     const prepOps = prep ? [[prep, prep === 'prep-' ? 'Despreparar' : 'Preparar']] : [];
-    // Con el personaje aprobado lo único que se cambia son los preparados.
-    if (!canEditBuild()) return prepOps;
+    // Con el personaje aprobado solo se cambian los preparados y se eligen los conjuros pendientes.
+    if (!canEditBuild()) {
+      const cc = activeCaster();
+      return !s.mine && learnable(cc).some((x) => x.id === s.id) ? [...prepOps, ['learn', 'Aprender gratis']] : prepOps;
+    }
     const owner = spellOwner(s);
     const lim = owner.limits;
     const inClass = () => R.classSpells(owner.classKey, buildOf(owner).subclass).some((x) => x.id === s.id && (!x.optional || !enabledBooks || enabledBooks.has('tasha')));
@@ -1047,6 +1142,7 @@
 
   async function applySpellOp(id, op) {
     if (op === 'prep+' || op === 'prep-') return setPrepared(id, op === 'prep+');
+    if (op === 'learn') return learnSpells([id], activeCaster().classKey).catch((e) => toast(e.message, 'error'));
     const b = character.sheet.build;
     const spell = spellCollections().todos.find((x) => x.id === id) || { id };
     const owner = spellOwner(spell);
@@ -1234,6 +1330,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h2 class="!mb-0">Listado de conjuros</h2><span id="spellCount" class="text-sm text-silver-muted"></span>
         </div>
+        ${casters.filter((c) => learnable(c).length).map((c) => `<p class="text-sm text-silver-soft mb-2">Te ${pendingPicks(c).cantrips + pendingPicks(c).spells === 1 ? 'queda' : 'quedan'} <strong>${esc(pendingText(pendingPicks(c)))}</strong> gratis${casters.length > 1 ? ` de ${esc(c.className)}` : ''} por elegir. <button type="button" class="btn-primary !py-1 !px-3 text-sm" data-learn="${esc(c.classKey)}">Elegir ahora</button></p>`).join('')}
         <div class="subtabs" role="group" aria-label="Qué conjuros mostrar">${SPELL_VIEWS.map(([k, l]) => `<button type="button" class="chip" data-spell-view="${k}" aria-pressed="${spellView === k}">${l} <span class="chip__n">${cols[k].length}</span></button>`).join('')}</div>
         <div class="spell-filters">
           <label class="search grow"><span class="sr-only">Buscar conjuro</span><input type="search" class="ficha-field" data-spell-filter="q" placeholder="Buscar por nombre o efecto…" value="${esc(spellFilter.q)}"></label>
@@ -2008,6 +2105,8 @@
       if (e.target.closest('[data-pick-subclass]')) return openSubclassDialog();
       if (e.target.closest('[data-feats]')) return openFeatDialog();
       if (e.target.closest('[data-class-options]')) return openClassOptionsDialog();
+      const ln = e.target.closest('[data-learn]');
+      if (ln) return openLearnDialog(ln.dataset.learn);
       const lu = e.target.closest('[data-level-up]');
       if (lu) return levelUp(lu);
       if (e.target.closest('[data-share]')) return openShareDialog();
