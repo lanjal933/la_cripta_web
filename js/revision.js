@@ -19,7 +19,8 @@
     note: '<path d="M4 5h16v11H9l-5 4z"/>',
     out: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-    upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'
+    upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+    copy: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>'
   };
   function ico(name) {
     return '<svg class="rv-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (PATHS[name] || '') + '</svg>';
@@ -73,8 +74,41 @@
   function panel(app, title, w, accent, extra) {
     return '<div class="rv-panel ' + accent + '"><h4>' + title + '</h4>' + (steps(w) || '<p class="rv-muted">Abrí la ficha y buscá esta parte.</p>') + (extra || '') + '</div>';
   }
+  // Texto listo para pegar en Nivel20: dónde va, clic por clic, y el botón que lo copia
+  function paste(list) {
+    if (!list || !list.length) return '';
+    var groups = [];
+    list.forEach(function (c) {
+      var path = [c.place].concat(c.steps || []).filter(Boolean).join(' \u2192 ');
+      var g = groups.filter(function (x) { return x.path === path; })[0];
+      if (!g) groups.push(g = { path: path, items: [] });
+      g.items.push(c);
+    });
+    return '<div class="rv-paste"><h4>' + ico('copy') + ' Copiá y pegá en Nivel20</h4>' + groups.map(function (g) {
+      return '<p class="rv-paste-where">' + md(g.path) + '</p>' + g.items.map(function (c) {
+        return '<div class="rv-copy"><code>' + esc(c.text) + '</code><button type="button" class="btn-secondary" data-copy="' + esc(c.text) + '">Copiar</button></div>' +
+          (c.hint ? '<p class="rv-muted">' + md(c.hint) + '</p>' : '');
+      }).join('');
+    }).join('') + '</div>';
+  }
+  // Sin permiso de portapapeles queda el texto seleccionado para copiarlo a mano
+  function copyText(btn) {
+    var code = btn.previousElementSibling;
+    function manual() {
+      var range = document.createRange(), sel = getSelection();
+      range.selectNodeContents(code); sel.removeAllRanges(); sel.addRange(range);
+      btn.textContent = 'Seleccionado: copialo';
+    }
+    if (!navigator.clipboard) return manual();
+    navigator.clipboard.writeText(btn.dataset.copy).then(function () {
+      btn.textContent = 'Copiado';
+      setTimeout(function () { btn.textContent = 'Copiar'; }, 2000);
+    }, manual);
+  }
+
   function fix(it) {
     if (it.status === 'info' || !it.where) return '';
+    if (it.where === 'n20' && it.copy && it.copy.length) return shot(it.place);
     var n20 = panel('Nivel20', 'En Nivel20', it.n20, 'n20', shot(it.place));
     var c20 = panel('Cripta20', 'En Cripta20', it.c20, 'c20');
     if (it.where === 'n20') return '<div class="rv-fix one">' + n20 + '</div>';
@@ -126,7 +160,7 @@
       (actionable ? '<label class="rv-check"><input type="checkbox" data-k="' + key + '"' + (done[key] ? ' checked' : '') + '> Ya lo corregí</label>' : '') + '</div>' +
       '<p class="rv-text">' + md(it.text) + '</p>' + versus(it.compare) +
       (it.note ? '<p class="rv-chain">' + md(it.note) + '</p>' : '') +
-      (it.why ? '<p class="rv-why"><b>Por qué:</b> ' + md(it.why) + '</p>' : '') + fix(it) + '</article>';
+      (it.why ? '<p class="rv-why"><b>Por qué:</b> ' + md(it.why) + '</p>' : '') + paste(it.copy) + fix(it) + '</article>';
   }
 
   var HOLD_MS = 5000;
@@ -222,6 +256,9 @@
       closeBlock(d) +
       '<p class="rv-foot">Cripta20 es la ficha oficial: Nivel20 tiene que quedar igual a ella. La revisión del bot no reemplaza al revisor oficial.</p>';
     bindClose();
+    root.querySelectorAll('[data-copy]').forEach(function (b) {
+      b.addEventListener('click', function () { copyText(b); });
+    });
 
     root.querySelectorAll('input[data-k]').forEach(function (cb) {
       cb.addEventListener('change', function () {

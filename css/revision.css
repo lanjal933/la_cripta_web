@@ -72,6 +72,11 @@
 .rv-order { margin: 0; color: var(--ink-2); font-weight: 700; font-size: 0.95rem; padding-top: 0.2rem; }
 .rv-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
 .rv-lead { display: block; margin-bottom: 0.4rem; color: var(--ink-2); font-style: italic; font-size: 0.95rem; }
+.rv-paste { border: 1px solid var(--seal-hi); background: var(--folio-2); padding: 0.85rem 1rem; margin-top: 0.8rem; }
+.rv-paste h4 { margin: 0 0 0.4rem; font-size: 1rem; color: var(--ink); display: flex; align-items: center; gap: 0.5rem; }
+.rv-paste-where { margin: 0.6rem 0 0.4rem; color: var(--ink-2); font-size: 0.95rem; }
+.rv-copy { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.5rem; margin-bottom: 0.4rem; }
+.rv-copy code { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-mono); color: var(--ink); background: var(--folio); border: 1px dashed var(--rule-2); padding: 0.55rem 0.7rem; user-select: all; }
 .rv-panel { background: var(--folio-2); border: 1px solid var(--rule); padding: 0.85rem 1rem; }
 .rv-panel h4 { margin: 0 0 0.6rem; font-size: 1rem; color: var(--ink); display: flex; align-items: center; gap: 0.5rem; }
 .rv-panel h4::before { content: ''; width: 0.6rem; height: 0.6rem; background: var(--info); }
