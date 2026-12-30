@@ -15,6 +15,20 @@
     ['OTRO', 'Otro', 'Otros', []]
   ];
   const kind = (k) => KINDS.find((x) => x[0] === k) || KINDS[KINDS.length - 1];
+  // Secciones sugeridas al escribir cada tipo de artículo
+  const SECTIONS = {
+    CRONICA: ['Lo que pasó', 'Quiénes participaron', 'Consecuencias'],
+    LUGAR: ['Descripción', 'Geografía', 'Habitantes', 'Puntos de interés', 'Historia'],
+    PERSONAJE: ['Apariencia', 'Personalidad', 'Historia', 'Relaciones', 'Motivaciones'],
+    FACCION: ['Propósito', 'Estructura', 'Aliados y enemigos', 'Historia'],
+    CRIATURA: ['Apariencia', 'Comportamiento', 'Hábitat', 'En combate'],
+    OBJETO: ['Descripción', 'Poderes', 'Historia', 'Paradero'],
+    DEIDAD: ['Dominios', 'Mandamientos', 'Culto', 'Mitos'],
+    EVENTO: ['Antecedentes', 'Desarrollo', 'Consecuencias'],
+    HISTORIA: ['Comienzo', 'Desarrollo', 'Final'],
+    OTRO: ['Descripción', 'Historia']
+  };
+  const template = (k) => (SECTIONS[k] || SECTIONS.OTRO).map((t) => `## ${t}\n\n`).join('');
   const norm = (t) => String(t).trim().toLocaleLowerCase('es');
 
   const com = new URLSearchParams(location.search).get('c') || '';
@@ -46,5 +60,5 @@
     return box.innerHTML;
   }
 
-  window.CriptaWiki = { KINDS, kind, com, url, render, esc };
+  window.CriptaWiki = { KINDS, kind, com, url, render, template, esc };
 })();

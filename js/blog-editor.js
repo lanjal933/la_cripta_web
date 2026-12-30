@@ -1,7 +1,7 @@
 // Editor de la enciclopedia (staff, o DMs de la comunidad con ?c=). La vista previa usa el mismo render que la lectura.
 (function () {
   const $ = (id) => document.getElementById(id);
-  const { KINDS, kind, com, url, render, esc } = window.CriptaWiki;
+  const { KINDS, kind, com, url, render, template, esc } = window.CriptaWiki;
   let articles = [], current = null, dirty = false, busy = false, suggested = '';
   let form;
 
@@ -22,6 +22,20 @@
     ta.setRangeText(text, a, b, 'end');
     ta.focus();
     changed();
+  }
+
+  /** Las secciones típicas del tipo, al final de lo ya escrito. */
+  function addTemplate() {
+    const ta = form.body;
+    const gap = ta.value && !ta.value.endsWith('\n\n') ? '\n\n' : '';
+    ta.setRangeText(gap + template(form.kind.value), ta.value.length, ta.value.length, 'end');
+    ta.focus();
+    changed();
+  }
+
+  // Los artículos que ya existen, para enlazarlos sin escribir el título
+  function linkOptions() {
+    $('linkPick').innerHTML = '<option value="">Enlazar artículo…</option>' + articles.filter((a) => a.id !== current?.id).map((a) => `<option value="${esc(a.title)}">${esc(a.title)}</option>`).join('');
   }
 
   const preview = () => { $('preview').innerHTML = render(form.body.value, articles, false) || '<p class="blog-note">Acá ves cómo queda.</p>'; };
@@ -60,6 +74,7 @@
     document.querySelector('[data-save="publish"]').textContent = post?.published ? 'Guardar cambios' : 'Publicar';
     $('deletePost').hidden = !post;
     renderList();
+    linkOptions();
   }
 
   async function open(slug) { fill(await apiClient.get(`/blog/${encodeURIComponent(slug)}`)); }
@@ -117,6 +132,17 @@
     }
     form.addEventListener('input', changed);
     form.kind.addEventListener('change', suggest);
+    $('tplBtn').addEventListener('click', addTemplate);
+    $('linkPick').addEventListener('change', (e) => {
+      const title = e.target.value;
+      if (!title) return;
+      const { selectionStart: a, selectionEnd: b, value } = form.body;
+      const picked = value.slice(a, b);
+      form.body.setRangeText(picked ? `[[${title}|${picked}]]` : `[[${title}]]`, a, b, 'end');
+      e.target.value = '';
+      form.body.focus();
+      changed();
+    });
     form.addEventListener('submit', (e) => e.preventDefault());
     form.addEventListener('click', (e) => {
       const md = e.target.closest('[data-md]');
