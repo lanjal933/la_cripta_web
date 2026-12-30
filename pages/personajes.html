@@ -75,6 +75,16 @@
             </div>
         </section>
 
+        <!-- Solo guías: la muestra guide-list.js si la API lo permite -->
+        <section class="cripta-block" id="guideBlock" aria-labelledby="guideTitle" hidden>
+            <div class="block-head">
+                <h2 id="guideTitle" class="block-title">Personajes de jugadores</h2>
+            </div>
+            <p>Para guías: podés ver las fichas, no cambiarlas.</p>
+            <input type="search" id="guideSearch" placeholder="Buscar por nombre, DNI o jugador" aria-label="Buscar personaje" style="width:100%;max-width:28rem;margin:.75rem 0;padding:.5rem .75rem;background:transparent;border:1px solid rgba(126,91,239,.4);color:inherit">
+            <ul id="guideList" aria-live="polite" style="list-style:none;padding:0"></ul>
+        </section>
+
         <dialog id="pjDetail" class="pj-detail" aria-label="Detalle del personaje"></dialog>
     </main>
 
@@ -93,6 +103,7 @@
     <script src="../js/core/pantheon.js"></script>
     <script src="../js/character/edit-request.js"></script>
     <script src="../js/character/my-characters.js"></script>
+    <script src="../js/character/guide-list.js"></script>
     <script>
     // Aviso para quien entró con correo y todavía no vinculó Discord
     (async () => {
