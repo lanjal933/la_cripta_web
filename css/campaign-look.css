@@ -1,0 +1,41 @@
+/* Apariencia propia de cada campaña (js/campaigns/campaign-look.js). Solo actúa con las clases cl-*. */
+html body.cl-accent { --cm-violet: var(--cl-accent); --cm-accent: var(--cl-accent); --cm-gold: var(--cl-accent); --seal-ink: var(--cl-accent); --accent: var(--cl-accent); --accent-ink: var(--cl-on-accent); }
+html body.cl-accent .btn-primary { background: var(--cl-accent) !important; border-color: var(--cl-accent) !important; color: var(--cl-on-accent) !important; }
+html body.cl-accent .camp-btn:not(.camp-btn--ghost) { background: color-mix(in srgb, var(--cl-accent) 28%, transparent); border-color: color-mix(in srgb, var(--cl-accent) 60%, transparent); }
+html body.cl-accent .camp-tab:is([aria-selected="true"], :hover) { background: color-mix(in srgb, var(--cl-accent) 28%, transparent) !important; }
+
+html body.cl-text { --ink: var(--cl-text); --ink-2: color-mix(in srgb, var(--cl-text) 82%, transparent); --ink-3: color-mix(in srgb, var(--cl-text) 66%, transparent); --cm-ink: var(--cl-text); --cm-muted: var(--ink-2); --cm-faint: var(--ink-3); --cm-line: color-mix(in srgb, var(--cl-text) 16%, transparent); --camp-edge: color-mix(in srgb, var(--cl-text) 20%, transparent); --line: color-mix(in srgb, var(--cl-text) 20%, transparent); color: var(--cl-text); }
+html body.cl-text :is(h1, h2, h3, h4, .camp-title, .camp-h2, .camp-tab, .camp-tool, label, legend) { color: var(--cl-text) !important; }
+
+html body.cl-panel { --folio: var(--cl-panel); --cm-panel: var(--cl-panel); --cm-panel-2: var(--cl-panel); --camp-panel: var(--cl-panel); --camp-tile: color-mix(in srgb, var(--cl-panel) 84%, #000 16%); --panel: var(--cl-panel); --panel-2: color-mix(in srgb, var(--cl-panel) 86%, var(--cl-text) 14%); }
+html body.cl-panel.cl-text :is(dialog, .camp-head:not(.camp-head--cover), .camp-tabs) { background: var(--cl-panel) !important; color: var(--cl-text); }
+html body.cl-panel.cl-text .camp-head--cover { background-image: linear-gradient(90deg, color-mix(in srgb, var(--cl-panel) 94%, transparent) 35%, color-mix(in srgb, var(--cl-panel) 55%, transparent)), var(--cover) !important; }
+html body.cl-text .camp-head :is(p, a, span:not(.camp-tag)) { color: var(--cl-text); }
+
+html body.cl-bg { --bg: var(--cl-page); --leather: var(--cl-page); background: linear-gradient(var(--cl-scrim), var(--cl-scrim)), var(--cl-img) center / cover fixed, var(--cl-page) !important; }
+
+html body.cl-font :is(h1, h2, h3, h4, .camp-title, .camp-root, .camp-root :is(p, span, a, button, label, li, strong, input, select, textarea), .mesa-main, .camp-footer) { font-family: var(--cl-font) !important; }
+
+/* Editor */
+.cl-form fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
+.cl-form legend { font-weight: 700; margin-bottom: .45rem; }
+.cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; }
+.cl-grid--scenes { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); margin-bottom: .6rem; }
+.cl-opt { position: relative; display: grid; cursor: pointer; }
+.cl-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.cl-opt > span { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding: .55rem .65rem; border: 1px solid var(--camp-edge, var(--cm-line)); border-radius: 8px; }
+.cl-opt input:checked + span { border-color: var(--cm-violet); box-shadow: 0 0 0 1px var(--cm-violet); }
+.cl-opt input:focus-visible + span { outline: 2px solid var(--cm-violet); outline-offset: 2px; }
+.cl-opt i { width: 1rem; height: 1rem; border-radius: 50%; }
+.cl-opt small, .cl-color small, .cl-field small { font-size: .68rem; opacity: .8; }
+.cl-scene > span { flex-direction: column; justify-content: flex-end; min-height: 4.4rem; background-size: cover; background-position: center; color: #fff; text-shadow: 0 1px 4px #000; font-size: .78rem; }
+.cl-color { display: flex; align-items: center; gap: .5rem; padding: .45rem .65rem; border: 1px solid var(--camp-edge, var(--cm-line)); border-radius: 8px; cursor: pointer; }
+.cl-color > span { flex: 1; display: grid; font-size: .85rem; }
+.cl-color input[type="color"] { width: 2.4rem; height: 1.8rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.cl-field { display: grid; gap: .3rem; font-size: .85rem; }
+.cl-form [data-lock] { opacity: .5; cursor: pointer; }
+.cl-form [data-lock] input { pointer-events: none; }
+.cl-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.cl-modal { max-width: min(24rem, 92vw); padding: 1.1rem 1.2rem; border: 1px solid var(--camp-edge, #555); border-radius: 12px; background: var(--cm-panel, #1c1826); color: var(--cm-ink, #fff); margin: auto; }
+.cl-modal::backdrop { background: rgb(0 0 0 / .65); }
+.cl-modal p { margin: .5rem 0 1rem; }

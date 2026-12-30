@@ -62,6 +62,7 @@
     look = s.look || look;
     document.body.dataset.look = look.accent;
     skin(document.body, look);
+    window.CampaignLook?.apply(look);
     let foot = $('campFooter');
     if (!foot) { foot = document.createElement('footer'); foot.id = 'campFooter'; foot.className = 'camp-footer'; $('mesaMain').append(foot); }
     foot.innerHTML = `<span class="camp-footer__mark">${svg(look.emblem)}</span><strong>${esc(t.campaign.name)}</strong>${s.footer ? `<span>${esc(s.footer)}</span>` : ''}
@@ -80,7 +81,7 @@
     const pick = (name, list, cur, draw) => Object.entries(list).map(([id, [label, tier]]) => `<label class="look__opt nt-look--${name === 'accent' ? id : look.accent}"><input type="radio" name="${name}" value="${id}" ${cur === id ? 'checked' : ''} ${tier > me.tier && cur !== id ? 'disabled' : ''}>
       <span>${draw(id)}<b>${label}</b>${tier > me.tier ? `<small>${tier === 2 ? 'Plus King' : 'Plus'}</small>` : ''}</span></label>`).join('');
     const d = env.dialog('Estilo de la campaña', `<form class="look">
-      <fieldset><legend>Color de los avisos</legend>${pick('accent', ACCENTS, look.accent, () => '<i></i>')}</fieldset>
+      <fieldset><legend>Color de acento</legend>${pick('accent', ACCENTS, look.accent, () => '<i></i>')}</fieldset>
       <fieldset><legend>Emblema</legend>${pick('emblem', EMBLEMS, look.emblem, svg)}</fieldset>
 <fieldset><legend>Fondo del registro y la bandeja</legend>
         <label class="look__color"><input type="checkbox" name="useBg" ${look.bg ? 'checked' : ''} ${me.tier < 1 && !look.bg ? 'disabled' : ''}>Color propio <input type="color" name="bg" value="${esc(look.bg || '#2a1a4a')}" aria-label="Color de fondo">${me.tier < 1 ? '<small>Plus</small>' : ''}</label>
@@ -89,6 +90,7 @@
         <label class="look__foot">O una imagen tuya (enlace https)${me.tier < 2 ? ' · Plus King' : ''}<input name="url" type="url" maxlength="500" value="${esc(/^https:/i.test(look.image || '') ? look.image : '')}" ${me.tier < 2 ? 'disabled' : ''}></label>
         <div class="look__preview" data-preview><span>Prueba DM · Ataque</span><b>18</b></div>
         ${me.tier < 1 ? '<a class="mesa-link" href="estudio.html" target="_blank" rel="noopener">Desbloqueá colores y fondos con Plus</a>' : ''}</fieldset>
+      <a class="mesa-link" href="campanas.html?c=${esc(table.campaign.shortId)}&s=config">Fondo, recuadros, texto y tipografía de la campaña</a>
       <label class="look__foot">Pie de la campaña<input name="footer" maxlength="200" value="${esc(s.footer || '')}" placeholder="Jugamos los viernes a las 21"></label>
       <p class="res__err" data-err role="alert"></p>
       <div class="hpd__btns"><button type="button" class="hpd__b" data-try>Probar aviso</button><button class="hpd__b">Guardar</button></div></form>`);

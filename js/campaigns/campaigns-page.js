@@ -25,6 +25,7 @@
   // ─────────────── Lista ───────────────
 
   async function renderList() {
+    window.CampaignLook?.apply({});
     loading();
     let data;
     try { data = await A.list(); } catch (e) { return fail(e); }
@@ -75,6 +76,7 @@
   // ─────────────── Invitación ───────────────
 
   async function renderInvite(code) {
+    window.CampaignLook?.apply({});
     loading();
     let p;
     try { p = await A.invitePreview(code); } catch (e) { return fail(e); }
@@ -205,6 +207,7 @@
     try { [c, table] = await Promise.all([A.get(ref), A.table(ref)]); } catch (e) { return fail(e); }
     document.title = `${c.name} - La Cripta`;
     c.party = table.cards;
+    window.CampaignLook?.apply(c.settings.look);
     const linkUrl = (code) => `${location.origin}${location.pathname}?invitar=${code}`;
     const pending = c.characters.filter((x) => x.status === 'PENDIENTE');
     const approved = c.characters.filter((x) => x.status === 'APROBADO');
@@ -319,6 +322,10 @@
             <button class="btn-primary" type="submit">Guardar datos</button>
           </form>
         </section>
+      <section class="camp-section">
+        <h2 class="camp-h2">Apariencia</h2>
+        <div id="campLook"></div>
+      </section>
       <section class="camp-section">
         <h2 class="camp-h2">Configuración</h2>
         <h3 class="camp-h3">Auto-gestión: qué pueden cambiar los jugadores de sus propios PJ</h3>
@@ -439,6 +446,7 @@
         reload();
       });
     });
+    if ($('campLook')) window.CampaignLook?.editor($('campLook'), { look: c.settings.look, toast, save: async (look) => (c.settings = (await A.update(ref, { settings: { look } })).settings).look });
     root().querySelectorAll('[data-choice]').forEach((sel) => sel.addEventListener('change', async () => {
       const prev = c.settings[sel.dataset.choice];
       sel.disabled = true;

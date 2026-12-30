@@ -207,7 +207,11 @@
     emblem: ['cripta', 'espada', 'dragon', 'calavera', 'corona', 'luna'].includes(raw?.emblem) ? raw.emblem : 'cripta',
     // Fondo del registro y la bandeja: solo se guarda si es un color, una escena de la casa o un enlace https sin caracteres raros
     ...(/^#[0-9a-f]{6}$/i.test(raw?.bg || '') ? { bg: raw.bg.toLowerCase() } : {}),
-    ...(/^(taberna|bosque|mazmorra|cripta|puerto|nieve|pantano|guarida|volcan|trono|biblioteca|ciudad|https:\/\/[^\s"'<>\\]{4,500})$/i.test(raw?.image || '') ? { image: raw.image } : {})
+    ...(/^(taberna|bosque|mazmorra|cripta|puerto|nieve|pantano|guarida|volcan|trono|biblioteca|ciudad|https:\/\/[^\s"'<>\\]{4,500})$/i.test(raw?.image || '') ? { image: raw.image } : {}),
+    // Apariencia de las páginas de la campaña: fondo, recuadros, texto, acento propio y tipografía
+    ...Object.fromEntries(['page', 'panel', 'text', 'accentHex'].filter((k) => /^#[0-9a-f]{6}$/i.test(raw?.[k] || '')).map((k) => [k, raw[k].toLowerCase()])),
+    ...(['serif', 'garamond', 'cinzel', 'medieval', 'mono'].includes(raw?.font) ? { font: raw.font } : {}),
+    ...(/^(taberna|bosque|mazmorra|cripta|puerto|nieve|pantano|guarida|volcan|trono|biblioteca|ciudad|https:\/\/[^\s"'<>\\]{4,500})$/i.test(raw?.pageImage || '') ? { pageImage: raw.pageImage } : {})
   });
 
   function settingsOf(raw) {
