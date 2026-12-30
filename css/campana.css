@@ -1,9 +1,10 @@
 /* Campañas: mismo aire que la mesa. Solo en pages/campanas.html. */
-body.camp-body { --r: 18px; }
+body.camp-body { --r: 12px; --camp-edge: color-mix(in srgb, var(--cm-ink) 18%, transparent); --camp-panel: color-mix(in srgb, var(--cm-ink) 5%, var(--cm-panel)); --camp-tile: color-mix(in srgb, var(--leather) 75%, var(--cm-panel)); }
 body.camp-body :is(.camp-section, .camp-head, .camp-invite, .camp-card) { border-radius: var(--r) !important; }
-body.camp-body :is(.camp-btn, .camp-tab, .camp-pill, .camp-tag, .camp-chips li, .camp-face__pic, .camp-head .btn-primary) { border-radius: 999px !important; }
-body.camp-body :is(.camp-tool, .camp-row, .camp-act, .camp-quick, .camp-root input:not([type="checkbox"]), .camp-root select, .camp-root textarea, .camp-card__crest, .btn-primary) { border-radius: 12px !important; }
-body.camp-body .camp-head .btn-primary { border-radius: 999px !important; }
+body.camp-body :is(.camp-btn, .camp-tab, .camp-head .btn-primary, .camp-head .btn-secondary) { border-radius: var(--r-btn) !important; }
+body.camp-body :is(.camp-pill, .camp-tag, .camp-chips li) { border-radius: 6px !important; }
+body.camp-body .camp-face__pic { border-radius: 999px !important; }
+body.camp-body :is(.camp-tool, .camp-row, .camp-act, .camp-quick, .camp-root input:not([type="checkbox"]), .camp-root select, .camp-root textarea, .camp-card__crest, .btn-primary) { border-radius: var(--r-btn) !important; }
 body.camp-body :is(.camp-title, .camp-card__name, .camp-h2, .world-hero__title) { font-family: Sora, 'Ubuntu', system-ui, sans-serif !important; letter-spacing: -0.02em !important; }
 .camp-body .camp-h2 { color: var(--cm-ink); font-size: 1.05rem; }
 .camp-body .camp-section { padding: 1.3rem 1.5rem; }
@@ -58,4 +59,31 @@ body.camp-body :is(.camp-title, .camp-card__name, .camp-h2, .world-hero__title) 
   .camp-body .camp-head { min-height: 8rem; padding: 1.2rem; }
   .camp-body .camp-section { padding: 1rem; }
   .camp-body .camp-head .btn-primary { width: 100%; text-align: center; }
+}
+
+/* ─── Contraste: recuadro, contenido y controles se distinguen entre sí ─── */
+body.camp-body :is(.camp-section, .camp-invite) { background: var(--camp-panel) !important; border: 1px solid var(--camp-edge) !important; box-shadow: 0 10px 26px -18px rgb(0 0 0 / 0.8); }
+.camp-body .camp-section + .camp-section { margin-top: 1.25rem; }
+.camp-body .camp-h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding-bottom: 0.6rem; margin-bottom: 0.9rem; border-bottom: 1px solid var(--camp-edge); }
+.camp-body .camp-h2::before { content: ''; width: 4px; height: 1.1rem; border-radius: 2px; background: var(--cm-violet); }
+.camp-body .camp-h2 .camp-btn { margin-left: auto; }
+.camp-body summary.camp-h2 { display: list-item; border-bottom: 0; }
+.camp-body summary.camp-h2::before { display: none; }
+body.camp-body :is(.camp-tool, .camp-row, .camp-act, .camp-card, .camp-pill) { background: var(--camp-tile) !important; border: 1px solid var(--camp-edge) !important; }
+body.camp-body :is(.camp-tool, .camp-card):hover { border-color: var(--cm-violet) !important; }
+body.camp-body .camp-root :is(input:not([type="checkbox"]), select, textarea) { border-color: var(--camp-edge) !important; }
+.camp-body .camp-tabs { padding: 0.4rem; border: 1px solid var(--camp-edge); border-radius: var(--r); background: var(--camp-panel); }
+.camp-body .camp-tab { flex: none; }
+.camp-body .camp-tab[aria-selected="true"]::after { display: none; }
+.camp-body .camp-btn--ghost { border-color: var(--camp-edge); color: var(--cm-ink); }
+
+/* Separación: los botones nunca se tocan, ni al bajar de línea */
+.camp-body .camp-head { row-gap: 0.75rem; column-gap: 0.75rem; }
+.camp-body :is(.camp-row, .camp-list, .camp-quick, .camp-now) { gap: 0.6rem; }
+.camp-body .camp-row { flex-wrap: wrap; }
+.camp-body :is(.camp-btn, .btn-primary, .btn-secondary, .btn-danger) + :is(.camp-btn, .btn-primary, .btn-secondary, .btn-danger) { margin-inline-start: 0.5rem; }
+.camp-body .camp-head .camp-open + .camp-open { margin-inline-start: 0; }
+@media (max-width: 40rem) {
+  .camp-body .camp-head .camp-open { width: 100%; text-align: center; }
+  .camp-body :is(.camp-btn, .btn-primary, .btn-secondary) { margin-block: 0.2rem; }
 }

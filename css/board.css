@@ -155,7 +155,7 @@ button { cursor: pointer; }
 
 /* Menú de ficha: tiradores chicos alrededor y barra debajo */
 .tm > .tm__btn { width: 28px; height: 28px; background: #2b2836; }
-.tm__bar { gap: 2px; padding: 4px; background: #2b2836; border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.4); white-space: nowrap; }
+.tm__bar { gap: 2px; padding: 4px; background: #2b2836; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.4); white-space: nowrap; }
 .tm__bar .tm__btn { border: 0; background: none; box-shadow: none; }
 .tm__bar .tm__btn:hover, .tm__bar .tm__btn[aria-pressed="true"] { background: var(--accent); color: #170f33; }
 .tm__pop p { margin: 0; color: var(--ink-2); font-size: 12px; }
@@ -383,3 +383,7 @@ html, body { font-size: 15px; }
   .options, .sheet { right: 68px; max-width: calc(100vw - 80px); }
   .players { width: min(292px, calc(100vw - 86px)); }
 }
+
+/* El botón «Efectos» no tapa la barra de herramientas de la derecha */
+body #fxDock { right: 66px; }
+@media (max-width: 700px) { body #fxDock { bottom: 148px; } }

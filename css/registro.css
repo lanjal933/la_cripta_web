@@ -683,7 +683,7 @@ main :is(.world-hero__title, .cripta-title, .market-title), main .header-epic-1 
 }
 
 /* ════════════════ Redondeos, resplandores y vidrio ════════════════ */
-:root { --r-sm: 10px; --r: 16px; --r-lg: 24px; }
+:root { --r-sm: 10px; --r: 16px; --r-lg: 24px; --r-btn: 8px; }
 
 html body {
   background-image:
@@ -694,7 +694,9 @@ html body {
 ::-webkit-scrollbar-thumb { border-radius: 999px; }
 :focus-visible { border-radius: 6px; }
 
-.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .theme-toggle, .nav-burger, .acct, .acct-link, .cripta-badge, .pulse-dot { border-radius: 999px !important; }
+/* Botones: un solo radio (--r-btn). Redondos quedan solo avatares, insignias y puntos. */
+.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .theme-toggle, .nav-burger, .acct, .acct-link { border-radius: var(--r-btn) !important; }
+.cripta-badge, .pulse-dot { border-radius: 999px !important; }
 input:not([type="radio"]):not([type="checkbox"]):not([type="range"]), select, textarea { border-radius: var(--r-sm) !important; }
 input[type="checkbox"]:not(.sr-only) { border-radius: 5px; }
 input[type="radio"]:not(.sr-only), .red, .acct__pic, .nav-burger span, .cargando span { border-radius: 999px !important; }

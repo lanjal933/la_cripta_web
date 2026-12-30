@@ -222,7 +222,7 @@ a.cap:hover svg { transform: scale(1.02); }
 .guia-head p { margin: 0; color: var(--ink-2); }
 .guia-temas { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .guia-temas[hidden] { display: none; }
-.guia-temas button { padding: 0.5rem 1rem; border: 1px solid var(--rule-2); border-radius: 999px; background: none; font-family: var(--font-ui); font-size: 0.88rem; color: var(--ink-2); cursor: pointer; }
+.guia-temas button { padding: 0.5rem 1rem; border: 1px solid var(--rule-2); border-radius: var(--r-btn, 8px); background: none; font-family: var(--font-ui); font-size: 0.88rem; color: var(--ink-2); cursor: pointer; }
 .guia-temas button[aria-pressed="true"] { background: var(--seal); border-color: var(--seal-hi); color: #fff; }
 .guia-grupo[hidden] { display: none; }
 .guia-grupo h3 { margin: 1.5rem 0 0.5rem; color: var(--ink); }

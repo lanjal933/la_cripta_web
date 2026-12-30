@@ -24,7 +24,7 @@ body.mesa-body .mesa-h3 { color: var(--cm-muted); font-size: 0.95rem; font-weigh
 body.mesa-body :is(.mesa-top, .mesa-console, .mesa-history, .mesa-combat, .mesa-dlg) { border-radius: 18px !important; }
 body.mesa-body :is(.mc, .roll, .cx, .cxi, .cxt, .cxr, .cxres, .cx-slot, .ci__btn, .chk, .condd__grid, .cxd__rolls, .sbk details) { border-radius: var(--m-r) !important; }
 body.mesa-body :is(.mc__portrait, .roll__pic, .ci__portrait, .mc-cond, .mc-pip, .mc-mini, .die-pick__count, .die-pick__minus) { border-radius: 999px !important; }
-body.mesa-body :is(.mc-hp, .mc-hand, .mc-stats div, .cmb-btn, .cmb-cta, .cmb-round, .mc-use, .mesa-roll, .mesa-chip, .hpd__b, .camp-btn, .camp-tag, .mtab, .mesa-role, .btn-primary, .mesa-dlg button) { border-radius: 999px !important; }
+body.mesa-body :is(.mc-hp, .mc-hand, .mc-stats div, .cmb-btn, .cmb-cta, .cmb-round, .mc-use, .mesa-roll, .mesa-chip, .hpd__b, .camp-btn, .camp-tag, .mtab, .mesa-role, .btn-primary, .mesa-dlg button) { border-radius: var(--r-btn, 8px) !important; }
 body.mesa-body :is(.mesa, .mesa-dlg) :is(input:not([type="checkbox"]), select, textarea) { border-radius: 10px !important; }
 body.mesa-body :is(.mc, .cx, .cxi, .chk) { transition: border-color 0.2s, transform 0.25s var(--m-ease); }
 body.mesa-body :is(.cx, .cxi, .chk):hover { transform: translateY(-2px); }
@@ -33,7 +33,7 @@ body.mesa-body .cmb-btn--hi, body.mesa-body .mesa-roll, body.mesa-body .mc-use {
 /* ── Barra: título y tres ayudas discretas ── */
 body.mesa-body .mesa-tools { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-left: auto; }
 body.mesa-body .mesa-tools + * { margin-left: 0; }
-body.mesa-body .mesa-tool { font: 500 0.82rem var(--m-ui); color: var(--cm-muted); background: transparent; border: 1px solid var(--cm-line); border-radius: 999px !important; padding: 0.4rem 0.85rem; cursor: pointer; }
+body.mesa-body .mesa-tool { font: 500 0.82rem var(--m-ui); color: var(--cm-muted); background: transparent; border: 1px solid var(--cm-line); border-radius: var(--r-btn, 8px) !important; padding: 0.4rem 0.85rem; cursor: pointer; }
 body.mesa-body .mesa-tool:hover { color: var(--cm-ink); border-color: var(--cm-accent); }
 body.mesa-body .mesa-tool[aria-pressed="true"] { color: var(--cm-ink); background: rgb(140 104 255 / 0.18); border-color: transparent; }
 body.mesa-body .mesa-tool[hidden] { display: none; }
@@ -105,7 +105,7 @@ body.mesa-nodice .mesa-quick { display: none; }
 /* ── Buscador y panel del DM ── */
 body.mesa-body .mesa-search { width: min(32rem, 92vw); margin: 12vh auto auto; padding: 0.7rem; color: var(--cm-ink); background: var(--cm-panel); border: 1px solid var(--cm-line); border-radius: 18px !important; font-family: var(--m-ui); }
 .mesa-search::backdrop { background: rgb(7 7 11 / 0.65); }
-body.mesa-body .mesa-search input { width: 100%; font: 1rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: 999px !important; padding: 0.7rem 1rem; }
+body.mesa-body .mesa-search input { width: 100%; font: 1rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: var(--r-btn, 8px) !important; padding: 0.7rem 1rem; }
 .mesa-search ul { list-style: none; margin: 0.5rem 0 0; padding: 0; max-height: 55vh; overflow-y: auto; }
 body.mesa-body .mesa-search li button { display: flex; justify-content: space-between; gap: 1rem; width: 100%; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 10px !important; padding: 0.55rem 0.8rem; cursor: pointer; }
 .mesa-search small { color: var(--cm-faint); }
@@ -126,7 +126,7 @@ body.mesa-body .cfg-row input[type="checkbox"]:checked { background-color: var(-
 body.mesa-body .mesa-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 body.mesa-body .mesa-bar > .mesa-link { display: none; }
 .mesa-nav { display: flex; gap: 0.25rem; order: 1; margin-left: auto; }
-body.mesa-body .mesa-nav :is(a, button) { font: 600 0.88rem var(--m-ui); color: var(--cm-faint); background: none; border: 0; border-radius: 999px !important; padding: 0.4rem 0.85rem; cursor: pointer; text-decoration: none; }
+body.mesa-body .mesa-nav :is(a, button) { font: 600 0.88rem var(--m-ui); color: var(--cm-faint); background: none; border: 0; border-radius: var(--r-btn, 8px) !important; padding: 0.4rem 0.85rem; cursor: pointer; text-decoration: none; }
 body.mesa-body .mesa-nav [aria-current] { background: rgb(140 104 255 / 0.18); color: var(--cm-ink); }
 body.mesa-body .mesa-nav [hidden] { display: none; }
 body.mesa-body .mesa-tools { order: 2; margin: 0; align-items: center; gap: 0.75rem; }
@@ -180,8 +180,8 @@ body.mesa-body .mesa-console { display: flex; flex-direction: column; gap: 0; ov
 body.mesa-body .mesa-console > * { flex: none; }
 .mesa-tray { border: 1px solid var(--cm-line); border-bottom: 0; border-radius: 18px 18px 0 0 !important; height: clamp(12rem, 30vh, 18rem); }
 .mesa-traytools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.75rem; background: rgb(var(--c-panel) / 0.8); border: 1px solid var(--cm-line); border-radius: 0 0 18px 18px !important; margin-bottom: 0.8rem; }
-body.mesa-body .mesa-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: 999px !important; }
-body.mesa-body .mesa-seg button { font: 600 0.82rem var(--m-ui); color: var(--cm-faint); background: none; border: 0; border-radius: 999px !important; padding: 0.3rem 0.75rem; cursor: pointer; }
+body.mesa-body .mesa-seg { display: inline-flex; gap: 2px; padding: 3px; background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: var(--r-btn, 8px) !important; }
+body.mesa-body .mesa-seg button { font: 600 0.82rem var(--m-ui); color: var(--cm-faint); background: none; border: 0; border-radius: var(--r-btn, 8px) !important; padding: 0.3rem 0.75rem; cursor: pointer; }
 body.mesa-body .mesa-seg button[aria-pressed="true"] { background: var(--seal); color: #fff; }
 .mesa-qd { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 body.mesa-body .mesa-qd button { min-width: 2.4rem; padding: 0.3rem 0.4rem; font: 600 0.8rem var(--m-display); color: var(--cm-muted); background: none; border: 1px solid var(--cm-line); border-radius: 9px !important; cursor: pointer; transition: transform 0.25s var(--m-ease), border-color 0.2s; }
@@ -196,7 +196,7 @@ body.mesa-nodice :is(.mesa-qd, .mesa-traytools .mesa-link, .mesa-cmd, .mesa-cmd-
 .mesa-econ .dot::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #7e5bef; margin-right: 0.4rem; }
 .mesa-econ .dot.used { color: var(--cm-faint); text-decoration: line-through; } .mesa-econ .dot.used::before { background: var(--cm-line); }
 .mesa-econ .slots { font-weight: 500; color: var(--cm-faint); } .mesa-econ .slots b { color: var(--cm-ink); }
-body.mesa-body .mesa-turn { font: 600 0.86rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: 999px !important; padding: 0.5rem 1.1rem; cursor: pointer; }
+body.mesa-body .mesa-turn { font: 600 0.86rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: var(--r-btn, 8px) !important; padding: 0.5rem 1.1rem; cursor: pointer; }
 .mesa-quickbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
 body.mesa-body .quick { position: relative; display: grid; justify-items: center; gap: 0.25rem; padding: 0.75rem 0.25rem 0.6rem; font: 600 0.82rem var(--m-ui); color: var(--cm-muted); background: none; border: 1px solid var(--cm-line); border-radius: var(--m-r) !important; cursor: pointer; transition: background-color 0.2s, border-color 0.2s, transform 0.25s var(--m-ease); }
 body.mesa-body .quick:hover { border-color: #7e5bef; transform: translateY(-2px); }
@@ -215,8 +215,8 @@ body.mesa-body .mesa-dock :is(.cx, .cxi, .chk) { background: var(--cm-panel-2); 
 /* ── Registro con comandos ── */
 body.mesa-body .mesa-history { display: flex; flex-direction: column; gap: 0.5rem; background: var(--cm-panel); border: 1px solid var(--cm-line); border-radius: 16px !important; padding: 1rem; min-width: 0; }
 .mesa-cmd { display: flex; gap: 0.5rem; }
-body.mesa-body .mesa-cmd input { flex: 1; min-width: 0; font: 0.9rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: 999px !important; padding: 0.6rem 1rem; }
-body.mesa-body .mesa-cmd button { font: 600 0.88rem var(--m-ui); color: #fff; background: var(--seal); border: 0; border-radius: 999px !important; padding: 0.55rem 1.1rem; cursor: pointer; }
+body.mesa-body .mesa-cmd input { flex: 1; min-width: 0; font: 0.9rem var(--m-ui); color: var(--cm-ink); background: var(--cm-panel-2); border: 1px solid var(--cm-line); border-radius: var(--r-btn, 8px) !important; padding: 0.6rem 1rem; }
+body.mesa-body .mesa-cmd button { font: 600 0.88rem var(--m-ui); color: #fff; background: var(--seal); border: 0; border-radius: var(--r-btn, 8px) !important; padding: 0.55rem 1.1rem; cursor: pointer; }
 .mesa-cmd-help { margin: 0; font-size: 0.76rem; color: var(--cm-faint); } .mesa-cmd-help code { color: var(--cm-accent); }
 body.mesa-body .mesa-history__list { flex: 1; min-height: 0; overflow-y: auto; }
 
@@ -296,10 +296,10 @@ body.mesa-body .mesa-dlg--sheet .mc__portrait { width: 6.5rem; height: 6.5rem; f
 .photo { display: grid; justify-items: center; gap: 0.8rem; text-align: center; }
 .photo__view { width: 9rem; height: 9rem; border-radius: 999px; overflow: hidden; display: grid; place-items: center; font-size: 2.5rem; font-weight: 700; color: #fff; background: linear-gradient(160deg, #7e5bef, #35276b); }
 .photo__view img { width: 100%; height: 100%; object-fit: cover; }
-.photo__pick { cursor: pointer; padding: 0.55rem 1.2rem; border: 1px dashed var(--cm-violet); border-radius: 999px; font-weight: 600; }
+.photo__pick { cursor: pointer; padding: 0.55rem 1.2rem; border: 1px dashed var(--cm-violet); border-radius: var(--r-btn, 8px); font-weight: 600; }
 .photo__pick:focus-within { outline: 2px solid var(--cm-accent); outline-offset: 2px; }
 .photo__actions { display: flex; gap: 0.6rem; }
-.photo__actions .camp-btn { border-radius: 999px !important; padding: 0.55rem 1.4rem; }
+.photo__actions .camp-btn { border-radius: var(--r-btn, 8px) !important; padding: 0.55rem 1.4rem; }
 
 /* ── Enemigos con ícono ── */
 .ci__portrait img.ci__icon { width: 78%; height: 78%; object-fit: contain; }
@@ -367,14 +367,14 @@ body.mesa-body .mesa-dlg--section { width: min(40rem, calc(100vw - 1.5rem)); }
 .sx__body em { color: var(--cm-low); font-style: normal; }
 .sx__acts { display: flex; align-items: center; gap: 0.35rem; }
 body.mesa-body .sx__info { background: none; border: 0; color: var(--cm-accent); font: 600 0.8rem/1 inherit; padding: 0.55rem 0.4rem; cursor: pointer; }
-body.mesa-body .sx__go { border: 0; border-radius: 999px !important; background: var(--seal); color: #fff; font: 700 0.85rem/1 inherit; padding: 0.65rem 1.1rem; min-width: 5rem; cursor: pointer; }
+body.mesa-body .sx__go { border: 0; border-radius: var(--r-btn, 8px) !important; background: var(--seal); color: #fff; font: 700 0.85rem/1 inherit; padding: 0.65rem 1.1rem; min-width: 5rem; cursor: pointer; }
 body.mesa-body .sx__go:disabled { opacity: 0.4; cursor: not-allowed; }
 .sx-last { position: sticky; top: 0; z-index: 2; background: var(--cm-panel); }
 .sx-last:empty { display: none; }
 @media (max-width: 30rem) { .sx { grid-template-columns: auto minmax(0, 1fr); } .sx__acts { grid-column: 1 / -1; justify-content: flex-end; } }
 
 /* ── Anular una tirada ── */
-body.mesa-body .res__void { background: rgb(226 112 106 / 0.14); border: 1px solid rgb(226 112 106 / 0.5); border-radius: 999px !important; color: var(--cm-low); font: 600 0.75rem/1 inherit; padding: 0.35rem 0.7rem; cursor: pointer; }
+body.mesa-body .res__void { background: rgb(226 112 106 / 0.14); border: 1px solid rgb(226 112 106 / 0.5); border-radius: var(--r-btn, 8px) !important; color: var(--cm-low); font: 600 0.75rem/1 inherit; padding: 0.35rem 0.7rem; cursor: pointer; }
 body.mesa-body .roll > .res__void { grid-column: 1 / -1; justify-self: end; margin-top: -0.4rem; }
 body.mesa-body .roll--void :is(.roll__total, .roll__terms, .roll__head), .cxres.is-void :is(.cxres__total, .cxres__terms) { text-decoration: line-through; opacity: 0.5; }
 body.mesa-body .roll--void { border-style: dashed !important; }

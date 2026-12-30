@@ -155,7 +155,7 @@
 .blog-toolbar select { width: auto; max-width: 16rem; min-height: 2.4rem; padding: 0 0.5rem; }
 
 /* Botones: rectos, con ícono y un filo de acento abajo (nada de píldoras) */
-.blog-root :is(.wa-btn, .btn-primary, .btn-secondary, .blog-toolbar button) { border-radius: 4px !important; }
+.blog-root :is(.wa-btn, .btn-primary, .btn-secondary, .blog-toolbar button) { border-radius: var(--r-btn, 8px) !important; }
 .wa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 2.75rem; padding: 0.55rem 1rem; border: 1px solid var(--rule); border-bottom: 2px solid var(--wa-accent); background: var(--folio, #191622); color: inherit; font: 700 0.95rem/1 inherit; font-family: inherit; cursor: pointer; transition: background-color 0.15s, transform 0.1s; }
 .wa-btn svg { color: var(--wa-accent); flex: none; }
 .wa-btn:hover { background: color-mix(in srgb, var(--wa-accent) 18%, var(--folio, #191622)); }

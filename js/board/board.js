@@ -1140,7 +1140,9 @@
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
-    zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
+    // Proporcional al giro: con panel táctil llegan muchos eventos chicos y saltar 12% en cada uno era brusco
+    const delta = Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode === 1 ? 33 : 1)));
+    if (delta) zoomAt(Math.exp(-delta * (e.ctrlKey ? 0.006 : 0.00113)), e.clientX - r.left, e.clientY - r.top);
   }, { passive: false });
 
   // Teclado: vale con el foco en cualquier parte del tablero, salvo escribiendo o con una ventana abierta
@@ -1447,12 +1449,15 @@
 
   function renderTimers() {
     const now = Date.now() + clock;
-    $('timers').innerHTML = view.timers.map((t) => {
+    const html = view.timers.map((t) => {
       const left = t.endsAt ? Math.max(0, Math.round((t.endsAt - now) / 1000)) : t.left;
       const text = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
       return `<div class="timer${left === 0 ? ' timer--end' : ''}"><span>${esc(t.name)}</span><b>${text}</b>${dm() ? `<button type="button" class="btn" data-do="ttoggle" data-id="${t.id}">${t.endsAt ? 'Pausar' : 'Seguir'}</button><button type="button" class="btn" data-do="tremove" data-id="${t.id}" aria-label="Quitar reloj">✕</button>` : ''}</div>`;
     }).join('');
+    // Reescribir sin cambios cada medio segundo hacía parpadear los botones y se perdían clics
+    if (html !== timersHtml) $('timers').innerHTML = timersHtml = html;
   }
+  let timersHtml = '';
   setInterval(() => { if (view?.timers.some((t) => t.endsAt)) renderTimers(); }, 500);
 
   const renderDialog = () => window.BoardDialogs.render();
@@ -1580,6 +1585,8 @@
     ]);
   });
   window.addEventListener('resize', redraw);
+  // Al volver a la pestaña las animaciones (clima, auras, fichas animadas) quedaban congeladas
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) redraw(); });
   // Al pasar por una fila de la lista se resalta en el mapa
   document.addEventListener('pointerover', (e) => {
     const id = e.target.closest?.('[data-hl]')?.dataset.hl || null;

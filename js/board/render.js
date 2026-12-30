@@ -34,9 +34,23 @@
   const layers = {};
   const layer = (name, w, h) => {
     const cv = layers[name] || (layers[name] = document.createElement('canvas'));
-    cv.width = w; cv.height = h;
-    return cv.getContext('2d');
+    const c = cv.getContext('2d');
+    // Cambiar el tamaño vuelve a reservar toda la memoria del lienzo: solo si de verdad cambió
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    else { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, w, h); }
+    return c;
   };
+
+  // Lo que ve cada ficha solo se recalcula si ella se mueve o cambian las paredes
+  const seen = new Map();
+  let seenWalls = '';
+  function sightOf(x, y, r, walls, sig) {
+    if (sig !== seenWalls || seen.size > 400) { seen.clear(); seenWalls = sig; }
+    const key = `${x},${y},${r}`;
+    let poly = seen.get(key);
+    if (!poly) seen.set(key, (poly = G.visibility([x, y], walls, r)));
+    return poly;
+  }
 
   const path = (c, pts, close) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (close) c.closePath(); };
   const segment = (c, a, b) => { path(c, [a, b]); c.stroke(); };
@@ -426,8 +440,9 @@
       ctx.restore();
     };
     // El DM calcula acá lo que ven los jugadores; al jugador ya se lo manda el servidor.
+    const walls = floor.sight ? '' : floor.walls.map((q) => `${q.kind}${q.open ? 1 : 0}:${q.a}:${q.b}`).join(';');
     const sight = floor.sight || scene.tokens.filter((t) => t.floor === floor.id && t.owners?.length && t.vision > 0 && !t.hidden && !t.prop)
-      .map((t) => { const r = (t.vision / scene.grid.feet) * scene.grid.size; return { x: t.x, y: t.y, r, soft: t.soft, poly: G.visibility([t.x, t.y], floor.walls, r) }; });
+      .map((t) => { const r = (t.vision / scene.grid.feet) * scene.grid.size; return { x: t.x, y: t.y, r, soft: t.soft, poly: sightOf(t.x, t.y, r, floor.walls, walls) }; });
     c.globalCompositeOperation = 'destination-out';
     for (const e of sight) reveal(c, e.poly, e.x, e.y, e.r, e.soft ?? scene.soft);
     if (floor.lights.length) {
