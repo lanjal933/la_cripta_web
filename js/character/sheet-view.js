@@ -55,6 +55,7 @@
     d = R.deriveSheet(character, { inventory: invForDerive(), effects });
     const title = Panteon.of(character);
     if (title && typeof d.speed === 'number') d.speed += title.speed;
+    if (d.traits) d.traits.pantheon = Panteon.traits(title?.id); // las fichas viejas no traen rasgos
   }
 
   /** Guarda parte de la ficha. Con el personaje aprobado el backend solo acepta narrativa y equipado. */
@@ -721,7 +722,7 @@
   // ─────────────── Rasgos ───────────────
   let traitFilter = 'todos';
   let traitQuery = '';
-  const TRAIT_GROUPS = [['race', 'Raza'], ['class', 'Clase'], ['background', 'Trasfondo'], ['feat', 'Dotes']];
+  const TRAIT_GROUPS = [['race', 'Raza'], ['class', 'Clase'], ['background', 'Trasfondo'], ['feat', 'Dotes'], ['pantheon', 'Panteón']];
 
   // Ícono de un rasgo según palabras de su nombre: usa los íconos de images/items/game-icons (el primero que coincide gana)
   const TRAIT_ICONS = [
@@ -742,14 +743,14 @@
   };
   const traitCard = (f, src) => `
     <article class="trait-card${f.wide ? ' trait-card--wide' : ''}">
-      <header><span class="trait-ico" aria-hidden="true"><img src="${traitIcon(f.name)}" alt="" loading="lazy"></span><h3>${esc(f.name)}</h3><span class="ficha-trait__src">${esc(src)}</span>${f.srd ? '<span class="ficha-tag" title="Rasgo del SRD 5.1">srd</span>' : ''}</header>
+      <header><span class="trait-ico" aria-hidden="true"><img src="${traitIcon(f.icon || f.name)}" alt="" loading="lazy"></span><h3>${esc(f.name)}</h3><span class="ficha-trait__src">${esc(src)}</span>${f.srd ? '<span class="ficha-tag" title="Rasgo del SRD 5.1">srd</span>' : ''}</header>
       ${clamp(md(f.text), f.wide ? 9 : 4)}
     </article>`;
 
   function renderTraits() {
-    const src = { race: d.race, class: d.multiclass ? d.classLabel : d.className, background: d.background, feat: '' };
+    const src = traitSources();
     const total = TRAIT_GROUPS.reduce((n, [k]) => n + d.traits[k].length, 0);
-    const chips = [['todos', `Todos · ${total}`], ...TRAIT_GROUPS.map(([k, l]) => [k, `${l} · ${d.traits[k].length}`])]
+    const chips = [['todos', `Todos · ${total}`], ...TRAIT_GROUPS.filter(([k]) => k !== 'pantheon' || d.traits[k].length).map(([k, l]) => [k, `${l} · ${d.traits[k].length}`])]
       .map(([k, l]) => `<button type="button" class="chip" data-trait-filter="${k}" aria-pressed="${traitFilter === k}">${esc(l)}</button>`).join('');
     $('panel-rasgos').innerHTML = `
       <div class="ficha-folio">
@@ -762,7 +763,8 @@
       </div>`;
     renderTraitList(src);
   }
-  function renderTraitList(src = { race: d.race, class: d.multiclass ? d.classLabel : d.className, background: d.background, feat: '' }) {
+  const traitSources = () => ({ race: d.race, class: d.multiclass ? d.classLabel : d.className, background: d.background, feat: '', pantheon: Panteon.of(character)?.name || '' });
+  function renderTraitList(src = traitSources()) {
     const q = R.norm(traitQuery);
     const groups = TRAIT_GROUPS.filter(([k]) => traitFilter === 'todos' || traitFilter === k).map(([k, label]) => {
       const list = d.traits[k].filter((t) => !q || R.norm(`${t.name} ${t.text}`).includes(q));

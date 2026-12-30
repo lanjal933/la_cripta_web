@@ -3,7 +3,7 @@
   const { esc, toast, confirm } = window.CriptaUI;
   const root = () => document.getElementById('planRoot');
   const day = (d) => new Date(d).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
-  const gained = (g) => [[g.blines, 'blines'], [g.xp, 'XP'], [g.tokens, 'fichas semanales'], [g.vaultKeys, 'llave de bóveda']]
+  const gained = (g) => [[g.blines, 'blines'], [g.xp, 'XP'], [g.tokens, 'fichas semanales'], [g.vaultKeys, g.vaultKeys === 1 ? 'llave de bóveda' : 'llaves de bóveda']]
     .filter(([n]) => n > 0).map(([n, label]) => `+${n} ${label}`).join(' · ');
   const card = (title, body) => `<section class="camp-section"><h2>${title}</h2>${body}</section>`;
   const picker = (id, label, options, action) => `<p><label for="${id}">${label}</label><br><select id="${id}" class="plan-select">${options}</select>

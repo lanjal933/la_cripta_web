@@ -26,7 +26,35 @@
       : `<span class="pantheon-chip pantheon-chip--none">${NONE}</span>`;
   };
 
-  const api = { TITLES, NONE, get, of, insignia, chip };
+  // Rasgos que da cada plan (resumen de pages/mas-informacion.html). Se muestran en la pestaña Rasgos mientras está vigente.
+  const PERKS = {
+    mision: { rank: 1, init: 3, order: 2, spells: 1 },
+    ejercito: { rank: 2, init: 4, order: 2, spells: 2 },
+    region: { rank: 3, init: 5, order: 1, spells: 3 }
+  };
+  const traits = (title) => {
+    const t = get(title);
+    if (!t) return [];
+    const p = PERKS[t.id];
+    const list = [
+      ['Asociado al Panteón', `Llevás la **insignia del Panteón** (sin sintonización, visible o invisible). Tenés **${t.pp} Puntos del Panteón (PP)** y los recuperás con un descanso largo.`],
+      [t.name, `Tu velocidad aumenta **${t.speed} pies** (ya sumados en la ficha).`],
+      ['Orden de Misión', `Como acción, gastás **${p.order} PP** para lanzar *Orden Imperiosa* a nivel 2, sin espacios ni componentes materiales, con tu CD de conjuros.`],
+      ['Vigilante', `Al tirar iniciativa, usás tu reacción y **2 PP** para sumar **+${p.init}** en ese combate.`],
+      ['Comandos del Panteón', `Gastás **1 PP**: **Salto de Fe** (sin daño por una caída), **Diana Mortífera** (ventaja en un ataque) o **Abjuración de Poder** (un conjuro de nivel 1 sin gastar espacio).${p.rank > 1 ? ' También **Tronador de Ataques**: con tu reacción, vos o un aliado a 5 pies repiten una salvación.' : ''}`],
+      ['Conjuros adicionales del Panteón', `Elegís **${p.spells} conjuro${p.spells > 1 ? 's' : ''} de nivel 1** de una lista permitida y lanzás ${p.spells > 1 ? 'cada uno' : 'lo'} una vez por descanso largo sin gastar espacios, con Inteligencia, Sabiduría o Carisma.`]
+    ];
+    if (p.rank === 2) list.push(
+      ['Grito de Auxilio', 'Con la mitad de tus puntos de golpe o menos, con una acción y **4 PP** invocás un humanoide de **VD 1/2 o menor** hasta 1 minuto. Una vez por descanso largo.'],
+      ['Criatura Espectral', 'Elegís una montura especial del Mercado: tenés su versión espectral, que invocás con una acción adicional.']);
+    if (p.rank === 3) list.push(
+      ['Grito de Auxilio Superior', 'Con la mitad de tus puntos de golpe o menos, con una acción y **5 PP** invocás un campeón humanoide de **VD 2 o menor** hasta 1 minuto. Una vez por descanso largo.'],
+      ['Criatura Espectral Superior', 'Elegís una montura especial del Mercado: tenés su versión espectral, que invocás con una acción adicional.'],
+      ['Baluarte del Panteón', 'Cuando vos o un aliado a 10 pies reciben daño, usás tu reacción y **2 PP** para reducirlo en **1d8 + tu bonificador de competencia**.']);
+    return list.map(([name, text]) => ({ name, text, icon: 'rasgo' })); // ícono de sello
+  };
+
+  const api = { TITLES, NONE, get, of, insignia, chip, traits };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CriptaPantheon = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -109,7 +109,7 @@
       let o;
       try { o = await api.get('/admin/pantheon'); } catch (e) { pane.innerHTML = `<p class="camp-empty camp-empty--error" role="alert">${esc(errText(e))}</p>`; return; }
       const pending = o.deliveries.filter((d) => !d.manualDoneAt);
-      const gained = (g) => [[g.blines, 'blines'], [g.xp, 'XP'], [g.tokens, 'fichas'], [g.vaultKeys, 'llave de bóveda']].filter(([n]) => n > 0).map(([n, l]) => `+${n} ${l}`).join(' · ') || 'ya entregado a mano';
+      const gained = (g) => [[g.blines, 'blines'], [g.xp, 'XP'], [g.tokens, 'fichas'], [g.vaultKeys, g.vaultKeys === 1 ? 'llave de bóveda' : 'llaves de bóveda']].filter(([n]) => n > 0).map(([n, l]) => `+${n} ${l}`).join(' · ') || 'ya entregado a mano';
       const delivery = (d) => `<article class="review-card"><header><strong>${esc(d.username)} · ${esc(d.character || '—')} (${esc(d.shortId || '—')})</strong><time>${fmt(d.createdAt)}</time></header>
         <p>${esc(d.planName)}${d.note ? ` (${esc(d.note)})` : ''}: ${gained(d.grant)}${d.potion ? ` · ${esc(d.potion)}` : ''}${d.gift ? ` · ${esc(d.gift)}` : ''}</p>
         ${d.manual.length && !d.manualDoneAt ? `<ul>${d.manual.map((m) => `<li>${esc(m)}</li>`).join('')}</ul><button type="button" class="camp-btn" data-done="${esc(d.id)}">Marcar entregado</button>` : ''}</article>`;
