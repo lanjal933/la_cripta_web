@@ -101,8 +101,10 @@
 
   async function abrirMicro() {
     var id = $('entrada').value;
+    // Apagados de entrada: el filtro de eco toma tu propia voz en vivo por un eco y la corta
+    var filtrar = $('filtros').checked;
     var nuevo = await navigator.mediaDevices.getUserMedia({
-      audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: false }
+      audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: filtrar, noiseSuppression: filtrar, autoGainControl: false }
     });
     if (micro) micro.getTracks().forEach(function (t) { t.stop(); });
     if (fuente) fuente.disconnect();
@@ -238,7 +240,7 @@
   $('grabar').onclick = grabar;
   $('escuchar').onchange = escucha;
   $('audio').onplay = $('audio').onpause = escucha;
-  $('entrada').onchange = function () {
+  $('entrada').onchange = $('filtros').onchange = function () {
     if (ctx) abrirMicro().catch(function (e) { aviso('No pude usar ese micrófono: ' + e.message, true); });
   };
   $('salida').onchange = function () {
