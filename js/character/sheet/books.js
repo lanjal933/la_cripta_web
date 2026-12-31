@@ -152,11 +152,16 @@
 
   // Opciones retiradas del juego: no se pueden elegir en fichas nuevas ni cambiar a ellas, sin importar los libros.
   // Los personajes que ya las tienen las conservan (disabledChoiceErrors no revisa lo que el PJ ya tenía).
-  const RETIRED = { race: [/^kitsune/i] };
+  const RETIRED = { race: [/^kitsune/i], subclass: [/^genio$/], spell: [/^mass-polymorph$/] };
   function retired(kind, value) {
-    const name = value && typeof value === 'object' ? (value.name || value.id) : value;
-    return typeof name === 'string' && (RETIRED[kind] || []).some((re) => re.test(name));
+    const names = value && typeof value === 'object' ? [value.id, value.name] : [value];
+    return names.some((n) => typeof n === 'string' && (RETIRED[kind] || []).some((re) => re.test(n)));
   }
+
+  // Subclases de pago: plan del Panteón mínimo para elegirlas (ids de server/lib/pantheon.js).
+  // Los personajes que ya las tienen las conservan, aunque no tengan plan.
+  const PAID_SUBCLASS = { crepusculo: 'mision', nigromancia: 'ejercito', muerte: 'ejercito', rompejuramentos: 'region' };
+  const PLAN_LABEL = { mision: 'Plan Plateado', ejercito: 'Plan Dorado', region: 'Plan Esmeralda' };
 
   /** ¿Está permitida la opción con este conjunto de libros activos? (Set o array de ids) */
   function allowed(kind, value, enabled) {
@@ -167,5 +172,5 @@
     return set.has(id);
   }
 
-  return { BOOKS, BOOK_IDS, byId, RACE_BOOK, BACKGROUND_BOOK, CLASS_BOOK, SPELL_BOOK, bookOf, allowed, retired, setOverrides };
+  return { BOOKS, BOOK_IDS, byId, RACE_BOOK, BACKGROUND_BOOK, CLASS_BOOK, SPELL_BOOK, bookOf, allowed, retired, setOverrides, PAID_SUBCLASS, PLAN_LABEL };
 });

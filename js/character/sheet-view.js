@@ -308,7 +308,7 @@
     const BOOK = (window.CriptaBooks && window.CriptaBooks.byId) || {};
     const groups = {};
     options.forEach((o) => { (groups[o.book] ||= []).push(o); });
-    const opts = Object.entries(groups).map(([book, list]) => `<optgroup label="${esc(BOOK[book]?.name || book)}">${list.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</optgroup>`).join('');
+    const opts = Object.entries(groups).map(([book, list]) => `<optgroup label="${esc(BOOK[book]?.name || book)}">${list.map((o) => { const plan = character.mode === 'CRIPTA' && window.CriptaBooks?.PAID_SUBCLASS[o.id]; return `<option value="${esc(o.id)}">${esc(o.name)}${plan ? ` · ${esc(window.CriptaBooks.PLAN_LABEL[plan])}` : ''}</option>`; }).join('')}</optgroup>`).join('');
     const dlg = openDialog(`
       <form class="ficha-dialog__form" data-subclass-form>
         <header class="ficha-dialog__head"><h2>${esc(choice.label)}${d.multiclass ? ` · ${esc(R.findClass(choice.classKey)?.name || choice.classKey)}` : ''}</h2><button type="button" data-close class="ficha-dialog__x" aria-label="Cerrar">✕</button></header>
