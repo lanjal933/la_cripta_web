@@ -492,3 +492,18 @@ body:has(> nav.is-hidden) .com-tabs { top: 0; }
 .com-plus > span { font-size: 2.6rem; line-height: 1; color: var(--ink-2); }
 .com-plus small { color: var(--ink-3); }
 .com-plus:hover, .com-plus:focus-visible { border-color: var(--ink-2); background: var(--leather-2); }
+
+/* Contenido de la comunidad */
+.com-content-bar { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .6rem; }
+.com-content-bar .com-field { flex: 1 1 10rem; margin: 0; }
+.com-content { list-style: none; margin: .6rem 0 0; padding: 0; }
+.com-content li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem 1rem; padding: .45rem 0; border-bottom: 1px solid rgb(127 127 127 / .25); }
+.com-content label { display: flex; align-items: center; gap: .6rem; cursor: pointer; flex: 1 1 14rem; }
+.com-content input, .com-only input { width: auto; flex: 0 0 auto; }
+.com-content small { display: block; opacity: .7; }
+.com-state { font-size: .85rem; opacity: .75; }
+.com-state[data-s="vetado"] { color: #f08a8a; opacity: 1; font-weight: 700; }
+.com-state[data-s="exclusivo"] { color: #e6c15a; opacity: 1; font-weight: 700; }
+.com-only { margin: .6rem 0; }
+.com-only__list { display: flex; flex-wrap: wrap; gap: .4rem 1rem; padding-top: .5rem; max-height: 12rem; overflow: auto; }
+.com-page .com-content-actions { display: flex; flex-wrap: wrap; gap: .6rem; }

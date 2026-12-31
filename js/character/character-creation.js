@@ -93,7 +93,10 @@ const cripta = () => characterState.mode === 'CRIPTA';
 // Libros de contenido: un admin los activa o desactiva; lo que sale de un libro apagado no se ofrece.
 const BOOKS = window.CriptaBooks || null;
 let enabledBooks = null; // null = todavía no se sabe: se muestra todo
-const bookOk = (kind, value) => !BOOKS || !enabledBooks || BOOKS.allowed(kind, value, enabledBooks);
+// Lo que la comunidad de ?comunidad= vetó o reservó para otros (el servidor lo valida igual al guardar)
+let blocked = new Set();
+const notBlocked = (kind, value) => !blocked.has(`${kind}:${value && typeof value === 'object' ? value.id : value}`);
+const bookOk = (kind, value) => notBlocked(kind, value) && (!BOOKS || !enabledBooks || BOOKS.allowed(kind, value, enabledBooks));
 // Agrupa las tarjetas por libro (en el orden del panel de libros), con un título por grupo.
 function groupedByBook(kind, items, nameOf, cardOf) {
     if (!BOOKS) return items.map(cardOf).join('');
@@ -114,6 +117,10 @@ function groupedByBook(kind, items, nameOf, cardOf) {
 const HI = window.CriptaHeritageIcons || null;
 
 async function loadBooks() {
+    const community = new URLSearchParams(location.search).get('comunidad');
+    if (community && apiClient.isLoggedIn()) {
+        blocked = new Set((await apiClient.request(`/communities/${encodeURIComponent(community)}/content`, {}).catch(() => null))?.blocked || []);
+    }
     if (!BOOKS) return;
     try {
         const res = await fetch(`${API_BASE_URL}/public/books`, { cache: 'no-store' });
@@ -654,7 +661,7 @@ function renderSkills() {
 
     if (cls?.subclass) {
         const FT = window.CriptaFeatures;
-        const list = FT.subclassesOf(s.class).filter((o) => !BOOKS || !enabledBooks || enabledBooks.has(BOOKS.bookOf('subclass', o)))
+        const list = FT.subclassesOf(s.class).filter((o) => notBlocked('subclass', o) && (!BOOKS || !enabledBooks || enabledBooks.has(BOOKS.bookOf('subclass', o))))
             .filter((o) => !BOOKS?.retired('subclass', o) || s.subclass === o.id);
         const paid = (o) => (cripta() && BOOKS?.PAID_SUBCLASS[o.id] ? ` · ${BOOKS.PLAN_LABEL[BOOKS.PAID_SUBCLASS[o.id]]}` : '');
         const opts = list.map((o) => `<option value="${o.id}" ${s.subclass === o.id ? 'selected' : ''}>${esc(o.name)}${o.srd ? ' (SRD)' : BOOKS?.byId[o.book] ? ` · ${esc(BOOKS.byId[o.book].name)}` : ''}${esc(paid(o))}</option>`).join('');

@@ -572,6 +572,53 @@
       + `<div class="craft-actions"><a class="btn-primary" href="${link('blog.html')}">Abrir la enciclopedia${arts.length ? ` (${arts.length})` : ''}</a>${is('DM') ? `<a class="btn-secondary" href="${link('blog-editor.html')}">Escribir un artículo</a>` : ''}</div>`);
   }
 
+  // ─────────────── Contenido: qué se puede elegir en la comunidad ───────────────
+  const KIND = { spell: 'Conjuros', race: 'Razas', class: 'Clases', subclass: 'Subclases', background: 'Trasfondos', feat: 'Dotes' };
+  const STATE = { aceptado: 'Aceptado', vetado: 'Vetado', exclusivo: 'Exclusivo' };
+  const cont = { kind: 'spell', q: '', state: '', picked: new Set() };
+  const MAX_ROWS = 100;
+  const stateOf = (key) => data.content.rules[`${cont.kind}:${key}`]?.s || 'aceptado';
+  const found = () => {
+    const q = cont.q.trim().toLowerCase();
+    return data.content.catalog[cont.kind].filter((x) => (!q || x.name.toLowerCase().includes(q) || x.book.toLowerCase().includes(q)) && (!cont.state || stateOf(x.key) === cont.state));
+  };
+  function contentRows() {
+    const all = found();
+    if (!all.length) return '<p class="craft-hint">Nada con ese filtro.</p>';
+    const names = Object.fromEntries(data.content.members.map((m) => [m.id, m.username]));
+    return `<ul class="com-content">${all.slice(0, MAX_ROWS).map((x) => {
+      const r = data.content.rules[`${cont.kind}:${x.key}`];
+      const who = r?.s === 'exclusivo' ? ` · ${(r.u || []).map((id) => names[id]).filter(Boolean).join(', ') || 'nadie todavía'}` : '';
+      return `<li><label><input type="checkbox" data-pick value="${esc(x.key)}" ${cont.picked.has(x.key) ? 'checked' : ''}><span><strong>${esc(x.name)}</strong><small>${esc(x.book)}</small></span></label>
+        <span class="com-state" data-s="${r?.s || 'aceptado'}">${STATE[r?.s || 'aceptado']}${esc(who)}</span></li>`;
+    }).join('')}</ul>${all.length > MAX_ROWS ? `<p class="craft-hint">Se muestran ${MAX_ROWS} de ${all.length}. Buscá por nombre o libro para ver el resto.</p>` : ''}`;
+  }
+  function contentPanel() {
+    if (!data.content) return panel('conTitle', 'Contenido', '<p class="craft-hint">No se pudo cargar. Recargá la página.</p>');
+    return panel('conTitle', 'Contenido', `<p class="craft-hint">Elegí qué pueden usar los personajes de la comunidad. Todo está aceptado salvo lo que marques como <strong>vetado</strong> (nadie) o <strong>exclusivo</strong> (solo quienes elijas). Los personajes que ya lo tenían lo conservan, y los admins no tienen límite.</p>
+      <div class="com-content-bar">
+        <label class="com-field">Qué<select data-content="kind">${Object.entries(KIND).map(([k, l]) => `<option value="${k}" ${k === cont.kind ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="com-field">Buscar<input type="search" data-content="q" value="${esc(cont.q)}" placeholder="Nombre o libro"></label>
+        <label class="com-field">Estado<select data-content="state"><option value="">Todos</option>${Object.entries(STATE).map(([k, l]) => `<option value="${k}" ${k === cont.state ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      </div>
+      <div class="craft-actions com-content-actions">${btn('cpickall', 'Marcar los que se ven')}${btn('cset', 'Aceptar', { status: 'aceptado' })}${btn('cset', 'Vetar', { status: 'vetado' })}${btn('cset', 'Hacer exclusivo', { status: 'exclusivo' })}<span class="craft-hint" id="conCount">${cont.picked.size} marcados</span></div>
+      <details class="com-only"><summary>Quiénes pueden usar lo exclusivo</summary><div class="com-only__list">${data.content.members.map((m) => `<label><input type="checkbox" data-only value="${esc(m.id)}"> ${esc(m.username)}</label>`).join('') || '<p class="craft-hint">Todavía no hay miembros.</p>'}</div></details>
+      <div id="conRows">${contentRows()}</div>`);
+  }
+  const redrawContent = () => { $('conRows').innerHTML = contentRows(); $('conCount').textContent = `${cont.picked.size} marcados`; };
+  async function setContent(status) {
+    if (!cont.picked.size) return toast('Marcá primero al menos una opción.');
+    const users = [...document.querySelectorAll('[data-only]:checked')].map((el) => el.value);
+    const n = cont.picked.size;
+    try {
+      const r = await api(`${path}/content`, 'PATCH', { items: [...cont.picked].slice(0, 200).map((k) => `${cont.kind}:${k}`), status, users });
+      data.content.rules = r.rules;
+      cont.picked.clear();
+      redrawContent();
+      toast(`Listo: ${n} ${n === 1 ? 'opción' : 'opciones'} como «${STATE[status].toLowerCase()}».`);
+    } catch (e) { toast(e.message); }
+  }
+
   const TABS = {
     inicio: ['Inicio', () => nextUp() + about()
       + panel('heroesTitle', 'Personajes', charCards(data.roster.items, 'Todavía no hay personajes aprobados. El tuyo puede ser el primero.') + (data.roster.total > data.roster.items.length ? more('personajes', `Ver los ${data.roster.total}`) : more('personajes', 'Buscar personajes')))
@@ -582,6 +629,7 @@
     mundo: ['Mundo', worldPanel],
     escenas: ['Escenas', scenesPanel, 'DM'],
     miembros: ['Miembros', peoplePanel],
+    contenido: ['Contenido', contentPanel, 'ADMIN'],
     administrar: ['Administrar', admin, 'ADMIN']
   };
 
@@ -639,7 +687,8 @@
       return;
     }
     try {
-      const [chars, exps, roster, camps, pending, discord, invites, members, plan, me, world] = await Promise.all([
+      const [chars, exps, roster, camps, pending, discord, invites, members, plan, me, world, content] = await Promise.all([
+
         apiClient.listCharacters(), api('/expeditions?scope=upcoming'), api(`${path}/characters?limit=8`), api(`${path}/campaigns`),
         is('DM') ? api('/characters/review/pending') : null,
         is('ADMIN') ? api(`${path}/discord`).catch(() => null) : null,
@@ -647,12 +696,13 @@
         api(`${path}/members?limit=1`).catch(() => null),
         is('ADMIN') ? api(`${path}/plan`).catch(() => null) : null,
         is('ADMIN') ? CriptaUI.getMe().catch(() => null) : null,
-        apiClient.get(`/blog/index?community=${enc(slug)}`).catch(() => null)
+        apiClient.get(`/blog/index?community=${enc(slug)}`).catch(() => null),
+        is('ADMIN') ? api(`${path}/content`).catch(() => null) : null
       ]);
       mine = chars.filter((c) => c.community?.slug === slug);
       expeditions = exps;
       const people = members?.counts ? Object.values(members.counts).reduce((a, b) => a + b, 0) : null;
-      data = { world, exps, roster, camps, pending, discord, invites, people, plan, platformAdmin: me?.role === 'ADMIN', when: data.when, onlyMine: data.onlyMine };
+      data = { content, world, exps, roster, camps, pending, discord, invites, people, plan, platformAdmin: me?.role === 'ADMIN', when: data.when, onlyMine: data.onlyMine };
       if (data.when === 'past') data.past = await api('/expeditions?scope=past');
       show(tab);
     } catch (e) { fail(e.message, true); }
@@ -720,6 +770,8 @@
       if (r.ok) run(() => api(`${path}/scenes/${enc(d.id)}`, 'DELETE'), 'Escena quitada');
     },
     tab: (d) => show(d.tab),
+    cset: (d) => setContent(d.status),
+    cpickall: () => { found().slice(0, MAX_ROWS).forEach((x) => cont.picked.add(x.key)); redrawContent(); },
     jump: (d) => $(`adm-${d.to}`).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
     swatch: (d, el) => { el.form.elements.color.value = d.color; preview(el.form); },
     fmt: (d, el) => format(el, d.md),
@@ -834,6 +886,7 @@
   });
   let typing;
   pageEl.addEventListener('input', (e) => {
+    if (e.target.matches('[data-content="q"]')) { cont.q = e.target.value; return redrawContent(); }
     if (e.target.matches('textarea[maxlength]')) tally(e.target);
     const f = e.target.closest('[data-form="look"]');
     if (f) return preview(f);
@@ -843,6 +896,12 @@
     typing = setTimeout(() => { state[key].params.q = e.target.value.trim(); state[key].items = []; fetchList(key); }, 250);
   });
   pageEl.addEventListener('change', (e) => {
+    if (e.target.matches('[data-pick]')) {
+      cont.picked[e.target.checked ? 'add' : 'delete'](e.target.value);
+      return void ($('conCount').textContent = `${cont.picked.size} marcados`);
+    }
+    if (e.target.matches('[data-content="kind"]')) { cont.kind = e.target.value; cont.picked.clear(); return redrawContent(); }
+    if (e.target.matches('[data-content="state"]')) { cont.state = e.target.value; return redrawContent(); }
     if (e.target.matches('[data-photo]') && e.target.files[0]) return upload(e.target.dataset.photo, e.target.files[0]);
     const { param, listKey } = e.target.dataset;
     if (param) { state[listKey].params[param] = e.target.value; state[listKey].items = []; fetchList(listKey); }

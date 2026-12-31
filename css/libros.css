@@ -63,3 +63,17 @@
 .lib .bk-import textarea { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
 
 .bk-ai { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border: 1px solid var(--cm-line); border-radius: 8px; background: var(--cm-panel); font-size: .88rem; line-height: 1.5; }
+
+/* Vista previa */
+.pv-head { display: flex; gap: .8rem; align-items: center; }
+.pv-head h3 { margin: 0; }
+.pv-sub { margin: 0; font-style: italic; opacity: .75; }
+.pv-facts { margin: .6rem 0; padding: .5rem 0; border-block: 1px solid rgb(127 127 127 / .35); display: grid; gap: .25rem; }
+.pv-facts:empty { display: none; }
+.pv-facts div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pv-facts dt { font-weight: 700; }
+.pv-facts dt::after { content: ':'; }
+.pv-facts dd { margin: 0; }
+.pv-grant { margin: .6rem 0 0; padding-left: .8rem; border-left: 3px solid rgb(127 127 127 / .35); }
+.pv-level { margin: 0; font-size: .8rem; font-weight: 700; }
+[data-import-preview] { display: grid; gap: .4rem; }

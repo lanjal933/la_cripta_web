@@ -130,7 +130,7 @@
     const count = (k) => top.filter((e) => e.kind === k).length;
     const chapter = (s = { title: '', body: '' }, open = false) => `<details class="bk-edit" data-chapter ${open ? 'open' : ''}>
       <summary><span data-name>${esc(s.title || 'Capítulo sin título')}</span>
-        <span class="bk-edit__tools"><button type="button" data-move="-1" aria-label="Subir">↑</button><button type="button" data-move="1" aria-label="Bajar">↓</button><button type="button" data-drop aria-label="Quitar capítulo">✕</button></span></summary>
+        <span class="bk-edit__tools"><button type="button" data-peek aria-label="Vista previa del capítulo">👁</button><button type="button" data-move="-1" aria-label="Subir">↑</button><button type="button" data-move="1" aria-label="Bajar">↓</button><button type="button" data-drop aria-label="Quitar capítulo">✕</button></span></summary>
       <label class="le-f">Título<input data-t maxlength="120" value="${esc(s.title)}"></label>
       <label class="le-f">Texto<textarea data-b rows="12" maxlength="20000" placeholder="Admite Markdown: ## subtítulos, **negrita**, listas, tablas…">${esc(s.body)}</textarea></label></details>`;
     const kinds = KIND_ORDER.filter((k) => edit || count(k));
@@ -154,7 +154,7 @@
         <p class="camp-hint">Para armar mucho contenido de una: pasale a una IA la <a class="camp-link" href="libros-ia.html" target="_blank">página de instrucciones</a>, pedile lo que querés y pegá acá el código que te devuelva. Lo que ya existe con el mismo nombre no se duplica.</p>
         <div class="lib-row"><button type="button" class="camp-btn" data-aicopy>Copiar instrucciones para la IA</button></div>
         <form class="bk-import" data-import><label class="le-f">Código<textarea name="code" rows="14" required spellcheck="false" placeholder='{ "formato": "cripta20-libro", "entradas": [ … ] }'></textarea></label>
-        <button type="submit" class="btn-primary">Importar al libro</button></form><p class="le-err" data-import-msg role="alert"></p>`]] : [])
+        <div class="lib-row"><button type="button" class="camp-btn" data-check>Ver qué trae</button><button type="submit" class="btn-primary">Importar al libro</button></div></form><div data-import-preview></div><p class="le-err" data-import-msg role="alert"></p>`]] : [])
     ];
     root().innerHTML = `<div class="lib">
       <p><a class="camp-link" href="libros.html">← Mis libros</a></p>
@@ -175,6 +175,10 @@
     bindNav();
     const bindChapter = (el) => {
       el.addEventListener('input', (e) => { dirty = true; if (e.target.matches('[data-t]')) el.querySelector('[data-name]').textContent = e.target.value || 'Capítulo sin título'; });
+      el.querySelector('[data-peek]').addEventListener('click', (e) => {
+        e.preventDefault();
+        window.BookEntries.show(el.querySelector('[data-t]').value || 'Capítulo sin título', `<div class="lib-chapter__body md">${MD(el.querySelector('[data-b]').value) || '<p>Sin texto.</p>'}</div>`);
+      });
       el.querySelector('[data-drop]').addEventListener('click', (e) => { e.preventDefault(); dirty = true; el.remove(); });
       el.querySelectorAll('[data-move]').forEach((btn) => btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -190,14 +194,29 @@
       await navigator.clipboard.writeText(page.querySelector('[data-ai]').textContent.trim());
       toast('Instrucciones copiadas. Pegalas en tu IA y contale qué libro querés.');
     });
+    const readCode = () => {
+      const raw = root().querySelector('[data-import] textarea').value;
+      return JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+    };
+    // Revisión antes de guardar: qué entradas y capítulos trae el código, con su texto
+    root().querySelector('[data-check]')?.addEventListener('click', () => {
+      const box = root().querySelector('[data-import-preview]'), msg = root().querySelector('[data-import-msg]');
+      msg.textContent = ''; box.innerHTML = '';
+      let data;
+      try { data = readCode(); } catch (e) { msg.textContent = `El código no se puede leer: ${e.message}`; return; }
+      const line = (label, name, text) => `<details class="bk-edit"><summary><span>${esc(label)} · ${esc(name || 'sin nombre')}</span></summary>${text}</details>`;
+      const fields = (x) => Object.entries(x).filter(([k]) => !['tipo', 'nombre', 'descripcion', 'titulo', 'texto'].includes(k))
+        .map(([k, v]) => `<p class="bk-meta"><strong>${esc(k)}:</strong> ${esc(typeof v === 'object' ? (Array.isArray(v) ? v.map((i) => i?.nombre || i).join(', ') : Object.entries(v || {}).map((p) => p.join(' ')).join(', ')) : v)}</p>`).join('');
+      box.innerHTML = [...(data.capitulos || []).map((c) => line('Capítulo', c.titulo, `<div class="md">${MD(c.texto || '')}</div>`)),
+        ...(data.entradas || []).map((x) => line(x.tipo || '¿tipo?', x.nombre, `${fields(x)}<div class="md">${MD(x.descripcion || '')}</div>`))].join('') || '<p class="camp-empty">El código no trae nada.</p>';
+    });
     root().querySelector('[data-import]')?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const f = ev.target, msg = root().querySelector('[data-import-msg]'), btn = f.querySelector('[type=submit]');
       msg.textContent = '';
       let data;
       // Las IAs suelen envolver el código en ``` y agregar texto alrededor: se toma desde la primera llave hasta la última
-      const raw = f.elements.code.value;
-      try { data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { msg.textContent = `El código no se puede leer: ${e.message}`; return; }
+      try { data = readCode(); } catch (e) { msg.textContent = `El código no se puede leer: ${e.message}`; return; }
       btn.disabled = true;
       try {
         const r = await apiClient.post(`${base}/import`, data);

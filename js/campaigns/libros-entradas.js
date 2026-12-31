@@ -321,6 +321,49 @@
   };
 
   const kidsOf = (all, e) => all.filter((x) => x.data?.owner === e.id);
+
+  // ───────── Vista previa: la entrada completa, como la va a leer quien juegue ─────────
+  const signed = (n) => (n > 0 ? `+${n}` : String(n));
+  const facts = (rows) => `<dl class="pv-facts">${rows.filter((r) => r[1] != null && r[1] !== '' && r[1] !== false).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const usesText = (d) => (d.uses || d.usesBy ? `${d.usesBy ? BY[d.usesBy] : d.uses} · ${REC[d.recovery] || ''}` : '');
+  function sheet(e, all, depth = 0) {
+    const d = e.data || {};
+    const p = d.properties || {};
+    let rows = [], extra = '';
+    let sub = LABEL[e.kind];
+    if (e.kind === 'conjuro') {
+      sub = d.spellLevel ? `${d.school} de nivel ${d.spellLevel}${d.ritual ? ' (ritual)' : ''}` : `Truco de ${String(d.school || '').toLowerCase()}`;
+      rows = [['Tarda en lanzarse', d.castTime || TIME[d.time]], ['Alcance', d.range], ['Componentes', d.components], ['Duración', d.conc ? `Concentración, ${d.duration}` : d.duration],
+        ['Cómo se mantiene', d.upkeep], ['Clases', (d.classes || []).join(', ')], ['Tirada', d.roll], ['Usos', usesText(d)], ['Se obtiene en el nivel', d.from]];
+    } else if (e.kind === 'rasgo') {
+      rows = [['Activación', ACT[d.activation]], ['Nivel', d.level], ['Usos', usesText(d)], ['Costo', d.cost], ['Tirada', d.roll], ['Requisitos', d.requirements], ['Restricciones', d.restrictions]];
+      if (d.effect) extra = `<div class="md">${MD(d.effect)}</div>`;
+    } else if (e.kind === 'objeto') {
+      sub = `${ITEM_TYPES[d.type] || 'Objeto'} · ${RARITY[d.rarity] || ''}`;
+      rows = [['Daño', p.damage ? `${p.damage} ${p.damageType || ''}` : ''], ['Bono mágico', p.magic ? signed(p.magic) : ''], ['Bono a la CA', p.acBonus ? signed(p.acBonus) : ''], ['Cargas', p.charges || ''], ['Peso', d.weight || '']];
+      extra = `${p.effects ? `<div class="md">${MD(p.effects)}</div>` : ''}${(p.actions || []).map((a) => `<p><strong>${esc(a.name)}</strong> (${esc(ACT[a.activation] || '')}${a.roll ? `, ${esc(a.roll)}` : ''}). ${esc(a.text || '')}</p>`).join('')}`;
+    } else {
+      const r = d.rules || {};
+      if (d.parent) sub = `${LABEL[e.kind]} de ${d.parent}`;
+      rows = [...RULE_FIELDS.map(([k, label]) => [label, r[k]]), ['Notas', r.notes]];
+      const granted = (d.grants || []).map((g) => ({ g, x: all.find((x) => x.id === g.entry) })).filter((o) => o.x).sort((a, b) => (a.g.level || 0) - (b.g.level || 0));
+      extra = granted.length && depth === 0 ? `<h4>Lo que otorga</h4>${granted.map(({ g, x }) => `<section class="pv-grant">${g.level ? `<p class="pv-level">Nivel ${g.level}</p>` : ''}${sheet(x, all, 1)}</section>`).join('')}` : '';
+    }
+    return `<div class="pv"><div class="pv-head">${ico(d.icon, e.kind, depth ? 26 : 44)}<div><h3>${esc(e.name)}</h3><p class="pv-sub">${esc(sub)}</p></div></div>
+      ${facts(rows)}${d.description ? `<div class="md">${MD(d.description)}</div>` : ''}${extra}</div>`;
+  }
+  /** Ventana con cualquier contenido ya armado como HTML */
+  function show(title, html) {
+    const d = document.createElement('dialog');
+    d.className = 'le-dlg le-dlg--form';
+    d.innerHTML = `<div class="le-form"><div class="le-dlg__head"><h3>${esc(title)}</h3><button type="button" class="le-x" data-x aria-label="Cerrar">✕</button></div><div class="le-dlg__body">${html}</div></div>`;
+    document.body.appendChild(d);
+    const close = () => { d.close(); d.remove(); };
+    d.querySelector('[data-x]').addEventListener('click', close);
+    d.addEventListener('cancel', (ev) => { ev.preventDefault(); close(); });
+    d.showModal();
+  }
+  const preview = (e, all) => show('Vista previa', sheet(e, all));
   const card = (e, all, withActions) => {
     const kids = GROUPS.includes(e.kind) ? kidsOf(all, e) : [];
     return `<article class="le-card">
@@ -328,9 +371,11 @@
       <p class="le-card__sum">${esc(summary(e))}</p>
       ${kids.length ? `<ul class="le-chips">${kids.map((x) => `<li>${ico(x.data?.icon, x.kind, 16)}${esc(x.name)}</li>`).join('')}</ul>` : ''}
       ${e.data?.description ? `<div class="le-card__desc md">${MD(e.data.description)}</div>` : ''}
-      ${withActions ? `<div class="le-card__actions">${withActions(e)}</div>` : ''}
+      <div class="le-card__actions"><button type="button" class="camp-btn" data-preview="${esc(e.id)}">Vista previa</button>${withActions ? withActions(e) : ''}</div>
     </article>`;
   };
+
+  const bindPreview = (host, book) => host.querySelectorAll('[data-preview]').forEach((b) => b.addEventListener('click', () => preview(book.entries.find((e) => e.id === b.dataset.preview), book.entries)));
 
   /** Filtrar los conjuros por la clase que los aprende. Las tarjetas salen en el mismo orden que `list`. */
   function classFilter(host, list) {
@@ -352,6 +397,7 @@
       <div class="le-new">${kinds.map(([k, v]) => `<button type="button" class="btn-primary" data-new="${k}">+ ${FEM.includes(k) ? 'Nueva' : 'Nuevo'} ${v.toLowerCase()}</button>`).join('')}</div></div>
       <div class="le-grid-cards">${top.map((e) => card(e, book.entries, () => `<button type="button" class="camp-btn" data-edit="${esc(e.id)}">Editar</button><button type="button" class="camp-btn camp-btn--ghost" data-del="${esc(e.id)}">Quitar</button>`)).join('') || '<p class="camp-empty">Todavía no creaste contenido.</p>'}</div>`;
     if (only === 'conjuro') classFilter(host, top);
+    bindPreview(host, book);
     host.querySelectorAll('[data-new]').forEach((b) => b.addEventListener('click', () => open(book, null, b.dataset.new, redo)));
     host.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => open(book, book.entries.find((e) => e.id === b.dataset.edit), null, redo)));
     host.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
@@ -370,6 +416,7 @@
       ${camp?.isDm ? '<p class="camp-hint">Lo que des aparece en la consola del personaje según su activación; una raza o clase reparte sus rasgos y conjuros según el nivel.</p>' : ''}
       <div class="le-grid-cards">${top.map((e) => card(e, book.entries, camp?.isDm ? () => `<button type="button" class="camp-btn" data-give="${esc(e.id)}">Dar a un personaje</button>` : null)).join('')}</div></section>`;
     if (only === 'conjuro') classFilter(host, top);
+    bindPreview(host, book);
     if (!camp?.isDm) return;
     host.querySelectorAll('[data-give]').forEach((b) => b.addEventListener('click', async () => {
       try {
@@ -402,5 +449,5 @@
     }));
   }
 
-  window.BookEntries = { editor, reading, pickIcon, PLURAL };
+  window.BookEntries = { editor, reading, pickIcon, preview, show, PLURAL, LABEL };
 })();
