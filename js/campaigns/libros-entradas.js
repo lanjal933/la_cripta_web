@@ -5,11 +5,11 @@
   const { esc, toast, confirm } = window.CriptaUI;
   const MD = (t) => (window.CriptaMarkdown ? window.CriptaMarkdown.render(t) : esc(t));
   const enc = encodeURIComponent;
-  const KINDS = [['rasgo', 'Rasgo'], ['conjuro', 'Conjuro'], ['objeto', 'Objeto'], ['raza', 'Raza'], ['subraza', 'Subraza'], ['clase', 'Clase'], ['subclase', 'Subclase']];
+  const KINDS = [['rasgo', 'Rasgo'], ['dote', 'Dote'], ['conjuro', 'Conjuro'], ['objeto', 'Objeto'], ['raza', 'Raza'], ['subraza', 'Subraza'], ['clase', 'Clase'], ['subclase', 'Subclase']];
   const LABEL = Object.fromEntries(KINDS);
-  const FEM = ['raza', 'subraza', 'clase', 'subclase'];
-  const PLURAL = { raza: 'Razas', subraza: 'Subrazas', clase: 'Clases', subclase: 'Subclases', rasgo: 'Rasgos', conjuro: 'Conjuros', objeto: 'Objetos' };
-  const ABOUT = { raza: 'Especies jugables con sus rasgos y conjuros por nivel.', subraza: 'Variantes de una raza.', clase: 'Clases con dado de golpe, competencias y rasgos por nivel.', subclase: 'Arquetipos y caminos de una clase.', rasgo: 'Rasgos sueltos para dar a un personaje.', conjuro: 'Trucos y conjuros propios.', objeto: 'Armas, armaduras y objetos mágicos.' };
+  const FEM = ['dote', 'raza', 'subraza', 'clase', 'subclase'];
+  const PLURAL = { raza: 'Razas', subraza: 'Subrazas', clase: 'Clases', subclase: 'Subclases', rasgo: 'Rasgos', dote: 'Dotes', conjuro: 'Conjuros', objeto: 'Objetos' };
+  const ABOUT = { raza: 'Especies jugables con sus rasgos y conjuros por nivel.', subraza: 'Variantes de una raza.', clase: 'Clases con dado de golpe, competencias y rasgos por nivel.', subclase: 'Arquetipos y caminos de una clase.', rasgo: 'Rasgos sueltos para dar a un personaje.', dote: 'Dotes propias, con requisitos y mejoras de característica.', conjuro: 'Trucos y conjuros propios.', objeto: 'Armas, armaduras y objetos mágicos.' };
   const GROUPS = ['raza', 'subraza', 'clase', 'subclase'];
   const ACT = { PASIVO: 'Pasivo', ACCION: 'Acción', ADICIONAL: 'Acción adicional', REACCION: 'Reacción', ESPECIAL: 'Especial' };
   const TIME = { action: 'Acción', bonus: 'Acción adicional', reaction: 'Reacción', special: 'Especial' };
@@ -31,7 +31,7 @@
   const ICON_RE = /^[a-z0-9-]+\/[a-z0-9-]+$/;
   const iconSrc = (p) => `../images/icons/${p}.svg`;
   // Ícono de cada tipo cuando todavía no se eligió uno
-  const DEFAULT_ICON = { rasgo: 'lorc/justice-star', conjuro: 'lorc/crystal-wand', objeto: 'lorc/swap-bag', raza: 'delapouite/elf-ear', subraza: 'delapouite/elf-ear', clase: 'lorc/crossed-swords', subclase: 'lorc/crossed-swords' };
+  const DEFAULT_ICON = { rasgo: 'lorc/justice-star', dote: 'lorc/justice-star', conjuro: 'lorc/crystal-wand', objeto: 'lorc/swap-bag', raza: 'delapouite/elf-ear', subraza: 'delapouite/elf-ear', clase: 'lorc/crossed-swords', subclase: 'lorc/crossed-swords' };
   const ico = (p, kind, size = 28) => `<img class="le-ico" src="${iconSrc(ICON_RE.test(p || '') ? p : DEFAULT_ICON[kind] || 'lorc/justice-star')}" alt="" width="${size}" height="${size}" loading="lazy" onerror="this.style.visibility='hidden'">`;
 
   // ───────── Selector de íconos (modal) ─────────
@@ -116,6 +116,11 @@
       ${fld('Restricciones', inp('restrictions', d.restrictions, 'maxlength="300"'))}
     </div>`;
 
+  const UPS = ['FUE', 'DES', 'CON', 'INT', 'SAB', 'CAR'];
+  const featFields = (d = {}) => `${traitFields(d)}
+    <fieldset class="le-fs"><legend>Mejora de característica (+1 a una de las marcadas)</legend>
+      <div class="le-classes">${UPS.map((a) => `<label><input type="checkbox" data-up value="${a}" ${(d.up || []).includes(a) ? 'checked' : ''}> ${a}</label>`).join('')}</div></fieldset>`;
+
   const spellFields = (d = {}) => `
     <div class="le-grid">
       ${fld('Nombre', inp('name', d.name, 'maxlength="80" required'))}
@@ -190,7 +195,7 @@
         ${loose.map((x) => `<label class="le-pick"><input type="checkbox" data-grant="${esc(x.id)}" ${x.id in granted ? 'checked' : ''}> ${ico(x.data?.icon, x.kind, 20)} ${esc(x.name)} <small>${LABEL[x.kind]}</small> nivel <input type="number" min="1" max="20" data-glevel="${esc(x.id)}" value="${granted[x.id] ?? ''}"></label>`).join('') || '<p class="camp-empty">No hay otros rasgos, conjuros u objetos sueltos en este libro.</p>'}
       </section>`;
   };
-  const LEAVES_OK = (x) => x.kind === 'rasgo' || x.kind === 'conjuro';
+  const LEAVES_OK = (x) => x.kind === 'rasgo' || x.kind === 'dote' || x.kind === 'conjuro';
 
   /** Tarjeta plegable de un rasgo o conjuro propio de un grupo */
   const kidCard = (kind, k = null) => {
@@ -242,7 +247,7 @@
     dlg.className = 'le-dlg le-dlg--form';
     // El nombre vive en la entrada, no en sus datos: sin esto el formulario de editar salía vacío
     const full = { ...d, name: e?.name };
-    const body = k === 'rasgo' ? traitFields(full) : k === 'conjuro' ? spellFields(full) : k === 'objeto' ? itemFields({ ...d, name: e?.name }) : groupFields(k, e, all);
+    const body = k === 'rasgo' ? traitFields(full) : k === 'dote' ? featFields(full) : k === 'conjuro' ? spellFields(full) : k === 'objeto' ? itemFields({ ...d, name: e?.name }) : groupFields(k, e, all);
     dlg.innerHTML = `<form class="le-form" novalidate>
       <div class="le-dlg__head"><h3>${e ? 'Editar' : (FEM.includes(k) ? 'Nueva' : 'Nuevo')} ${LABEL[k].toLowerCase()}</h3><button type="button" class="le-x" data-close aria-label="Cerrar">✕</button></div>
       <div class="le-dlg__body">
@@ -295,6 +300,7 @@
         const payload = { kind: k, icon: iconPath };
         if (k === 'objeto') Object.assign(payload, readItem(form));
         else Object.assign(payload, read(form, true));
+        if (k === 'dote') { payload.up = [...form.querySelectorAll('[data-up]:checked')].map((c) => c.value); delete payload.kindLabel; }
         if (GROUPS.includes(k)) {
           const kid = (card) => ({ id: card.dataset.id || undefined, icon: card.dataset.icon, ...read(card) });
           payload.traits = [...form.querySelectorAll('[data-kid="rasgo"]')].map(kid);
@@ -314,6 +320,7 @@
   // ───────── Resumen de una entrada ─────────
   const summary = (e) => {
     const d = e.data || {};
+    if (e.kind === 'dote') return [d.requirements ? `Requiere ${d.requirements}` : 'Sin requisitos', d.up?.length ? `+1 ${d.up.join(' o ')}` : '', d.level ? `nivel ${d.level}` : ''].filter(Boolean).join(' · ');
     if (e.kind === 'rasgo') return [ACT[d.activation], d.level ? `nivel ${d.level}` : '', d.usesBy ? `usos: ${BY[d.usesBy]?.toLowerCase()}` : d.uses ? `${d.uses} usos` : ''].filter(Boolean).join(' · ');
     if (e.kind === 'conjuro') return [d.spellLevel ? `Nivel ${d.spellLevel}` : 'Truco', d.school, d.castTime || TIME[d.time], d.conc ? `Concentración, ${d.duration}` : d.duration, d.upkeep ? `Se mantiene: ${d.upkeep}` : '', (d.classes || []).join(', ')].filter(Boolean).join(' · ');
     if (e.kind === 'objeto') return [ITEM_TYPES[d.type] || 'Objeto', RARITY[d.rarity], d.properties?.actions?.length ? 'con acciones' : ''].filter(Boolean).join(' · ');
@@ -335,8 +342,8 @@
       sub = d.spellLevel ? `${d.school} de nivel ${d.spellLevel}${d.ritual ? ' (ritual)' : ''}` : `Truco de ${String(d.school || '').toLowerCase()}`;
       rows = [['Tarda en lanzarse', d.castTime || TIME[d.time]], ['Alcance', d.range], ['Componentes', d.components], ['Duración', d.conc ? `Concentración, ${d.duration}` : d.duration],
         ['Cómo se mantiene', d.upkeep], ['Clases', (d.classes || []).join(', ')], ['Tirada', d.roll], ['Usos', usesText(d)], ['Se obtiene en el nivel', d.from]];
-    } else if (e.kind === 'rasgo') {
-      rows = [['Activación', ACT[d.activation]], ['Nivel', d.level], ['Usos', usesText(d)], ['Costo', d.cost], ['Tirada', d.roll], ['Requisitos', d.requirements], ['Restricciones', d.restrictions]];
+    } else if (e.kind === 'rasgo' || e.kind === 'dote') {
+      rows = [['Mejora', d.up?.length ? `+1 ${d.up.join(' o ')}` : ''], ['Activación', ACT[d.activation]], ['Nivel', d.level], ['Usos', usesText(d)], ['Costo', d.cost], ['Tirada', d.roll], ['Requisitos', d.requirements], ['Restricciones', d.restrictions]];
       if (d.effect) extra = `<div class="md">${MD(d.effect)}</div>`;
     } else if (e.kind === 'objeto') {
       sub = `${ITEM_TYPES[d.type] || 'Objeto'} · ${RARITY[d.rarity] || ''}`;
@@ -393,7 +400,7 @@
     const top = book.entries.filter((e) => !e.data?.owner && (!only || e.kind === only));
     const kinds = KINDS.filter(([k]) => !only || k === only);
     host.innerHTML = `<div class="le-head"><div><h3 class="camp-h3">${only ? PLURAL[only] : 'Contenido de reglas'}</h3>
-      <p class="camp-hint">${only ? ABOUT[only] : 'Razas, subrazas, clases, subclases, rasgos, conjuros y objetos.'}</p></div>
+      <p class="camp-hint">${only ? ABOUT[only] : 'Razas, subrazas, clases, subclases, rasgos, dotes, conjuros y objetos.'}</p></div>
       <div class="le-new">${kinds.map(([k, v]) => `<button type="button" class="btn-primary" data-new="${k}">+ ${FEM.includes(k) ? 'Nueva' : 'Nuevo'} ${v.toLowerCase()}</button>`).join('')}</div></div>
       <div class="le-grid-cards">${top.map((e) => card(e, book.entries, () => `<button type="button" class="camp-btn" data-edit="${esc(e.id)}">Editar</button><button type="button" class="camp-btn camp-btn--ghost" data-del="${esc(e.id)}">Quitar</button>`)).join('') || '<p class="camp-empty">Todavía no creaste contenido.</p>'}</div>`;
     if (only === 'conjuro') classFilter(host, top);

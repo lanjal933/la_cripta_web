@@ -77,3 +77,5 @@
 .pv-grant { margin: .6rem 0 0; padding-left: .8rem; border-left: 3px solid rgb(127 127 127 / .35); }
 .pv-level { margin: 0; font-size: .8rem; font-weight: 700; }
 [data-import-preview] { display: grid; gap: .4rem; }
+
+.bk-addlink input { flex: 1 1 14rem; }

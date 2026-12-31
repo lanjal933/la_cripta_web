@@ -22,7 +22,7 @@
   const meta = (b) => `<p class="camp-hint">De ${esc(b.author || '—')} · ${b.sections ?? b.chapters?.length ?? 0} capítulos${b.creatures != null ? ` · ${b.creatures} criaturas` : ''}${b.status === 'WITHDRAWN' ? ' · <strong>Retirado por la administración</strong>' : ''}</p>`;
 
   // ───────── Piezas de la biblioteca y del libro ─────────
-  const KIND_ORDER = ['raza', 'subraza', 'clase', 'subclase', 'rasgo', 'conjuro', 'objeto'];
+  const KIND_ORDER = ['raza', 'subraza', 'clase', 'subclase', 'rasgo', 'dote', 'conjuro', 'objeto'];
   const https = (u) => u && /^https:\/\//i.test(u);
   const hue = (t) => [...String(t)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);
   /** Portada: la imagen del libro o una tapa dibujada con su título */
@@ -91,7 +91,7 @@
   const chapterText = (b) => b.chapters.map((c) => `<section class="bk-chapter"><h3 class="camp-h3">${esc(c.title)}</h3><div class="lib-chapter__body md">${MD(c.body)}</div></section>`).join('') || '<p class="camp-empty">Sin capítulos todavía.</p>';
 
   async function mine() {
-    const { books, can } = await apiClient.books();
+    const { books, can, saved = [] } = await apiClient.books();
     const card = (b) => `<a class="bk-card" href="libros.html?libro=${enc(b.id)}" data-title="${esc(b.title.toLowerCase())}">${cover(b)}
       <span class="bk-card__text"><strong>${esc(b.title)}</strong>
         <span class="bk-card__desc">${esc(PLAIN(b.description) || 'Sin descripción.')}</span>
@@ -103,8 +103,17 @@
         <select data-sort aria-label="Ordenar"><option value="recent">Más recientes</option><option value="name">Por nombre</option></select>
         ${can.contentTools ? '<button type="button" class="btn-primary" data-create>+ Nuevo libro</button>' : ''}</div>
       ${can.contentTools ? '' : '<p class="camp-note">Crear libros requiere el rol DM CRIPTA AVANZADO. Podés sumar a tus campañas los que te compartan por enlace.</p>'}
+      <form class="lib-row bk-addlink" data-addlink><label for="libAdd">Añadir un libro con su enlace</label><input id="libAdd" name="l" required placeholder="Pegá el enlace que te compartieron"><button type="submit" class="camp-btn">Añadir libro</button></form>
       <div class="bk-list">${books.map(card).join('')}</div>
-      <p class="camp-empty" data-none ${books.length ? 'hidden' : ''}>${books.length ? 'Ningún libro coincide.' : 'Todavía no armaste ningún libro.'}</p></div>`;
+      <p class="camp-empty" data-none ${books.length ? 'hidden' : ''}>${books.length ? 'Ningún libro coincide.' : 'Todavía no armaste ningún libro.'}</p>
+      ${saved.length ? `<h2 class="camp-h2">Añadidos</h2><div class="bk-list">${saved.map((b) => `<a class="bk-card" href="libros.html?guardado=${enc(b.id)}">${cover(b)}
+        <span class="bk-card__text"><strong>${esc(b.title)}</strong><span class="bk-card__desc">${esc(PLAIN(b.description) || 'Sin descripción.')}</span>
+          <span class="bk-meta">De ${esc(b.author || '—')} · ${plural(b.entries, 'entrada', 'entradas')}</span></span></a>`).join('')}</div>` : ''}</div>`;
+    on('[data-addlink]', 'submit', (f) => {
+      const v = f.elements.l.value.trim();
+      const code = v.includes('compartir=') ? v.split('compartir=')[1].split('&')[0] : v;
+      location.href = `libros.html?compartir=${encodeURIComponent(decodeURIComponent(code))}`;
+    });
     const list = root().querySelector('.bk-list');
     root().querySelector('[data-search]').addEventListener('input', (e) => {
       const q2 = e.target.value.trim().toLowerCase();
@@ -158,7 +167,7 @@
     ];
     root().innerHTML = `<div class="lib">
       <p><a class="camp-link" href="libros.html">← Mis libros</a></p>
-      ${hero(b, edit ? '<button type="button" class="camp-btn" data-meta>Editar datos</button>' : '')}
+      ${hero(b, `${b.status === 'ACTIVE' ? '<button type="button" class="btn-primary" data-quickshare>Compartir enlace</button>' : ''}${edit ? '<button type="button" class="camp-btn" data-meta>Editar datos</button>' : ''}`)}
       ${b.statusNote && b.status === 'WITHDRAWN' ? `<p class="camp-note">Motivo del retiro: ${esc(b.statusNote)}</p>` : ''}
       ${shell(tabs, panels)}</div>`;
     const base = `/books/${enc(id)}`;
@@ -232,15 +241,47 @@
     on('[data-rm]', 'click', async (el) => { if (!(await confirm({ title: 'Quitar la criatura del libro', confirmLabel: 'Quitar', danger: true })).ok) return; await apiClient.delete(`${base}/creatures/${enc(el.dataset.rm)}`); toast('Criatura quitada.'); await redo(); });
     on('[data-share]', 'click', async () => { await apiClient.post(`${base}/share`, {}); toast('Enlace listo.'); await redo(); });
     on('[data-unshare]', 'click', async () => { await apiClient.delete(`${base}/share`); toast('Enlace revocado.'); await redo(); });
+    on('[data-quickshare]', 'click', async () => {
+      const code = b.shareCode || (await apiClient.post(`${base}/share`, {})).shareCode;
+      const url = `${location.origin}${location.pathname}?compartir=${enc(code)}`;
+      try { await navigator.clipboard.writeText(url); toast('Enlace copiado. Pasáselo a quien quieras.'); } catch (e) { toast('Enlace listo: copialo desde «Compartir y usar».'); }
+      section = 'compartir';
+      await redo();
+    });
     on('[data-copy]', 'click', async () => { await navigator.clipboard.writeText(share); toast('Enlace copiado.'); });
     on('[data-delete]', 'click', async () => { if (!(await confirm({ title: `Borrar «${b.title}»`, body: 'Se quita de todas las campañas.', confirmLabel: 'Borrar', danger: true })).ok) return; await apiClient.delete(base); location.href = 'libros.html'; });
     bindAdd({ bookId: id });
   }
 
+  /** Un libro de otra persona, completo y de solo lectura (desde su enlace o desde «Añadidos») */
+  function reader(b, actions, extra) {
+    const top = (b.entries || []).filter((e) => !e.data?.owner);
+    const kinds = KIND_ORDER.filter((k) => top.some((e) => e.kind === k));
+    root().innerHTML = `<div class="lib"><p><a class="camp-link" href="libros.html">← Mis libros</a></p>${hero(b, actions)}${extra}
+      ${shell([['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], top.filter((e) => e.kind === k).length])],
+        [['resumen', `<h3 class="camp-h3">Contenido</h3>${contents(b) || '<p class="camp-empty">El libro está vacío.</p>'}`], ['capitulos', chapterText(b)], ...kinds.map((k) => [k, `<div data-entries="${k}"></div>`])])}</div>`;
+    root().querySelectorAll('[data-entries]').forEach((host) => window.BookEntries.reading(host, b, null, host.dataset.entries));
+    bindNav();
+  }
+
   async function shared(code) {
     const [b, camps] = await Promise.all([apiClient.sharedBook(code), dmCampaigns()]);
-    root().innerHTML = `<div class="lib"><section class="camp-section"><h2 class="camp-h2">${esc(b.title)}</h2>${meta(b)}${b.description ? `<div class="lib-chapter__body md">${MD(b.description)}</div>` : ''}${link(b.refUrl, 'Enlace de consulta')}${campaignForm(camps)}</section></div>`;
+    const actions = b.mine ? `<a class="btn-primary" href="libros.html?libro=${enc(b.id)}">Es tu libro: editarlo</a>`
+      : b.saved ? `<a class="btn-primary" href="libros.html?guardado=${enc(b.id)}">Ya está en tus libros</a>` : '<button type="button" class="btn-primary" data-save>Añadir a mis libros</button>';
+    reader(b, actions, camps.length ? campaignForm(camps) : '');
     bindAdd({ code });
+    on('[data-save]', 'click', async () => {
+      const r = await apiClient.post(`/books/shared/${enc(code)}/save`, {});
+      toast('Añadido a tus libros.');
+      location.href = `libros.html?guardado=${enc(r.id)}`;
+    });
+  }
+
+  async function saved(id) {
+    const [b, camps] = await Promise.all([apiClient.get(`/books/saved/${enc(id)}`), dmCampaigns()]);
+    reader(b, '<button type="button" class="camp-btn camp-btn--ghost" data-unsave>Quitar de mis libros</button>', camps.length ? campaignForm(camps) : '');
+    bindAdd({ bookId: id });
+    on('[data-unsave]', 'click', async () => { await apiClient.delete(`/books/saved/${enc(id)}`); location.href = 'libros.html'; });
   }
 
   async function campaign(c, open) {
@@ -276,6 +317,7 @@
   async function init() {
     try {
       if (q.get('compartir')) await shared(q.get('compartir'));
+      else if (q.get('guardado')) await saved(q.get('guardado'));
       else if (q.get('campana')) await campaign(q.get('campana'), q.get('ver'));
       else if (q.get('libro')) await editor(q.get('libro'));
       else await mine();

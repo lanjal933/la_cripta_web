@@ -48,7 +48,7 @@
             <pre class="bk-ai" data-ai># Cómo escribir un libro para Cripta20 (instrucciones para una IA)
 
 Cripta20 (https://cripta20.lat) es una web de Dungeons &amp; Dragons 5e en español. Los «libros» juntan capítulos
-y contenido propio: razas, subrazas, clases, subclases, rasgos, conjuros y objetos.
+y contenido propio: razas, subrazas, clases, subclases, rasgos, dotes, conjuros y objetos.
 
 Tu tarea: a partir de lo que pida la persona, devolver UN SOLO bloque JSON con el formato de abajo. La persona
 lo pega en Libros → su libro → «Importar con código».
@@ -89,6 +89,13 @@ nombre, descripcion, efecto
 activacion: "pasivo", "acción", "acción adicional", "reacción" o "especial"
 nivel: nivel del personaje en que se obtiene (omitir = siempre)
 categoria, costo, tirada, requisitos, restricciones, usos, recupera
+
+## tipo "dote"
+nombre, descripcion, efecto
+requisitos: texto, ej. "Fuerza 13"
+mejora: lista de características que puede subir +1, ej. ["FUE", "CON"]
+nivel: nivel mínimo (omitir = cualquiera)
+activacion, usos, recupera (como en "rasgo")
 
 ## tipo "objeto"
 nombre, descripcion, efectos
