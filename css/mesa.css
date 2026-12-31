@@ -416,3 +416,7 @@ html[data-theme="light"] body.mesa-body .cmb-cta { color: #fff; }
 @media (max-width: 700px) {
   body.mesa-body .mesa:has(#mesaTurnbar:not([hidden])) .cmb-yours { display: none; }
 }
+
+/* Medallas de la placa, en chico */
+.mc-medals { display: flex; gap: 2px; margin: 3px 0 0; padding: 0; list-style: none; }
+.mc-medals img { display: block; width: 26px; height: 26px; }

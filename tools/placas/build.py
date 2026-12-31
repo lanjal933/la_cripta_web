@@ -144,7 +144,7 @@ medal('aniversario-2026', 'oro', 'violeta', 'sol',
 
 for mid, metal, enamel, shape, icon, label in [
     ('nivel-3', 'bronce', 'verde', 'circulo', 'bota', '3'), ('nivel-5', 'plata', 'azul', 'hex', 'espada', '5'),
-    ('nivel-10', 'oro', 'rojo', 'oct', 'corona', '10'), ('nivel-20', 'obsid', 'negro', 'sol', 'estrella', '20'),
+    ('nivel-10', 'oro', 'rojo', 'oct', 'corona', '10'), ('nivel-12', 'obsid', 'negro', 'sol', 'estrella', '12'),
     ('asociado', 'plata', 'violeta', 'oct', 'llave', ''), ('coleccion-3', 'bronce', 'violeta', 'hex', 'estrella', 'III'),
     ('coleccion-6', 'plata', 'rojo', 'hex', 'estrella', 'VI'), ('coleccion-12', 'oro', 'verde', 'sol', 'estrella', 'XII'),
     ('cronista', 'oro', 'azul', 'circulo', 'libro', ''), ('guia', 'oro', 'verde', 'circulo', 'mano', ''),
