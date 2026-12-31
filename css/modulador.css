@@ -1,0 +1,50 @@
+/* Modulador de voz. Los colores salen de registro.css (tema claro y oscuro). */
+body { margin: 0; background: var(--leather); color: var(--ink); font-family: var(--font-text); line-height: 1.6; }
+.mod { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+.mod h1, .mod h2 { font-family: var(--font-display); line-height: 1.2; text-wrap: balance; }
+.mod h1 { font-size: 2rem; margin: 0.75rem 0 0.25rem; }
+.mod h2 { font-size: 1.25rem; margin: 0 0 0.25rem; }
+.mod section { margin-top: 2.5rem; }
+.mod a { color: var(--seal-ink); }
+.mod p { margin: 0.25rem 0 0.75rem; max-width: 65ch; }
+.nota { color: var(--ink-2); font-size: 0.9rem; }
+
+.mod .mesa { display: grid; gap: 0.75rem; grid-template-columns: 1fr 1fr; background: var(--folio); border: 1px solid var(--rule); border-radius: var(--radius); padding: 1.25rem; }
+.mod .mesa > .escucha { display: flex; align-items: center; gap: 0.5rem; }
+.escucha input { width: 1.1rem; height: 1.1rem; accent-color: var(--seal-hi); }
+.mesa > .principal, .mesa > .medidor, .mesa > .escucha, .mesa > p { grid-column: 1 / -1; }
+.mesa p { margin: 0; }
+.mesa label { display: grid; gap: 0.25rem; font-size: 0.9rem; min-width: 0; }
+#estado.mal { color: var(--blood); }
+
+.boton, select, input:not([type=range]):not([type=checkbox]) { font: inherit; color: var(--ink); background: var(--folio); border: 1px solid var(--rule); border-radius: 999px; padding: 0.55rem 1rem; }
+select { border-radius: 8px; width: 100%; }
+.boton { cursor: pointer; font-weight: 600; text-decoration: none; }
+.boton:hover:not(:disabled) { border-color: var(--seal-hi); }
+.boton:disabled { opacity: 0.5; cursor: default; }
+.mod .principal { background: var(--seal); border-color: var(--seal); color: #fff; font-size: 1.1rem; padding: 0.85rem; }
+.mod :focus-visible { outline: 2px solid var(--seal-ink); outline-offset: 2px; }
+
+.medidor { height: 8px; border-radius: 999px; background: var(--rule); overflow: hidden; }
+.medidor i { display: block; height: 100%; background: var(--seal-hi); transform: scaleX(0); transform-origin: left; }
+
+.voces { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+.voz { position: relative; display: grid; align-content: start; text-align: left; font: inherit; color: var(--ink); background: var(--folio); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0.75rem; cursor: pointer; }
+.voz strong { padding-right: 1.5rem; }
+.voz span { color: var(--ink-2); font-size: 0.82rem; line-height: 1.35; }
+.voz kbd { position: absolute; top: 0.5rem; right: 0.6rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-2); }
+.voz:hover { border-color: var(--seal-hi); }
+.voz[aria-pressed="true"] { border-color: var(--seal-hi); background: rgb(var(--c-tint) / 0.18); }
+
+.controles { display: grid; gap: 0.75rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); margin: 0.75rem 0 1.25rem; }
+.control { display: grid; grid-template-columns: 1fr auto; font-size: 0.9rem; }
+.control output { font-family: var(--font-mono); }
+.control input { grid-column: 1 / -1; accent-color: var(--seal-hi); width: 100%; }
+
+.fila { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.fila[hidden] { display: none; }
+.fila audio { max-width: 100%; }
+
+@media (max-width: 34rem) {
+  .mesa { grid-template-columns: 1fr !important; }
+}

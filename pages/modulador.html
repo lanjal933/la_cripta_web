@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <script>document.documentElement.setAttribute('data-theme', localStorage.getItem('criptaTheme') === 'light' ? 'light' : 'dark');</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Modulador de voz · La Cripta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/registro.css">
+  <link rel="stylesheet" href="../css/modulador.css">
+</head>
+<body>
+  <main class="mod">
+    <header>
+      <a href="../index.html">← La Cripta</a>
+      <h1>Modulador de voz</h1>
+      <p>Poné la voz de tus personajes en plena sesión. El audio se procesa en tu navegador y no se envía a ningún lado.</p>
+    </header>
+
+    <section class="mesa" aria-label="Micrófono">
+      <button type="button" id="encender" class="boton principal">Encender micrófono</button>
+      <div class="medidor" aria-hidden="true"><i id="nivel"></i></div>
+      <p id="estado" role="status">Ponete auriculares antes de encender.</p>
+      <label>Micrófono <select id="entrada"></select></label>
+      <label>Enviar a Discord (cable virtual) <select id="salida"></select></label>
+      <label class="escucha"><input type="checkbox" id="escuchar" checked> Escuchar mi voz mientras hablo</label>
+      <audio id="monitor" hidden></audio>
+      <p id="sinSalida" class="nota" hidden>Este navegador no deja elegir la salida. Usá Chrome o Edge.</p>
+    </section>
+
+    <section aria-labelledby="t-voces">
+      <h2 id="t-voces">Personajes</h2>
+      <p class="nota">Las teclas 1 a 0 cambian de voz sin tocar el mouse.</p>
+      <div id="voces" class="voces"></div>
+    </section>
+
+    <section aria-labelledby="t-ajustes">
+      <h2 id="t-ajustes">Ajustes finos</h2>
+      <div id="controles" class="controles"></div>
+      <form id="guardar" class="fila">
+        <label for="nombre">Guardar como voz propia</label>
+        <input id="nombre" maxlength="30" placeholder="Ej.: Posadero Brum" autocomplete="off">
+        <button class="boton">Guardar</button>
+        <button type="button" id="borrar" class="boton" hidden>Borrar esta voz</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="t-grabar">
+      <h2 id="t-grabar">Grabar una frase</h2>
+      <p class="nota">Para dejar preparada la línea del villano y reproducirla en la sesión.</p>
+      <div class="fila">
+        <button type="button" id="grabar" class="boton" disabled>Grabar</button>
+        <span id="toma" class="fila" hidden>
+          <audio id="audio" controls></audio>
+          <a id="bajar" class="boton">Descargar</a>
+        </span>
+      </div>
+    </section>
+
+    <section aria-labelledby="t-discord">
+      <h2 id="t-discord">Usarlo en Discord</h2>
+      <p>Una página web no puede hacerse pasar por micrófono: hace falta un cable de audio virtual, una sola vez.</p>
+      <ol>
+        <li>Instalá <a href="https://vb-audio.com/Cable/" target="_blank" rel="noopener">VB-CABLE</a> (gratis) y reiniciá la PC.</li>
+        <li>Acá, en <strong>Enviar a Discord</strong>, elegí «CABLE Input».</li>
+        <li>En Discord, en Ajustes → Voz y video, elegí como dispositivo de entrada «CABLE Output».</li>
+        <li>En esos mismos ajustes, apagá la supresión de ruido y el control automático de volumen para que no deforme los efectos.</li>
+      </ol>
+      <p class="nota">Con «Escuchar mi voz mientras hablo» marcado seguís oyéndote en la salida de tu PC, que tienen que ser tus auriculares.</p>
+    </section>
+  </main>
+
+  <script src="../js/modulador/cadena.js"></script>
+  <script src="../js/modulador/modulador.js"></script>
+</body>
+</html>
