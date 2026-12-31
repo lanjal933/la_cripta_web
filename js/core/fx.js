@@ -174,10 +174,10 @@
     const plus = me.tier >= 1;
     const button = (attr, label) => `<button type="button" ${attr}>${label}</button>`;
     el.innerHTML = `<div class="fx-dock__panel" hidden>
-        <p>Reacciones${plus ? '' : ' · <a href="estudio.html" target="_blank" rel="noopener">con Plus</a>'}</p>
+        <p>Reacciones${plus ? '' : ' · <a href="estudio.html" target="_blank" rel="noopener">con un plan</a>'}</p>
         <div>${Object.entries(REACTIONS).map(([id, r]) => button(`data-react="${id}" ${plus ? '' : 'disabled'}`, `<img class="art" src="${S().artUrl(r[1])}" alt="">${r[0]}`)).join('')}</div>
         ${onSpell && plus ? `<p>Hechizos: elegí uno y tocá el mapa</p><div>${Object.entries(SPELLS).map(([id, n]) => button(`data-spell="${id}"`, n)).join('')}</div>` : ''}
-        ${onBoss && me.tier >= 2 ? `<p>Plus King</p><div>${button('data-boss', 'Presentar jefe')}</div>` : ''}
+        ${onBoss && me.tier >= 2 ? `<p>Esmeralda</p><div>${button('data-boss', 'Presentar jefe')}</div>` : ''}
         <label><input type="checkbox" data-mute ${muted() ? '' : 'checked'}> Sonido</label>
         <p class="fx-dock__msg" role="status"></p>
       </div>

@@ -1,4 +1,4 @@
-// Pantalla del Estudio: planes, y cada opción agrupada por Free, Plus y Plus King, con vista previa.
+// Pantalla del Estudio: planes, y cada opción agrupada por Free, Plateado y Dorado, y Esmeralda, con vista previa.
 (function () {
   const S = window.CriptaStudio;
   const $ = (id) => document.getElementById(id);
@@ -38,15 +38,18 @@
   function plans() {
     const all = Object.entries(S.OPTIONS).flatMap(([, o]) => Object.values(o.items));
     const count = (tier) => all.filter((i) => i[1] === tier).length + Object.keys(faces).filter((id) => S.tierOf('avatar', id) === tier).length;
-    const what = [
-      ['Colores de dados a tu gusto', 'Un par de marcos, fondos y retratos', `${count(0)} piezas`],
-      ['Todo lo de Free', 'Materiales, estelas, críticos y compañeros', 'Dados que saltan, ruedan o salen del cubilete', 'Escenarios como fondo de dados y ficha, retratos animados', 'Sonidos de dados, reacciones y hechizos animados', 'Herramientas de DM: enemigos automáticos, clima y sonido ambiente', `${count(1)} piezas más`],
-      ['Todo lo de Plus', 'Dados que caen como meteoros o en remolino', 'El dragón irrumpe en tus críticos', 'Entrada cinemática, aura y emblema en los dados', 'Presentación de jefes para el DM', 'Dados prisma, vacío y escamas de dragón', 'Guarida, volcán, trono, biblioteca y ciudad', `${count(2)} piezas más`]
-    ];
+    const what = {
+      free: ['Colores de dados a tu gusto', 'Un par de marcos, fondos y retratos', `${count(0)} piezas`],
+      plata: ['Todo lo de Free', 'Materiales, estelas, críticos y compañeros', 'Dados que saltan, ruedan o salen del cubilete', 'Escenarios como fondo de dados y ficha, retratos animados', 'Sonidos de dados, reacciones y hechizos animados', 'Herramientas de DM: enemigos automáticos, clima y sonido ambiente', `${count(1)} piezas más`],
+      dorado: ['En el Estudio, lo mismo que Plateado', 'Más los premios del plan Dorado para tu personaje'],
+      esmeralda: ['Todo lo de Plateado y Dorado', 'Dados que caen como meteoros o en remolino', 'El dragón irrumpe en tus críticos', 'Entrada cinemática, aura y emblema en los dados', 'Presentación de jefes para el DM', 'Dados prisma, vacío y escamas de dragón', 'Guarida, volcán, trono, biblioteca y ciudad', `${count(2)} piezas más`]
+    };
     const until = state.until && new Date(state.until).toLocaleDateString('es-AR');
-    $('plan').innerHTML = S.PLANS.map((p) => `<article class="est__card-plan est__card-plan--${p.id} ${state.tier === p.tier ? 'is-mine' : ''}">
-        <h2>${p.name}</h2><p class="est__price">${p.price}</p><ul>${what[p.tier].map((x) => `<li>${x}</li>`).join('')}</ul>
-        ${state.tier === p.tier ? `<p class="est__mine">Tu nivel${p.tier && until ? ` hasta el ${until}` : ''}</p>` : p.tier > state.tier ? `<a class="btn-primary" href="${state.patreon?.[`${p.id}Url`] || S.PATREON}" target="_blank" rel="noopener">Apoyar en Patreon</a>` : ''}
+    const mine = (p) => state.tier === p.tier;
+    $('plan').innerHTML = S.CARDS.map((p) => `<article class="est__card-plan est__card-plan--${p.id} ${mine(p) ? 'is-mine' : ''}">
+        <h2>${p.name}</h2><p class="est__price">${p.price}</p><ul>${what[p.id].map((x) => `<li>${x}</li>`).join('')}</ul>
+        ${mine(p) ? `<p class="est__mine">Tu nivel${p.tier && until ? ` hasta el ${until}` : ''}</p>` : p.tier > state.tier ? `<a class="btn-primary" href="${S.PATREON}" target="_blank" rel="noopener">Apoyar en Patreon</a>` : ''}
+        ${p.tier ? '<a class="mesa-link" href="mas-informacion.html">Ver todo lo que incluye</a>' : ''}
       </article>`).join('');
     // Solo aparece si el servidor tiene Patreon configurado y hay sesión
     const p = state.patreon;
@@ -72,7 +75,7 @@
       if (out.community) return location.replace(`comunidad.html?c=${encodeURIComponent(out.community)}`);
       if (out.back === 'plan') return location.replace('mi-plan.html');
       state = { ...state, ...out };
-      $('linkMsg').textContent = out.tier ? `Listo: ya tenés ${S.PLANS[out.tier].name}.` : 'Patreon conectado, pero no encontramos un pago activo de Plus o Plus King.';
+      $('linkMsg').textContent = out.tier ? `Listo: ya tenés ${S.PLANS[out.tier].name}.` : 'Patreon conectado, pero no encontramos un pago activo de Plateado, Dorado o Esmeralda.';
     } catch (err) { $('linkMsg').textContent = err.status === 401 ? 'Iniciá sesión y tocá «Conectar Patreon» otra vez.' : err.message; }
   }
 
@@ -84,7 +87,7 @@
           <label>Cuerpo<input type="color" name="body" value="${c.body || '#9674ff'}"></label>
           <label>Números<input type="color" name="text" value="${c.text || '#ffffff'}"></label>
           <label>Bordes<input type="color" name="edge" value="${c.edge || '#e6dcff'}"></label></div></fieldset>` : ''}
-        ${id === 'retrato' ? `<p><label><input type="checkbox" name="animated" ${c.animated ? 'checked' : ''}> Retrato animado <small>(Plus)</small></label></p>` : ''}
+        ${id === 'retrato' ? `<p><label><input type="checkbox" name="animated" ${c.animated ? 'checked' : ''}> Retrato animado <small>(Plateado o superior)</small></label></p>` : ''}
         ${names.map(group).join('')}</div>`).join('')}`;
     plans();
     paint();

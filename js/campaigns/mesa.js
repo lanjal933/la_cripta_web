@@ -43,7 +43,7 @@
   let styles = null;
   const styleOf = (userId) => styles?.[userId] || {};
   const face = (cd) => S.portrait(cd.character.portrait, cd.character.shortId, styleOf(cd.userId));
-  /** Los que tienen entrada cinemática (Plus King) se presentan al empezar el combate. */
+  /** Los que tienen entrada cinemática (Esmeralda) se presentan al empezar el combate. */
   const enter = (cards) => window.CriptaFX.intro(cards.map((cd) => ({ cd, st: styleOf(cd.userId) })).filter((x) => x.st.entrance).slice(0, 6).map(({ cd, st }) => ({
     name: cd.character.name, img: cd.character.portrait || `site:images/biblio/${st.avatar || S.heroFor(cd.character.shortId)}.webp`, title: S.OPTIONS.title.items[st.title]?.[0], scene: st.scene
   })));

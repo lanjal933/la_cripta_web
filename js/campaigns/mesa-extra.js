@@ -79,17 +79,17 @@
     const me = await window.CriptaStudio.load();
     const s = table.campaign.settings;
     const pick = (name, list, cur, draw) => Object.entries(list).map(([id, [label, tier]]) => `<label class="look__opt nt-look--${name === 'accent' ? id : look.accent}"><input type="radio" name="${name}" value="${id}" ${cur === id ? 'checked' : ''} ${tier > me.tier && cur !== id ? 'disabled' : ''}>
-      <span>${draw(id)}<b>${label}</b>${tier > me.tier ? `<small>${tier === 2 ? 'Plus King' : 'Plus'}</small>` : ''}</span></label>`).join('');
+      <span>${draw(id)}<b>${label}</b>${tier > me.tier ? `<small>${tier === 2 ? 'Esmeralda' : 'Plateado'}</small>` : ''}</span></label>`).join('');
     const d = env.dialog('Estilo de la campaña', `<form class="look">
       <fieldset><legend>Color de acento</legend>${pick('accent', ACCENTS, look.accent, () => '<i></i>')}</fieldset>
       <fieldset><legend>Emblema</legend>${pick('emblem', EMBLEMS, look.emblem, svg)}</fieldset>
 <fieldset><legend>Fondo del registro y la bandeja</legend>
-        <label class="look__color"><input type="checkbox" name="useBg" ${look.bg ? 'checked' : ''} ${me.tier < 1 && !look.bg ? 'disabled' : ''}>Color propio <input type="color" name="bg" value="${esc(look.bg || '#2a1a4a')}" aria-label="Color de fondo">${me.tier < 1 ? '<small>Plus</small>' : ''}</label>
+        <label class="look__color"><input type="checkbox" name="useBg" ${look.bg ? 'checked' : ''} ${me.tier < 1 && !look.bg ? 'disabled' : ''}>Color propio <input type="color" name="bg" value="${esc(look.bg || '#2a1a4a')}" aria-label="Color de fondo">${me.tier < 1 ? '<small>Plateado</small>' : ''}</label>
         <div class="look__bgs">${Object.entries(BACKDROPS).map(([id, [label, tier]]) => `<label class="look__opt look__bg"><input type="radio" name="image" value="${id}" ${(look.image || '') === id ? 'checked' : ''} ${tier > me.tier && look.image !== id ? 'disabled' : ''}>
-          <span ${id ? `style="background-image:url('${backdropUrl(id)}')"` : ''}><b>${label}</b>${tier > me.tier ? `<small>${tier === 2 ? 'Plus King' : 'Plus'}</small>` : ''}</span></label>`).join('')}</div>
-        <label class="look__foot">O una imagen tuya (enlace https)${me.tier < 2 ? ' · Plus King' : ''}<input name="url" type="url" maxlength="500" value="${esc(/^https:/i.test(look.image || '') ? look.image : '')}" ${me.tier < 2 ? 'disabled' : ''}></label>
+          <span ${id ? `style="background-image:url('${backdropUrl(id)}')"` : ''}><b>${label}</b>${tier > me.tier ? `<small>${tier === 2 ? 'Esmeralda' : 'Plateado'}</small>` : ''}</span></label>`).join('')}</div>
+        <label class="look__foot">O una imagen tuya (enlace https)${me.tier < 2 ? ' · Esmeralda' : ''}<input name="url" type="url" maxlength="500" value="${esc(/^https:/i.test(look.image || '') ? look.image : '')}" ${me.tier < 2 ? 'disabled' : ''}></label>
         <div class="look__preview" data-preview><span>Prueba DM · Ataque</span><b>18</b></div>
-        ${me.tier < 1 ? '<a class="mesa-link" href="estudio.html" target="_blank" rel="noopener">Desbloqueá colores y fondos con Plus</a>' : ''}</fieldset>
+        ${me.tier < 1 ? '<a class="mesa-link" href="estudio.html" target="_blank" rel="noopener">Desbloqueá colores y fondos con un plan</a>' : ''}</fieldset>
       <a class="mesa-link" href="campanas.html?c=${esc(table.campaign.shortId)}&s=config">Fondo, recuadros, texto y tipografía de la campaña</a>
       <label class="look__foot">Pie de la campaña<input name="footer" maxlength="200" value="${esc(s.footer || '')}" placeholder="Jugamos los viernes a las 21"></label>
       <p class="res__err" data-err role="alert"></p>

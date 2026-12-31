@@ -2,7 +2,7 @@
 // La usan la página de la campaña, la mesa y el tablero. Lo que alcanza cada plan lo decide el servidor.
 (function () {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const PLAN = ['Free', 'Plus', 'Plus King'];
+  const PLAN = ['Free', 'Plateado', 'Esmeralda'];
   // Acentos de la casa: [nombre, color, nivel]
   const ACCENTS = { violeta: ['Violeta', '#9370ff', 0], carmesi: ['Carmesí', '#e8536e', 1], esmeralda: ['Esmeralda', '#3fc78c', 1], oceano: ['Océano', '#48a6e8', 1], oro: ['Oro', '#e8be5c', 2], abismo: ['Abismo', '#b06eff', 2] };
   const SCENES = { '': ['Sin imagen', 0], taberna: ['Taberna', 1], bosque: ['Bosque', 1], mazmorra: ['Mazmorra', 1], cripta: ['Cripta', 1], puerto: ['Puerto', 1], nieve: ['Paso nevado', 1], pantano: ['Pantano', 1], guarida: ['Guarida', 2], volcan: ['Volcán', 2], trono: ['Trono', 2], biblioteca: ['Biblioteca', 2], ciudad: ['Ciudad', 2] };

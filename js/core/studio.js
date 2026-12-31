@@ -1,10 +1,18 @@
 // Estudio de la Cripta: estética de dados, marcos, fichas y retratos. Los ids son los mismos
 // que valida server/lib/studio.js. Lo pago solo se ve mientras el apoyo está activo (lo decide el servidor).
 (function () {
+  // Niveles de las piezas: los da el plan del Panteón (igual que BY_PLAN en server/lib/studio.js)
   const PLANS = [
+    { tier: 0, id: 'free', name: 'Free' },
+    { tier: 1, id: 'plus', name: 'Plateado y Dorado' },
+    { tier: 2, id: 'king', name: 'Esmeralda' }
+  ];
+  // Las tarjetas que se muestran: una por plan
+  const CARDS = [
     { tier: 0, id: 'free', name: 'Free', price: 'Gratis' },
-    { tier: 1, id: 'plus', name: 'Plus', price: 'US$5 por mes' },
-    { tier: 2, id: 'king', name: 'Plus King', price: 'US$9,99 por mes' }
+    { tier: 1, id: 'plata', name: 'Plateado', price: 'Plan del Panteón' },
+    { tier: 1, id: 'dorado', name: 'Dorado', price: 'Plan del Panteón' },
+    { tier: 2, id: 'esmeralda', name: 'Esmeralda', price: 'Plan del Panteón' }
   ];
   const PATREON = 'https://www.patreon.com/c/criptarol/membership';
 
@@ -29,7 +37,7 @@
     scene: { title: 'Fondo de la ficha', items: { taberna: ['Taberna', 0], bosque: ['Bosque encantado', 1], mazmorra: ['Mazmorra', 1], cripta: ['Cripta', 1], puerto: ['Puerto', 1], nieve: ['Paso nevado', 1], pantano: ['Pantano', 1], guarida: ['Guarida del dragón', 2], volcan: ['Volcán', 2], trono: ['Salón del trono', 2], biblioteca: ['Biblioteca arcana', 2], ciudad: ['Ciudad de noche', 2] } },
     title: { title: 'Título bajo tu nombre', items: { aventurero: ['Aventurero', 0], taberna: ['Azote de tabernas', 1], explorador: ['Explorador de ruinas', 1], cazador: ['Cazamonstruos', 1], llama: ['Portador de la llama', 1], dragones: ['Matadragones', 2], leyenda: ['Leyenda viva', 2], elegido: ['Elegido de la Cripta', 2] } }
   };
-  // Nivel de cada retrato: los que no están acá son Plus
+  // Nivel de cada retrato: los que no están acá son de nivel 1
   const AVATAR_TIER = { 'enano-artillero': 0, 'barbara-goliat': 0, 'dragon-rojo': 2, 'dragon-hielo': 2, hidra: 2, liche: 2, 'elemental-fuego': 2, kraken: 2, 'demonio-alado': 2 };
 
   const HEROES = { 'enano-artillero': 'Enano artillero', 'barbara-goliat': 'Bárbara goliat', 'monje-tortuga': 'Monje tortuga', 'fauno-bardo': 'Fauno bardo', 'exploradora-halcon': 'Exploradora y halcón', 'brujo-pacto': 'Brujo del pacto', 'gnoma-artificiera': 'Gnoma artificiera', 'cleriga-anciana': 'Clériga anciana', 'tiefling-duelista': 'Duelista tiefling', 'draconido-escarcha': 'Dracónido de escarcha' };
@@ -80,5 +88,5 @@
     return out;
   }
 
-  window.CriptaStudio = { PLANS, PATREON, OPTIONS, HEROES, BEASTS, artUrl, artRef, isArt, heroFor, portrait, ring, card, title, tierOf, allowed, load, worn, save };
+  window.CriptaStudio = { PLANS, CARDS, PATREON, OPTIONS, HEROES, BEASTS, artUrl, artRef, isArt, heroFor, portrait, ring, card, title, tierOf, allowed, load, worn, save };
 })();

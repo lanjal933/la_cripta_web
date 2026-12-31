@@ -1,17 +1,17 @@
 // Avisos propios del registro de tiradas (Mesa y tablero): uno cada 12 tiradas con dados.
 (function () {
   const ADS = [
-    ['Plus y Plus King', 'Dados, efectos y marcos para lucir en la mesa.', '<a class="mesa-link" href="estudio.html" target="_blank" rel="noopener">Ver planes</a>'],
+    ['Plateado, Dorado y Esmeralda', 'Dados, efectos y marcos para lucir en la mesa.', '<a class="mesa-link" href="estudio.html" target="_blank" rel="noopener">Ver planes</a>'],
     ['¿Jugás con amigos?', 'Pasales La Cripta y sumalos a la mesa.', '<button class="mesa-link" type="button" data-share>Compartir</button>'],
     ['¿Tenés tu propia comunidad?', 'Usá La Cripta en tu servidor de Discord.', '<a class="mesa-link" href="comunidades.html" target="_blank" rel="noopener">Conocer más</a>']
   ];
 
   /**
    * `rolls` viene de lo nuevo a lo viejo; se cuenta desde la tirada más vieja para que el aviso no se corra con cada tirada.
-   * Con que una persona de la mesa tenga Plus, nadie ve avisos. Sin saber aún quién es quién, tampoco se muestran.
+   * Con que una persona de la mesa tenga un plan, nadie ve avisos. Sin saber aún quién es quién, tampoco se muestran.
    */
   function html(rolls, line, styles) {
-    // Solo cuenta quien tiene Plus de verdad: la cuenta administradora figura como Plus King y los apagaba en todas sus mesas
+    // Solo cuenta quien tiene un plan de verdad: la cuenta administradora figura como Esmeralda y los apagaba en todas sus mesas
     const on = styles && !Object.values(styles).some((u) => u.supporter ?? u.tier > 0);
     let n = 0;
     return rolls.slice().reverse().map((r) => {

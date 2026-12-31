@@ -66,7 +66,7 @@
     paintWho();
     load3d();
     try { rolls = await apiClient.get(`${rollsUrl()}?limit=50`); } catch (e) { toast(e.message); }
-    if (!styles) await loadStyles(); // hacen falta para saber si la mesa tiene Plus
+    if (!styles) await loadStyles(); // hacen falta para saber si la mesa tiene un plan
     paintLog();
   }
 

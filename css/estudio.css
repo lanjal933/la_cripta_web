@@ -3,8 +3,9 @@
 .est__head p { max-width: 40rem; opacity: .8; margin-top: .4rem; }
 .est__plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .9rem; margin: 1.4rem 0 2rem; }
 .est__card-plan { --accent: #8b7fb0; display: flex; flex-direction: column; gap: .6rem; padding: 1.1rem 1.2rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); }
-.est__card-plan--plus { --accent: #8b5cf6; }
-.est__card-plan--king { --accent: #f4c869; box-shadow: 0 10px 34px -18px #f4c869; }
+.est__card-plan--plata { --accent: #c7ccd6; }
+.est__card-plan--dorado { --accent: #d7ab48; }
+.est__card-plan--esmeralda { --accent: #2fb384; box-shadow: 0 10px 34px -18px #2fb384; }
 .est__card-plan.is-mine { border-width: 2px; border-color: var(--accent); }
 .est__card-plan h2 { font-family: var(--font-display); font-size: 1.35rem; color: var(--accent); }
 .est__price { font-weight: 700; }
