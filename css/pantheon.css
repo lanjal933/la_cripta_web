@@ -54,3 +54,9 @@
 .plan__price strong { font-size: 1.5rem; color: var(--ink); }
 .plan__price span { color: var(--ink-3); }
 .plan a { color: var(--seal-ink); text-decoration: underline; }
+.pantheon-perks { margin: -0.4rem 0 0.75rem; padding: 0.5rem 1rem; border: 1px solid var(--rule-2); background: var(--folio); font-size: 0.95rem; color: var(--ink-2); }
+.pantheon-perks summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+.pantheon-perks h4 { margin-top: 0.8rem; font-weight: 700; color: var(--ink); }
+.pantheon-perks ul { display: grid; gap: 0.35rem; margin-top: 0.3rem; }
+.pantheon-perks__form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; margin-top: 0.5rem; }
+.pantheon-perks__form label { display: grid; flex: 1 1 11rem; min-width: 0; }

@@ -586,16 +586,15 @@
     } catch (e) { toast(e.message, 'error'); }
   }
 
-  // Título del Panteón. Los puntos gastados se anotan en este navegador, como los espacios de conjuro.
-  const ppKey = () => `ficha-pp:${character.shortId}`;
-  const ppSpent = () => Number(localStorage.getItem(ppKey())) || 0;
+  // Título del Panteón. Los puntos y lo elegido se guardan en el servidor (pantheon-panel.js).
   function pantheonHtml() {
     const t = Panteon.of(character);
     const info = '<a href="mas-informacion.html' + (t ? '#' + t.id : '') + '">' + (t ? 'Ver habilidades' : 'Conocé los planes') + '</a>';
     const got = character.pantheonCollectibles || [];
     const medals = got.length ? `<p class="pantheon-none">Títulos coleccionados: ${got.map(esc).join(' · ')}</p>` : '';
     if (!t) return `<p class="pantheon-none">${Panteon.NONE} · ${info}</p>${medals}`;
-    const left = Math.max(0, t.pp - ppSpent());
+    const panel = window.CriptaPantheonPanel;
+    if (!shared) panel.load(character.shortId, renderHead);
     return `<section class="pantheon-banner" data-title="${t.id}" aria-label="Título del Panteón">
       ${Panteon.insignia(t.id)}
       <div class="pantheon-banner__body">
@@ -603,12 +602,8 @@
         <span>Asociado al Panteón · hasta el ${new Date(character.pantheonUntil).toLocaleDateString('es-AR')}</span>
         <span>Velocidad +${t.speed} pies (ya sumada) · ${info}</span>
       </div>
-      <div class="pantheon-banner__pp">
-        <span>Puntos del Panteón <b class="tabular">${left}/${t.pp}</b></span>
-        ${shared ? '' : `<span><button type="button" data-pp="spend" ${left ? '' : 'disabled'}>Gastar 1</button>
-        <button type="button" data-pp="rest" ${left < t.pp ? '' : 'disabled'}>Descanso largo</button></span>`}
-      </div>
-    </section>${medals}`;
+      <div class="pantheon-banner__pp">${shared ? `<span>Puntos del Panteón <b class="tabular">${t.pp}</b></span>` : panel.points(t.pp)}</div>
+    </section>${shared ? '' : panel.details()}${medals}`;
   }
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-send-review]');
@@ -625,15 +620,6 @@
       toast(err.message, 'error');
       btn.disabled = false;
     }
-  });
-
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest?.('[data-pp]');
-    if (!b || !character) return;
-    const t = Panteon.of(character);
-    if (!t) return;
-    localStorage.setItem(ppKey(), b.dataset.pp === 'rest' ? 0 : Math.min(t.pp, ppSpent() + 1));
-    renderHead();
   });
 
   function renderHead() {
