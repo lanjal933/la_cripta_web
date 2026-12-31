@@ -1489,7 +1489,8 @@
       sel.equippable && canEditSheet() && (sel.kind === 'armadura' || !(isWeapon(sel) || sel.kind === 'escudo')) ? `<button type="button" class="btn-primary !py-1.5 !px-3 text-sm" data-equip="${esc(sel.key)}">${sel.equipped ? 'Quitar' : 'Equipar'}</button>` : '',
       atk ? d20(`Ataque: ${atk.name}`, atk.toHit) + rollBtn(`Daño: ${atk.name}`, atk.damage) : '',
       sel.options && canEditSheet() && !shared ? sel.options.map((o, k) => `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm inv-pick" data-pick="${esc(sel.key)}" data-option="${k}" title="Quedarte con: ${esc(o)}"><span class="inv-pick__letter">${String.fromCharCode(65 + k)}</span> ${esc(o)}</button>`).join('') : '',
-      sel.from === 'item' && canEditItems() ? `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-item-edit="${esc(sel.key)}">Editar</button><button type="button" class="text-sm text-silver-muted hover:text-red-200 px-2 py-1" data-item-del="${esc(sel.key)}">Eliminar</button>` : ''
+      sel.from === 'item' && canEditItems() ? `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-item-edit="${esc(sel.key)}">Editar</button><button type="button" class="text-sm text-silver-muted hover:text-red-200 px-2 py-1" data-item-del="${esc(sel.key)}">Eliminar</button>` : '',
+      sel.from === 'start' && character.adminView && !shared ? `<button type="button" class="btn-secondary !py-1.5 !px-3 text-sm" data-start-del="${esc(sel.key)}">Quitar del equipo inicial</button>` : ''
     ].join('');
     return `<div class="inv-detail" aria-live="polite">
       <span class="inv-detail__icon inv-icon">${iconOf(sel)}</span>
@@ -1561,6 +1562,10 @@
         ${handsHtml()}
         ${itemDetail(sel)}
         ${status}
+        ${character.adminView && !shared ? `<form data-start-add class="flex flex-wrap items-end gap-2 mt-3">
+          <label class="grow text-sm text-silver-soft">Administración: agregar al equipo inicial<input name="item" class="ficha-field w-full" minlength="2" maxlength="80" required placeholder="Ej.: Espada larga"></label>
+          <button type="submit" class="btn-secondary !py-1.5 !px-3 text-sm">Agregar</button>
+        </form>` : ''}
       </div>
       <div class="ficha-folio"><h2>Competencias</h2>
         <ul class="ficha-rows">
@@ -1581,6 +1586,26 @@
     }
     if (d && !d.legacy) { derive(); renderHead(); renderEquipment(); renderActions(); }
   }
+
+  // Equipo inicial: lo agregan y quitan los admins (la API lo vuelve a comprobar)
+  async function changeStartEquipment(body, msg) {
+    try {
+      const out = await apiClient.post(`/characters/${encodeURIComponent(character.shortId)}/start-equipment`, body);
+      character = { ...character, sheet: out.sheet };
+      selectedKey = null;
+      derive();
+      renderHead(); renderEquipment(); renderActions();
+      toast(msg);
+    } catch (e) {
+      toast(e.message, 'error');
+    }
+  }
+  document.addEventListener('submit', (e) => {
+    const form = e.target.closest?.('[data-start-add]');
+    if (!form || !character) return;
+    e.preventDefault();
+    changeStartEquipment({ add: new FormData(form).get('item') }, 'Objeto agregado');
+  });
 
   async function setEquipped(list, msg) {
     try {
@@ -2130,6 +2155,12 @@
         derive();
         renderHead(); renderEquipment();
         return;
+      }
+      const sd = e.target.closest('[data-start-del]');
+      if (sd) {
+        const it = d.items.find((x) => x.key === sd.dataset.startDel);
+        if (!it || !confirm(`¿Quitar «${it.name}» del equipo inicial de ${character.name}?`)) return;
+        return changeStartEquipment({ remove: Number(it.key.split(':')[1]), item: it.name }, 'Objeto quitado');
       }
       if (e.target.closest('[data-item-new]')) return openItemDialog(null);
       const ed = e.target.closest('[data-item-edit]');
