@@ -20,67 +20,173 @@
   const on = (sel, ev, fn) => root().querySelectorAll(sel).forEach((el) => el.addEventListener(ev, (e) => { e.preventDefault(); run(el.matches('form') ? el.querySelector('[type=submit]') : el, () => fn(el)); }));
   const link = (url, text) => (url && /^https:\/\//i.test(url) ? `<a class="camp-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : '');
   const meta = (b) => `<p class="camp-hint">De ${esc(b.author || '—')} · ${b.sections ?? b.chapters?.length ?? 0} capítulos${b.creatures != null ? ` · ${b.creatures} criaturas` : ''}${b.status === 'WITHDRAWN' ? ' · <strong>Retirado por la administración</strong>' : ''}</p>`;
+
+  // ───────── Piezas de la biblioteca y del libro ─────────
+  const KIND_ORDER = ['raza', 'subraza', 'clase', 'subclase', 'rasgo', 'conjuro', 'objeto'];
+  const https = (u) => u && /^https:\/\//i.test(u);
+  const hue = (t) => [...String(t)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7);
+  /** Portada: la imagen del libro o una tapa dibujada con su título */
+  const cover = (b, cls = '') => (https(b.coverUrl)
+    ? `<img class="bk-cover ${cls}" src="${esc(b.coverUrl)}" alt="Portada de ${esc(b.title)}" referrerpolicy="no-referrer" loading="lazy">`
+    : `<span class="bk-cover bk-cover--drawn ${cls}" style="--h:${hue(b.title)}" aria-hidden="true"><b>${esc(b.title)}</b></span>`);
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const when = (d) => (d ? new Date(d).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const PLAIN = (t) => String(t || '').replace(/[#*_`>|\[\]]/g, '').trim();
+
+  /** «Contenido»: cuánto trae el libro de cada cosa, con algunos nombres */
+  function contents(b) {
+    const top = (b.entries || []).filter((e) => !e.data?.owner);
+    const rows = [['capitulos', 'Capítulos', b.chapters.map((c) => c.title)], ...KIND_ORDER.map((k) => [k, window.BookEntries.PLURAL[k], top.filter((e) => e.kind === k).map((e) => e.name)]),
+      ['criaturas', 'Criaturas', (b.creatureList || []).map((c) => c.name)]].filter((r) => r[2].length);
+    if (!rows.length) return '';
+    return `<ul class="bk-contents">${rows.map(([id, label, names]) => `<li><button type="button" data-go="${id}"><strong>${names.length} ${esc(label)}</strong><span>${esc(names.slice(0, 3).join(', '))}${names.length > 3 ? ` y ${names.length - 3} más` : ''}</span></button></li>`).join('')}</ul>`;
+  }
+
+  const hero = (b, actions = '') => `<header class="bk-hero">${cover(b, 'bk-cover--big')}
+    <div class="bk-hero__text"><h2 class="camp-h2">${esc(b.title)}</h2>
+      <p class="bk-meta">De ${esc(b.author || '—')}${b.updatedAt ? ` · Actualizado el ${when(b.updatedAt)}` : ''}${b.status === 'WITHDRAWN' ? ' · <strong>Retirado por la administración</strong>' : ''}</p>
+      ${b.description ? `<div class="lib-chapter__body md">${MD(b.description)}</div>` : ''}${link(b.refUrl, 'Enlace de consulta')}
+      ${actions ? `<div class="lib-row">${actions}</div>` : ''}</div></header>`;
+
+  /** Menú de secciones; todas quedan en la página y solo se muestra una (lo escrito no se pierde al cambiar) */
+  let section = 'resumen';
+  const shell = (tabs, panels) => `<div class="bk-shell"><nav class="bk-nav" aria-label="Secciones del libro">${tabs.map(([id, label, n]) => `<button type="button" data-go="${id}">${esc(label)}${n == null ? '' : `<span>${n}</span>`}</button>`).join('')}</nav>
+    <div class="bk-panels">${panels.map(([id, html]) => `<div class="bk-panel" data-panel="${id}">${html}</div>`).join('')}</div></div>`;
+  function show(id) {
+    const has = (x) => root().querySelector(`[data-panel="${x}"]`);
+    section = has(id) ? id : 'resumen';
+    root().querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== section; });
+    root().querySelectorAll('.bk-nav [data-go]').forEach((b) => b.setAttribute('aria-current', b.dataset.go === section ? 'page' : 'false'));
+  }
+  const bindNav = () => { root().querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => show(b.dataset.go))); show(section); };
+
+  /** Datos del libro (crear o editar) en una ventana */
+  function bookForm(b, save) {
+    const d = document.createElement('dialog');
+    d.className = 'le-dlg le-dlg--form';
+    d.innerHTML = `<form class="le-form"><div class="le-dlg__head"><h3>${b ? 'Editar datos del libro' : 'Nuevo libro'}</h3><button type="button" class="le-x" data-x aria-label="Cerrar">✕</button></div>
+      <div class="le-dlg__body">
+        <label class="le-f">Título<input name="title" required minlength="2" maxlength="120" value="${esc(b?.title || '')}"></label>
+        <label class="le-f">Descripción<textarea name="description" rows="5" maxlength="2000" placeholder="De qué trata. Admite Markdown.">${esc(b?.description || '')}</textarea></label>
+        <label class="le-f">Portada (enlace https a una imagen, opcional)<input name="coverUrl" type="url" value="${esc(b?.coverUrl || '')}"></label>
+        <label class="le-f">Enlace de consulta (https, opcional; no se importa nada)<input name="refUrl" type="url" value="${esc(b?.refUrl || '')}"></label>
+        <p class="le-err" data-err role="alert"></p></div>
+      <div class="le-dlg__foot"><button type="button" class="camp-btn camp-btn--ghost" data-x>Cancelar</button><button type="submit" class="btn-primary">${b ? 'Guardar' : 'Crear libro'}</button></div></form>`;
+    document.body.appendChild(d);
+    const close = () => { d.close(); d.remove(); };
+    d.querySelectorAll('[data-x]').forEach((x) => x.addEventListener('click', close));
+    d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+    d.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.submitter; if (btn) btn.disabled = true;
+      try { await save(Object.fromEntries(new FormData(e.target))); close(); }
+      catch (x) { d.querySelector('[data-err]').textContent = x?.message || 'No se pudo guardar.'; if (btn) btn.disabled = false; }
+    });
+    d.showModal();
+    d.querySelector('[name=title]').focus();
+  }
   const dmCampaigns = async () => (await apiClient.get('/campaigns')).campaigns.filter((c) => c.isDm || ['DM', 'CO_DM'].includes(c.membership?.role));
   const campaignForm = (list) => (list.length ? `<form class="lib-row" data-addto><label for="libCamp">Sumar a la campaña</label><select id="libCamp" name="c">${list.map((c) => `<option value="${esc(c.shortId || c.id)}">${esc(c.name)}</option>`).join('')}</select><button type="submit" class="btn-primary">Sumar</button></form>` : '<p class="camp-hint">No dirigís ninguna campaña donde sumarlo.</p>');
   const bindAdd = (payload) => on('[data-addto]', 'submit', async (f) => { const c = f.elements.c.value; await apiClient.post(camp(c), payload); location.href = `libros.html?campana=${enc(c)}`; });
-  const reading = (b) => `
-    ${b.coverUrl && /^https:\/\//i.test(b.coverUrl) ? `<img class="lib-cover" src="${esc(b.coverUrl)}" alt="Portada de ${esc(b.title)}" referrerpolicy="no-referrer">` : ''}
-    ${b.description ? `<div class="lib-chapter__body md">${MD(b.description)}</div>` : ''}
-    ${link(b.refUrl, 'Enlace de consulta')}
-    ${(b.chapters || []).map((s) => `<section class="camp-section"><h3 class="camp-h3">${esc(s.title)}</h3><div class="lib-chapter__body md">${MD(s.body)}</div></section>`).join('') || '<p class="camp-empty">Sin capítulos todavía.</p>'}
-    ${b.creatureList?.length ? `<section class="camp-section"><h3 class="camp-h3">Criaturas</h3><ul>${b.creatureList.map((c) => `<li>${esc(c.name)} · VD ${esc(c.cr)}</li>`).join('')}</ul></section>` : ''}`;
+  const chapterText = (b) => b.chapters.map((c) => `<section class="bk-chapter"><h3 class="camp-h3">${esc(c.title)}</h3><div class="lib-chapter__body md">${MD(c.body)}</div></section>`).join('') || '<p class="camp-empty">Sin capítulos todavía.</p>';
 
   async function mine() {
     const { books, can } = await apiClient.books();
+    const card = (b) => `<a class="bk-card" href="libros.html?libro=${enc(b.id)}" data-title="${esc(b.title.toLowerCase())}">${cover(b)}
+      <span class="bk-card__text"><strong>${esc(b.title)}</strong>
+        <span class="bk-card__desc">${esc(PLAIN(b.description) || 'Sin descripción.')}</span>
+        <span class="bk-meta">${plural(b.sections, 'capítulo', 'capítulos')} · ${plural(b.entries, 'entrada', 'entradas')} · ${plural(b.creatures, 'criatura', 'criaturas')}</span>
+        <span class="bk-meta">${b.status === 'WITHDRAWN' ? 'Retirado' : b.shareCode ? 'Compartido por enlace' : 'Privado'} · ${when(b.updatedAt)}</span></span></a>`;
     root().innerHTML = `<div class="lib">
-      ${can.contentTools ? `<section class="camp-section"><h2 class="camp-h2">Nuevo libro</h2><form class="lib-row" data-new><label for="libTitle">Título</label><input id="libTitle" name="title" required minlength="2" maxlength="120"><button type="submit" class="btn-primary">Crear</button></form></section>`
-    : '<p class="camp-note">Crear libros requiere el rol DM CRIPTA AVANZADO. Podés sumar a tus campañas los que te compartan por enlace.</p>'}
-      <section class="camp-section"><h2 class="camp-h2">Mis libros</h2>
-      ${books.map((b) => `<article class="adm-review"><h3><a class="camp-link" href="libros.html?libro=${enc(b.id)}">${esc(b.title)}</a></h3>${meta(b)}</article>`).join('') || '<p class="camp-empty">Todavía no armaste ningún libro.</p>'}</section></div>`;
-    on('[data-new]', 'submit', async (f) => { const r = await apiClient.post('/books', { title: f.elements.title.value }); location.href = `libros.html?libro=${enc(r.id)}`; });
+      <div class="bk-toolbar"><h2 class="camp-h2">Mis libros</h2>
+        <input type="search" data-search placeholder="Buscar por nombre" aria-label="Buscar libro">
+        <select data-sort aria-label="Ordenar"><option value="recent">Más recientes</option><option value="name">Por nombre</option></select>
+        ${can.contentTools ? '<button type="button" class="btn-primary" data-create>+ Nuevo libro</button>' : ''}</div>
+      ${can.contentTools ? '' : '<p class="camp-note">Crear libros requiere el rol DM CRIPTA AVANZADO. Podés sumar a tus campañas los que te compartan por enlace.</p>'}
+      <div class="bk-list">${books.map(card).join('')}</div>
+      <p class="camp-empty" data-none ${books.length ? 'hidden' : ''}>${books.length ? 'Ningún libro coincide.' : 'Todavía no armaste ningún libro.'}</p></div>`;
+    const list = root().querySelector('.bk-list');
+    root().querySelector('[data-search]').addEventListener('input', (e) => {
+      const q2 = e.target.value.trim().toLowerCase();
+      let seen = 0;
+      list.querySelectorAll('.bk-card').forEach((c) => { c.hidden = !c.dataset.title.includes(q2); if (!c.hidden) seen++; });
+      root().querySelector('[data-none]').hidden = seen > 0;
+    });
+    root().querySelector('[data-sort]').addEventListener('change', (e) => {
+      const rows = [...books].sort((x, y) => (e.target.value === 'name' ? x.title.localeCompare(y.title, 'es') : new Date(y.updatedAt) - new Date(x.updatedAt)));
+      rows.forEach((b) => list.appendChild(list.querySelector(`[href="libros.html?libro=${enc(b.id)}"]`)));
+    });
+    root().querySelector('[data-create]')?.addEventListener('click', () => bookForm(null, async (data) => {
+      const r = await apiClient.post('/books', data);
+      location.href = `libros.html?libro=${enc(r.id)}`;
+    }));
   }
 
   async function editor(id) {
     const [b, lib, camps] = await Promise.all([apiClient.book(id), apiClient.books(), dmCampaigns()]);
     const edit = lib.can.contentTools;
     const share = b.shareCode ? `${location.origin}${location.pathname}?compartir=${enc(b.shareCode)}` : '';
-    const chapter = (s = { title: '', body: '' }) => `<fieldset class="camp-fieldset" data-chapter><legend>Capítulo</legend><label>Título<input data-t maxlength="120" value="${esc(s.title)}"></label><label>Texto<textarea data-b rows="6" maxlength="20000">${esc(s.body)}</textarea></label><button type="button" class="camp-btn camp-btn--ghost" data-drop>Quitar capítulo</button></fieldset>`;
+    const top = (b.entries || []).filter((e) => !e.data?.owner);
+    const count = (k) => top.filter((e) => e.kind === k).length;
+    const chapter = (s = { title: '', body: '' }, open = false) => `<details class="bk-edit" data-chapter ${open ? 'open' : ''}>
+      <summary><span data-name>${esc(s.title || 'Capítulo sin título')}</span>
+        <span class="bk-edit__tools"><button type="button" data-move="-1" aria-label="Subir">↑</button><button type="button" data-move="1" aria-label="Bajar">↓</button><button type="button" data-drop aria-label="Quitar capítulo">✕</button></span></summary>
+      <label class="le-f">Título<input data-t maxlength="120" value="${esc(s.title)}"></label>
+      <label class="le-f">Texto<textarea data-b rows="12" maxlength="20000" placeholder="Admite Markdown: ## subtítulos, **negrita**, listas, tablas…">${esc(s.body)}</textarea></label></details>`;
+    const kinds = KIND_ORDER.filter((k) => edit || count(k));
+    const tabs = [['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], count(k)]), ['criaturas', 'Criaturas', b.creatureList.length], ['compartir', 'Compartir y usar']];
+    const panels = [
+      ['resumen', `<h3 class="camp-h3">Contenido</h3>${contents(b) || `<p class="camp-empty">El libro está vacío. ${edit ? 'Elegí una sección del menú para empezar.' : ''}</p>`}`],
+      ['capitulos', edit ? `<div class="le-head"><div><h3 class="camp-h3">Capítulos</h3><p class="camp-hint">El texto del libro: introducción, ambientación, reglas de la casa. Guardá al terminar.</p></div>
+          <div class="le-new"><button type="button" class="camp-btn" data-more>+ Agregar capítulo</button><button type="button" class="btn-primary" data-savech>Guardar capítulos</button></div></div>
+        <div class="bk-chapters" data-chapters>${b.chapters.map((c) => chapter(c)).join('')}</div>` : chapterText(b)],
+      ...kinds.map((k) => [k, `<div data-entries="${k}"></div>`]),
+      ['criaturas', `<h3 class="camp-h3">Criaturas</h3>
+        <ul class="bk-rows">${b.creatureList.map((c) => `<li><span><strong>${esc(c.name)}</strong> · VD ${esc(c.cr)}</span>${edit ? `<button type="button" class="camp-btn camp-btn--ghost" data-rm="${esc(c.id)}">Quitar</button>` : ''}</li>`).join('') || '<li class="camp-empty">Sin criaturas.</li>'}</ul>
+        ${edit ? `<form class="lib-row" data-creature><label for="libCre">Copiar una criatura</label><select id="libCre" name="ref">${lib.creatureOptions.map((c) => `<option value="${esc(c.ref)}">${esc(c.name)} · VD ${esc(c.cr)}${c.mine ? ' (tuya)' : ''}</option>`).join('')}</select><button type="submit" class="btn-primary">Copiar al libro</button></form>
+        <p class="camp-hint">Las marcadas "(tuya)" son tus fichas. Para una criatura nueva, creala en la pestaña Criaturas de tu campaña y después copiala acá.</p>` : ''}`],
+      ['compartir', `<h3 class="camp-h3">Compartir y usar</h3>
+        ${share ? `<label for="libShare">Enlace para compartir</label><input id="libShare" readonly value="${esc(share)}">` : '<p class="camp-hint">Es privado: no tiene enlace.</p>'}
+        <div class="lib-row">${b.status === 'ACTIVE' ? `<button type="button" class="camp-btn" data-share>${share ? 'Cambiar enlace' : 'Crear enlace'}</button>` : ''}${share ? '<button type="button" class="camp-btn" data-copy>Copiar</button><button type="button" class="camp-btn camp-btn--ghost" data-unshare>Revocar</button>' : ''}</div>
+        ${b.status === 'ACTIVE' ? campaignForm(camps) : ''}
+        <p><button type="button" class="camp-btn camp-btn--ghost" data-delete>Borrar libro</button></p>`]
+    ];
     root().innerHTML = `<div class="lib">
       <p><a class="camp-link" href="libros.html">← Mis libros</a></p>
-      <h2 class="camp-h2">${esc(b.title)}</h2>${meta(b)}
+      ${hero(b, edit ? '<button type="button" class="camp-btn" data-meta>Editar datos</button>' : '')}
       ${b.statusNote && b.status === 'WITHDRAWN' ? `<p class="camp-note">Motivo del retiro: ${esc(b.statusNote)}</p>` : ''}
-      ${!edit ? `${reading(b)}<div data-entries></div>` : `
-      <section class="camp-section"><form class="camp-form camp-form--wide" data-meta>
-        <label>Título<input name="title" required minlength="2" maxlength="120" value="${esc(b.title)}"></label>
-        <label>Descripción<textarea name="description" rows="3" maxlength="2000" placeholder="Admite Markdown: **negrita**, *cursiva*, listas, títulos, tablas…">${esc(b.description || '')}</textarea></label>
-        <label>Portada (https)<input name="coverUrl" type="url" value="${esc(b.coverUrl || '')}"></label>
-        <label>Enlace de consulta (https, no se importa nada)<input name="refUrl" type="url" value="${esc(b.refUrl || '')}"></label>
-        <button type="submit" class="btn-primary">Guardar datos</button></form></section>
-      <section class="camp-section"><h3 class="camp-h3">Capítulos</h3><div class="lib" data-chapters>${b.chapters.map(chapter).join('')}</div>
-        <div class="lib-row"><button type="button" class="camp-btn" data-more>Agregar capítulo</button><button type="button" class="btn-primary" data-savech>Guardar capítulos</button></div></section>
-      <section class="camp-section"><h3 class="camp-h3">Criaturas</h3>
-        <ul>${b.creatureList.map((c) => `<li class="lib-row">${esc(c.name)} · VD ${esc(c.cr)} <button type="button" class="camp-btn camp-btn--ghost" data-rm="${esc(c.id)}">Quitar</button></li>`).join('') || '<li class="camp-empty">Sin criaturas.</li>'}</ul>
-        <form class="lib-row" data-creature><label for="libCre">Copiar una criatura</label><select id="libCre" name="ref">${lib.creatureOptions.map((c) => `<option value="${esc(c.ref)}">${esc(c.name)} · VD ${esc(c.cr)}${c.mine ? ' (tuya)' : ''}</option>`).join('')}</select><button type="submit" class="camp-btn">Agregar</button></form>
-        <p class="camp-hint">Las marcadas "(tuya)" son tus fichas. Para una criatura nueva, creala en la pestaña Criaturas de tu campaña y después copiala acá.</p></section>`}
-      <section class="camp-section" data-entries></section>
-      <section class="camp-section"><h3 class="camp-h3">Compartir y usar</h3>
-        ${share ? `<label for="libShare">Enlace para compartir</label><input id="libShare" readonly value="${esc(share)}">` : '<p class="camp-hint">Es privado: no tiene enlace.</p>'}
-        <div class="lib-row">${b.status === 'ACTIVE' ? `<button type="button" class="camp-btn" data-share>${share ? 'Cambiar enlace' : 'Crear enlace'}</button>` : ''}${share ? '<button type="button" class="camp-btn" data-copy>Copiar</button><button type="button" class="camp-btn camp-btn--ghost" data-unshare>Revocar enlace</button>' : ''}</div>
-        ${b.status === 'ACTIVE' ? campaignForm(camps) : ''}</section>
-      <p><button type="button" class="camp-btn camp-btn--ghost" data-delete>Borrar libro</button></p></div>`;
+      ${shell(tabs, panels)}</div>`;
     const base = `/books/${enc(id)}`;
-    if (edit) window.BookEntries.editor(root().querySelector('[data-entries]'), b, () => editor(id));
-    else window.BookEntries.reading(root().querySelector('[data-entries]'), b, null);
     const done = async (msg) => { toast(msg); await editor(id); };
-    const bindDrop = (el) => el.querySelector('[data-drop]').addEventListener('click', () => el.remove());
-    root().querySelectorAll('[data-chapter]').forEach(bindDrop);
-    on('[data-meta]', 'submit', async (f) => { await apiClient.request(base, { method: 'PATCH', body: JSON.stringify(Object.fromEntries(new FormData(f))) }); await done('Datos guardados.'); });
-    on('[data-more]', 'click', () => { const box = root().querySelector('[data-chapters]'); box.insertAdjacentHTML('beforeend', chapter()); bindDrop(box.lastElementChild); });
-    on('[data-savech]', 'click', async () => { await apiClient.put(`${base}/sections`, { sections: [...root().querySelectorAll('[data-chapter]')].map((el) => ({ title: el.querySelector('[data-t]').value, body: el.querySelector('[data-b]').value })) }); await done('Capítulos guardados.'); });
-    on('[data-creature]', 'submit', async (f) => { await apiClient.post(`${base}/creatures`, { ref: f.elements.ref.value }); await done('Criatura copiada al libro.'); });
-    on('[data-rm]', 'click', async (el) => { if (!(await confirm({ title: 'Quitar la criatura del libro', confirmLabel: 'Quitar', danger: true })).ok) return; await apiClient.delete(`${base}/creatures/${enc(el.dataset.rm)}`); await done('Criatura quitada.'); });
-    on('[data-share]', 'click', async () => { await apiClient.post(`${base}/share`, {}); await done('Enlace listo.'); });
-    on('[data-unshare]', 'click', async () => { await apiClient.delete(`${base}/share`); await done('Enlace revocado.'); });
+    // Al redibujar una sección de contenido no se pierden capítulos sin guardar: se guardan antes
+    let dirty = false;
+    const sections = () => [...root().querySelectorAll('[data-chapter]')].map((el) => ({ title: el.querySelector('[data-t]').value, body: el.querySelector('[data-b]').value }));
+    const redo = async () => { if (dirty) await apiClient.put(`${base}/sections`, { sections: sections() }); await editor(id); };
+    root().querySelectorAll('[data-entries]').forEach((host) => {
+      const k = host.dataset.entries;
+      if (edit) window.BookEntries.editor(host, b, redo, k);
+      else window.BookEntries.reading(host, b, null, k);
+    });
+    bindNav();
+    const bindChapter = (el) => {
+      el.addEventListener('input', (e) => { dirty = true; if (e.target.matches('[data-t]')) el.querySelector('[data-name]').textContent = e.target.value || 'Capítulo sin título'; });
+      el.querySelector('[data-drop]').addEventListener('click', (e) => { e.preventDefault(); dirty = true; el.remove(); });
+      el.querySelectorAll('[data-move]').forEach((btn) => btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const other = btn.dataset.move === '-1' ? el.previousElementSibling : el.nextElementSibling;
+        if (!other) return;
+        dirty = true;
+        if (btn.dataset.move === '-1') other.before(el); else other.after(el);
+      }));
+    };
+    root().querySelectorAll('[data-chapter]').forEach(bindChapter);
+    on('[data-meta]', 'click', () => bookForm(b, async (data) => { await apiClient.request(base, { method: 'PATCH', body: JSON.stringify(data) }); toast('Datos guardados.'); await redo(); }));
+    on('[data-more]', 'click', () => { const box = root().querySelector('[data-chapters]'); box.insertAdjacentHTML('beforeend', chapter(undefined, true)); bindChapter(box.lastElementChild); box.lastElementChild.querySelector('[data-t]').focus(); });
+    on('[data-savech]', 'click', async () => { await apiClient.put(`${base}/sections`, { sections: sections() }); await done('Capítulos guardados.'); });
+    on('[data-creature]', 'submit', async (f) => { await apiClient.post(`${base}/creatures`, { ref: f.elements.ref.value }); toast('Criatura copiada al libro.'); await redo(); });
+    on('[data-rm]', 'click', async (el) => { if (!(await confirm({ title: 'Quitar la criatura del libro', confirmLabel: 'Quitar', danger: true })).ok) return; await apiClient.delete(`${base}/creatures/${enc(el.dataset.rm)}`); toast('Criatura quitada.'); await redo(); });
+    on('[data-share]', 'click', async () => { await apiClient.post(`${base}/share`, {}); toast('Enlace listo.'); await redo(); });
+    on('[data-unshare]', 'click', async () => { await apiClient.delete(`${base}/share`); toast('Enlace revocado.'); await redo(); });
     on('[data-copy]', 'click', async () => { await navigator.clipboard.writeText(share); toast('Enlace copiado.'); });
     on('[data-delete]', 'click', async () => { if (!(await confirm({ title: `Borrar «${b.title}»`, body: 'Se quita de todas las campañas.', confirmLabel: 'Borrar', danger: true })).ok) return; await apiClient.delete(base); location.href = 'libros.html'; });
     bindAdd({ bookId: id });
@@ -96,8 +202,14 @@
     const d = await apiClient.get(camp(c));
     if (open) {
       const b = await apiClient.get(`${camp(c)}/${enc(open)}`);
-      root().innerHTML = `<div class="lib"><p><a class="camp-link" href="libros.html?campana=${enc(c)}">← Libros de la campaña</a></p><h2 class="camp-h2">${esc(b.title)}</h2>${reading(b)}<div data-entries></div></div>`;
-      window.BookEntries.reading(root().querySelector('[data-entries]'), b, { isDm: d.isDm, ref: c });
+      const top = (b.entries || []).filter((e) => !e.data?.owner);
+      const kinds = KIND_ORDER.filter((k) => top.some((e) => e.kind === k));
+      root().innerHTML = `<div class="lib"><p><a class="camp-link" href="libros.html?campana=${enc(c)}">← Libros de la campaña</a></p>${hero(b)}
+        ${shell([['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], top.filter((e) => e.kind === k).length]), ...(b.creatureList?.length ? [['criaturas', 'Criaturas', b.creatureList.length]] : [])],
+          [['resumen', `<h3 class="camp-h3">Contenido</h3>${contents(b) || '<p class="camp-empty">El libro está vacío.</p>'}`], ['capitulos', chapterText(b)], ...kinds.map((k) => [k, `<div data-entries="${k}"></div>`]),
+            ...(b.creatureList?.length ? [['criaturas', `<h3 class="camp-h3">Criaturas</h3><ul class="bk-rows">${b.creatureList.map((x) => `<li><span><strong>${esc(x.name)}</strong> · VD ${esc(x.cr)}</span></li>`).join('')}</ul>`]] : [])])}</div>`;
+      root().querySelectorAll('[data-entries]').forEach((host) => window.BookEntries.reading(host, b, { isDm: d.isDm, ref: c }, host.dataset.entries));
+      bindNav();
       return;
     }
     const own = d.isDm ? (await apiClient.books()).books.filter((b) => b.status === 'ACTIVE' && !d.books.some((x) => x.id === b.id)) : [];

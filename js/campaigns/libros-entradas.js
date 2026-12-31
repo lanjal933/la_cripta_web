@@ -8,6 +8,8 @@
   const KINDS = [['rasgo', 'Rasgo'], ['conjuro', 'Conjuro'], ['objeto', 'Objeto'], ['raza', 'Raza'], ['subraza', 'Subraza'], ['clase', 'Clase'], ['subclase', 'Subclase']];
   const LABEL = Object.fromEntries(KINDS);
   const FEM = ['raza', 'subraza', 'clase', 'subclase'];
+  const PLURAL = { raza: 'Razas', subraza: 'Subrazas', clase: 'Clases', subclase: 'Subclases', rasgo: 'Rasgos', conjuro: 'Conjuros', objeto: 'Objetos' };
+  const ABOUT = { raza: 'Especies jugables con sus rasgos y conjuros por nivel.', subraza: 'Variantes de una raza.', clase: 'Clases con dado de golpe, competencias y rasgos por nivel.', subclase: 'Arquetipos y caminos de una clase.', rasgo: 'Rasgos sueltos para dar a un personaje.', conjuro: 'Trucos y conjuros propios.', objeto: 'Armas, armaduras y objetos mágicos.' };
   const GROUPS = ['raza', 'subraza', 'clase', 'subclase'];
   const ACT = { PASIVO: 'Pasivo', ACCION: 'Acción', ADICIONAL: 'Acción adicional', REACCION: 'Reacción', ESPECIAL: 'Especial' };
   const TIME = { action: 'Acción', bonus: 'Acción adicional', reaction: 'Reacción', special: 'Especial' };
@@ -309,11 +311,12 @@
   };
 
   /** Sección de edición dentro del editor del libro. `redo` vuelve a dibujar la página. */
-  function editor(host, book, redo) {
-    const top = book.entries.filter((e) => !e.data?.owner);
-    host.innerHTML = `<div class="le-head"><div><h3 class="camp-h3">Contenido de reglas</h3>
-      <p class="camp-hint">Razas, subrazas, clases, subclases, rasgos, conjuros y objetos. Se los das a un personaje desde la campaña y funcionan en la consola.</p></div>
-      <div class="le-new">${KINDS.map(([k, v]) => `<button type="button" class="camp-btn" data-new="${k}">+ ${v}</button>`).join('')}</div></div>
+  function editor(host, book, redo, only) {
+    const top = book.entries.filter((e) => !e.data?.owner && (!only || e.kind === only));
+    const kinds = KINDS.filter(([k]) => !only || k === only);
+    host.innerHTML = `<div class="le-head"><div><h3 class="camp-h3">${only ? PLURAL[only] : 'Contenido de reglas'}</h3>
+      <p class="camp-hint">${only ? ABOUT[only] : 'Razas, subrazas, clases, subclases, rasgos, conjuros y objetos.'}</p></div>
+      <div class="le-new">${kinds.map(([k, v]) => `<button type="button" class="btn-primary" data-new="${k}">+ ${FEM.includes(k) ? 'Nueva' : 'Nuevo'} ${v.toLowerCase()}</button>`).join('')}</div></div>
       <div class="le-grid-cards">${top.map((e) => card(e, book.entries, () => `<button type="button" class="camp-btn" data-edit="${esc(e.id)}">Editar</button><button type="button" class="camp-btn camp-btn--ghost" data-del="${esc(e.id)}">Quitar</button>`)).join('') || '<p class="camp-empty">Todavía no creaste contenido.</p>'}</div>`;
     host.querySelectorAll('[data-new]').forEach((b) => b.addEventListener('click', () => open(book, null, b.dataset.new, redo)));
     host.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => open(book, book.entries.find((e) => e.id === b.dataset.edit), null, redo)));
@@ -326,10 +329,10 @@
   }
 
   /** Lista de contenido para leer; el DM de la campaña puede entregarlo a un personaje. */
-  function reading(host, book, camp) {
-    const top = (book.entries || []).filter((e) => !e.data?.owner);
+  function reading(host, book, camp, only) {
+    const top = (book.entries || []).filter((e) => !e.data?.owner && (!only || e.kind === only));
     if (!top.length) { host.innerHTML = ''; return; }
-    host.innerHTML = `<section class="camp-section"><h3 class="camp-h3">Contenido de reglas</h3>
+    host.innerHTML = `<section class="camp-section"><h3 class="camp-h3">${only ? PLURAL[only] : 'Contenido de reglas'}</h3>
       ${camp?.isDm ? '<p class="camp-hint">Lo que des aparece en la consola del personaje según su activación; una raza o clase reparte sus rasgos y conjuros según el nivel.</p>' : ''}
       <div class="le-grid-cards">${top.map((e) => card(e, book.entries, camp?.isDm ? () => `<button type="button" class="camp-btn" data-give="${esc(e.id)}">Dar a un personaje</button>` : null)).join('')}</div></section>`;
     if (!camp?.isDm) return;
@@ -364,5 +367,5 @@
     }));
   }
 
-  window.BookEntries = { editor, reading, pickIcon };
+  window.BookEntries = { editor, reading, pickIcon, PLURAL };
 })();
