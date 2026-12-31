@@ -586,12 +586,20 @@
     } catch (e) { toast(e.message, 'error'); }
   }
 
+  // Placa con fondo, título y medallas (plate-panel.js). La vista compartida no la pide.
+  function plateHtml() {
+    const plate = window.CriptaPlate;
+    if (!plate || shared) return '';
+    plate.load(character, renderHead);
+    return plate.html();
+  }
+
   // Título del Panteón. Los puntos y lo elegido se guardan en el servidor (pantheon-panel.js).
   function pantheonHtml() {
     const t = Panteon.of(character);
     const info = '<a href="mas-informacion.html' + (t ? '#' + t.id : '') + '">' + (t ? 'Ver habilidades' : 'Conocé los planes') + '</a>';
     const got = character.pantheonCollectibles || [];
-    const medals = got.length ? `<p class="pantheon-none">Títulos coleccionados: ${got.map(esc).join(' · ')}</p>` : '';
+    const medals = got.length && (shared || !window.CriptaPlate) ? `<p class="pantheon-none">Títulos coleccionados: ${got.map(esc).join(' · ')}</p>` : '';
     if (!t) return `<p class="pantheon-none">${Panteon.NONE} · ${info}</p>${medals}`;
     const panel = window.CriptaPantheonPanel;
     if (!shared) panel.load(character.shortId, renderHead);
@@ -644,6 +652,7 @@
             ${c.mode === 'CRIPTA' ? `<span title="Se ganan con /loot_semanal en Discord, una vez por semana">Fichas semanales <strong class="tabular">${c.weeklyTokens ?? 0}</strong></span>` : ''}
             ${c.owner?.username ? `<span>Jugador <strong>${esc(c.owner.username)}</strong></span>` : ''}
           </div>
+          ${plateHtml()}
           ${pantheonHtml()}
           ${progressHtml()}
           ${residenceHtml()}

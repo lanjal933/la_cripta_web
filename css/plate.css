@@ -1,0 +1,32 @@
+/* Placa del personaje y su colección */
+.placa { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 14px 0; padding: 26px 30px; min-height: 150px; border-radius: 10px; background: #1b1236 center / cover no-repeat; color: #fff; text-shadow: 0 2px 6px rgb(0 0 0 / .8); }
+.placa__texto { display: grid; gap: 6px; justify-items: start; min-width: 0; }
+.placa__nombre { font-size: clamp(1.3rem, 3.5vw, 2rem); line-height: 1.1; overflow-wrap: anywhere; }
+.placa__titulo { font-style: italic; color: #ffe29a; letter-spacing: .04em; }
+.placa__boton { margin-top: 6px; padding: 6px 12px; border: 1px solid rgb(255 255 255 / .45); border-radius: 8px; background: rgb(0 0 0 / .4); color: #fff; font-size: .85rem; cursor: pointer; }
+.placa__medallas { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.placa__medallas li { display: grid; justify-items: center; gap: 2px; width: 86px; font-size: .68rem; line-height: 1.15; text-align: center; }
+.placa__medallas img { filter: drop-shadow(0 4px 6px rgb(0 0 0 / .5)); }
+
+.col-ventana { width: min(880px, 94vw); max-height: 88vh; padding: 18px; border: 1px solid rgb(167 139 250 / .5); border-radius: 12px; background: #17131f; color: #f2eefb; overflow: auto; }
+.col-ventana::backdrop { background: rgb(0 0 0 / .7); }
+.col-cabeza { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.col-cabeza h2 { margin: 0; font-size: 1.3rem; }
+.col-cabeza button { border: 0; background: none; color: inherit; font-size: 1.6rem; cursor: pointer; padding: 0 8px; }
+.col-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 8px; }
+.col-tabs button { padding: 7px 14px; border: 1px solid rgb(167 139 250 / .4); border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+.col-tabs button[aria-pressed="true"] { background: #6d4bd8; border-color: #6d4bd8; }
+.col-ayuda { margin: 0 0 10px; font-size: .85rem; opacity: .75; }
+.col-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.col-grilla--plates { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.col-item { display: flex; flex-direction: column; gap: 6px; }
+.col-item > button:first-child { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 2px solid rgb(255 255 255 / .1); border-radius: 10px; background: #211b2e; color: inherit; cursor: pointer; text-align: center; }
+.col-item > button:disabled { cursor: default; }
+.col-item.is-on > button:first-child { border-color: #ffd766; background: #2b2340; }
+.col-item.is-locked img { filter: grayscale(1) brightness(.55); }
+.col-item small { font-size: .72rem; opacity: .7; line-height: 1.25; }
+.col-fondo { width: 100%; height: auto; aspect-ratio: 900 / 260; object-fit: cover; border-radius: 6px; }
+.col-cinta { font-size: 1.8rem; color: #ffd766; }
+.col-dar { padding: 5px; border: 1px solid rgb(255 215 102 / .6); border-radius: 8px; background: none; color: #ffd766; cursor: pointer; font-size: .8rem; }
+.col-vacio { grid-column: 1 / -1; opacity: .75; }
+@media (max-width: 600px) { .placa { padding: 18px; min-width: 0; } .placa__medallas { flex-wrap: wrap; gap: 6px; } .placa__medallas li { width: 58px; font-size: .6rem; } .placa__medallas img { width: 54px; height: 54px; } .col-grilla { grid-template-columns: repeat(2, 1fr); } .col-grilla--plates { grid-template-columns: 1fr; } }
