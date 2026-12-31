@@ -7,6 +7,7 @@
 
   var valores = V.neutros();
   var activa = 'Mi voz';
+  var privadas = []; // voces de ADMIN: las entrega la API, no están en la web
   var ctx, cadena, micro, fuente, medidor, grabador, destinoGrabacion, propio;
 
   function propias() {
@@ -14,7 +15,7 @@
   }
 
   function todas() {
-    return V.VOCES.concat(propias().map(function (p) { return [p.nombre, 'Voz tuya', p.valores, true]; }));
+    return V.VOCES.concat(privadas, propias().map(function (p) { return [p.nombre, 'Voz tuya', p.valores, true]; }));
   }
 
   function aviso(texto, mal) {
@@ -28,7 +29,7 @@
     todas().forEach(function (voz, i) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'voz';
+      b.className = privadas.indexOf(voz) > -1 ? 'voz privada' : 'voz';
       b.setAttribute('aria-pressed', voz[0] === activa);
       var nombre = document.createElement('strong');
       nombre.textContent = voz[0];
@@ -204,9 +205,26 @@
     escucha();
   }
 
+  // Con sesión de ADMIN en la Cripta aparecen las voces exclusivas
+  function cargarPrivadas() {
+    var token = localStorage.getItem('token');
+    if (!token) return;
+    var local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    var api = local ? 'http://localhost:3000/api' : 'https://api-nvwk.onrender.com/api';
+    fetch(api + '/voices', { headers: { Authorization: 'Bearer ' + token } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        privadas = d.voces.map(function (v) { return [v.nombre, v.detalle + ' · solo admin', v.valores]; });
+        pintarVoces();
+      })
+      .catch(function () { /* sin conexión: quedan las voces comunes */ });
+  }
+
   armarControles();
   pintarControles();
   pintarVoces();
+  cargarPrivadas();
 
   if (!navigator.mediaDevices || !window.AudioWorkletNode) {
     $('encender').disabled = true;
@@ -231,7 +249,7 @@
     e.preventDefault();
     var nombre = $('nombre').value.trim();
     if (!nombre) return;
-    if (V.VOCES.some(function (v) { return v[0].toLowerCase() === nombre.toLowerCase(); })) {
+    if (V.VOCES.concat(privadas).some(function (v) { return v[0].toLowerCase() === nombre.toLowerCase(); })) {
       return aviso('Ese nombre ya es de una voz incluida. Usá otro.', true);
     }
     var lista = propias().filter(function (p) { return p.nombre !== nombre; });
