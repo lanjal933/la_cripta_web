@@ -34,7 +34,15 @@
       <button type="button" data-pan="rest">Descanso largo</button></span>` : ''}`;
   }
 
-  function spells() {
+  // Misma cuenta que server/lib/pantheonPerks.js (spellNumbers), con la ficha ya calculada
+  function numbers(d, ability) {
+    const mod = d?.abilities?.find?.((a) => a.key === ability)?.mod;
+    if (!Number.isFinite(mod) || !Number.isFinite(d.proficiencyBonus)) return '';
+    const attack = d.proficiencyBonus + mod;
+    return `<p><strong>CD ${8 + attack}</strong> · <strong>Ataque de conjuro ${attack >= 0 ? '+' : ''}${attack}</strong></p>`;
+  }
+
+  function spells(d) {
     const s = data.spells;
     const chosen = s.chosen.map((x) => `<li><strong>${esc(x.name)}</strong>: ${esc(x.text)} ${mine ? button(`data-pan="cast" data-spell="${esc(x.id)}"`, x.used ? 'Usado' : 'Lanzar', x.used) : ''}</li>`).join('');
     const canEdit = mine && (s.canReplace || s.chosen.length < s.max);
@@ -46,6 +54,7 @@
     </form>` : '';
     return `<h4>Conjuros adicionales (${s.chosen.length}/${s.max})</h4>
       <p>Nivel 1, una vez cada uno por descanso largo y sin gastar espacios${s.ability ? `, con ${esc(s.abilities[s.ability])}` : ''}. Se reemplazan una vez por mes pagado.</p>
+      ${numbers(d, s.ability)}
       ${chosen ? `<ul>${chosen}</ul>` : ''}${form}`;
   }
 
@@ -62,9 +71,9 @@
   const allies = () => (data.allies.length ? `<h4>Grito de Auxilio: a quién podés invocar</h4>
     <ul>${data.allies.map((a) => `<li><strong>${esc(a.name)}</strong> · VD ${esc(a.cr)} · CA ${esc(a.ac)} · ${esc(a.hp)} PG</li>`).join('')}</ul>` : '');
 
-  const details = () => (data ? `<details class="pantheon-perks" ${open ? 'open' : ''}>
+  const details = (d) => (data ? `<details class="pantheon-perks" ${open ? 'open' : ''}>
     <summary>Conjuros${data.mount ? ', montura' : ''}${data.allies.length ? ' y aliados' : ''} del Panteón</summary>
-    ${spells()}${mount()}${allies()}
+    ${spells(d)}${mount()}${allies()}
   </details>` : '');
 
   document.addEventListener('toggle', (e) => { if (e.target.classList?.contains('pantheon-perks')) open = e.target.open; }, true);

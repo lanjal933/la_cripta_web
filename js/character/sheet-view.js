@@ -603,7 +603,7 @@
         <span>Velocidad +${t.speed} pies (ya sumada) · ${info}</span>
       </div>
       <div class="pantheon-banner__pp">${shared ? `<span>Puntos del Panteón <b class="tabular">${t.pp}</b></span>` : panel.points(t.pp)}</div>
-    </section>${shared ? '' : panel.details()}${medals}`;
+    </section>${shared ? '' : panel.details(d)}${medals}`;
   }
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-send-review]');
