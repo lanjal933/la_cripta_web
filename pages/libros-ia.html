@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <script src="../js/core/world-gate.js"></script>
+    <script src="../js/core/shell.js"></script>
+    <meta charset="UTF-8">
+    <meta name="robots" content="index,follow">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Formato para que una IA escriba libros de D&D 5e e importarlos en Cripta20: conjuros, clases, razas, rasgos y objetos en JSON.">
+    <link rel="canonical" href="https://cripta20.lat/pages/libros-ia.html">
+    <title>Libros con IA: formato de importación - Cripta20</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/registro.css">
+    <link rel="stylesheet" href="../css/world-pages.css">
+    <link rel="stylesheet" href="../css/campaigns.css">
+    <link rel="stylesheet" href="../css/libros.css">
+    <link rel="stylesheet" href="../css/tailwind.css">
+</head>
+<body class="font-body text-white-warm min-h-screen">
+    <div class="absolute inset-0 -z-10" style="background-image: url('../images/mundo_pc.webp'); background-size: cover; background-position: center center; background-repeat: no-repeat; background-attachment: fixed; filter: contrast(1.05) saturate(1.05) brightness(0.92) hue-rotate(5deg);"></div>
+    <div id="flashOverlay" class="flash-overlay"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 bg-violet-deep/30 backdrop-blur-md border-b border-violet-primary/35 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <a href="../index.html" class="font-title text-2xl text-violet-primary hover:text-violet-soft transition-colors tracking-wider">LA CRIPTA</a>
+                <div class="flex flex-wrap justify-center gap-6">
+                    <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider">La Cripta</a>
+                    <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
+                    <a href="mercado.html" class="nav-link text-sm uppercase tracking-wider">Mercado</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="world-page camp-page">
+        <header class="world-hero">
+            <p class="world-hero__eyebrow">Libros</p>
+            <h1 class="world-hero__title">Instrucciones para una IA</h1>
+            <p class="world-hero__lede">Pasale a tu IA el enlace de esta página (o copiá el texto), contale qué querés y pegá su respuesta en tu libro, en «Importar con código».</p>
+        </header>
+        <div class="camp-root">
+            <p><a class="camp-link" href="libros.html">← Libros</a></p>
+            <pre class="bk-ai" data-ai># Cómo escribir un libro para Cripta20 (instrucciones para una IA)
+
+Cripta20 (https://cripta20.lat) es una web de Dungeons &amp; Dragons 5e en español. Los «libros» juntan capítulos
+y contenido propio: razas, subrazas, clases, subclases, rasgos, conjuros y objetos.
+
+Tu tarea: a partir de lo que pida la persona, devolver UN SOLO bloque JSON con el formato de abajo. La persona
+lo pega en Libros → su libro → «Importar con código».
+
+## Reglas
+- Devolvé JSON válido (comillas dobles, sin comentarios, sin comas finales). Todo el texto en español.
+- "formato" tiene que ser exactamente "cripta20-libro".
+- Máximo 100 entradas y 100 KB por vez. Si es más, partilo en varios bloques.
+- Contenido original. No copies texto de libros con derechos de autor.
+- Los textos de "descripcion" y "texto" admiten Markdown (**negrita**, listas, tablas).
+- Los campos que no apliquen se pueden omitir. "nombre" y "tipo" son obligatorios.
+
+## Estructura
+{
+  "formato": "cripta20-libro",
+  "capitulos": [ { "titulo": "máx. 120", "texto": "máx. 20000" } ],
+  "entradas": [ ... ]
+}
+
+## tipo "conjuro"
+nombre (máx. 80), descripcion (máx. 4000)
+nivel: 0 (truco) a 9
+escuela: Abjuración, Adivinación, Conjuración, Encantamiento, Evocación, Ilusión, Nigromancia o Transmutación
+clases: lista, ej. ["Mago", "Brujo"] (Artífice, Bárbaro, Bardo, Brujo, Clérigo, Druida, Explorador, Guerrero, Hechicero, Mago, Monje, Paladín, Pícaro, o una clase del propio libro)
+lanzamiento (cuánto tarda): "1 acción", "1 acción adicional", "1 reacción", o el tiempo: "1 minuto", "10 minutos", "1 hora", "8 horas"
+alcance: ej. "18 m"
+componentes: ej. "V, S, M (una pluma)"
+duracion (cuánto dura): "Instantánea", "1 minuto", "Hasta disiparse"
+concentracion: true o false
+mantenimiento (cómo o cuándo se mantiene), ej. "Mientras gastes tu acción adicional cada turno"
+ritual: true o false
+tirada: fórmula de dados, ej. "8d6"
+usos: número de 1 a 99 (omitir = sin límite); recupera: "descanso corto", "descanso largo", "amanecer" o "nunca"
+desdeNivel: nivel del personaje en que se obtiene (1 a 20)
+
+## tipo "rasgo"
+nombre, descripcion, efecto
+activacion: "pasivo", "acción", "acción adicional", "reacción" o "especial"
+nivel: nivel del personaje en que se obtiene (omitir = siempre)
+categoria, costo, tirada, requisitos, restricciones, usos, recupera
+
+## tipo "objeto"
+nombre, descripcion, efectos
+categoria: "arma", "armadura", "escudo", "consumible", "herramienta", "objeto mágico" u "otro"
+rareza: "común", "poco común", "rara", "muy rara", "legendaria" o "artefacto"
+peso, dano (ej. "1d8"), tipoDano, bonoMagico, bonoCA, cargas
+acciones: hasta 3 de { nombre, activacion, tirada, cargas, texto }
+
+## tipo "raza", "subraza", "clase" o "subclase"
+nombre, descripcion
+de: (solo subraza y subclase) nombre de la raza o clase de la que viene
+reglas: { caracteristicas, velocidad (número, pies), tamano, visionOscura (número, pies), idiomas, resistencias, competencias, dadoGolpe ("d6", "d8", "d10", "d12"), salvaciones, notas }
+rasgos: lista de rasgos (mismos campos que "rasgo"); poné "nivel" a cada uno
+conjuros: lista de conjuros (mismos campos que "conjuro"); poné "desdeNivel" a cada uno
+Una clase o raza puede traer hasta 40 rasgos y 40 conjuros.
+
+## Ejemplo completo
+{
+  "formato": "cripta20-libro",
+  "capitulos": [ { "titulo": "El bosque esmeralda", "texto": "Un bosque donde la luz es **verde**." } ],
+  "entradas": [
+    { "tipo": "conjuro", "nombre": "Luz esmeralda", "nivel": 1, "escuela": "Evocación", "clases": ["Mago", "Druida"],
+      "lanzamiento": "10 minutos", "alcance": "18 m", "componentes": "V, S", "duracion": "1 hora",
+      "concentracion": true, "mantenimiento": "Mientras sostengas la semilla", "descripcion": "Una luz verde te sigue." },
+    { "tipo": "raza", "nombre": "Silvano", "descripcion": "Hijos del bosque.",
+      "reglas": { "velocidad": 30, "tamano": "Mediano", "idiomas": "Común, Silvano" },
+      "rasgos": [ { "nombre": "Paso de hoja", "nivel": 1, "activacion": "pasivo", "descripcion": "No dejás huellas en el bosque." } ] },
+    { "tipo": "objeto", "nombre": "Daga de savia", "categoria": "arma", "rareza": "poco común", "dano": "1d4", "tipoDano": "perforante", "peso": 1 }
+  ]
+}
+</pre>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-brand">
+                <div class="footer-brand-logo">LA CRIPTA</div>
+                <p class="footer-brand-tagline">Tu portal al mundo de D&D en español</p>
+            </div>
+            <div class="footer-info">
+                <p class="year">2025</p>
+                <p class="creator">Creado por Roko</p>
+                <p class="copyright">© La Cripta</p>
+            </div>
+            <div class="footer-links">
+                <a href="../index.html" class="footer-link">Inicio</a>
+                <a href="aventuras.html" class="footer-link">Juegos</a>
+                <a href="mapa.html" class="footer-link">Mapa</a>
+                <a href="lore.html" class="footer-link">Lore</a>
+            </div>
+            <div class="footer-social">
+                <a href="https://discord.gg/la-cripta" target="_blank" class="footer-button discord">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+                    </svg>
+                    Discord
+                </a>
+                <a href="https://www.instagram.com/la.cripta.comunidad" target="_blank" class="footer-button instagram">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                    </svg>
+                    Instagram
+                </a>
+            </div>
+            <div class="footer-bottom">
+                <p class="footer-bottom-text">Diseñado con <span style="color: var(--crimson-soft);">♥</span> para la comunidad de D&D en español. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+    </body>
+</html>

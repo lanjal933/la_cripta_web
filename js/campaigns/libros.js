@@ -134,7 +134,7 @@
       <label class="le-f">Título<input data-t maxlength="120" value="${esc(s.title)}"></label>
       <label class="le-f">Texto<textarea data-b rows="12" maxlength="20000" placeholder="Admite Markdown: ## subtítulos, **negrita**, listas, tablas…">${esc(s.body)}</textarea></label></details>`;
     const kinds = KIND_ORDER.filter((k) => edit || count(k));
-    const tabs = [['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], count(k)]), ['criaturas', 'Criaturas', b.creatureList.length], ['compartir', 'Compartir y usar']];
+    const tabs = [['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], count(k)]), ['criaturas', 'Criaturas', b.creatureList.length], ['compartir', 'Compartir y usar'], ...(edit ? [['importar', 'Importar con código']] : [])];
     const panels = [
       ['resumen', `<h3 class="camp-h3">Contenido</h3>${contents(b) || `<p class="camp-empty">El libro está vacío. ${edit ? 'Elegí una sección del menú para empezar.' : ''}</p>`}`],
       ['capitulos', edit ? `<div class="le-head"><div><h3 class="camp-h3">Capítulos</h3><p class="camp-hint">El texto del libro: introducción, ambientación, reglas de la casa. Guardá al terminar.</p></div>
@@ -149,7 +149,12 @@
         ${share ? `<label for="libShare">Enlace para compartir</label><input id="libShare" readonly value="${esc(share)}">` : '<p class="camp-hint">Es privado: no tiene enlace.</p>'}
         <div class="lib-row">${b.status === 'ACTIVE' ? `<button type="button" class="camp-btn" data-share>${share ? 'Cambiar enlace' : 'Crear enlace'}</button>` : ''}${share ? '<button type="button" class="camp-btn" data-copy>Copiar</button><button type="button" class="camp-btn camp-btn--ghost" data-unshare>Revocar</button>' : ''}</div>
         ${b.status === 'ACTIVE' ? campaignForm(camps) : ''}
-        <p><button type="button" class="camp-btn camp-btn--ghost" data-delete>Borrar libro</button></p>`]
+        <p><button type="button" class="camp-btn camp-btn--ghost" data-delete>Borrar libro</button></p>`],
+      ...(edit ? [['importar', `<h3 class="camp-h3">Importar con código</h3>
+        <p class="camp-hint">Para armar mucho contenido de una: pasale a una IA la <a class="camp-link" href="libros-ia.html" target="_blank">página de instrucciones</a>, pedile lo que querés y pegá acá el código que te devuelva. Lo que ya existe con el mismo nombre no se duplica.</p>
+        <div class="lib-row"><button type="button" class="camp-btn" data-aicopy>Copiar instrucciones para la IA</button></div>
+        <form class="bk-import" data-import><label class="le-f">Código<textarea name="code" rows="14" required spellcheck="false" placeholder='{ "formato": "cripta20-libro", "entradas": [ … ] }'></textarea></label>
+        <button type="submit" class="btn-primary">Importar al libro</button></form><p class="le-err" data-import-msg role="alert"></p>`]] : [])
     ];
     root().innerHTML = `<div class="lib">
       <p><a class="camp-link" href="libros.html">← Mis libros</a></p>
@@ -180,6 +185,27 @@
       }));
     };
     root().querySelectorAll('[data-chapter]').forEach(bindChapter);
+    on('[data-aicopy]', 'click', async () => {
+      const page = new DOMParser().parseFromString(await (await fetch('libros-ia.html')).text(), 'text/html');
+      await navigator.clipboard.writeText(page.querySelector('[data-ai]').textContent.trim());
+      toast('Instrucciones copiadas. Pegalas en tu IA y contale qué libro querés.');
+    });
+    root().querySelector('[data-import]')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = ev.target, msg = root().querySelector('[data-import-msg]'), btn = f.querySelector('[type=submit]');
+      msg.textContent = '';
+      let data;
+      // Las IAs suelen envolver el código en ``` y agregar texto alrededor: se toma desde la primera llave hasta la última
+      const raw = f.elements.code.value;
+      try { data = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { msg.textContent = `El código no se puede leer: ${e.message}`; return; }
+      btn.disabled = true;
+      try {
+        const r = await apiClient.post(`${base}/import`, data);
+        toast(`Importado: ${plural(r.entries, 'entrada', 'entradas')} y ${plural(r.chapters, 'capítulo', 'capítulos')}${r.skipped.length ? `. Ya estaban: ${r.skipped.join(', ')}` : ''}.`);
+        section = 'resumen';
+        await redo();
+      } catch (e) { msg.textContent = e?.message || 'No se pudo importar.'; btn.disabled = false; }
+    });
     on('[data-meta]', 'click', () => bookForm(b, async (data) => { await apiClient.request(base, { method: 'PATCH', body: JSON.stringify(data) }); toast('Datos guardados.'); await redo(); }));
     on('[data-more]', 'click', () => { const box = root().querySelector('[data-chapters]'); box.insertAdjacentHTML('beforeend', chapter(undefined, true)); bindChapter(box.lastElementChild); box.lastElementChild.querySelector('[data-t]').focus(); });
     on('[data-savech]', 'click', async () => { await apiClient.put(`${base}/sections`, { sections: sections() }); await done('Capítulos guardados.'); });

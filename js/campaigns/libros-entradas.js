@@ -20,6 +20,14 @@
   const RARITY = { comun: 'Común', 'poco-comun': 'Poco común', rara: 'Rara', 'muy-rara': 'Muy rara', legendaria: 'Legendaria', artefacto: 'Artefacto' };
   const opts = (map, sel) => Object.entries(map).map(([k, v]) => `<option value="${esc(k)}" ${k === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
   const listOpts = (arr, sel) => arr.map((v) => `<option ${v === sel ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const CLASSES = ['Artífice', 'Bárbaro', 'Bardo', 'Brujo', 'Clérigo', 'Druida', 'Explorador', 'Guerrero', 'Hechicero', 'Mago', 'Monje', 'Paladín', 'Pícaro'];
+  // Cuánto tarda en lanzarse: [valor, activación en la consola, texto]
+  const CASTS = { action: ['action', '', '1 acción'], bonus: ['bonus', '', '1 acción adicional'], reaction: ['reaction', '', '1 reacción'],
+    m1: ['special', '1 minuto', '1 minuto'], m10: ['special', '10 minutos', '10 minutos'], h1: ['special', '1 hora', '1 hora'], h8: ['special', '8 horas', '8 horas'], h24: ['special', '24 horas', '24 horas'], otro: ['special', null, 'Otro (escribirlo)'] };
+  const castOf = (d) => (d.castTime ? Object.keys(CASTS).find((k) => CASTS[k][1] === d.castTime) || 'otro' : CASTS[d.time] ? d.time : d.time === 'special' ? 'otro' : 'action');
+  const classFields = (list = []) => `<fieldset class="le-fs"><legend>Qué clases lo pueden aprender</legend>
+      <div class="le-classes">${CLASSES.map((c) => `<label><input type="checkbox" data-cls value="${c}" ${list.includes(c) ? 'checked' : ''}> ${c}</label>`).join('')}</div>
+      ${fld('Otras clases (propias de tu libro, separadas por coma)', `<input data-clsx maxlength="120" value="${esc(list.filter((c) => !CLASSES.includes(c)).join(', '))}">`)}</fieldset>`;
   const ICON_RE = /^[a-z0-9-]+\/[a-z0-9-]+$/;
   const iconSrc = (p) => `../images/icons/${p}.svg`;
   // Ícono de cada tipo cuando todavía no se eligió uno
@@ -113,13 +121,16 @@
       ${fld('Nombre', inp('name', d.name, 'maxlength="80" required'))}
       ${fld('Nivel del conjuro (0 = truco)', inp('spellLevel', d.spellLevel ?? 1, 'type="number" min="0" max="9"'))}
       ${fld('Escuela', `<select data-f="school">${listOpts(SCHOOLS, d.school || 'Evocación')}</select>`)}
-      ${fld('Lanzamiento', `<select data-f="time">${opts(TIME, d.time || 'action')}</select>`)}
+      ${fld('Cuánto tarda en lanzarse', `<select data-f="cast">${opts(Object.fromEntries(Object.entries(CASTS).map(([k, v]) => [k, v[2]])), castOf(d))}</select>`)}
+      ${fld('Si elegiste «Otro»: cuánto tarda', inp('castOther', castOf(d) === 'otro' ? d.castTime : '', 'maxlength="40" placeholder="Un ritual de 3 días"'))}
       ${fld('Alcance', inp('range', d.range, 'maxlength="60" placeholder="18 m"'))}
       ${fld('Componentes', inp('components', d.components, 'maxlength="200" placeholder="V, S, M (un trozo de azufre)"'))}
-      ${fld('Duración', inp('duration', d.duration, 'maxlength="60" placeholder="Instantánea"'))}
+      ${fld('Cuánto dura', inp('duration', d.duration, 'maxlength="60" placeholder="Instantánea, 1 minuto, hasta disiparse"'))}
+      ${fld('Cómo se mantiene', inp('upkeep', d.upkeep, 'maxlength="200" placeholder="Concentración, gastar la acción adicional…"'))}
       ${fld('Tirada', inp('roll', d.roll, 'maxlength="60" placeholder="8d6"'))}
       ${fld('Se obtiene en el nivel', inp('from', d.from, 'type="number" min="1" max="20" placeholder="vacío = siempre"'))}
     </div>
+    ${classFields(d.classes || [])}
     <div class="le-checks"><label><input type="checkbox" data-f="conc" ${d.conc ? 'checked' : ''}> Concentración</label><label><input type="checkbox" data-f="ritual" ${d.ritual ? 'checked' : ''}> Ritual</label></div>
     ${fld('Descripción', `<textarea data-f="description" rows="3" maxlength="4000" placeholder="Admite Markdown: **negrita**, *cursiva*, listas, títulos, tablas…">${esc(d.description || '')}</textarea>`)}
     <p class="camp-hint">Los conjuros añadidos se lanzan sin gastar espacios. Si limitás los usos, también aparecen en Recursos.</p>
@@ -203,6 +214,15 @@
       if (k.startsWith('rules.')) (o.rules = o.rules || {})[k.slice(6)] = val(el);
       else o[k] = val(el);
     });
+    if (o.cast) {
+      const [time, text] = CASTS[o.cast];
+      o.time = time;
+      o.castTime = text === null ? o.castOther : text;
+      delete o.cast; delete o.castOther;
+    }
+    const mine = (el) => !(skipKids && el.closest('[data-kid]'));
+    const extra = [...root.querySelectorAll('[data-clsx]')].find(mine);
+    if (extra) o.classes = [...[...root.querySelectorAll('[data-cls]:checked')].filter(mine).map((el) => el.value), ...extra.value.split(',').map((c) => c.trim()).filter(Boolean)];
     return o;
   }
   function readItem(root) {
@@ -220,7 +240,9 @@
     let iconPath = d.icon || '';
     const dlg = document.createElement('dialog');
     dlg.className = 'le-dlg le-dlg--form';
-    const body = k === 'rasgo' ? traitFields(d) : k === 'conjuro' ? spellFields(d) : k === 'objeto' ? itemFields(d) : groupFields(k, e, all);
+    // El nombre vive en la entrada, no en sus datos: sin esto el formulario de editar salía vacío
+    const full = { ...d, name: e?.name };
+    const body = k === 'rasgo' ? traitFields(full) : k === 'conjuro' ? spellFields(full) : k === 'objeto' ? itemFields({ ...d, name: e?.name }) : groupFields(k, e, all);
     dlg.innerHTML = `<form class="le-form" novalidate>
       <div class="le-dlg__head"><h3>${e ? 'Editar' : (FEM.includes(k) ? 'Nueva' : 'Nuevo')} ${LABEL[k].toLowerCase()}</h3><button type="button" class="le-x" data-close aria-label="Cerrar">✕</button></div>
       <div class="le-dlg__body">
@@ -293,7 +315,7 @@
   const summary = (e) => {
     const d = e.data || {};
     if (e.kind === 'rasgo') return [ACT[d.activation], d.level ? `nivel ${d.level}` : '', d.usesBy ? `usos: ${BY[d.usesBy]?.toLowerCase()}` : d.uses ? `${d.uses} usos` : ''].filter(Boolean).join(' · ');
-    if (e.kind === 'conjuro') return [d.spellLevel ? `Nivel ${d.spellLevel}` : 'Truco', d.school, TIME[d.time]].filter(Boolean).join(' · ');
+    if (e.kind === 'conjuro') return [d.spellLevel ? `Nivel ${d.spellLevel}` : 'Truco', d.school, d.castTime || TIME[d.time], d.conc ? `Concentración, ${d.duration}` : d.duration, d.upkeep ? `Se mantiene: ${d.upkeep}` : '', (d.classes || []).join(', ')].filter(Boolean).join(' · ');
     if (e.kind === 'objeto') return [ITEM_TYPES[d.type] || 'Objeto', RARITY[d.rarity], d.properties?.actions?.length ? 'con acciones' : ''].filter(Boolean).join(' · ');
     return [d.parent ? `de ${d.parent}` : '', `${(d.grants || []).length} elementos`].filter(Boolean).join(' · ');
   };
@@ -310,6 +332,17 @@
     </article>`;
   };
 
+  /** Filtrar los conjuros por la clase que los aprende. Las tarjetas salen en el mismo orden que `list`. */
+  function classFilter(host, list) {
+    const names = [...new Set(list.flatMap((e) => e.data?.classes || []))].sort((a, b) => a.localeCompare(b, 'es'));
+    const grid = host.querySelector('.le-grid-cards');
+    if (!names.length || !grid) return;
+    grid.insertAdjacentHTML('beforebegin', `<label class="le-f le-filter">Clase<select><option value="">Todas</option>${listOpts(names)}</select></label>`);
+    host.querySelector('.le-filter select').addEventListener('change', (ev) => {
+      grid.querySelectorAll(':scope > .le-card').forEach((c, i) => { c.hidden = !!ev.target.value && !list[i].data?.classes?.includes(ev.target.value); });
+    });
+  }
+
   /** Sección de edición dentro del editor del libro. `redo` vuelve a dibujar la página. */
   function editor(host, book, redo, only) {
     const top = book.entries.filter((e) => !e.data?.owner && (!only || e.kind === only));
@@ -318,6 +351,7 @@
       <p class="camp-hint">${only ? ABOUT[only] : 'Razas, subrazas, clases, subclases, rasgos, conjuros y objetos.'}</p></div>
       <div class="le-new">${kinds.map(([k, v]) => `<button type="button" class="btn-primary" data-new="${k}">+ ${FEM.includes(k) ? 'Nueva' : 'Nuevo'} ${v.toLowerCase()}</button>`).join('')}</div></div>
       <div class="le-grid-cards">${top.map((e) => card(e, book.entries, () => `<button type="button" class="camp-btn" data-edit="${esc(e.id)}">Editar</button><button type="button" class="camp-btn camp-btn--ghost" data-del="${esc(e.id)}">Quitar</button>`)).join('') || '<p class="camp-empty">Todavía no creaste contenido.</p>'}</div>`;
+    if (only === 'conjuro') classFilter(host, top);
     host.querySelectorAll('[data-new]').forEach((b) => b.addEventListener('click', () => open(book, null, b.dataset.new, redo)));
     host.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => open(book, book.entries.find((e) => e.id === b.dataset.edit), null, redo)));
     host.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
@@ -335,6 +369,7 @@
     host.innerHTML = `<section class="camp-section"><h3 class="camp-h3">${only ? PLURAL[only] : 'Contenido de reglas'}</h3>
       ${camp?.isDm ? '<p class="camp-hint">Lo que des aparece en la consola del personaje según su activación; una raza o clase reparte sus rasgos y conjuros según el nivel.</p>' : ''}
       <div class="le-grid-cards">${top.map((e) => card(e, book.entries, camp?.isDm ? () => `<button type="button" class="camp-btn" data-give="${esc(e.id)}">Dar a un personaje</button>` : null)).join('')}</div></section>`;
+    if (only === 'conjuro') classFilter(host, top);
     if (!camp?.isDm) return;
     host.querySelectorAll('[data-give]').forEach((b) => b.addEventListener('click', async () => {
       try {

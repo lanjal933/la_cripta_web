@@ -51,3 +51,15 @@
   .bk-hero { flex-direction: column; }
   .bk-cover--big { width: 7rem; height: 10rem; }
 }
+
+/* Clases de un conjuro, filtro e importación */
+.le-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .3rem .8rem; }
+.lib .le-classes label { display: flex; align-items: center; gap: .4rem; }
+.lib .le-classes input, .le-classes input { width: auto; flex: 0 0 auto; }
+.le-filter { max-width: 14rem; }
+.le-card[hidden] { display: none; }
+.bk-import { display: grid; gap: .6rem; justify-items: start; }
+.bk-import .le-f { justify-self: stretch; }
+.lib .bk-import textarea { font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+
+.bk-ai { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border: 1px solid var(--cm-line); border-radius: 8px; background: var(--cm-panel); font-size: .88rem; line-height: 1.5; }
