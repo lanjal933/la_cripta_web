@@ -26,7 +26,7 @@
 - Cualquier persona con cuenta puede crear hasta 10 campañas propias, aunque no juegue en el mundo de La Cripta.
 - **Mesa:** dados, registro de tiradas, combate por turnos y diario de campaña.
 - **Tablero virtual:** mapa con cuadrícula, fichas, niebla y visión, paredes, puertas, ventanas, pisos, diálogos y dados.
-- Usar la mesa y el tablero no cuesta dinero. Hay extras estéticos de pago opcionales (Estudio de la Cripta: Plus US$5 y Plus King US$9,99 por mes), como colores, fondos y efectos.
+- Usar la mesa y el tablero no cuesta dinero. Hay extras estéticos opcionales en el Estudio de la Cripta (colores, fondos y efectos) que dan los planes del Panteón: Plateado y Dorado abren una parte y Esmeralda lo abre completo.
 
 ## Datos clave
 

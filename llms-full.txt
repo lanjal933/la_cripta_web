@@ -28,7 +28,7 @@ Actualizado: 2026-12-30
 - Cualquier persona con cuenta puede crear hasta 10 campañas propias, aunque no juegue en el mundo de La Cripta.
 - **Mesa:** dados, registro de tiradas, combate por turnos y diario de campaña.
 - **Tablero virtual:** mapa con cuadrícula, fichas, niebla y visión, paredes, puertas, ventanas, pisos, diálogos y dados.
-- Usar la mesa y el tablero no cuesta dinero. Hay extras estéticos de pago opcionales (Estudio de la Cripta: Plus US$5 y Plus King US$9,99 por mes), como colores, fondos y efectos.
+- Usar la mesa y el tablero no cuesta dinero. Hay extras estéticos opcionales en el Estudio de la Cripta (colores, fondos y efectos) que dan los planes del Panteón: Plateado y Dorado abren una parte y Esmeralda lo abre completo.
 
 ## Datos clave
 
@@ -53,6 +53,18 @@ No hay un grupo fijo ni un día fijo. Cada salida es una expedición que se publ
 ### ¿Qué significa West Marches?
 
 Es un estilo de campaña sin grupo fijo: muchas personas comparten un mundo y organizan expediciones cuando quieren salir. Quienes juegan deciden a dónde ir.
+
+### ¿Qué hace distinta a Cripta20?
+
+Todas las mesas juegan en un mismo mundo persistente, Expencior: lo que un grupo descubre, rompe o salva queda así para las demás. Además, la web y el bot de Discord trabajan sobre los mismos personajes.
+
+### ¿Sirve para quienes ya tienen experiencia en D&D?
+
+Sí. Hay multiclase, importación de fichas en PDF de Nivel20, facciones con reputación, crafteo, gremios y economía, y quienes juegan deciden a dónde va el grupo.
+
+### ¿La mesa virtual y el tablero son gratis?
+
+Sí. Con una cuenta podés crear hasta 10 campañas propias con mesa de dados, combate por turnos, diario y tablero virtual, aunque no juegues en el mundo de La Cripta. Hay extras estéticos de pago opcionales.
 
 ### ¿Necesito experiencia en D&D?
 
@@ -255,6 +267,8 @@ Más: https://cripta20.lat/pages/para-tu-servidor.html
 - [Ubicaciones](https://cripta20.lat/pages/ubicaciones.html)
 - [Dioses](https://cripta20.lat/pages/dioses.html)
 - [Blog](https://cripta20.lat/pages/blog.html)
+- [Cripta20 para tu servidor](https://cripta20.lat/pages/para-tu-servidor.html)
+- [Campañas y mesa virtual](https://cripta20.lat/pages/campanas.html)
 - [Planes de apoyo](https://cripta20.lat/pages/mas-informacion.html)
 - [Contacto](https://cripta20.lat/pages/contacto.html)
 - [Condiciones](https://cripta20.lat/pages/legal.html)

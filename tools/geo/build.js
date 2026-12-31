@@ -4,7 +4,7 @@
 const fs = require('fs');
 const SITE = 'https://cripta20.lat/';
 const DISCORD = 'https://discord.gg/gsdHM8fDeB';
-const UPDATED = '2026-12-23';
+const UPDATED = '2026-12-30';
 
 const SUMMARY = 'La Cripta (Cripta20) es una comunidad de Dungeons & Dragons 5e en español, creada por Roko, que se juega como West Marches: un único mundo persistente, llamado Expencior, compartido por muchas mesas. Las expediciones se publican en Discord y lo que hace cada grupo cambia el mundo para todos.';
 
@@ -14,9 +14,35 @@ const FACTS = [
   ['Mundo', 'Expencior'],
   ['Idioma', 'Español'],
   ['Dónde se juega', 'Discord para organizar; la web para fichas, campañas y tablero'],
-  ['Precio', 'Se puede jugar sin pagar; hay planes de apoyo opcionales en Patreon'],
+  ['Precio', 'Jugar, la mesa y el tablero son gratis; hay planes opcionales de apoyo'],
   ['Creador', 'Roko']
 ];
+
+const INTRO = `## Por qué Cripta20 es distinta
+
+- **Un mundo compartido que recuerda.** No son partidas sueltas: todas las mesas juegan en Expencior, y lo que un grupo descubre, rompe o salva queda así para las demás.
+- **Sin grupo ni día fijo.** Cada expedición se publica en Discord y se anota quien pueda.
+- **Web y bot sobre los mismos personajes.** La ficha, el inventario, la economía, las facciones y el mapa están conectados con Discord.
+- **Propia y en español.** Lore, ciudades, facciones y economía originales, sobre las reglas de D&D 5e (SRD).
+
+## Guiada: cómo acompaña a quien llega
+
+- Un asistente crea el personaje paso a paso: raza, clase, trasfondo, idiomas y equipo.
+- Un DM revisa y aprueba cada personaje antes de que entre al mundo.
+- El camino de entrada son tres pasos: unirse al Discord, crear el personaje y esperar la aprobación.
+- En Discord se pueden hacer preguntas.
+
+## Para quién es
+
+- **Novatos:** no hace falta experiencia en D&D. El asistente y la revisión del DM evitan empezar con una ficha mal armada, y no hay que comprometerse a un día fijo.
+- **Expertos:** multiclase, importación de fichas en PDF de Nivel20, facciones con reputación, crafteo, gremios, economía y libertad para decidir a dónde va el grupo.
+
+## Mesa virtual y tablero gratis
+
+- Cualquier persona con cuenta puede crear hasta 10 campañas propias, aunque no juegue en el mundo de La Cripta.
+- **Mesa:** dados, registro de tiradas, combate por turnos y diario de campaña.
+- **Tablero virtual:** mapa con cuadrícula, fichas, niebla y visión, paredes, puertas, ventanas, pisos, diálogos y dados.
+- Usar la mesa y el tablero no cuesta dinero. Hay extras estéticos opcionales en el Estudio de la Cripta (colores, fondos y efectos) que dan los planes del Panteón: Plateado y Dorado abren una parte y Esmeralda lo abre completo.`;
 
 const read = (c) => JSON.parse(fs.readFileSync(`content/${c}/index.json`, 'utf8')).items.filter((i) => i.published).sort((a, b) => a.order - b.order);
 const cities = read('ciudades'), chapters = read('guias'), places = read('ubicaciones');
@@ -36,6 +62,9 @@ const groups = [
   { id: 'empezar', title: 'Empezar', items: [
     Q('¿Cómo se juega en La Cripta?', ['No hay un grupo fijo ni un día fijo. Cada salida es una expedición que se publica en Discord y se anota quien pueda. El grupo cambia, pero el mundo es el mismo: lo que se descubre, se rompe o se salva queda así para los demás.', { list: ['Entrás al Discord y elegís una expedición.', 'Jugás con tu personaje aprobado.', 'Al cerrar la expedición, el DM entrega las recompensas y el mundo registra lo que pasó.'] }]),
     Q('¿Qué significa West Marches?', 'Es un estilo de campaña sin grupo fijo: muchas personas comparten un mundo y organizan expediciones cuando quieren salir. Quienes juegan deciden a dónde ir.'),
+    Q('¿Qué hace distinta a Cripta20?', 'Todas las mesas juegan en un mismo mundo persistente, Expencior: lo que un grupo descubre, rompe o salva queda así para las demás. Además, la web y el bot de Discord trabajan sobre los mismos personajes.'),
+    Q('¿Sirve para quienes ya tienen experiencia en D&D?', 'Sí. Hay multiclase, importación de fichas en PDF de Nivel20, facciones con reputación, crafteo, gremios y economía, y quienes juegan deciden a dónde va el grupo.'),
+    Q('¿La mesa virtual y el tablero son gratis?', 'Sí. Con una cuenta podés crear hasta 10 campañas propias con mesa de dados, combate por turnos, diario y tablero virtual, aunque no juegues en el mundo de La Cripta. Hay extras estéticos de pago opcionales.'),
     Q('¿Necesito experiencia en D&D?', 'No. El asistente de personaje guía cada paso y en Discord se pueden hacer preguntas.'),
     Q('¿Cómo me uno?', 'Entrando al Discord de La Cripta (' + DISCORD + ') y creando un personaje en la web para que un DM lo apruebe.'),
     Q('¿Qué reglas se usan?', 'Dungeons & Dragons 5e en español, sobre material del SRD 5.1 y 5.2.1 publicado bajo licencia CC-BY-4.0.', ['pages/licencias.html', 'Licencias']),
@@ -71,7 +100,7 @@ const groups = [
     Q('¿Qué hace el tablero virtual?', 'Permite jugar sobre un mapa con cuadrícula: fichas, niebla y visión, paredes, puertas y ventanas, pisos, diálogos y dados. El DM decide cuánta libertad tiene cada jugador.'),
     Q('¿Cuánto cuesta jugar?', 'Se puede jugar sin pagar. Hay tres planes opcionales de apoyo en Patreon, con beneficios dentro del juego que no tienen valor en dinero real.', ['pages/mas-informacion.html', 'Ver beneficios']),
     Q('¿Qué incluyen los planes?', { table: [['Plan', 'Precio por mes', 'Blines y XP', 'Fichas extra'], ['Plateado (Líder de Misión)', 'US$3', '100 blines y 3 XP', '+2'], ['Dorado (Líder de Ejército)', 'US$4', '150 blines y 4 XP', '+3'], ['Esmeralda (Líder de Región)', 'US$4,99', '220 blines y 5 XP', '+4']] }, ['pages/mas-informacion.html', 'Ver beneficios']),
-    Q('¿Cripta20 sirve para otros servidores de Discord?', 'Todavía no. Está previsto extenderlo a otras comunidades de Discord en el futuro, sin fecha definida.', ['pages/acerca.html', 'Acerca de Cripta20'])
+    Q('¿Cripta20 sirve para otros servidores de Discord?', 'Sí, en beta. Cada comunidad de Discord tiene su propia página y sus datos separados de La Cripta: fichas, revisión de personajes, expediciones y economía propia. El plan Libre es gratis; los pagos son Grupo (US$8), Comunidad (US$12) y Reino (US$13) por mes y los paga la comunidad, no cada jugador.', ['pages/para-tu-servidor.html', 'Ver qué incluye'])
   ] }
 ];
 
@@ -128,17 +157,17 @@ const md = (b) => {
 const ld = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'Organization', '@id': `${SITE}#org`, name: 'La Cripta', alternateName: 'Cripta20', url: SITE, logo: `${SITE}images/logo-cripta.png`, description: SUMMARY, founder: { '@type': 'Person', name: 'Roko' }, sameAs: [DISCORD, 'https://www.instagram.com/la_cripta_comunidad_dnd'] },
+    { '@type': 'Organization', '@id': `${SITE}#org`, name: 'La Cripta', alternateName: 'Cripta20', url: SITE, logo: `${SITE}images/logo-cripta.png`, description: SUMMARY, founder: { '@type': 'Person', name: 'Roko' }, sameAs: [DISCORD, 'https://www.instagram.com/la.cripta.comunidad'] },
     { '@type': 'WebSite', '@id': `${SITE}#web`, url: SITE, name: 'Cripta20', inLanguage: 'es', publisher: { '@id': `${SITE}#org` } },
     { '@type': 'WebPage', '@id': `${SITE}#portada`, url: SITE, name: 'La Cripta · Comunidad de D&D 5e en español', isPartOf: { '@id': `${SITE}#web` }, about: { '@id': `${SITE}#org` }, dateModified: UPDATED, inLanguage: 'es' },
     { '@type': 'FAQPage', '@id': `${SITE}#faq`, mainEntity: groups.flatMap((g) => g.items).map((i) => ({ '@type': 'Question', name: i.q, acceptedAnswer: { '@type': 'Answer', text: i.body.map(md).join('\n\n') } })) }
   ]
 };
 
-const PAGES = [['', 'Portada y guía'], ['pages/acerca.html', 'Acerca de Cripta20'], ['pages/lore.html', 'Crónica y lore'], ['pages/ciudades.html', 'Ciudades'], ['pages/facciones.html', 'Facciones'], ['pages/ubicaciones.html', 'Ubicaciones'], ['pages/dioses.html', 'Dioses'], ['pages/blog.html', 'Blog'], ['pages/mas-informacion.html', 'Planes de apoyo'], ['pages/contacto.html', 'Contacto'], ['pages/legal.html', 'Condiciones'], ['pages/privacidad.html', 'Privacidad'], ['pages/licencias.html', 'Licencias']];
+const PAGES = [['', 'Portada y guía'], ['pages/acerca.html', 'Acerca de Cripta20'], ['pages/lore.html', 'Crónica y lore'], ['pages/ciudades.html', 'Ciudades'], ['pages/facciones.html', 'Facciones'], ['pages/ubicaciones.html', 'Ubicaciones'], ['pages/dioses.html', 'Dioses'], ['pages/blog.html', 'Blog'], ['pages/para-tu-servidor.html', 'Cripta20 para tu servidor'], ['pages/campanas.html', 'Campañas y mesa virtual'], ['pages/mas-informacion.html', 'Planes de apoyo'], ['pages/contacto.html', 'Contacto'], ['pages/legal.html', 'Condiciones'], ['pages/privacidad.html', 'Privacidad'], ['pages/licencias.html', 'Licencias']];
 const index = `## Páginas\n\n${PAGES.map(([u, t]) => `- [${t}](${SITE}${u})`).join('\n')}\n- [Discord](${DISCORD})\n`;
-const short = `# La Cripta (Cripta20)\n\n> ${SUMMARY}\n\n${FACTS.map(([k, v]) => `- ${k}: ${v}`).join('\n')}\n\nTexto completo: ${SITE}llms-full.txt\n\n${index}`;
-const full = `# La Cripta (Cripta20): guía completa\n\n> ${SUMMARY}\n\nActualizado: ${UPDATED}\n\n## Datos clave\n\n${FACTS.map(([k, v]) => `- ${k}: ${v}`).join('\n')}\n\n${groups.map((g) => `## ${g.title}\n\n${g.items.map((i) => `### ${i.q}\n\n${i.body.map(md).join('\n\n')}${i.link ? `\n\nMás: ${SITE}${i.link[0]}` : ''}`).join('\n\n')}`).join('\n\n')}\n\n${index}`;
+const short = `# La Cripta (Cripta20)\n\n> ${SUMMARY}\n\n${INTRO}\n\n## Datos clave\n\n${FACTS.map(([k, v]) => `- ${k}: ${v}`).join('\n')}\n\nTexto completo: ${SITE}llms-full.txt\n\n${index}`;
+const full = `# La Cripta (Cripta20): guía completa\n\n> ${SUMMARY}\n\nActualizado: ${UPDATED}\n\n${INTRO}\n\n## Datos clave\n\n${FACTS.map(([k, v]) => `- ${k}: ${v}`).join('\n')}\n\n${groups.map((g) => `## ${g.title}\n\n${g.items.map((i) => `### ${i.q}\n\n${i.body.map(md).join('\n\n')}${i.link ? `\n\nMás: ${SITE}${i.link[0]}` : ''}`).join('\n\n')}`).join('\n\n')}\n\n${index}`;
 
 let page = fs.readFileSync('index.html', 'utf8').replace(/\r\n/g, '\n');
 const put = (name, content, before) => {
