@@ -101,7 +101,7 @@
   async function abrirMicro() {
     var id = $('entrada').value;
     var nuevo = await navigator.mediaDevices.getUserMedia({
-      audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: true, autoGainControl: false }
+      audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: true, noiseSuppression: true, autoGainControl: false }
     });
     if (micro) micro.getTracks().forEach(function (t) { t.stop(); });
     if (fuente) fuente.disconnect();
@@ -111,12 +111,16 @@
     fuente.connect(medidor);
   }
 
-  // Sin cable elegido, el audio sale directo y la casilla lo abre o lo cierra. Con cable, la
+  // Sin cable virtual, el audio sale directo y la casilla lo abre o lo cierra. Con cable, la
   // salida principal es para Discord y vos te escuchás por una copia en la salida de la PC.
+  // Al grabar o reproducir una toma no te escuchás: el micrófono la volvería a tomar (eco).
   async function escucha() {
     if (!ctx) return;
-    var cable = $('salida').value;
-    var quiero = $('escuchar').checked;
+    // Elegir parlantes o auriculares como salida no es un cable: ahí una copia sonaría dos veces
+    var elegida = $('salida').selectedOptions[0];
+    var cable = !!$('salida').value && /cable|voicemeeter|virtual/i.test(elegida.text);
+    var ocupado = (grabador && grabador.state === 'recording') || !$('audio').paused;
+    var quiero = $('escuchar').checked && !ocupado;
     propio.gain.value = cable || quiero ? 1 : 0;
     $('monitor').pause();
     if (cable && quiero) {
@@ -192,9 +196,12 @@
       $('bajar').download = activa.toLowerCase().replace(/\s+/g, '-') + (blob.type.indexOf('mp4') > -1 ? '.m4a' : '.webm');
       $('toma').hidden = false;
       $('grabar').textContent = 'Grabar';
+      escucha();
     };
+    $('audio').pause();
     grabador.start();
     $('grabar').textContent = 'Detener grabación';
+    escucha();
   }
 
   armarControles();
@@ -212,6 +219,7 @@
   $('encender').onclick = function () { return ctx ? apagar() : encender(); };
   $('grabar').onclick = grabar;
   $('escuchar').onchange = escucha;
+  $('audio').onplay = $('audio').onpause = escucha;
   $('entrada').onchange = function () {
     if (ctx) abrirMicro().catch(function (e) { aviso('No pude usar ese micrófono: ' + e.message, true); });
   };
