@@ -55,3 +55,5 @@ body.visor #op-politica, body.visor #op-forma, body.visor #op-territorio, body.v
 body.forma-activa #op-pincel > :is(#radio, .rotulo, h2) { display: none; }
 #op-territorio label:not(.linea) { display: flex; flex-direction: column; gap: 4px; }
 #op-territorio label[hidden] { display: none; }
+#op-region select { margin: 8px 0; }
+body.visor #op-region { display: none; }

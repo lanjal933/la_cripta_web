@@ -333,7 +333,7 @@ const Arte = (() => {
       }
       g.stroke();
     }
-    if (typeof Politica !== 'undefined') Politica.dibujar(g, p);
+    if (typeof Politica !== 'undefined') Politica.dibujar(g, p, dm);
     g.lineCap = 'round'; g.lineJoin = 'round';
     for (const c of p.caminos) {
       if (c.length < 2) continue;

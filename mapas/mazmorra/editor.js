@@ -646,9 +646,10 @@ $('archivo').onchange = async (e) => {
 $('exportar').onchange = (e) => { const que = e.target.value; e.target.value = ''; if (que) exportar(que); };
 
 try { const guardado = localStorage.getItem(CLAVE); if (guardado) plan = leer(guardado); } catch { /* plano guardado ilegible: se arranca de cero */ }
-new ResizeObserver(() => medir()).observe(lienzo);
+let sinTamano = true; // si al abrir el lienzo no tenía tamaño (pestaña en segundo plano), se encuadra al tenerlo
+new ResizeObserver(() => { medir(); if (sinTamano && lienzo.clientWidth && catalogo.length) { sinTamano = false; encuadrar(); pintar(); } }).observe(lienzo);
 prepararCatalogo().then(() => {
-  usar('sala'); sincronizar(); medir(); encuadrar();
+  usar('sala'); sincronizar(); medir(); encuadrar(); sinTamano = !lienzo.clientWidth;
   if (plan.grilla.some(Boolean)) cambiado(); else { generar(); pasado.length = 0; }
   miniaturas();
 });

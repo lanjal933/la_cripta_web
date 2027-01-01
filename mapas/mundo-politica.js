@@ -11,7 +11,10 @@ const Politica = (() => {
 
   const reinos = (p = plan) => p.reinos || [];
   const reinoDe = (id, p = plan) => reinos(p).find((r) => r.id === id);
-  const en = (x, y) => (plan.politica && x >= 0 && y >= 0 && x < COLS && y < FILAS ? reinoDe(plan.politica[Math.floor(y) * COLS + Math.floor(x)]) : null);
+  const en = (x, y) => {
+    const r = plan.politica && x >= 0 && y >= 0 && x < COLS && y < FILAS ? reinoDe(plan.politica[Math.floor(y) * COLS + Math.floor(x)]) : null;
+    return r && (verDM || !r.oculto) ? r : null;
+  };
   const capa = (nombre) => (plan[nombre]?.length === COLS * FILAS ? plan[nombre] : (plan[nombre] = new Array(COLS * FILAS).fill(0)));
   const claveRel = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
   let activo = 0;
@@ -240,9 +243,9 @@ const Politica = (() => {
     hechos.set(t, { clave, lista });
     return lista;
   }
-  function dibujar(g, p) {
+  function dibujar(g, p, dm) {
     if (p.fronteras === false || !p.politica || p.politica.length !== p.cols * p.filas) return;
-    const lista = contornos(p).filter((c) => reinoDe(c.id, p));
+    const lista = contornos(p).filter((c) => { const r = reinoDe(c.id, p); return r && (dm || !r.oculto); });
     g.save(); g.lineJoin = g.lineCap = 'round';
     for (const c of lista) {
       const color = reinoDe(c.id, p).color;
@@ -270,7 +273,7 @@ const Politica = (() => {
 
   /** Lo que ve un jugador al tocar un territorio. */
   function datos(r) {
-    const otros = reinos().filter((o) => o !== r).map((o) => [o, plan.relaciones?.[claveRel(r.id, o.id)]]).filter(([, v]) => v);
+    const otros = reinos().filter((o) => o !== r && (verDM || !o.oculto)).map((o) => [o, plan.relaciones?.[claveRel(r.id, o.id)]]).filter(([, v]) => v);
     return {
       nombre: r.nombre, cita: r.gobierno, desc: r.desc,
       datos: [...(r.gobernante ? [['Gobierna', r.gobernante]] : []), ...(r.capital ? [['Capital', r.capital]] : []), ...otros.map(([o, v]) => [RELACIONES[v], o.nombre])],
@@ -303,7 +306,9 @@ const Politica = (() => {
     for (const k of Object.keys(plan.relaciones || {})) if (k.split('-').includes(String(r.id))) delete plan.relaciones[k];
     activo = reinos()[0]?.id || 0; refrescar(); cambiado(false);
   };
-  ficha.append(campo('Nombre', nombre), campo('Color', color), campo('Gobierno', gobierno), campo('Gobierna', gobernante), campo('Capital', capital), campo('Descripción', desc), relaciones, borrar);
+  const secreto = crear('input', { type: 'checkbox' });
+  secreto.onchange = () => { const r = reinoDe(activo); if (!r) return; recordar(); r.oculto = secreto.checked || undefined; cambiado(false); };
+  ficha.append(crear('label', { className: 'linea' }, secreto, 'Secreto (solo el DM)'), campo('Nombre', nombre), campo('Color', color), campo('Gobierno', gobierno), campo('Gobierna', gobernante), campo('Capital', capital), campo('Descripción', desc), relaciones, borrar);
   function verLista() {
     lista.replaceChildren(...reinos().map((r) => {
       const b = crear('button', { type: 'button', textContent: r.nombre }, );
@@ -321,6 +326,7 @@ const Politica = (() => {
     ver.checked = plan.fronteras !== false;
     if (!r) return;
     capital.replaceChildren(new Option('Sin capital', ''), ...plan.lugares.filter((l) => l.nombre).map((l) => new Option(l.nombre)));
+    secreto.checked = !!r.oculto;
     nombre.value = r.nombre; color.value = r.color; gobierno.value = r.gobierno || 'Reino'; gobernante.value = r.gobernante || ''; capital.value = r.capital || ''; desc.value = r.desc || '';
     relaciones.replaceChildren(...reinos().filter((o) => o !== r).map((o) => {
       const s = crear('select'); s.append(...Object.entries(RELACIONES).map(([v, t]) => new Option(t, v)));
