@@ -35,6 +35,7 @@
 .bk-contents span { color: var(--cm-muted); font-size: .9rem; }
 .bk-contents button:hover strong { color: var(--cm-accent); }
 .bk-rows li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .5rem 0; }
+.bk-rows__acts { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
 .bk-chapters { display: grid; gap: .6rem; }
 .bk-edit { border: 1px solid var(--cm-line); border-radius: 8px; padding: 0 .8rem; }
 .bk-edit[open] { padding-bottom: .8rem; }

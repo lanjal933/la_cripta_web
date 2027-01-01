@@ -884,3 +884,6 @@ html:has(body.mesa-body) { font-size: 110%; }
 @media (max-width: 440px) {
   body.mesa-body > nav.site-nav .site-brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
+/* La ficha usa <footer>: sin el fondo ni el aire del pie del sitio */
+footer.crs__foot { background: none; margin: 0.6rem 0 0; padding: 0; min-height: 0; border: 0; }
+footer.crs__foot::before, footer.crs__foot::after { content: none; }

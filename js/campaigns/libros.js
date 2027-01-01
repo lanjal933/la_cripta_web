@@ -19,7 +19,7 @@
   };
   const on = (sel, ev, fn) => root().querySelectorAll(sel).forEach((el) => el.addEventListener(ev, (e) => { e.preventDefault(); run(el.matches('form') ? el.querySelector('[type=submit]') : el, () => fn(el)); }));
   const link = (url, text) => (url && /^https:\/\//i.test(url) ? `<a class="camp-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : '');
-  const meta = (b) => `<p class="camp-hint">De ${esc(b.author || '—')} · ${b.sections ?? b.chapters?.length ?? 0} capítulos${b.creatures != null ? ` · ${b.creatures} criaturas` : ''}${b.status === 'WITHDRAWN' ? ' · <strong>Retirado por la administración</strong>' : ''}</p>`;
+  const meta = (b) => `<p class="camp-hint">De ${esc(b.author || '—')} · ${b.sections ?? b.chapters?.length ?? 0} capítulos${b.creatures != null ? ` · ${b.creatures} monstruos` : ''}${b.status === 'WITHDRAWN' ? ' · <strong>Retirado por la administración</strong>' : ''}</p>`;
 
   // ───────── Piezas de la biblioteca y del libro ─────────
   const KIND_ORDER = ['raza', 'subraza', 'clase', 'subclase', 'rasgo', 'dote', 'conjuro', 'objeto'];
@@ -37,7 +37,7 @@
   function contents(b) {
     const top = (b.entries || []).filter((e) => !e.data?.owner);
     const rows = [['capitulos', 'Capítulos', b.chapters.map((c) => c.title)], ...KIND_ORDER.map((k) => [k, window.BookEntries.PLURAL[k], top.filter((e) => e.kind === k).map((e) => e.name)]),
-      ['criaturas', 'Criaturas', (b.creatureList || []).map((c) => c.name)]].filter((r) => r[2].length);
+      ['criaturas', 'Monstruos', (b.creatureList || []).map((c) => c.name)]].filter((r) => r[2].length);
     if (!rows.length) return '';
     return `<ul class="bk-contents">${rows.map(([id, label, names]) => `<li><button type="button" data-go="${id}"><strong>${names.length} ${esc(label)}</strong><span>${esc(names.slice(0, 3).join(', '))}${names.length > 3 ? ` y ${names.length - 3} más` : ''}</span></button></li>`).join('')}</ul>`;
   }
@@ -88,6 +88,47 @@
   const dmCampaigns = async () => (await apiClient.get('/campaigns')).campaigns.filter((c) => c.isDm || ['DM', 'CO_DM'].includes(c.membership?.role));
   const campaignForm = (list) => (list.length ? `<form class="lib-row" data-addto><label for="libCamp">Sumar a la campaña</label><select id="libCamp" name="c">${list.map((c) => `<option value="${esc(c.shortId || c.id)}">${esc(c.name)}</option>`).join('')}</select><button type="submit" class="btn-primary">Sumar</button></form>` : '<p class="camp-hint">No dirigís ninguna campaña donde sumarlo.</p>');
   const bindAdd = (payload) => on('[data-addto]', 'submit', async (f) => { const c = f.elements.c.value; await apiClient.post(camp(c), payload); location.href = `libros.html?campana=${enc(c)}`; });
+  // ───────── Monstruos del libro ─────────
+  function sheetDialog(title, body) {
+    const d = document.createElement('dialog');
+    d.className = 'mesa-dlg mesa-dlg--wide';
+    d.innerHTML = `<div class="mesa-dlg__head"><h2>${esc(title)}</h2><button type="button" class="mesa-dlg__x" data-close aria-label="Cerrar">✕</button></div><div class="mesa-dlg__body">${body}</div>`;
+    document.body.appendChild(d);
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    d.addEventListener('close', () => d.remove());
+    d.showModal();
+    return d;
+  }
+  /** Filas de monstruos; con edit se pueden cambiar y quitar */
+  const monsterRows = (list, edit) => `<ul class="bk-rows">${list.map((c) => `<li><span><strong>${esc(c.name)}</strong> · VD ${esc(c.cr)}</span><span class="bk-rows__acts">
+    ${c.data ? `<button type="button" class="camp-btn camp-btn--ghost" data-sheet="${esc(c.id)}">Ver ficha</button>` : ''}
+    ${edit ? `<button type="button" class="camp-btn camp-btn--ghost" data-mon="${esc(c.id)}">Editar</button><button type="button" class="camp-btn camp-btn--ghost" data-rm="${esc(c.id)}">Quitar</button>` : ''}</span></li>`).join('') || '<li class="camp-empty">Sin monstruos.</li>'}</ul>`;
+  const bindSheets = (list) => on('[data-sheet]', 'click', (el) => { const c = list.find((x) => x.id === el.dataset.sheet); sheetDialog(c.name, window.CreatureSheet.html(c)); });
+  /** Crear (sin c) o editar un monstruo del libro */
+  function monsterForm(base, c, done) {
+    const CS = window.CreatureSheet;
+    const d = sheetDialog(c ? `Editar ${c.name}` : 'Nuevo monstruo', `<form class="cre-form" novalidate>${CS.editorHtml(c?.data || {})}
+      <p class="res__err" data-err role="alert"></p>
+      <div class="crl__actions crl__actions--sticky"><button type="button" class="camp-btn camp-btn--ghost" data-close>Cancelar</button><button type="submit" class="btn-primary">Guardar</button></div></form>`);
+    const f = d.querySelector('form');
+    const err = f.querySelector('[data-err]');
+    CS.bindEditor(f);
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = CS.readEditor(f);
+      if (data.name.length < 2) { err.textContent = 'El monstruo necesita un nombre.'; return; }
+      const btn = f.querySelector('[type=submit]');
+      btn.disabled = true;
+      try {
+        if (c) await apiClient.put(`${base}/creatures/${enc(c.id)}`, { data });
+        else await apiClient.post(`${base}/creatures`, { data });
+        toast(c ? 'Monstruo guardado.' : 'Monstruo creado.');
+        d.close();
+        await done();
+      } catch (ex) { err.textContent = ex?.message || 'No se pudo guardar.'; btn.disabled = false; }
+    });
+  }
+
   const chapterText = (b) => b.chapters.map((c) => `<section class="bk-chapter"><h3 class="camp-h3">${esc(c.title)}</h3><div class="lib-chapter__body md">${MD(c.body)}</div></section>`).join('') || '<p class="camp-empty">Sin capítulos todavía.</p>';
 
   async function mine() {
@@ -95,7 +136,7 @@
     const card = (b) => `<a class="bk-card" href="libros.html?libro=${enc(b.id)}" data-title="${esc(b.title.toLowerCase())}">${cover(b)}
       <span class="bk-card__text"><strong>${esc(b.title)}</strong>
         <span class="bk-card__desc">${esc(PLAIN(b.description) || 'Sin descripción.')}</span>
-        <span class="bk-meta">${plural(b.sections, 'capítulo', 'capítulos')} · ${plural(b.entries, 'entrada', 'entradas')} · ${plural(b.creatures, 'criatura', 'criaturas')}</span>
+        <span class="bk-meta">${plural(b.sections, 'capítulo', 'capítulos')} · ${plural(b.entries, 'entrada', 'entradas')} · ${plural(b.creatures, 'monstruo', 'monstruos')}</span>
         <span class="bk-meta">${b.status === 'WITHDRAWN' ? 'Retirado' : b.shareCode ? 'Compartido por enlace' : 'Privado'} · ${when(b.updatedAt)}</span></span></a>`;
     root().innerHTML = `<div class="lib">
       <div class="bk-toolbar"><h2 class="camp-h2">Mis libros</h2>
@@ -143,17 +184,18 @@
       <label class="le-f">Título<input data-t maxlength="120" value="${esc(s.title)}"></label>
       <label class="le-f">Texto<textarea data-b rows="12" maxlength="20000" placeholder="Admite Markdown: ## subtítulos, **negrita**, listas, tablas…">${esc(s.body)}</textarea></label></details>`;
     const kinds = KIND_ORDER.filter((k) => edit || count(k));
-    const tabs = [['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], count(k)]), ['criaturas', 'Criaturas', b.creatureList.length], ['compartir', 'Compartir y usar'], ...(edit ? [['importar', 'Importar con código']] : [])];
+    const tabs = [['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], count(k)]), ['criaturas', 'Monstruos', b.creatureList.length], ['compartir', 'Compartir y usar'], ...(edit ? [['importar', 'Importar con código']] : [])];
     const panels = [
       ['resumen', `<h3 class="camp-h3">Contenido</h3>${contents(b) || `<p class="camp-empty">El libro está vacío. ${edit ? 'Elegí una sección del menú para empezar.' : ''}</p>`}`],
       ['capitulos', edit ? `<div class="le-head"><div><h3 class="camp-h3">Capítulos</h3><p class="camp-hint">El texto del libro: introducción, ambientación, reglas de la casa. Guardá al terminar.</p></div>
           <div class="le-new"><button type="button" class="camp-btn" data-more>+ Agregar capítulo</button><button type="button" class="btn-primary" data-savech>Guardar capítulos</button></div></div>
         <div class="bk-chapters" data-chapters>${b.chapters.map((c) => chapter(c)).join('')}</div>` : chapterText(b)],
       ...kinds.map((k) => [k, `<div data-entries="${k}"></div>`]),
-      ['criaturas', `<h3 class="camp-h3">Criaturas</h3>
-        <ul class="bk-rows">${b.creatureList.map((c) => `<li><span><strong>${esc(c.name)}</strong> · VD ${esc(c.cr)}</span>${edit ? `<button type="button" class="camp-btn camp-btn--ghost" data-rm="${esc(c.id)}">Quitar</button>` : ''}</li>`).join('') || '<li class="camp-empty">Sin criaturas.</li>'}</ul>
-        ${edit ? `<form class="lib-row" data-creature><label for="libCre">Copiar una criatura</label><select id="libCre" name="ref">${lib.creatureOptions.map((c) => `<option value="${esc(c.ref)}">${esc(c.name)} · VD ${esc(c.cr)}${c.mine ? ' (tuya)' : ''}</option>`).join('')}</select><button type="submit" class="btn-primary">Copiar al libro</button></form>
-        <p class="camp-hint">Las marcadas "(tuya)" son tus fichas. Para una criatura nueva, creala en la pestaña Criaturas de tu campaña y después copiala acá.</p>` : ''}`],
+      ['criaturas', `<div class="le-head"><div><h3 class="camp-h3">Monstruos</h3><p class="camp-hint">Creá el tuyo desde cero o copiá uno del bestiario y cambialo.</p></div>
+          ${edit ? '<div class="le-new"><button type="button" class="btn-primary" data-newmon>+ Nuevo monstruo</button></div>' : ''}</div>
+        ${monsterRows(b.creatureList, edit)}
+        ${edit ? `<form class="lib-row" data-creature><label for="libCre">Copiar del bestiario</label><select id="libCre" name="ref">${lib.creatureOptions.map((c) => `<option value="${esc(c.ref)}">${esc(c.name)} · VD ${esc(c.cr)}${c.mine ? ' (tuya)' : ''}</option>`).join('')}</select><button type="submit" class="btn-primary">Copiar al libro</button></form>
+        <p class="camp-hint">Las marcadas "(tuya)" son fichas tuyas de otras campañas.</p>` : ''}`],
       ['compartir', `<h3 class="camp-h3">Compartir y usar</h3>
         ${share ? `<label for="libShare">Enlace para compartir</label><input id="libShare" readonly value="${esc(share)}">` : '<p class="camp-hint">Es privado: no tiene enlace.</p>'}
         <div class="lib-row">${b.status === 'ACTIVE' ? `<button type="button" class="camp-btn" data-share>${share ? 'Cambiar enlace' : 'Crear enlace'}</button>` : ''}${share ? '<button type="button" class="camp-btn" data-copy>Copiar</button><button type="button" class="camp-btn camp-btn--ghost" data-unshare>Revocar</button>' : ''}</div>
@@ -237,8 +279,11 @@
     on('[data-meta]', 'click', () => bookForm(b, async (data) => { await apiClient.request(base, { method: 'PATCH', body: JSON.stringify(data) }); toast('Datos guardados.'); await redo(); }));
     on('[data-more]', 'click', () => { const box = root().querySelector('[data-chapters]'); box.insertAdjacentHTML('beforeend', chapter(undefined, true)); bindChapter(box.lastElementChild); box.lastElementChild.querySelector('[data-t]').focus(); });
     on('[data-savech]', 'click', async () => { await apiClient.put(`${base}/sections`, { sections: sections() }); await done('Capítulos guardados.'); });
-    on('[data-creature]', 'submit', async (f) => { await apiClient.post(`${base}/creatures`, { ref: f.elements.ref.value }); toast('Criatura copiada al libro.'); await redo(); });
-    on('[data-rm]', 'click', async (el) => { if (!(await confirm({ title: 'Quitar la criatura del libro', confirmLabel: 'Quitar', danger: true })).ok) return; await apiClient.delete(`${base}/creatures/${enc(el.dataset.rm)}`); toast('Criatura quitada.'); await redo(); });
+    on('[data-creature]', 'submit', async (f) => { await apiClient.post(`${base}/creatures`, { ref: f.elements.ref.value }); toast('Monstruo copiado al libro.'); await redo(); });
+    bindSheets(b.creatureList);
+    on('[data-newmon]', 'click', () => monsterForm(base, null, redo));
+    on('[data-mon]', 'click', (el) => monsterForm(base, b.creatureList.find((c) => c.id === el.dataset.mon), redo));
+    on('[data-rm]', 'click', async (el) => { if (!(await confirm({ title: 'Quitar el monstruo del libro', confirmLabel: 'Quitar', danger: true })).ok) return; await apiClient.delete(`${base}/creatures/${enc(el.dataset.rm)}`); toast('Monstruo quitado.'); await redo(); });
     on('[data-share]', 'click', async () => { await apiClient.post(`${base}/share`, {}); toast('Enlace listo.'); await redo(); });
     on('[data-unshare]', 'click', async () => { await apiClient.delete(`${base}/share`); toast('Enlace revocado.'); await redo(); });
     on('[data-quickshare]', 'click', async () => {
@@ -257,9 +302,11 @@
   function reader(b, actions, extra) {
     const top = (b.entries || []).filter((e) => !e.data?.owner);
     const kinds = KIND_ORDER.filter((k) => top.some((e) => e.kind === k));
+    const mons = b.creatureList || [];
     root().innerHTML = `<div class="lib"><p><a class="camp-link" href="libros.html">← Mis libros</a></p>${hero(b, actions)}${extra}
-      ${shell([['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], top.filter((e) => e.kind === k).length])],
-        [['resumen', `<h3 class="camp-h3">Contenido</h3>${contents(b) || '<p class="camp-empty">El libro está vacío.</p>'}`], ['capitulos', chapterText(b)], ...kinds.map((k) => [k, `<div data-entries="${k}"></div>`])])}</div>`;
+      ${shell([['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], top.filter((e) => e.kind === k).length]), ...(mons.length ? [['criaturas', 'Monstruos', mons.length]] : [])],
+        [['resumen', `<h3 class="camp-h3">Contenido</h3>${contents(b) || '<p class="camp-empty">El libro está vacío.</p>'}`], ['capitulos', chapterText(b)], ...kinds.map((k) => [k, `<div data-entries="${k}"></div>`]), ...(mons.length ? [['criaturas', `<h3 class="camp-h3">Monstruos</h3>${monsterRows(mons)}`]] : [])])}</div>`;
+    bindSheets(mons);
     root().querySelectorAll('[data-entries]').forEach((host) => window.BookEntries.reading(host, b, null, host.dataset.entries));
     bindNav();
   }
@@ -291,10 +338,11 @@
       const top = (b.entries || []).filter((e) => !e.data?.owner);
       const kinds = KIND_ORDER.filter((k) => top.some((e) => e.kind === k));
       root().innerHTML = `<div class="lib"><p><a class="camp-link" href="libros.html?campana=${enc(c)}">← Libros de la campaña</a></p>${hero(b)}
-        ${shell([['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], top.filter((e) => e.kind === k).length]), ...(b.creatureList?.length ? [['criaturas', 'Criaturas', b.creatureList.length]] : [])],
+        ${shell([['resumen', 'Resumen'], ['capitulos', 'Capítulos', b.chapters.length], ...kinds.map((k) => [k, window.BookEntries.PLURAL[k], top.filter((e) => e.kind === k).length]), ...(b.creatureList?.length ? [['criaturas', 'Monstruos', b.creatureList.length]] : [])],
           [['resumen', `<h3 class="camp-h3">Contenido</h3>${contents(b) || '<p class="camp-empty">El libro está vacío.</p>'}`], ['capitulos', chapterText(b)], ...kinds.map((k) => [k, `<div data-entries="${k}"></div>`]),
-            ...(b.creatureList?.length ? [['criaturas', `<h3 class="camp-h3">Criaturas</h3><ul class="bk-rows">${b.creatureList.map((x) => `<li><span><strong>${esc(x.name)}</strong> · VD ${esc(x.cr)}</span></li>`).join('')}</ul>`]] : [])])}</div>`;
+            ...(b.creatureList?.length ? [['criaturas', `<h3 class="camp-h3">Monstruos</h3>${monsterRows(b.creatureList)}`]] : [])])}</div>`;
       root().querySelectorAll('[data-entries]').forEach((host) => window.BookEntries.reading(host, b, { isDm: d.isDm, ref: c }, host.dataset.entries));
+      bindSheets(b.creatureList || []);
       bindNav();
       return;
     }

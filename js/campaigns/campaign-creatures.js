@@ -10,7 +10,7 @@
   const ORIGIN = { campaign: 'De la campaña', shared: 'Compartida', global: 'Biblioteca Cripta20', srd: 'SRD 5.1', cripta: 'La Cripta' };
   const LABELS = { SRD_5_1: 'SRD 5.1', SRD_5_2_1: 'SRD 5.2.1', CRIPTA_ORIGINAL: 'Cripta20 Original', DM_CUSTOM: 'Personalizado por DM', EXTERNAL_AUTHORIZED: 'Fuente externa autorizada' };
   const labelTag = (l) => (l ? `<span class="adm-label adm-label--${esc(l.key)}">${esc(l.text)}</span>` : '');
-  const ADV_NOTE = 'Crear, duplicar o editar criaturas, objetos y rasgos propios es del rol DM CRIPTA AVANZADO. Podés usar el bestiario en tus combates igual; si necesitás crear contenido, pedíselo a la administración de Cripta20.';
+  const ADV_NOTE = 'Crear, duplicar o editar monstruos propios es del rol DM CRIPTA AVANZADO. Podés usar el bestiario en tus combates igual.';
 
   function dialog(title, body) {
     const d = document.createElement('dialog');
@@ -29,7 +29,7 @@
       <div class="crl">
         <div class="crl__head">
           <h2 class="camp-h2">Criaturas</h2>
-          <button class="btn-primary" type="button" data-new hidden>Crear criatura</button>
+          <button class="btn-primary" type="button" data-new hidden>+ Crear monstruo</button>
         </div>
         <p class="camp-note">Bestiario del SRD 5.1, criaturas originales de La Cripta, la biblioteca global de Cripta20 y las que crees o dupliques. Para cambiar una del bestiario, duplicala: la copia es de esta campaña y la plantilla original no se toca. <a href="licencias.html">Fuentes y licencias</a> · <a class="camp-link" href="libros.html?campana=${encodeURIComponent(ref)}">Libros de la campaña</a>.</p>
         <p class="camp-note camp-note--warn" data-adv hidden>${esc(ADV_NOTE)}</p>
@@ -57,7 +57,7 @@
         const r = await A.creatures(ref, st.filters);
         if (my !== st.seq) return;
         st.items = r.items;
-        const adv = !!r.can?.createContent;
+        const adv = !!r.can?.createCreatures;
         $('[data-new]').hidden = !adv; $('[data-adv]').hidden = adv;
         $('[data-count]').textContent = `${r.items.length} de ${r.total} criaturas`;
         $('[data-list]').innerHTML = r.items.length ? r.items.map((m) => `
@@ -78,8 +78,8 @@
       const d = dialog(full.data.name, `
         ${CS().html(full)}
         <div class="crl__actions">
-          ${full.can?.createContent ? '<button type="button" class="camp-btn" data-dup>Duplicar en la campaña</button>' : ''}
-          ${full.editable && full.can?.createContent ? `
+          ${full.can?.createCreatures ? '<button type="button" class="camp-btn" data-dup>Duplicar en la campaña</button>' : ''}
+          ${full.editable && full.can?.createCreatures ? `
             <button type="button" class="camp-btn" data-edit>Editar</button>
             <button type="button" class="camp-btn camp-btn--ghost" data-versions>Historial</button>
             <label class="camp-switch"><input type="checkbox" data-share ${full.shared ? 'checked' : ''}><span>Compartir con mis otras campañas</span></label>
@@ -131,7 +131,7 @@
     async function openEditor(cref) {
       let full = null;
       if (cref) { try { full = await A.creature(ref, cref); } catch (e) { return toast(errText(e), 'error'); } }
-      const d = dialog(full ? `Editar ${full.data.name}` : 'Nueva criatura', `
+      const d = dialog(full ? `Editar ${full.data.name}` : 'Nuevo monstruo', `
         <form class="cre-form" novalidate>
           ${CS().editorHtml(full?.data || {})}
           <p class="res__err" data-err role="alert"></p>
