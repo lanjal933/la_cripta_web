@@ -177,7 +177,7 @@
   }
 
   // Pie común. Las pantallas de juego a pantalla completa no lo llevan.
-  var SIN_PIE = /\/(mesa|aventura-play|aventura-editor|contrahechizo|objeto)(\.html)?$/;
+  var SIN_PIE = /\/(atlas|mesa|aventura-play|aventura-editor|contrahechizo|objeto)(\.html)?$/;
   function siteFooter() {
     if (SIN_PIE.test(location.pathname)) return;
     var foot = document.querySelector('body > footer') || document.body.appendChild(document.createElement('footer'));

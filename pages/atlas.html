@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Atlas de Expencior, el mundo compartido de La Cripta, con sus ciudades vistas desde arriba.">
+<link rel="canonical" href="https://cripta20.lat/pages/atlas.html">
+<title>Atlas · La Cripta</title>
+<script src="../js/core/world-gate.js"></script>
+<script src="../js/core/shell.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="../css/registro.css">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; overflow: hidden; height: 100dvh; }
+  body > nav { flex: none; position: relative; }
+  #atlas { flex: 1 1 0; width: 100%; min-height: 0; border: 0; display: block; }
+</style>
+</head>
+<body>
+<nav class="border-b border-violet-primary/35">
+  <div class="max-w-7xl mx-auto px-4 py-4">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+      <a href="../index.html" class="font-title">LA CRIPTA</a>
+      <div class="flex flex-wrap justify-center gap-6">
+        <a href="cripta.html" class="nav-link text-sm uppercase tracking-wider active">La Cripta</a>
+        <a href="personajes.html" class="nav-link text-sm uppercase tracking-wider">Personajes</a>
+        <a href="mercado.html" class="nav-link text-sm uppercase tracking-wider">Mercado</a>
+      </div>
+    </div>
+  </div>
+</nav>
+<iframe id="atlas" title="Atlas de Expencior"></iframe>
+<script src="../js/api-config.js"></script>
+<script src="../js/api-client.js"></script>
+<script src="../js/core/cripta-ui.js"></script>
+<script>document.getElementById('atlas').src = '../mapas/index.html' + location.search;</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de mazmorras · Cripta20</title>
+<script>(function () { document.documentElement.dataset.theme = localStorage.getItem('criptaTheme') === 'light' ? 'light' : 'dark'; })();</script>
+<link rel="stylesheet" href="../panel.css">
+</head>
+<body class="app">
+<header class="barra">
+  <div class="marca" data-icono="marca">Cripta20</div>
+  <nav class="pestanas" aria-label="Tipo de mapa">
+    <a href="index.html" data-icono="mazmorras" aria-current="page">Mazmorras</a>
+    <a href="../../pages/atlas.html" data-icono="mundos">Mundos</a>
+    <a href="../trazado/index.html" data-icono="ciudades">Ciudades</a>
+  </nav>
+  <button id="generar" class="primario" title="Arma una mazmorra nueva al azar. Podés deshacerla.">Generar<span class="largo">mazmorra</span></button>
+  <div class="acciones">
+    <div class="bloque" role="group" aria-label="Historial">
+      <button id="deshacer" class="solo-icono" title="Deshacer (Ctrl+Z)"><span class="lectores">Deshacer</span></button>
+      <button id="rehacer" class="solo-icono" title="Rehacer (Ctrl+Y)"><span class="lectores">Rehacer</span></button>
+    </div>
+    <div class="bloque" role="group" aria-label="Archivo">
+      <button id="nuevo" title="Borra todo el plano. Podés deshacerlo.">Vaciar</button>
+      <button id="abrir">Abrir plano</button>
+      <button id="guardar">Guardar plano</button>
+      <select id="exportar" aria-label="Exportar">
+        <option value="">Exportar…</option><option value="jugadores">Imagen para jugadores (PNG)</option><option value="dm">Imagen del DM (PNG)</option><option value="imprimir">Para imprimir (PNG)</option><option value="uvtt">Para otros tableros (UVTT)</option>
+      </select>
+      <input type="file" id="archivo" accept=".json" hidden>
+    </div>
+    <div class="bloque" role="group" aria-label="Qué se ve">
+      <button id="luz" aria-pressed="true">Antorchas</button>
+      <button id="cuad" aria-pressed="true">Cuadrícula</button>
+      <button id="dm" aria-pressed="true" title="Muestra puertas secretas, trampas y notas">Vista DM</button>
+    </div>
+  </div>
+</header>
+<aside class="panel" aria-label="Panel de creación">
+  <details class="seccion ajustes" open>
+    <summary>Mapa</summary>
+    <div class="fila"><label for="estilo">Estilo</label>
+      <select id="estilo">
+        <option value="cripta">Cripta</option><option value="templo">Templo</option><option value="cloaca">Alcantarilla</option><option value="hielo">Hielo</option><option value="tinta">Pergamino (para imprimir)</option>
+      </select></div>
+    <div class="fila"><label for="tamano">Casillas</label>
+      <select id="tamano">
+        <option value="20x15">20 × 15</option><option value="30x22" selected>30 × 22</option><option value="40x30">40 × 30</option><option value="50x38">50 × 38</option>
+      </select></div>
+  </details>
+  <div class="herramientas" id="herramientas" role="group" aria-label="Herramientas"></div>
+  <div class="seccion" id="op-pincel" hidden>
+    <h2>Pincel</h2>
+    <select id="radio" data-fichas="tamanos" aria-label="Tamaño, en casillas"><option value="0">1 casilla</option><option value="1" selected>3 casillas</option><option value="2">5 casillas</option></select>
+    <select id="tipoTerreno" data-fichas="colores" aria-label="Qué pintás" hidden><option value="1">Agua</option><option value="2">Lava</option><option value="3">Abismo</option><option value="0">Quitar</option></select>
+  </div>
+  <div class="seccion" id="op-objetos" hidden><h2>Objetos</h2><div id="objetos"></div></div>
+  <div class="seccion" id="op-elegido" hidden>
+    <h2>Objeto elegido</h2>
+    <div class="grupo">
+      <button data-a="girar" title="Tecla R">Girar</button><button data-a="oculto" title="Los jugadores no lo ven">Solo DM</button>
+      <button data-a="menos" title="Tecla −">Achicar</button><button data-a="mas" title="Tecla +">Agrandar</button>
+      <button data-a="borrar" class="peligro" title="Tecla Supr">Borrar</button>
+    </div>
+  </div>
+  <div class="seccion" id="op-notas"><h2>Notas del DM</h2><div id="notas"></div><p class="vacio">Todavía no hay notas. Elegí Nota y tocá el mapa para dejar una.</p></div>
+</aside>
+<main><canvas id="lienzo"></canvas></main>
+<footer class="pie"><span id="ayuda"></span><span id="estado" role="status"></span></footer>
+<script src="editor.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

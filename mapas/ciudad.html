@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciudades en 3D · Cripta20</title>
+<style>/* mínimo para funcionar sin panel.css */
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body.app { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; display: grid; grid-template: "barra barra" auto "panel mapa" minmax(0, 1fr) "pie pie" auto / 284px minmax(0, 1fr); background: #120f0c; color: #ece1ca; font: 14px/1.4 system-ui, sans-serif; }
+  .barra { grid-area: barra; display: flex; gap: 8px; padding: 8px; } .panel { grid-area: panel; overflow-y: auto; padding: 12px; } main { grid-area: mapa; position: relative; } .pie { grid-area: pie; padding: 4px 12px; }
+  .lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (max-width: 760px) { body.app { grid-template: "barra" auto "mapa" minmax(0, 1fr) "pie" auto "panel" 42dvh / minmax(0, 1fr); } }
+</style>
+<script>
+// mismo tema claro u oscuro que el resto del sitio; cambia en vivo desde la barra
+(function () { var r = document.documentElement, poner = function () { r.dataset.theme = localStorage.getItem('criptaTheme') === 'light' ? 'light' : 'dark'; };
+  poner(); addEventListener('storage', poner); if (window.top !== window) r.classList.add('embebido'); })();
+</script>
+<link rel="stylesheet" href="panel.css">
+<style>
+  main canvas#lienzo { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  main canvas#lienzo:active { cursor: grabbing; }
+  #rotulos { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  #rotulos button { position: absolute; left: 0; top: 0; min-height: 0; padding: 3px 10px 4px; display: block; text-align: center; white-space: nowrap; pointer-events: auto; background: rgba(24, 19, 15, .82); border: 1px solid rgba(200, 160, 85, .55); border-radius: 5px; color: #f3e6c8; font: 600 13px/1.15 var(--titulo, Georgia, serif); will-change: transform; }
+  #rotulos button small { display: block; font: 400 11px/1.2 system-ui, sans-serif; color: #c9b88f; }
+  #rotulos button::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 12px; background: rgba(224, 190, 120, .8); }
+  #rotulos button.fuera { visibility: hidden; }
+  #rotulos button:hover { background: #463619; }
+  #titulo { position: absolute; z-index: 1; left: 18px; top: 14px; margin: 0; pointer-events: none; font: 600 30px/1.05 var(--titulo, Georgia, serif); color: #fff6df; text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 2px 14px rgba(0, 0, 0, .55); }
+  #titulo small { display: block; margin-top: 5px; font: 400 14px/1.2 system-ui, sans-serif; color: #f0e2c0; }
+  #aviso { position: absolute; z-index: 3; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; background: #15110d; }
+  .semilla { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+  .semilla input { min-width: 0; width: 100%; }
+  #lugares { display: flex; flex-direction: column; gap: 4px; }
+  #lugares button { justify-content: space-between; text-align: left; line-height: 1.2; min-height: 32px; }
+  #lugares small { color: var(--suave, #b9aa8e); font-size: 12px; text-align: right; }
+  .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .tres button { padding-inline: 4px; }
+  @media (max-width: 760px) { #titulo { font-size: 22px; left: 12px; top: 10px; } #rotulos button { font-size: 12px; padding: 2px 7px 3px; } #rotulos button small { display: none; } }
+</style>
+</head>
+<body class="app">
+<header class="barra">
+  <div class="marca" data-icono="marca">Cripta20</div>
+  <nav class="pestanas" aria-label="Tipo de mapa">
+    <a href="index.html" data-icono="mundos">Mapas</a>
+    <a href="mazmorra/index.html">Mazmorras</a>
+    <a href="trazado/index.html">Ciudades</a>
+    <a href="ciudad.html" data-icono="ciudades" aria-current="page">Ciudad en 3D</a>
+  </nav>
+  <button id="variacion" class="primario" data-icono="generar" aria-label="Otra variación" title="Arma otra ciudad del mismo tipo">Otra<span class="largo">variación</span></button>
+  <div class="acciones">
+    <div class="bloque" role="group" aria-label="Archivo">
+      <button id="imagen" data-icono="guardar" title="Descarga un PNG de lo que estás viendo">Guardar imagen</button>
+      <button id="enlace" data-icono="lugar" title="Copia un enlace que abre esta misma ciudad">Copiar enlace</button>
+    </div>
+    <div class="bloque" role="group" aria-label="Qué se ve">
+      <button id="nombres" data-icono="texto" aria-pressed="true">Nombres</button>
+      <button id="giro" data-icono="girar" aria-pressed="false">Girar solo</button>
+    </div>
+  </div>
+</header>
+<aside class="panel" aria-label="Panel de creación">
+  <div class="seccion"><h2>Tipo de ciudad</h2><div class="fichas" id="tipos" role="group" aria-label="Tipo de ciudad"></div></div>
+  <div class="seccion"><h2>Tamaño</h2><div class="tres" id="tamanos" role="group" aria-label="Tamaño"><button data-v="chica">Chica</button><button data-v="mediana">Mediana</button><button data-v="grande">Grande</button></div></div>
+  <div class="seccion"><h2>Hora</h2><div class="tres" id="horas" role="group" aria-label="Hora del día"><button data-v="dia">Día</button><button data-v="atardecer">Atardecer</button><button data-v="noche">Noche</button></div></div>
+  <div class="seccion"><h2>Nombre</h2>
+    <div class="semilla"><input id="nombre" maxlength="40" aria-label="Nombre de la ciudad"><button id="bautizar" title="Inventa otro nombre">Inventar</button></div>
+    <div class="fila" style="margin-top:8px"><label for="semilla">Semilla</label><input id="semilla" type="number" min="0" max="999999999" step="1" title="El mismo número arma siempre la misma ciudad"></div>
+  </div>
+  <div class="seccion"><h2>Lugares</h2><div id="lugares"></div></div>
+</aside>
+<main>
+  <canvas id="lienzo" tabindex="0" aria-label="Vista en 3D de la ciudad. Flechas para girar, más y menos para acercar."></canvas>
+  <div id="rotulos"></div>
+  <p id="titulo"></p>
+  <div class="flotante" role="group" aria-label="Cámara"><button id="acercar" data-icono="mas" title="Acercar"><span class="lectores">Acercar</span></button><button id="alejar" data-icono="menos" title="Alejar"><span class="lectores">Alejar</span></button><button id="encuadrar" data-icono="encuadrar" title="Ver toda la ciudad"><span class="lectores">Ver toda la ciudad</span></button></div>
+  <div id="aviso" hidden></div>
+</main>
+<footer class="pie"><span id="ayuda">Arrastrá para girar. Rueda para acercar. Botón derecho para mover.</span><span id="estado" role="status"></span></footer>
+<script src="ciudad-gl.js"></script>
+<script src="ciudad-gen.js"></script>
+<script src="ciudad-tipos.js"></script>
+<script src="ciudad.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

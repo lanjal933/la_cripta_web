@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapas de Expencior · La Cripta</title>
+<meta name="description" content="Mapas de Expencior, el mundo compartido de La Cripta, con sus ciudades vistas desde arriba.">
+<script>
+// mismo tema claro u oscuro que el resto del sitio; cambia en vivo desde la barra
+(function () { var r = document.documentElement, poner = function () { r.dataset.theme = localStorage.getItem('criptaTheme') === 'light' ? 'light' : 'dark'; };
+  poner(); addEventListener('storage', poner); if (window.top !== window) r.classList.add('embebido'); })();
+</script>
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="web.css">
+</head>
+<body class="app visor">
+<header class="barra">
+  <div class="marca" data-icono="marca">Cripta20</div>
+  <nav class="mapas" aria-label="Mapa">
+    <a class="volver" href="../pages/cripta.html">← La Cripta</a>
+    <a class="creador" href="mazmorra/index.html" target="_top">Mazmorras</a>
+    <a class="creador" href="trazado/index.html" target="_top">Ciudades</a>
+    <select id="mapa" aria-label="Qué mapa ver"></select>
+    <button id="nuevo-mapa" class="solo-admin">Mapa nuevo</button>
+    <button id="modo" class="solo-admin" aria-pressed="false">Editar</button>
+  </nav>
+  <button id="generar" class="primario" title="Arma un mundo nuevo al azar. Podés deshacerlo.">Generar<span class="largo">mundo</span></button>
+  <div class="acciones">
+    <div class="bloque" role="group" aria-label="Historial">
+      <button id="deshacer" class="solo-icono" title="Deshacer (Ctrl+Z)"><span class="lectores">Deshacer</span></button>
+      <button id="rehacer" class="solo-icono" title="Rehacer (Ctrl+Y)"><span class="lectores">Rehacer</span></button>
+    </div>
+    <div class="bloque" role="group" aria-label="Archivo">
+      <button id="nuevo" title="Borra todo el mapa. Podés deshacerlo.">Vaciar</button>
+      <button id="abrir">Abrir plano</button>
+      <button id="guardar">Guardar plano</button>
+      <select id="exportar" aria-label="Exportar"><option value="">Exportar…</option><option value="jugadores">Imagen para jugadores (PNG)</option><option value="dm">Imagen del DM (PNG)</option></select>
+      <input type="file" id="archivo" accept=".json" hidden>
+    </div>
+    <div class="bloque" role="group" aria-label="Qué se ve">
+      <select id="rejilla" aria-label="Rejilla"><option value="">Sin rejilla</option><option value="hex">Hexágonos</option><option value="cuad">Cuadrícula</option><option value="letras">Cuadrillas A–J</option></select>
+      <button id="dm" class="solo-admin" aria-pressed="true" title="Muestra los lugares secretos">Vista DM</button>
+    </div>
+  </div>
+</header>
+<aside class="panel" aria-label="Panel de creación">
+  <details class="seccion ajustes" open>
+    <summary>Mapa</summary>
+    <div class="fila"><label for="titulo">Nombre</label><input id="titulo" maxlength="40"></div>
+    <div class="fila"><label for="estilo">Estilo</label><select id="estilo"><option value="realista">Relieve realista</option><option value="pergamino">Pergamino ilustrado</option></select></div>
+    <div class="fila"><label for="escala">Escala</label><select id="escala"><option value="1">Región chica (1 km)</option><option value="5" selected>Región (5 km)</option><option value="25">Continente (25 km)</option></select></div>
+  </details>
+  <div class="seccion" id="op-ciudad">
+    <h2>Ciudades</h2>
+    <select id="estilo-nuevo" aria-label="Estilo de la ciudad nueva"></select>
+    <button id="agregar-ciudad" class="primario">Agregar ciudad</button>
+  </div>
+  <div class="seccion" id="op-medida">
+    <h2>Agrandar el mapa</h2>
+    <span id="medida"></span>
+    <div class="grupo"><button data-agrandar="n">Arriba</button><button data-agrandar="s">Abajo</button><button data-agrandar="o">Izquierda</button><button data-agrandar="e">Derecha</button></div>
+  </div>
+  <div class="herramientas" id="herramientas" role="group" aria-label="Herramientas"></div>
+  <div class="seccion" id="op-pincel">
+    <h2>Pincel</h2>
+    <input type="range" id="radio" min="1" max="14" value="5" aria-label="Tamaño">
+    <select id="bioma" data-fichas="colores" aria-label="Tipo de suelo"><option value="1">Pradera</option><option value="2">Desierto</option><option value="3">Nieve</option><option value="4">Pantano</option><option value="5">Estepa</option><option value="6">Tierra quemada</option></select>
+  </div>
+  <div class="seccion" id="op-lugar" hidden>
+    <h2>Tipo de lugar</h2>
+    <select id="tipo" data-fichas="dibujos" aria-label="Tipo de lugar"></select>
+  </div>
+  <div class="seccion" id="op-elegido" hidden>
+    <h2>Seleccionado</h2>
+    <input id="nombre" maxlength="40" aria-label="Nombre" placeholder="Nombre">
+    <div class="grupo"><button id="oculto" title="Los jugadores no lo ven">Secreto</button><button id="borrar" class="peligro" title="Tecla Supr">Borrar</button></div>
+  </div>
+</aside>
+<main><canvas id="lienzo"></canvas><article id="ficha" hidden></article></main>
+<footer class="pie"><span id="ayuda"></span><span id="estado" role="status"></span></footer>
+<script src="mundo.js"></script>
+<script src="ui.js"></script>
+<script src="../js/api-config.js"></script>
+<script src="web.js"></script>
+</body>
+</html>

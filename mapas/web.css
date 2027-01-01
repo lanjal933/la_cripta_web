@@ -1,0 +1,27 @@
+/* Lo propio de la versión web, sobre panel.css: modo visor, selector de mapa y ficha del lugar. */
+body.app nav.mapas { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+nav.mapas .volver { color: inherit; opacity: .7; text-decoration: none; margin-right: 4px; }
+body.visor .solo-editor, body:not(.admin) .solo-admin { display: none !important; }
+body.app.visor { grid-template-columns: 1fr; }
+body.visor aside.panel, body.visor #generar, body.visor .acciones > .bloque:not(:last-child) { display: none !important; }
+body.visor main { grid-column: 1 / -1; }
+body.visor #lienzo { cursor: grab; }
+#op-medida { font-size: 13px; }
+main textarea, aside.panel textarea { width: 100%; resize: vertical; font: inherit; color: inherit; background: var(--fondo); border: 1px solid var(--linea); border-radius: var(--radio); padding: 8px; }
+#ficha { position: absolute; top: 12px; left: 12px; width: min(340px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow-y: auto; z-index: 5;
+  background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 16px; padding: 16px 18px; box-shadow: 0 12px 40px #0009; }
+#ficha[hidden] { display: none; }
+#ficha h2 { margin: 0 24px 4px 0; font: 700 22px/1.15 var(--titulo); color: var(--oro-claro); text-transform: none; letter-spacing: 0; }
+#ficha p { margin: 6px 0; line-height: 1.45; }
+#ficha .cita { font-style: italic; color: var(--suave); }
+#ficha dl { margin: 8px 0; border-top: 1px solid var(--linea); }
+#ficha dl div { padding: 4px 0; border-bottom: 1px solid var(--linea); }
+#ficha dt { font-weight: 700; font-size: 12px; color: var(--suave); }
+#ficha dd { margin: 0; font-size: 14px; }
+#ficha ul { padding-left: 18px; margin: 6px 0; }
+#ficha a.boton, #ficha button.boton { display: inline-block; margin: 8px 6px 0 0; padding: 7px 12px; border-radius: var(--radio); background: linear-gradient(135deg, #7b5ce8, #5b3cd8); color: #f0f1f3; text-decoration: none; font: 700 14px/1.2 inherit; border: 0; cursor: pointer; }
+#ficha .cerrar { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: var(--suave); font-size: 22px; cursor: pointer; }
+@media (max-width: 700px) { #ficha { top: auto; bottom: 8px; max-height: 55%; } }
+
+.mapas .creador{display:inline-flex;align-items:center;padding:6px 10px;border-radius:8px;text-decoration:none;color:inherit;opacity:.85}
+.mapas .creador:hover{opacity:1;text-decoration:underline}
