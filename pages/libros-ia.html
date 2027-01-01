@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="robots" content="index,follow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Formato para que una IA escriba libros de D&D 5e e importarlos en Cripta20: conjuros, clases, razas, rasgos y objetos en JSON.">
+    <meta name="description" content="Formato para que una IA escriba libros de D&D 5e e importarlos en Cripta20: monstruos, conjuros, clases, razas, dotes, rasgos y objetos en JSON.">
     <link rel="canonical" href="https://cripta20.lat/pages/libros-ia.html">
     <title>Libros con IA: formato de importación - Cripta20</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,7 +48,7 @@
             <pre class="bk-ai" data-ai># Cómo escribir un libro para Cripta20 (instrucciones para una IA)
 
 Cripta20 (https://cripta20.lat) es una web de Dungeons &amp; Dragons 5e en español. Los «libros» juntan capítulos
-y contenido propio: razas, subrazas, clases, subclases, rasgos, dotes, conjuros y objetos.
+y contenido propio: razas, subrazas, clases, subclases, rasgos, dotes, conjuros, objetos y monstruos.
 
 Tu tarea: a partir de lo que pida la persona, devolver UN SOLO bloque JSON con el formato de abajo. La persona
 lo pega en Libros → su libro → «Importar con código».
@@ -104,6 +104,28 @@ rareza: "común", "poco común", "rara", "muy rara", "legendaria" o "artefacto"
 peso, dano (ej. "1d8"), tipoDano, bonoMagico, bonoCA, cargas
 acciones: hasta 3 de { nombre, activacion, tirada, cargas, texto }
 
+## tipo "monstruo"
+nombre (máx. 80), descripcion, comportamiento, botin, imagen (enlace https)
+criatura (qué clase de ser es): aberración, bestia, celestial, constructo, dragón, elemental, feérico, infernal, gigante, humanoide, monstruosidad, cieno, planta o muerto viviente
+subtipo, alineamiento
+tamano: Diminuto, Pequeño, Mediano, Grande, Enorme o Gargantuesco
+desafio: "0", "1/8", "1/4", "1/2" o "1" a "30" (la experiencia se calcula sola)
+ca, notaCA (ej. "armadura natural"), pg, dadosPG (ej. "8d10+24")
+velocidad (en pies): { "caminar": 30, "volar": 60, "nadar": 0, "trepar": 0, "excavar": 0, "levitar": false }
+caracteristicas: { "FUE": 18, "DES": 12, "CON": 16, "INT": 6, "SAB": 11, "CAR": 7 }
+salvaciones: { "CON": 6 }   habilidades: { "Percepción": 4, "Sigilo": 3 }  (bonificador total)
+vulnerabilidades, resistencias, inmunidades, inmunidadesCondicion: listas de texto
+sentidos (ej. "visión en la oscuridad 60 pies"), percepcionPasiva, idiomas
+habitat: lista con Ártico, Bosque, Colinas, Costa, Desierto, Montaña, Pantano, Pradera, Subterráneo, Urbano, Mazmorra, Submarino u Otros planos
+rasgos, acciones, accionesAdicionales, reacciones: listas de bloques
+legendarias: { "cantidad": 3, "introduccion": "…", "acciones": [ bloques, con "costo" de 1 a 3 ] }
+
+Cada bloque: nombre (obligatorio), texto, recarga (ej. "5-6"), usos (ej. "3/día")
+ataque: { "tipo": "cuerpo a cuerpo", "a distancia" o "conjuro", "bono": 6, "alcance": "5 pies", "objetivo": "un objetivo" }
+dano: [ { "dados": "2d8+4", "tipo": "cortante" } ]
+salvacion: { "caracteristica": "DES", "cd": 14, "mitad": true }
+Un libro admite hasta 150 monstruos.
+
 ## tipo "raza", "subraza", "clase" o "subclase"
 nombre, descripcion
 de: (solo subraza y subclase) nombre de la raza o clase de la que viene
@@ -123,6 +145,12 @@ Una clase o raza puede traer hasta 40 rasgos y 40 conjuros.
     { "tipo": "raza", "nombre": "Silvano", "descripcion": "Hijos del bosque.",
       "reglas": { "velocidad": 30, "tamano": "Mediano", "idiomas": "Común, Silvano" },
       "rasgos": [ { "nombre": "Paso de hoja", "nivel": 1, "activacion": "pasivo", "descripcion": "No dejás huellas en el bosque." } ] },
+    { "tipo": "monstruo", "nombre": "Ciervo de savia", "criatura": "feérico", "tamano": "Grande", "desafio": "2",
+      "ca": 13, "dadosPG": "6d10+12", "velocidad": { "caminar": 50 },
+      "caracteristicas": { "FUE": 16, "DES": 14, "CON": 14, "INT": 8, "SAB": 13, "CAR": 10 },
+      "habilidades": { "Percepción": 3 }, "habitat": ["Bosque"],
+      "acciones": [ { "nombre": "Cornada", "ataque": { "tipo": "cuerpo a cuerpo", "bono": 5, "alcance": "5 pies" },
+        "dano": [ { "dados": "2d6+3", "tipo": "perforante" } ] } ] },
     { "tipo": "objeto", "nombre": "Daga de savia", "categoria": "arma", "rareza": "poco común", "dano": "1d4", "tipoDano": "perforante", "peso": 1 }
   ]
 }

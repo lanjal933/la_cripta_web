@@ -256,8 +256,9 @@
       let data;
       try { data = readCode(); } catch (e) { msg.textContent = `El código no se puede leer: ${e.message}`; return; }
       const line = (label, name, text) => `<details class="bk-edit"><summary><span>${esc(label)} · ${esc(name || 'sin nombre')}</span></summary>${text}</details>`;
+      const plain = (v) => (Array.isArray(v) ? v.map((i) => i?.nombre || plain(i)).join(', ') : v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k} ${plain(x)}`).join(', ') : v);
       const fields = (x) => Object.entries(x).filter(([k]) => !['tipo', 'nombre', 'descripcion', 'titulo', 'texto'].includes(k))
-        .map(([k, v]) => `<p class="bk-meta"><strong>${esc(k)}:</strong> ${esc(typeof v === 'object' ? (Array.isArray(v) ? v.map((i) => i?.nombre || i).join(', ') : Object.entries(v || {}).map((p) => p.join(' ')).join(', ')) : v)}</p>`).join('');
+        .map(([k, v]) => `<p class="bk-meta"><strong>${esc(k)}:</strong> ${esc(plain(v))}</p>`).join('');
       box.innerHTML = [...(data.capitulos || []).map((c) => line('Capítulo', c.titulo, `<div class="md">${MD(c.texto || '')}</div>`)),
         ...(data.entradas || []).map((x) => line(x.tipo || '¿tipo?', x.nombre, `${fields(x)}<div class="md">${MD(x.descripcion || '')}</div>`))].join('') || '<p class="camp-empty">El código no trae nada.</p>';
     });
@@ -271,7 +272,7 @@
       btn.disabled = true;
       try {
         const r = await apiClient.post(`${base}/import`, data);
-        toast(`Importado: ${plural(r.entries, 'entrada', 'entradas')} y ${plural(r.chapters, 'capítulo', 'capítulos')}${r.skipped.length ? `. Ya estaban: ${r.skipped.join(', ')}` : ''}.`);
+        toast(`Importado: ${plural(r.entries, 'entrada', 'entradas')}, ${plural(r.monsters || 0, 'monstruo', 'monstruos')} y ${plural(r.chapters, 'capítulo', 'capítulos')}${r.skipped.length ? `. Ya estaban: ${r.skipped.join(', ')}` : ''}.`);
         section = 'resumen';
         await redo();
       } catch (e) { msg.textContent = e?.message || 'No se pudo importar.'; btn.disabled = false; }
