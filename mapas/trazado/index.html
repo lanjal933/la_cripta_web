@@ -9,16 +9,7 @@
 (function () { var r = document.documentElement, poner = function () { r.dataset.theme = localStorage.getItem('criptaTheme') === 'light' ? 'light' : 'dark'; }; poner(); addEventListener('storage', poner); })();
 </script>
 <link rel="stylesheet" href="../panel.css">
-<style>
-  .panel .herramientas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-  .panel .herramientas button,.piezas button{font-size:.78rem;padding:6px 4px;min-width:0}
-  .piezas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
-  .piezas button{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15}
-  .piezas canvas{width:52px;height:52px}
-  .panel h3{margin:10px 0 6px;font-size:.75rem;opacity:.7;font-weight:600}
-  .panel input[type=text],.panel select,.panel input[type=range]{width:100%;margin-bottom:6px}
-  main canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
-</style>
+<link rel="stylesheet" href="trazado.css">
 </head>
 <body class="app">
 <header class="barra">
@@ -39,21 +30,40 @@
   <div class="seccion">
     <h2>Ciudad</h2>
     <input type="text" id="nombre" maxlength="40" aria-label="Nombre de la ciudad">
-    <select id="estilo" aria-label="Estilo"></select>
+    <div class="fila"><label for="estilo">Estilo</label><select id="estilo"></select></div>
+    <div class="fila"><label for="tamano">Tamaño</label><select id="tamano" title="Podés cambiarlo cuando quieras: lo dibujado queda"></select></div>
+    <div class="fila" id="medidas" hidden><span class="rotulo">Medidas</span><div class="dupla"><input type="number" id="m-ancho" min="80" max="800" step="10" aria-label="Ancho del mapa"><input type="number" id="m-alto" min="60" max="800" step="10" aria-label="Alto del mapa"></div></div>
+    <div class="fila"><label for="luz">Luz</label><select id="luz"></select></div>
+    <div class="tildes"><label><input type="checkbox" id="ver-titulo"> Título</label><label><input type="checkbox" id="ver-rosa"> Brújula</label><label><input type="checkbox" id="ver-rejilla"> Grilla</label></div>
   </div>
+  <details class="seccion" open>
+    <summary>Generar al azar</summary>
+    <div class="fila"><label for="g-tipo">Tipo</label><select id="g-tipo"></select></div>
+    <div class="fila"><label for="g-muralla">Muralla</label><select id="g-muralla"><option value="azar">Al azar</option><option value="si">Con muralla</option><option value="no">Sin muralla</option></select></div>
+    <div class="fila"><label for="g-rio">Río</label><select id="g-rio"><option value="azar">Al azar</option><option value="si">Con río</option><option value="no">Sin río</option></select></div>
+    <div class="fila"><label for="g-densidad">Casas</label><select id="g-densidad"><option value="poca">Pocas</option><option value="" selected>Normal</option><option value="mucha">Muchas</option></select></div>
+    <div class="fila"><label for="semilla">Semilla</label><input type="text" id="semilla" maxlength="24" placeholder="Al azar" title="Con la misma semilla, tamaño y opciones sale la misma ciudad"></div>
+    <div class="tildes"><label><input type="checkbox" id="g-nombres" checked> Nombrar barrios y ríos</label></div>
+  </details>
   <div class="herramientas" id="herramientas" role="group" aria-label="Herramientas"></div>
-  <div class="seccion" id="op-ancho" hidden><h2>Ancho</h2><input type="range" id="ancho" min="1" max="12" value="3" aria-label="Ancho"></div>
+  <div class="seccion" id="op-ancho" hidden><h2>Ancho</h2><input type="range" id="ancho" min="1" max="24" value="3" aria-label="Ancho"></div>
   <div class="seccion" id="op-zona" hidden><h2>Qué pintás</h2><select id="zona" aria-label="Qué pintás"></select></div>
-  <div class="seccion" id="op-piezas" hidden><h2>Edificios y objetos</h2><div id="piezas"></div></div>
+  <div class="seccion" id="op-barrio" hidden><h2>Qué casas</h2><select id="barrio-de" aria-label="Qué casas"></select></div>
+  <div class="seccion" id="op-muro" hidden><h2>Tipo de muralla</h2><select id="muro" aria-label="Tipo de muralla"></select></div>
   <div class="seccion" id="op-elegido" hidden>
     <h2>Seleccionado</h2>
     <input type="text" id="rotulo" maxlength="40" aria-label="Texto" placeholder="Nombre">
+    <select id="zona-de" aria-label="Tipo de zona" hidden></select>
+    <select id="muro-de" aria-label="Tipo de muralla" hidden></select>
     <div class="grupo"><button data-a="girar" title="R">Girar</button><button data-a="menos" title="−">Achicar</button><button data-a="mas" title="+">Agrandar</button><button data-a="copiar" title="D">Duplicar</button><button data-a="borrar" class="peligro" title="Supr">Borrar</button></div>
   </div>
+  <div class="seccion" id="op-piezas" hidden><h2>Edificios y objetos</h2><input type="search" id="filtro" placeholder="Buscar pieza" aria-label="Buscar pieza"><div id="piezas"></div></div>
 </aside>
-<main><canvas id="lienzo"></canvas></main>
+<main><canvas id="lienzo"></canvas><div class="flotante"><button id="acercar" aria-label="Acercar">+</button><button id="alejar" aria-label="Alejar">−</button><button id="todo" aria-label="Ver todo el mapa" title="Ver todo el mapa">⤢</button></div></main>
 <footer class="pie"><span id="ayuda"></span><span id="estado" role="status"></span></footer>
 <script src="piezas.js"></script>
+<script src="suelo.js"></script>
+<script src="generador.js"></script>
 <script src="trazado.js"></script>
 </body>
 </html>

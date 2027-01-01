@@ -1,10 +1,11 @@
 // Motor de dibujo del editor de mazmorras. Corre en un Worker: recibe el plano y devuelve los píxeles.
 // Todo (piedra, madera, agua, objetos, sombras) se calcula acá, sin imágenes.
 'use strict';
-importScripts('motor-base.js', 'motor-suelos.js', 'motor-objetos.js');
+importScripts('motor-base.js', 'motor-suelos.js', 'motor-objetos.js', 'motor-mas.js');
 
 // ───────── Buffers (se recrean en cada dibujo) ─────────
-let P, k, W, H, N, alto, alb, brillo, dentro, marca;
+// OX, OY: esquina del recorte que se dibuja, en píxeles del plano entero (0, 0 si se dibuja todo)
+let P, k, W, H, N, OX = 0, OY = 0, alto, alb, brillo, dentro, marca;
 const poner = (i, c, h, s = 0) => { alb[i * 3] = c[0]; alb[i * 3 + 1] = c[1]; alb[i * 3 + 2] = c[2]; alto[i] = h * k; brillo[i] = s; };
 
 // ───────── Suelo y muros ─────────
@@ -43,12 +44,12 @@ function suelo(plan, e) {
   }
 
   const base = MATERIALES[e.suelo || 'losas'], deCueva = MATERIALES[e.cueva || 'roca'];
-  const pared = PAREDES[e.pared || 'sillar'], fuera = AFUERA[e.fuera || 'roca'], hojas = e.pared === 'follaje', construida = ['sillar', 'ladrillo', 'madera', undefined].includes(e.pared);
+  const pared = PAREDES[e.pared || 'sillar'], fuera = AFUERA[e.fuera || 'roca'], hojas = e.pared === 'follaje', construida = ['sillar', 'ladrillo', 'madera', 'granito', 'huesos', 'chapa', undefined].includes(e.pared);
   const hayPiso = piso.some(Boolean), hayTerreno = terreno.some(Boolean);
   const c = { e, d: 0, grano: 0, manchas: 0, orla: 1, junta: 0 };
 
   for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-    const i = py * W + px, x = (px + .5) / P, y = (py + .5) / P;
+    const i = py * W + px, x = (px + OX + .5) / P, y = (py + OY + .5) / P;
     const ci = Math.floor(x - .5), cj = Math.floor(y - .5), fx = x - .5 - ci, fy = y - .5 - cj, o = (cj + 1) * anchoC + ci + 1;
     const cueva = (cuevas[o] * (1 - fx) + cuevas[o + 1] * fx) * (1 - fy) + (cuevas[o + anchoC] * (1 - fx) + cuevas[o + anchoC + 1] * fx) * fy;
     let X = x, Y = y, libre = 0;
@@ -111,9 +112,9 @@ function suelo(plan, e) {
 // ───────── Paredes interiores y puertas (sobre las líneas de la cuadrícula) ─────────
 function tabique(plan, e, { x, y, v }, medio, fn) {
   const a = v ? x - medio : x - .1, b = v ? y - .1 : y - medio, an = v ? medio * 2 : 1.2, al = v ? 1.2 : medio * 2;
-  for (let py = Math.max(0, b * P | 0); py < Math.min(H, (b + al) * P); py++)
-    for (let px = Math.max(0, a * P | 0); px < Math.min(W, (a + an) * P); px++) {
-      const X = (px + .5) / P, Y = (py + .5) / P, lado = v ? X - x : Y - y, largo = v ? Y - y : X - x;
+  for (let py = Math.max(0, (b * P | 0) - OY); py < Math.min(H, (b + al) * P - OY); py++)
+    for (let px = Math.max(0, (a * P | 0) - OX); px < Math.min(W, (a + an) * P - OX); px++) {
+      const X = (px + OX + .5) / P, Y = (py + OY + .5) / P, lado = v ? X - x : Y - y, largo = v ? Y - y : X - x;
       const r = fn(lado, largo, X, Y, v ? Y : X);
       if (r) { const i = py * W + px; if (r[1] * k >= alto[i] || dentro[i] <= 0) { poner(i, r[0], r[1], r[2] || 0); marca[i] = 2; } }
     }
@@ -151,14 +152,14 @@ const MUESTRAS = [[.25, .25], [.75, .75], [.75, .25], [.25, .75]], DOS = MUESTRA
 function dibujarObjeto(o, e) {
   const def = OBJETOS[o.id]; if (!def) return;
   const esc = o.esc || 1, g = (o.giro || 0) * Math.PI / 180, c = Math.cos(g), s = Math.sin(g), R = Math.hypot(def.r[0], def.r[1]) * esc + .1;
-  const cx = lim(o.x * P | 0, 0, W - 1), cy = lim(o.y * P | 0, 0, H - 1), corrX = o.x * 3.71 + 5, corrY = o.y * 3.13 + 9;
+  const cx = lim((o.x * P | 0) - OX, 0, W - 1), cy = lim((o.y * P | 0) - OY, 0, H - 1), corrX = o.x * 3.71 + 5, corrY = o.y * 3.13 + 9;
   const muestras = def.cat === 'Vegetación' && def.r[0] * esc > 1 ? DOS : MUESTRAS; // a las copas grandes les alcanza con dos
   const centro = alto[cy * W + cx] / k, apoyo = centro > 15 && def.cat !== 'Vegetación' && !def.fijo && !def.plano ? centro : 0; // apoyado sobre una mesa o un muro
-  for (let py = Math.max(0, (o.y - R) * P | 0); py < Math.min(H, (o.y + R) * P); py++)
-    for (let px = Math.max(0, (o.x - R) * P | 0); px < Math.min(W, (o.x + R) * P); px++) {
+  for (let py = Math.max(0, ((o.y - R) * P | 0) - OY); py < Math.min(H, (o.y + R) * P - OY); py++)
+    for (let px = Math.max(0, ((o.x - R) * P | 0) - OX); px < Math.min(W, (o.x + R) * P - OX); px++) {
       let n = 0, luces = 0, r0 = 0, r1 = 0, r2 = 0, h = 0, b = 0, tipoLuz = -1;
       for (const [mx, my] of muestras) { // varias muestras por píxel: bordes sin dientes
-        const dx = (px + mx) / P - o.x, dy = (py + my) / P - o.y, u = (dx * c + dy * s) / esc, v = (-dx * s + dy * c) / esc;
+        const dx = (px + OX + mx) / P - o.x, dy = (py + OY + my) / P - o.y, u = (dx * c + dy * s) / esc, v = (-dx * s + dy * c) / esc;
         if (Math.abs(u) > def.r[0] + .08 || Math.abs(v) > def.r[1] + .08) continue;
         const r = def.d(u, v, u + corrX, v + corrY, e);
         if (!r) continue;
@@ -233,7 +234,7 @@ function iluminar(plan, e, antorchas) {
     const luces = lucesDeTerreno(plan);
     for (const o of plan.objetos) { const l = OBJETOS[o.id]?.luz; if (l) luces.push({ x: o.x, y: o.y, c: l.c || e.fuego, radio: l.radio * Math.sqrt(o.esc || 1), alto: l.alto, sin: l.sin, f: (l.f || 1) * (l.sin ? .35 : 1) }); }
     for (const l of luces) {
-      const lx = l.x * P, ly = l.y * P, lz = l.alto * k, radio = l.radio * P, r = l.c[0] / 255, g = l.c[1] / 255, b = l.c[2] / 255, n = 1 / radio, lejos = 1 / (P * 3.6);
+      const lx = l.x * P - OX, ly = l.y * P - OY, lz = l.alto * k, radio = l.radio * P, r = l.c[0] / 255, g = l.c[1] / 255, b = l.c[2] / 255, n = 1 / radio, lejos = 1 / (P * 3.6);
       for (let py = Math.max(0, ly - radio | 0); py < Math.min(H, ly + radio); py++)
         for (let px = Math.max(0, lx - radio | 0); px < Math.min(W, lx + radio); px++) {
           const dx = lx - px, dy = ly - py, dist = Math.sqrt(dx * dx + dy * dy);
@@ -246,7 +247,8 @@ function iluminar(plan, e, antorchas) {
           if (inc * caida < .006) continue;
           let vis = 1; // sombra: se recorre el relieve hacia la llama
           if (!l.sin) for (let t = 5 * k; t < dist - 10 * k; t += 4 * k + t * .06) {
-            const u = t / dist, sobra = alto[(py + dy * u | 0) * W + (px + dx * u | 0)] - (h + dz * u);
+            const u = t / dist, sy = py + dy * u | 0, sx = px + dx * u | 0; if (sx < 0 || sy < 0 || sx >= W || sy >= H) break; // la llama quedó afuera del recorte
+            const sobra = alto[sy * W + sx] - (h + dz * u);
             if (sobra > 0) { vis -= sobra * .09 / k; if (vis <= .05) { vis = .05; break; } }
           }
           const f = inc * caida * vis * 3.7 * l.f, lejano = 1 - dist * n * .28; // la luz se vuelve más rojiza al alejarse
@@ -284,7 +286,7 @@ function pergamino(plan) {
   const esPiso = (i, j) => i >= 0 && j >= 0 && i < cols && j < filas && grilla[j * cols + i] > 0;
   const luz = (i) => alb[i * 3] + alb[i * 3 + 1] + alb[i * 3 + 2];
   for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
-    const i = py * W + px, x = (px + .5) / P, y = (py + .5) / P, o = i * 4, ci = Math.floor(x), cj = Math.floor(y), adentro = esPiso(ci, cj);
+    const i = py * W + px, x = (px + OX + .5) / P, y = (py + OY + .5) / P, o = i * 4, ci = Math.floor(x), cj = Math.floor(y), adentro = esPiso(ci, cj);
     let papel = .86 + fbm(x * 1.3, y * 1.3, 5) * .2 + fbm(x * 30, y * 30, 2) * .06 - .03;
     let d = 9, t = 0;
     for (let b = cj - 1; b <= cj + 1; b++) for (let a = ci - 1; a <= ci + 1; a++)
@@ -315,9 +317,10 @@ function pergamino(plan) {
   return img;
 }
 
-function dibujar(plan, { px, antorchas, dm }) {
+/** zona: [x, y, ancho, alto] en casillas, para dibujar solo un pedazo del plano. */
+function dibujar(plan, { px, antorchas, dm, zona = [0, 0, plan.cols, plan.filas] }) {
   sembrar(plan.semilla || 7);
-  P = px; k = P / 80; W = plan.cols * P; H = plan.filas * P; N = W * H;
+  P = px; k = P / 80; OX = zona[0] * P; OY = zona[1] * P; W = zona[2] * P; H = zona[3] * P; N = W * H;
   alto = new Float32Array(N); alb = new Float32Array(N * 3); brillo = new Float32Array(N); dentro = new Float32Array(N); marca = new Uint8Array(N);
   const e = ESTILOS[plan.estilo] || ESTILOS.cripta;
   // sin la vista del DM, lo oculto no llega ni al dibujo ni a las luces

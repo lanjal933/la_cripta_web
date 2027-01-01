@@ -24,7 +24,7 @@
     <button id="nuevo-mapa" class="solo-admin">Mapa nuevo</button>
     <button id="modo" class="solo-admin" aria-pressed="false">Editar</button>
   </nav>
-  <button id="generar" class="primario" title="Arma un mundo nuevo al azar. Podés deshacerlo.">Generar<span class="largo">mundo</span></button>
+  <button id="generar" class="primario" title="Arma un mundo nuevo al azar, del tamaño y el tipo que elijas. Podés deshacerlo.">Generar<span class="largo">mundo</span></button>
   <div class="acciones">
     <div class="bloque" role="group" aria-label="Historial">
       <button id="deshacer" class="solo-icono" title="Deshacer (Ctrl+Z)"><span class="lectores">Deshacer</span></button>
@@ -38,6 +38,8 @@
       <input type="file" id="archivo" accept=".json" hidden>
     </div>
     <div class="bloque" role="group" aria-label="Qué se ve">
+      <select id="ir" aria-label="Ir a un lugar del mapa"><option value="">Ir a…</option></select>
+      <button id="medir" aria-pressed="false" title="Medí la distancia de un viaje y cuántos días lleva">Medir</button>
       <select id="rejilla" aria-label="Rejilla"><option value="">Sin rejilla</option><option value="hex">Hexágonos</option><option value="cuad">Cuadrícula</option><option value="letras">Cuadrillas A–J</option></select>
       <button id="dm" class="solo-admin" aria-pressed="true" title="Muestra los lugares secretos">Vista DM</button>
     </div>
@@ -47,7 +49,7 @@
   <details class="seccion ajustes" open>
     <summary>Mapa</summary>
     <div class="fila"><label for="titulo">Nombre</label><input id="titulo" maxlength="40"></div>
-    <div class="fila"><label for="estilo">Estilo</label><select id="estilo"><option value="realista">Relieve realista</option><option value="pergamino">Pergamino ilustrado</option></select></div>
+    <div class="fila"><label for="estilo">Estilo</label><select id="estilo"></select></div>
     <div class="fila"><label for="escala">Escala</label><select id="escala"><option value="1">Región chica (1 km)</option><option value="5" selected>Región (5 km)</option><option value="25">Continente (25 km)</option></select></div>
   </details>
   <div class="seccion" id="op-ciudad">
@@ -56,8 +58,13 @@
     <button id="agregar-ciudad" class="primario">Agregar ciudad</button>
   </div>
   <div class="seccion" id="op-medida">
-    <h2>Agrandar el mapa</h2>
+    <h2>Tamaño del mapa</h2>
     <span id="medida"></span>
+    <div class="grupo medidas"><label>Ancho <input type="number" id="mapa-cols" min="60" max="360" step="10"></label><label>Alto <input type="number" id="mapa-filas" min="60" max="360" step="10"></label></div>
+    <label>Lo dibujado queda <select id="mapa-ancla"><option value="centro">en el centro</option><option value="esquina">arriba a la izquierda</option></select></label>
+    <button id="cambiar-tamano">Cambiar tamaño</button>
+    <span id="aviso-tamano" role="status"></span>
+    <span>Sumar mar por un lado:</span>
     <div class="grupo"><button data-agrandar="n">Arriba</button><button data-agrandar="s">Abajo</button><button data-agrandar="o">Izquierda</button><button data-agrandar="e">Derecha</button></div>
   </div>
   <div class="herramientas" id="herramientas" role="group" aria-label="Herramientas"></div>
@@ -77,8 +84,27 @@
   </div>
 </aside>
 <main><canvas id="lienzo"></canvas><article id="ficha" hidden></article></main>
+<dialog id="crear" aria-labelledby="crear-titulo"><form method="dialog">
+  <h2 id="crear-titulo">Generar mundo</h2>
+  <div id="crear-nuevo">
+    <label>Nombre<input id="crear-nombre" maxlength="40" autocomplete="off"></label>
+    <label>Contenido<select id="crear-que"><option value="mundo">Mundo generado</option><option value="vacio">Todo mar, para pintar</option></select></label>
+  </div>
+  <label>Tamaño<select id="crear-tamano"></select></label>
+  <div id="crear-medida" class="par"><label>Ancho<input id="crear-cols" type="number" step="1" required></label><label>Alto<input id="crear-filas" type="number" step="1" required></label></div>
+  <p id="crear-nota"></p>
+  <div id="crear-mundo" class="par">
+    <label>Forma<select id="crear-tierra"></select></label>
+    <label>Clima<select id="crear-clima"></select></label>
+    <label>Población<select id="crear-poblado"></select></label>
+  </div>
+  <label>Estilo<select id="crear-estilo"></select></label>
+  <p id="crear-aviso">Reemplaza todo el mapa. Podés deshacerlo.</p>
+  <div class="pie-crear"><button type="button" id="crear-cerrar">Cancelar</button><button id="crear-listo" value="si" class="primario">Generar</button></div>
+</form></dialog>
 <footer class="pie"><span id="ayuda"></span><span id="estado" role="status"></span></footer>
 <script src="mundo.js"></script>
+<script src="mundo-politica.js"></script>
 <script src="ui.js"></script>
 <script src="../js/api-config.js"></script>
 <script src="web.js"></script>

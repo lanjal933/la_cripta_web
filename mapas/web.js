@@ -12,11 +12,12 @@
   };
   const avisar = (texto) => { $('estado').textContent = texto; };
   const CAPAS = ['bioma', 'relieve', 'bosque'];
+  const OTRAS = ['politica', 'recto']; // capas que no todos los mapas tienen
 
   const comprimir = (a) => { const r = []; for (const v of a) if (r.length && r[r.length - 2] === v) r[r.length - 1]++; else r.push(v, 1); return r; };
   const abrirCapa = (r) => { const a = []; for (let i = 0; i < r.length; i += 2) for (let k = 0; k < r[i + 1]; k++) a.push(r[i]); return a; };
-  const empaquetar = (p) => ({ ...p, ...Object.fromEntries(CAPAS.map((k) => [k, comprimir(p[k])])) });
-  const desempaquetar = (d) => ({ ...d, ...Object.fromEntries(CAPAS.map((k) => [k, abrirCapa(d[k])])) });
+  const empaquetar = (p) => ({ ...p, ...Object.fromEntries([...CAPAS, ...OTRAS.filter((k) => p[k])].map((k) => [k, comprimir(p[k])])) });
+  const desempaquetar = (d) => ({ ...d, ...Object.fromEntries([...CAPAS, ...OTRAS.filter((k) => d[k])].map((k) => [k, abrirCapa(d[k])])) });
 
   let slug = null, version = 0, esAdmin = false, sucio = false, guardando = false, reloj = 0, terrenoVisto = '';
   const editando = () => editable;
@@ -24,7 +25,7 @@
   // ───────── Mapa en pantalla ─────────
   function mostrar(data, reencuadrar) {
     plan = desempaquetar(data);
-    const terreno = JSON.stringify([data.cols, data.filas, data.estilo, data.semilla, data.bioma, data.relieve, data.bosque, data.rios]);
+    const terreno = JSON.stringify([data.cols, data.filas, data.estilo, data.semilla, data.bioma, data.relieve, data.bosque, data.rios, data.recto]);
     medidas(); sincronizar(); elegir(null);
     if (reencuadrar) { camTocada = false; base = null; dibujos = null; encuadrar(); }
     if (terreno !== terrenoVisto || reencuadrar) { terrenoVisto = terreno; pedir(); } else reilustrar();
@@ -94,9 +95,11 @@
     f.append(cerrar, el('h2', l.nombre));
     if (l.cita) f.append(el('p', l.cita, 'cita'));
     if (l.desc) f.append(el('p', l.desc));
-    if (l.datos?.length) {
+    const reino = l.x !== undefined && Politica.en(l.x, l.y);
+    const datos = [...(l.datos || []), ...(reino ? [['Territorio', reino.nombre]] : [])];
+    if (datos.length) {
       const dl = el('dl');
-      for (const [k, v] of l.datos) { const d = el('div'); d.append(el('dt', k), el('dd', v)); dl.append(d); }
+      for (const [k, v] of datos) { const d = el('div'); d.append(el('dt', k), el('dd', v)); dl.append(d); }
       f.append(dl);
     }
     if (l.sitios?.length) {
@@ -112,10 +115,14 @@
   let abajo = null;
   lienzo.addEventListener('pointerdown', (e) => { abajo = [e.clientX, e.clientY]; });
   lienzo.addEventListener('pointerup', (e) => {
-    if (editando() || !abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) > 6) return;
+    if (editando() || herramienta === 'medir' || !abajo || Math.hypot(e.clientX - abajo[0], e.clientY - abajo[1]) > 6) return;
     const s = buscar(aMapa(e));
-    if (s?.lista === 'lugares') ficha(s.obj); else cerrarFicha();
+    const p = aMapa(e), reino = Politica.en(p.x, p.y);
+    if (s?.lista === 'lugares') ficha(s.obj); else if (reino && plan.fronteras !== false) ficha(Politica.datos(reino)); else cerrarFicha();
   });
+
+  addEventListener('plan:medir', () => cerrarFicha());
+  addEventListener('plan:ir', ({ detail }) => { if (editando()) { usar('elegir'); elegir(detail); } else if (detail.lista === 'lugares') ficha(detail.obj); else cerrarFicha(); });
 
   // ───────── Modo, lista de mapas y arranque ─────────
   function modo(si) {
@@ -124,7 +131,7 @@
     $('modo').setAttribute('aria-pressed', editable);
     $('modo').textContent = editable ? 'Terminar edición' : 'Editar';
     verDM = editable; $('dm').setAttribute('aria-pressed', verDM);
-    cerrarFicha(); elegir(null);
+    cerrarFicha(); elegir(null); llenarIr();
     if (editable) usar('elegir'); else { usar('mano'); $('ayuda').textContent = 'Arrastrá para mover, acercá con la rueda o dos dedos y tocá un lugar.'; if (sucio) guardar(); }
     camTocada = false; requestAnimationFrame(medir);
   }
@@ -136,13 +143,15 @@
   $('mapa').onchange = async (e) => { if (sucio) await guardar(); cargar(e.target.value).catch((err) => avisar(err.message)); };
   $('modo').onclick = () => modo(!editable);
   $('nuevo-mapa').onclick = async () => {
-    const nombre = prompt('¿Cómo se llama el mapa nuevo?')?.trim();
+    const op = await preguntarMapa(true), nombre = op?.nombre;
     if (!nombre) return;
     const nuevo = nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
     try {
       if (sucio) await guardar();
-      await pedirApi(`/maps/${nuevo}`, { method: 'PUT', body: JSON.stringify({ data: empaquetar({ ...vacio(), cols: 200, filas: 140, bioma: new Array(28000).fill(0), relieve: new Array(28000).fill(0), bosque: new Array(28000).fill(0), titulo: nombre.slice(0, 40) }), baseVersion: 0 }) });
+      const mar = () => new Array(op.cols * op.filas).fill(0);
+      await pedirApi(`/maps/${nuevo}`, { method: 'PUT', body: JSON.stringify({ data: empaquetar({ ...vacio(), cols: op.cols, filas: op.filas, bioma: mar(), relieve: mar(), bosque: mar(), estilo: op.estilo, titulo: nombre.slice(0, 40) }), baseVersion: 0 }) });
       await listar(); await cargar(nuevo); modo(true);
+      if (op.generar) generar({ ...op, titulo: nombre.slice(0, 40) });
     } catch (e) { avisar(e.message); }
   };
 

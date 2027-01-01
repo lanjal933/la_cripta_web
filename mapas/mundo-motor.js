@@ -21,7 +21,7 @@ const crestas = (x, y) => { let s = 0, a = .55, p = 1; for (let k = 0; k < 4; k+
 // a, b, c: suelo oscuro, claro y manchas · arbol: colores de copa · forma: tipo de copa · ralo: árboles
 // sueltos aunque no haya bosque · roca: montañas · orilla: playa · tinta: lavado en el estilo pergamino
 const arena = [214, 196, 146], ROCA = [[88, 80, 72], [150, 138, 122]];
-const Z = [null,
+const ZONAS = [null,
   { a: [92, 124, 52], b: [142, 162, 78], c: [116, 146, 54], arbol: [[46, 84, 38], [66, 102, 44], [86, 112, 50]], forma: 0, ralo: .05, roca: ROCA, nieve: 1, orilla: arena, tinta: [186, 190, 122] }, // 1 pradera
   { a: [206, 170, 106], b: [234, 206, 144], c: [194, 150, 92], arbol: [[104, 120, 62], [128, 132, 70], [90, 110, 60]], forma: 2, ralo: .02, roca: [[150, 108, 70], [206, 164, 112]], nieve: 0, orilla: [232, 210, 156], tinta: [236, 204, 130] }, // 2 desierto
   { a: [206, 217, 228], b: [244, 248, 251], c: [188, 204, 220], arbol: [[56, 84, 76], [74, 102, 92], [46, 72, 68]], forma: 1, ralo: .04, roca: [[104, 112, 124], [168, 176, 186]], nieve: 2, orilla: [214, 224, 232], tinta: [226, 228, 222] }, // 3 nieve
@@ -46,9 +46,18 @@ const Z = [null,
   { a: [110, 140, 70], b: [156, 176, 96], c: [214, 150, 170], arbol: [[214, 112, 148], [242, 166, 190], [250, 206, 220]], forma: 0, ralo: .12, roca: ROCA, nieve: 1, orilla: arena, tinta: [232, 178, 192] }, // 22 cerezos
   { a: [104, 96, 142], b: [142, 128, 184], c: [110, 138, 84], arbol: [[70, 96, 56], [90, 112, 66], [128, 104, 168]], forma: 0, ralo: .03, roca: ROCA, nieve: 1, orilla: arena, tinta: [188, 170, 212] }, // 23 lavanda
   { a: [104, 100, 98], b: [150, 146, 142], c: [82, 74, 72], arbol: [[62, 56, 54], [80, 72, 68], [50, 46, 46]], forma: 4, ralo: .09, roca: [[78, 74, 76], [142, 136, 134]], nieve: 0, orilla: null, tinta: [180, 172, 164] }, // 24 ceniza
-  { a: [84, 126, 58], b: [142, 176, 84], c: [180, 190, 100], arbol: [[110, 158, 58], [146, 182, 66], [84, 136, 50]], forma: 5, ralo: .28, roca: [[84, 100, 72], [146, 156, 118]], nieve: 0, orilla: arena, tinta: [180, 202, 130] } // 25 bambusal
+  { a: [84, 126, 58], b: [142, 176, 84], c: [180, 190, 100], arbol: [[110, 158, 58], [146, 182, 66], [84, 136, 50]], forma: 5, ralo: .28, roca: [[84, 100, 72], [146, 156, 118]], nieve: 0, orilla: arena, tinta: [180, 202, 130] }, // 25 bambusal
+  { a: [58, 92, 58], b: [104, 128, 72], c: [70, 96, 84], arbol: [[34, 84, 44], [52, 104, 50], [74, 118, 52]], forma: 0, ralo: .36, roca: [[70, 80, 64], [124, 130, 104]], nieve: 0, orilla: null, tinta: [140, 176, 136] }, // 26 manglar
+  { a: [96, 142, 62], b: [148, 182, 88], c: [124, 166, 70], arbol: [[60, 104, 46], [84, 126, 52], [104, 140, 60]], forma: 0, ralo: .05, roca: ROCA, nieve: 1, orilla: arena, tinta: [206, 210, 140] }, // 27 pradera florida
+  { a: [58, 40, 66], b: [96, 62, 92], c: [74, 92, 44], arbol: [[74, 36, 74], [100, 48, 86], [48, 60, 36]], forma: 4, ralo: .18, roca: [[52, 38, 60], [112, 84, 116]], nieve: 0, orilla: null, tinta: [172, 126, 160] }, // 28 tierra corrupta
+  { a: [128, 124, 92], b: [172, 166, 130], c: [154, 104, 72], arbol: [[84, 96, 66], [100, 108, 74], [70, 86, 62]], forma: 1, ralo: .015, roca: ROCA, nieve: 2, orilla: [180, 180, 164], tinta: [208, 204, 180] } // 29 tundra
 ];
-const NZ = Z.length - 1, zona = b => b > NZ ? 1 : b;
+const PETALOS = [[236, 96, 110], [250, 214, 84], [246, 240, 248], [170, 116, 214], [244, 150, 74]];
+/** En invierno los árboles de hoja quedan pelados y toda montaña tiene nieve. */
+const INVIERNO = ZONAS.map((z) => z && { ...z, forma: z.forma === 0 ? 4 : z.forma, arbol: z.forma === 0 ? [[92, 80, 72], [112, 98, 88], [78, 70, 66]] : z.arbol, nieve: 2, orilla: z.orilla && z.orilla.map((v, i) => v * .35 + [226, 233, 240][i] * .65) });
+/** Estilos dibujados sobre papel: el relieve y los árboles los ilustra mundo-arte.js. */
+const PAPEL = ['pergamino', 'tinta', 'acuarela'];
+const NZ = ZONAS.length - 1, zona = b => b > NZ ? 1 : b;
 
 function desenfocar(src, w, h, r) {
   const t = new Float32Array(w * h), o = new Float32Array(w * h), n = 2 * r + 1;
@@ -120,7 +129,8 @@ const CULTIVO = [[196, 176, 84], [128, 150, 62], [214, 192, 106], [148, 118, 70]
 function dibujar(plan, S) {
   semilla = plan.semilla || 1;
   const { cols, filas, relieve, bosque } = plan, bioma = Uint8Array.from(plan.bioma, zona);
-  const W = Math.round(cols * S), H = Math.round(filas * S), N = W * H, q = S / 8, tinta = plan.estilo === 'pergamino';
+  const W = Math.round(cols * S), H = Math.round(filas * S), N = W * H, q = S / 8;
+  const noche = plan.estilo === 'nocturno', helado = plan.estilo === 'invierno', Z = helado ? INVIERNO : ZONAS;
   const mascara = (fn) => Float32Array.from(bioma, (b, n) => b && fn(b, n) ? 1 : 0);
   const tierra = mascara(() => true), lejos = desenfocar(desenfocar(tierra, cols, filas, 6), cols, filas, 6);
   const alza = desenfocar(mascara((b, n) => relieve[n] === 2), cols, filas, 2);
@@ -128,7 +138,7 @@ function dibujar(plan, S) {
   const monte = desenfocar(mascara((b, n) => bosque[n]), cols, filas, 1);
   const frio = desenfocar(mascara((b) => b === 3 || b === 10), cols, filas, 5);
   const calido = desenfocar(mascara((b) => b === 20 || b === 7 || b === 2), cols, filas, 5);
-  const turbio = desenfocar(mascara((b) => b === 13 || b === 9 || b === 4 || b === 6), cols, filas, 4);
+  const turbio = desenfocar(mascara((b) => b === 13 || b === 9 || b === 4 || b === 6 || b === 28), cols, filas, 4);
 
   // Los ruidos lentos se calculan cada media casilla y después se interpolan.
   const rw = cols * 2 + 2, rh = filas * 2 + 2, R = new Float32Array(rw * rh * 5);
@@ -140,7 +150,9 @@ function dibujar(plan, S) {
     R[k + 3] = (fbm(x * .45 + 9, y * .45, 2) - .5) * 3;
     R[k + 4] = fbm(x * .3 + 70, y * .3, 3);
   }
-  let r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0;
+  // donde hay una forma artificial no se retuerce el terreno: así los bordes quedan derechos
+  const RECTO = plan.recto?.length === cols * filas && plan.recto.some((v) => v) ? desenfocar(Float32Array.from(plan.recto), cols, filas, 3).map((v) => Math.min(1, v * 5)) : null;
+  let r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, tal = 1;
   const lento = (x, y) => {
     const X = x * 2, Y = y * 2, i = X | 0, j = Y | 0, u = X - i, v = Y - j, k = (j * rw + i) * 5, d = rw * 5;
     const a = (1 - u) * (1 - v), b = u * (1 - v), c = (1 - u) * v, e = u * v;
@@ -149,6 +161,7 @@ function dibujar(plan, S) {
     r2 = R[k + 2] * a + R[k + 7] * b + R[k + d + 2] * c + R[k + d + 7] * e;
     r3 = R[k + 3] * a + R[k + 8] * b + R[k + d + 3] * c + R[k + d + 8] * e;
     r4 = R[k + 4] * a + R[k + 9] * b + R[k + d + 4] * c + R[k + d + 9] * e;
+    if (RECTO) { tal = 1 - campo(RECTO, cols, filas, x, y); r0 *= tal; r1 *= tal; r2 *= tal; r3 *= tal; }
   };
 
   // 1. qué es agua y qué es tierra
@@ -156,7 +169,7 @@ function dibujar(plan, S) {
   for (let py = 0, n = 0; py < H; py++) for (let px = 0; px < W; px++, n++) {
     const x = px / S, y = py / S; lento(x, y);
     let t = campo(tierra, cols, filas, x + r0, y + r1);
-    if (t > .3 && t < .7) t += (fbm(x * 1.7, y * 1.7) - .5) * .35;
+    if (t > .3 && t < .7) t += (fbm(x * 1.7, y * 1.7) - .5) * .35 * tal;
     if (t <= .5) agua[n] = 1;
   }
   const dist = distancias(agua, W, H);
@@ -197,7 +210,7 @@ function dibujar(plan, S) {
     mr /= peso; mg /= peso; mb /= peso; fuerza = paso(.3, .62, mejor / peso);
   };
 
-  if (tinta) { pergamino(); return { img, W, H }; }
+  if (PAPEL.includes(plan.estilo)) { ({ pergamino, tinta: tintaAntigua, acuarela })[plan.estilo](); return { img, W, H }; }
 
   // 3. color y altura de la tierra
   const alto = new Float32Array(N), color = new Float32Array(N * 3), zonas = new Uint8Array(N);
@@ -228,7 +241,7 @@ function dibujar(plan, S) {
       case 1: case 5: case 18: { const t = ruido(x * 7, y * 5); if (t > .7) { h += .5 * f; const k = (t - .7) * 1.1 * f; tenir(z.a[0] * .8, z.a[1] * .8, z.a[2] * .8, k); } if (dom === 18 && grano > .56) tenir(168, 98, 150, .45 * f); break; }
       case 2: case 20: { const o = x * .55 + y * .95 + m0 * 7 + medio * .5, u = o - Math.floor(o), duna = u < .72 ? u / .72 : (1 - u) / .28; h += duna * (dom === 2 ? 2.7 : 1) * f * (.4 + m0); break; }
       case 3: h += ruido(x * .8 + y * .3, y * .9 - x * .3) * 2.6 * f; break;
-      case 4: { const p = fbm(x * .62 + 20, y * .8, 3), k = paso(.5, .535, p) * f; if (k > 0) { tenir(50 + grano * 34, 86 + grano * 40, 84 + grano * 22, k); h -= k * 1.6; if (k > .6) { sinArbol = true; if (grano > .6) tenir(112, 138, 62, .6); } } break; }
+      case 4: case 26: { const p = fbm(x * .62 + 20, y * .8, 3), k = paso(.5, .535, p) * f; if (k > 0) { tenir(50 + grano * 34, 86 + grano * 40, 84 + grano * 22, k); h -= k * 1.6; if (k > .6) { sinArbol = true; if (grano > .6) tenir(112, 138, 62, .6); } } break; }
       case 6: case 9: case 13: {
         voronoi(x * .5 + grano * .5, y * .5 + medio * .4); const e = V2 - V1, calor = paso(dom === 9 ? .4 : .52, .66, m0 * .6 + medio * .4);
         const grieta = 1 - paso(.02, dom === 9 ? .15 : .1, e);
@@ -253,12 +266,21 @@ function dibujar(plan, S) {
         tenir(c[0] * g, c[1] * g, c[2] * g, .8 * f); h += s * .28 * f; tenir(c[0] * .7, c[1] * .72, c[2] * .6, (s > 0 ? .3 : 0) * f); if (seto > 0) { tenir(62, 88, 42, seto * .85); h += seto * 1.7; }
         break;
       }
+      case 27: { const cx = Math.floor(x * 3.4), cy = Math.floor(y * 3.4), id = hash(cx + 17, cy); if (id > .97 - paso(.35, .7, m0 * .5 + medio * .5) * .5) { const k = 1 - Math.hypot(x * 3.4 - cx - .5, y * 3.4 - cy - .5) / .44; if (k > 0) { const c = PETALOS[(hash(Math.floor(x * .35), Math.floor(y * .35)) * 3 + id * 97 % 1 * 2.99) % 5 | 0]; tenir(c[0], c[1], c[2], Math.min(1, k * 2.4) * .9 * f); h += .4 * f; } } break; }
+      case 28: { // charcos que brillan y venas oscuras
+        voronoi(x * .6 + grano * .6, y * .6 + medio * .5); const vena = (1 - paso(.02, .12, V2 - V1)) * f, charco = paso(.56, .61, fbm(x * .5 + 60, y * .6, 3)) * f; h += (VI - vena * 1.4) * f; tenir(34, 16, 40, vena * .8);
+        if (charco > 0) { const s = .55 + grano * .7; er = 110 * s * charco; eg = 205 * s * charco; eb = 50 * charco; h -= charco * 1.6; sinArbol = true; }
+        break;
+      }
+      case 29: { const nieve = paso(.54, .6, fbm(x * .5 + 12, y * .55, 3)) * f, charca = paso(.64, .67, fbm(x * .7 + 90, y * .8, 3)) * f; tenir(238, 243, 247, nieve * .9); h += nieve * .8; if (charca > 0) { tenir(96, 136, 156, charca); h -= charca; sinArbol = true; } break; }
       case 21: {
         voronoi(x * .8 + 4, y * .8); if (VI > .5) { const k = lim(1 - gema(VX, VY, VI * 9) / (.22 + VI * .3)) * f; if (k > 0) { h += k * 9 * VI; const t = VI > .75; tenir((t ? 186 : 116) * FC, (t ? 136 : 204) * FC, 244 * FC, Math.min(1, k * 6)); const e = k * k * .5; er = (t ? 150 : 50) * e; eg = (t ? 70 : 150) * e; eb = 210 * e; sinArbol = true; } }
         break;
       }
     }
 
+    // manto de nieve: deja ver algo del suelo y respeta la lava
+    if (helado && dom !== 3 && dom !== 10) tenir(226 + grano * 20, 236 + grano * 14, 250, (dom === 9 ? .3 : .78 + .2 * paso(.25, .55, m0 * .6 + medio * .4)) * (er + eg + eb > 12 ? .2 : 1));
     if (lo > .01) { h += lo * fbm(x * .42, y * .42, 3) * 14; tenir(z.roca[1][0], z.roca[1][1], z.roca[1][2], lo * .14); }
     if (al > .01) {
       const k = paso(.02, .7, al), ox = wx * .25 + (grano - .5) * .12, oy = wy * .25 + (medio - .5) * .12;
@@ -292,7 +314,8 @@ function dibujar(plan, S) {
         else if (z.forma === 3) { h += Math.sqrt(1 - (1 - copa) ** 2) * 5.5; const s = ruido(tx * 6 + id * 50, ty * 6); if (s > .72) tenir(248, 236, 214, .8); }
         else if (z.forma === 6) { h += copa * 8; r *= cara * 1.15; v *= cara * 1.15; b *= cara * 1.15; }
         else if (z.forma === 5) h += Math.min(copa * 9, 3.2); else if (z.forma === 2 || z.forma === 4) h += 1.2 + copa * 3; else h += Math.sqrt(copa) * 5 + grano;
-      } else if (bq > .1) { const c = z.arbol[0]; tenir(c[0] * .8, c[1] * .8, c[2] * .8, .45 * bq); }
+        if (helado && z.forma !== 1 && copa > .25 + grano * .35) tenir(236, 242, 248, .6);
+      } else if (bq > .1) { const c = z.arbol[0]; tenir(c[0] * .8, c[1] * .8, c[2] * .8, (helado ? .2 : .45) * bq); }
     }
     // playa: arena seca y una franja húmeda contra el agua
     if (z.orilla && al < .25) { const ancho = .55 + medio * .9, k = 1 - paso(ancho * .6, ancho, d); if (k > 0) { const s = (.9 + grano * .18) * (d < .22 ? .84 : 1); tenir(z.orilla[0] * s, z.orilla[1] * s, z.orilla[2] * s, k); h *= 1 - k * .7; er = eg = eb = 0; } }
@@ -302,8 +325,8 @@ function dibujar(plan, S) {
     if (rio[n] > 0) {
       const k = paso(0, .3, rio[n]), hondo = paso(.2, .9, rio[n]); er = eg = eb = 0;
       if (dom === 9) { er = 255 * k; eg = (80 + 110 * hondo) * k; eb = 25 * k; tenir(60, 30, 24, k); }
-      else if (dom === 10 || dom === 3) tenir(150 - hondo * 40, 196 - hondo * 30, 222 - hondo * 16, k);
-      else if (dom === 13) tenir(54, 50, 84, k); else if (dom === 4) tenir(58, 84, 74, k);
+      else if (helado || dom === 10 || dom === 3) tenir(150 - hondo * 40, 196 - hondo * 30, 222 - hondo * 16, k);
+      else if (dom === 13) tenir(54, 50, 84, k); else if (dom === 28) tenir(92, 128, 52, k); else if (dom === 4) tenir(58, 84, 74, k);
       else tenir(74 - hondo * 30, 140 - hondo * 36, 158 - hondo * 22, k);
       h = h * (1 - k * .55) - k * 1.2;
     }
@@ -318,11 +341,12 @@ function dibujar(plan, S) {
   if (hayBrillo) for (let k = 0; k < 3; k++) brillo[k] = desenfocar(desenfocar(brillo[k], gw, gh, Math.max(1, Math.round(1.5 * q))), gw, gh, Math.max(1, Math.round(1.5 * q)));
 
   // 4. luz, sombras y agua
+  const fondo0 = (x, y) => helado ? fbm(x * .13 + 31, y * .13, 2) : 0;
   const medioAlto = desenfocar(alto, W, H, Math.round(5 * q)), sombraPaso = Math.max(1, 2 * q);
   for (let py = 0, n = 0; py < H; py++) for (let px = 0; px < W; px++, n++) {
     const o = n * 4, x = px / S, y = py / S;
     if (agua[n]) {
-      const d = dist[n] / S, f = campo(lejos, cols, filas, x, y), fr = campo(frio, cols, filas, x, y), ca = campo(calido, cols, filas, x, y), tu = campo(turbio, cols, filas, x, y);
+      const d = dist[n] / S, f = campo(lejos, cols, filas, x, y), fr = Math.max(campo(frio, cols, filas, x, y), helado ? .34 * (1 - paso(.5, 4.5, d + (fondo0(x, y) - .5) * 7)) + .06 : 0), ca = campo(calido, cols, filas, x, y), tu = campo(turbio, cols, filas, x, y);
       const fondo = fbm(x * .11 + 9, y * .11, 3), grano = fbm(x * .9, y * 2.1, 3), dd = d + (fondo - .5) * 2.4;
       const prof = lim(f * 2.2 + (fondo - .5) * .3), bajo = 1 - paso(0, 4.6, dd), orilla = 1 - paso(0, 1.5, d + (grano - .5) * .8);
       r = 17 + prof * 18; v = 44 + prof * 38; b = 76 + prof * 36;
@@ -355,6 +379,11 @@ function dibujar(plan, S) {
       r = color[c] * luz * (.96 + .08 * sol); v = color[c + 1] * luz; b = color[c + 2] * luz * (1.16 - .2 * sol);
       const e = propio[n]; if (e > 0) { r += (img[o] * 1.05 - r) * e; v += (img[o + 1] * 1.05 - v) * e; b += (img[o + 2] - b) * e; }
       else if (rio[n] > .35 && zonas[n] !== 9) { const s = ruido(x * 5, y * 5); if (s > .78) { r += 26; v += 30; b += 30; } }
+    }
+    if (noche) { // luz de luna: todo azul y apagado, salvo lo que brilla solo
+      const l = r * .3 + v * .59 + b * .11, e = 1 - propio[n] * .9; let R1 = l * .31 + r * .15, G1 = l * .38 + v * .2, B1 = l * .52 + b * .22 + 9;
+      if (agua[n]) { const reflejo = Math.max(0, ruido(x * 1.6, y * 6) - .6) * (1 - paso(.02, .2, Math.abs(x / cols - .74 + (ruido(y * .5, 3) - .5) * .06))) * 130; R1 += reflejo * .8; G1 += reflejo * .9; B1 += reflejo; }
+      r += (R1 - r) * e; v += (G1 - v) * e; b += (B1 - b) * e;
     }
     if (hayBrillo) {
       const k = Math.floor(py / H * (gh - 1)) * gw + Math.floor(px / W * (gw - 1));
@@ -400,6 +429,53 @@ function dibujar(plan, S) {
       const m = Math.min(x, y, cols - x, filas - y) + (mancha - .5) * 9, quemado = 1 - paso(-1, 9, m);
       r = r * papel * (1 - quemado * .22); v = v * papel * (1 - quemado * .32); b = b * papel * (1 - quemado * .42);
       img[o] = r + (54 - r) * k; img[o + 1] = v + (36 - v) * k; img[o + 2] = b + (22 - b) * k; img[o + 3] = 255;
+    }
+  }
+
+  // ───────── Estilo tinta antigua: grabado en negro sobre papel marfil ─────────
+  function tintaAntigua() {
+    const lavado = (z, p) => { mr += (z.tinta[0] * .3 + z.tinta[1] * .59 + z.tinta[2] * .11) * p; }, trama = Math.max(.72, 5 / S);
+    for (let py = 0, n = 0; py < H; py++) for (let px = 0; px < W; px++, n++) {
+      const o = n * 4, x = px / S, y = py / S; lento(x, y);
+      const d = dist[n] / S, mancha = fbm(x * .06 + 3, y * .06, 4), fino = hash(px, py); let luz = .95 + mancha * .09 + (fino - .5) * .035, k = 0;
+      luz -= paso(.6, .72, fbm(x * .2 + 7, y * .2, 4)) * .045;
+      if (agua[n]) { // rayado horizontal que se abre al alejarse de la costa
+        const u = (y + (r4 - .5) * .5) / trama, c = Math.abs(u - Math.floor(u) - .5) * trama * S, cerca = 1 - paso(.6, 6.5, d + (ruido(x * .8, Math.floor(u) * 3.7) - .5) * 5);
+        k = lim(1.25 * Math.max(1, q) - c) * cerca * .72;
+      } else {
+        mezclarZonas(x + r0 + r2, y + r1 + r3, lavado); luz *= .8 + .2 * lim((mr - 105) / 90); luz -= campo(alza, cols, filas, x + r0, y + r1) * .05;
+        if (Math.abs(d - .5) < .06) k = .4; // segunda línea, hacia adentro
+        if (rio[n] > 0) { if (rio[n] * S * .4 < 1.15 * q) k = .82; else luz = .99; }
+      }
+      if (d < .19) k = .96;
+      const m = Math.min(x, y, cols - x, filas - y) + (mancha - .5) * 9, viejo = 1 - paso(-1, 8, m);
+      const r = 246 * luz * (1 - viejo * .12), v = 238 * luz * (1 - viejo * .16), b = 218 * luz * (1 - viejo * .24);
+      img[o] = r + (28 - r) * k; img[o + 1] = v + (22 - v) * k; img[o + 2] = b + (20 - b) * k; img[o + 3] = 255;
+    }
+  }
+
+  // ───────── Estilo acuarela: pigmento transparente sobre papel blanco ─────────
+  function acuarela() {
+    const pigmento = (z, p) => { mr += (z.tinta[0] + z.b[0]) * .5 * p; mg += (z.tinta[1] + z.b[1]) * .5 * p; mb += (z.tinta[2] + z.b[2]) * .5 * p; };
+    for (let py = 0, n = 0; py < H; py++) for (let px = 0; px < W; px++, n++) {
+      const o = n * 4, x = px / S, y = py / S; lento(x, y);
+      const d = dist[n] / S, mancha = fbm(x * .09 + 3, y * .09, 4), flor = fbm(x * .22 + 50, y * .22, 3), fino = hash(px, py), grano = ruido(x * 5.5, y * 5.5) * .6 + fino * .4;
+      let R2, G2, B2, p; // color del pigmento y cuánta carga tiene
+      const filo = 1 - paso(.05, .6, Math.abs(d - .3)); // el pigmento se junta en el borde de la pincelada
+      if (agua[n]) {
+        const t = 1 - paso(0, 11, d + (mancha - .5) * 9); R2 = 74 + 34 * t; G2 = 142 + 40 * t; B2 = 186 + 8 * t;
+        p = .3 + .36 * t + (flor - .5) * .75 + filo * .24;
+      } else {
+        mezclarZonas(x + r0 + r2, y + r1 + r3, pigmento); const l = (mr + mg + mb) / 3; R2 = lim(l + (mr - l) * 1.3, 0, 255); G2 = lim(l + (mg - l) * 1.3, 0, 255); B2 = lim(l + (mb - l) * 1.3, 0, 255);
+        p = .74 + (flor - .5) * .9 + (mancha - .5) * .5 + filo * .22 + (1 - fuerza) * .14;
+        const al = campo(alza, cols, filas, x + r0, y + r1) * .42; R2 += (126 - R2) * al; G2 += (118 - G2) * al; B2 += (158 - B2) * al;
+        if (rio[n] > 0) { const a = paso(0, .3, rio[n]), lava = dom === 9; R2 += ((lava ? 226 : 74) - R2) * a; G2 += ((lava ? 96 : 146) - G2) * a; B2 += ((lava ? 48 : 192) - B2) * a; p += (.85 - p) * a; }
+      }
+      p = lim(p + (grano - .5) * .13, .06, 1.12);
+      p *= paso(.03, .16, d); // entre la tierra y el mar queda papel sin pintar
+      p *= paso(1.5, 7, Math.min(x, y, cols - x, filas - y) + (flor - .5) * 9); // y el borde de la hoja también
+      const papel = .985 + (grano - .5) * .03;
+      img[o] = (253 + (R2 - 253) * p) * papel; img[o + 1] = (251 + (G2 - 251) * p) * papel; img[o + 2] = (245 + (B2 - 245) * p) * papel; img[o + 3] = 255;
     }
   }
 }

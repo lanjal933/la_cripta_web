@@ -4,6 +4,8 @@
 const $ = (id) => document.getElementById(id);
 const lienzo = $('lienzo'), ctx = lienzo.getContext('2d');
 const PX_VISTA = 40, CLAVE = 'cripta-editor-mapas';
+const LADO_MIN = 8, LADO_MAX = 120, CASILLAS_MAX = 7500; // más grande que esto el dibujo tarda demasiado
+const PIXELES_VISTA = 3.1e6; // tope del dibujo de trabajo: los planos grandes se ven con menos detalle y se afinan al acercarse
 
 const HERRAMIENTAS = [
   ['sala', 'Sala', 'Arrastrá para abrir una sala o un pasillo.'],
@@ -14,7 +16,7 @@ const HERRAMIENTAS = [
   ['puerta', 'Puerta', 'Tocá una línea: puerta → secreta → reja → nada.'],
   ['terreno', 'Terreno', 'Pintá agua, lava, veneno, barro y más sobre el piso.'],
   ['objeto', 'Objetos', 'Elegí un objeto y tocá el mapa. R gira antes de ponerlo.'],
-  ['elegir', 'Elegir', 'Tocá un objeto para moverlo, girarlo o borrarlo.'],
+  ['elegir', 'Elegir', 'Tocá un objeto para moverlo, girarlo, duplicarlo o borrarlo. Las flechas lo corren media casilla.'],
   ['nota', 'Nota', 'Tocá para dejar una nota numerada que solo ve el DM.'],
   ['mano', 'Mover', 'Arrastrá para mover la vista. Con la rueda hacés zoom.']
 ];
@@ -29,7 +31,7 @@ const dentroMapa = (i, j) => i >= 0 && j >= 0 && i < plan.cols && j < plan.filas
 function leer(texto) {
   const p = JSON.parse(texto);
   const n = p.cols * p.filas;
-  if (p.v !== 1 || !(p.cols >= 5 && p.cols <= 60) || !(p.filas >= 5 && p.filas <= 60) || p.grilla.length !== n || p.terreno.length !== n) throw new Error('No es un plano de este editor.');
+  if (p.v !== 1 || !(p.cols >= 5 && p.cols <= LADO_MAX) || !(p.filas >= 5 && p.filas <= LADO_MAX) || n > CASILLAS_MAX || p.grilla.length !== n || p.terreno.length !== n) throw new Error('No es un plano de este editor.');
   for (const c of ['tabiques', 'puertas', 'objetos', 'notas']) if (!Array.isArray(p[c])) throw new Error('El plano está incompleto.');
   if (!Array.isArray(p.piso) || p.piso.length !== n) p.piso = new Array(n).fill(0); // planos de antes de los materiales
   return p;
@@ -41,49 +43,100 @@ function recordar() {
 }
 function cambiado() {
   try { localStorage.setItem(CLAVE, JSON.stringify(plan)); } catch { /* sin almacenamiento: se sigue igual */ }
-  pintar(); pedir(); listarNotas();
+  soltarLupa(); pintar(); pedir(); listarNotas();
 }
 function viajar(de, a) {
   if (!de.length) return;
   a.push(JSON.stringify(plan));
+  const { cols, filas } = plan;
   plan = JSON.parse(de.pop());
-  elegido = null; sincronizar(); cambiado();
+  elegido = null; $('aviso').hidden = true; sincronizar(); if (cols !== plan.cols || filas !== plan.filas) encuadrar(); cambiado();
 }
 
 // ───────── Motor (en otro hilo, para que el editor no se trabe) ─────────
-const motor = new Worker('motor.js');
-const esperas = new Map();
-let serie = 0;
-motor.onmessage = ({ data }) => { esperas.get(data.id)?.(data); esperas.delete(data.id); };
-motor.onerror = (e) => { $('estado').textContent = 'El motor falló: ' + e.message; };
-const alMotor = (msj) => new Promise((ok) => { msj.id = ++serie; esperas.set(msj.id, ok); motor.postMessage(msj); });
+/** Un hilo de dibujo: pedir(mensaje) → respuesta. */
+function taller() {
+  const w = new Worker('motor.js'), esperas = new Map(); let serie = 0;
+  w.onmessage = ({ data }) => { esperas.get(data.id)?.[0](data); esperas.delete(data.id); };
+  w.onerror = (e) => { e.preventDefault(); for (const [, mal] of esperas.values()) mal(new Error(e.message || 'sin memoria')); esperas.clear(); };
+  return { pedir: (msj) => new Promise((ok, mal) => { msj.id = ++serie; esperas.set(msj.id, [ok, mal]); w.postMessage(msj); }), cerrar: () => w.terminate() };
+}
+const motor = taller();
 
 let vista = { antorchas: true, dm: true, cuad: true };
-let base = null, hecho = null, pendiente = false, ocupado = false;
+let base = null, hecho = null, pendiente = false, ocupado = false; // hecho: el plano tal como está dibujado en `base`
+const copiar = (p) => JSON.parse(JSON.stringify(p));
+const pxVista = (p) => Math.min(PX_VISTA, Math.floor(Math.sqrt(PIXELES_VISTA / (p.cols * p.filas))));
 
-/** Imagen completa del plano (con paredes finas y puertas encima si es pergamino). */
-async function render(p, px, op) {
-  const r = await alMotor({ plan: p, op: { px, ...op } });
+/** Imagen del plano, entera o solo la zona [x, y, ancho, alto] (con paredes finas y puertas encima si es pergamino). */
+async function render(p, px, op, quien = motor) {
+  const r = await quien.pedir({ plan: p, op: { px, ...op } });
   const c = document.createElement('canvas'); c.width = r.W; c.height = r.H;
   const g = c.getContext('2d');
   g.putImageData(new ImageData(r.img, r.W, r.H), 0, 0);
-  if (p.estilo === 'tinta') simbolos(g, p, px, op.dm);
+  if (p.estilo === 'tinta') { const [x, y] = op.zona || [0, 0]; g.translate(-x * px, -y * px); simbolos(g, p, px, op.dm); g.setTransform(1, 0, 0, 1, 0, 0); }
   return { lienzo: c, ms: r.ms };
+}
+/** Agranda una zona `m` casillas para cada lado, sin salirse del plano. */
+function agrandar([x, y, w, h], m, p) {
+  const a = Math.max(0, x - m), b = Math.max(0, y - m); return [a, b, Math.min(p.cols, x + w + m) - a, Math.min(p.filas, y + h + m) - b];
+}
+const ALCANCE = 8; // casillas: hasta dónde llegan una antorcha y su sombra
+/** Zona que cambió entre dos planos del mismo tamaño y estilo. null = hay que dibujar todo. */
+function diferencia(a, b) {
+  if (!a || a.cols !== b.cols || a.filas !== b.filas || a.estilo !== b.estilo || a.semilla !== b.semilla) return null;
+  let x1 = 1e9, y1 = 1e9, x2 = -1, y2 = -1; const suma = (x, y) => { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x); y2 = Math.max(y2, y); };
+  for (let n = 0; n < b.grilla.length; n++) if (a.grilla[n] !== b.grilla[n] || a.terreno[n] !== b.terreno[n] || a.piso[n] !== b.piso[n]) suma(n % b.cols, n / b.cols | 0);
+  for (const k of ['tabiques', 'puertas', 'objetos']) {
+    const A = new Set(a[k].map((o) => JSON.stringify(o))), B = new Set(b[k].map((o) => JSON.stringify(o)));
+    for (const t of A) if (!B.has(t)) { const o = JSON.parse(t); suma(o.x, o.y); }
+    for (const t of B) if (!A.has(t)) { const o = JSON.parse(t); suma(o.x, o.y); }
+  }
+  if (x2 < 0) return [0, 0, 0, 0];
+  x1 = Math.floor(x1); y1 = Math.floor(y1); return [x1, y1, Math.floor(x2) - x1 + 1, Math.floor(y2) - y1 + 1];
 }
 async function pedir() {
   pendiente = true;
   if (ocupado) return;
   ocupado = true;
-  while (pendiente) {
-    pendiente = false;
-    $('estado').textContent = 'Dibujando…';
-    const p = JSON.parse(JSON.stringify(plan));
-    const r = await render(p, PX_VISTA, { antorchas: vista.antorchas, dm: vista.dm });
-    base = r.lienzo; hecho = p;
-    $('estado').textContent = `${plan.cols} × ${plan.filas} · dibujado en ${(r.ms / 1000).toFixed(1)} s`;
-    pintar();
-  }
-  ocupado = false;
+  try {
+    while (pendiente) {
+      pendiente = false;
+      const p = copiar(plan), px = pxVista(p), como = { antorchas: vista.antorchas, dm: vista.dm }, igual = base && base.como === JSON.stringify([como, px]);
+      // en planos grandes se vuelve a dibujar solo el pedazo que cambió
+      let zona = igual && p.cols * p.filas > 1000 ? diferencia(hecho, p) : null;
+      if (zona && !zona[2]) { hecho = p; continue; }
+      const pegar = zona && agrandar(zona, ALCANCE, p), dibujo = zona && agrandar(zona, ALCANCE * 2, p);
+      if (zona && dibujo[2] * dibujo[3] > p.cols * p.filas * .7) zona = null;
+      $('estado').textContent = 'Dibujando…';
+      const r = await render(p, px, zona ? { ...como, zona: dibujo } : como);
+      if (zona) { const [x, y, w, h] = pegar; base.getContext('2d').drawImage(r.lienzo, (x - dibujo[0]) * px, (y - dibujo[1]) * px, w * px, h * px, x * px, y * px, w * px, h * px); } else base = r.lienzo;
+      base.como = JSON.stringify([como, px]); base.px = px; hecho = p; lupa.foto = null;
+      $('estado').textContent = `${plan.cols} × ${plan.filas} · dibujado en ${(r.ms / 1000).toFixed(1)} s`;
+      pintar();
+    }
+  } catch (e) { $('estado').textContent = 'El motor falló: ' + e.message; }
+  ocupado = false; afinar();
+}
+
+// ───────── Lupa: al acercarse, lo que se ve se redibuja con más detalle en otro hilo ─────────
+const lupa = { foto: null, hilo: null, reloj: 0 };
+function soltarLupa() { clearTimeout(lupa.reloj); lupa.foto = null; lupa.hilo?.cerrar(); lupa.hilo = null; }
+function afinar() { clearTimeout(lupa.reloj); lupa.reloj = setTimeout(enfocar, 350); }
+async function enfocar() {
+  if (!base || ocupado || gesto || lupa.hilo) return;
+  const { width, height } = lienzo.getBoundingClientRect(), x = Math.max(0, Math.floor(-cam.x / cam.z)), y = Math.max(0, Math.floor(-cam.y / cam.z));
+  const w = Math.min(plan.cols, Math.ceil((width - cam.x) / cam.z)) - x, h = Math.min(plan.filas, Math.ceil((height - cam.y) / cam.z)) - y; if (w < 1 || h < 1) return;
+  const ve = [x, y, w, h], zona = agrandar(ve, ALCANCE, plan), px = Math.min(80, Math.round(cam.z * (window.devicePixelRatio || 1)), Math.floor(Math.sqrt(3.5e6 / (zona[2] * zona[3])))), f = lupa.foto;
+  if (px < base.px * 1.25 || f && f.px >= px * .8 && f.x <= x && f.y <= y && f.x + f.w >= x + w && f.y + f.h >= y + h) return;
+  const hilo = lupa.hilo = taller();
+  try {
+    const r = await render(copiar(plan), px, { antorchas: vista.antorchas, dm: vista.dm, zona }, hilo);
+    if (lupa.hilo !== hilo) return; // cambió el plano mientras tanto
+    const c = document.createElement('canvas'); c.width = w * px; c.height = h * px; c.getContext('2d').drawImage(r.lienzo, (zona[0] - x) * px, (zona[1] - y) * px);
+    lupa.foto = { lienzo: c, x, y, w, h, px }; pintar();
+  } catch { /* sin memoria para el detalle: queda el dibujo general */ }
+  hilo.cerrar(); if (lupa.hilo === hilo) { lupa.hilo = null; afinar(); }
 }
 
 function simbolos(g, p, P, dm) {
@@ -102,12 +155,12 @@ function simbolos(g, p, P, dm) {
 
 // ───────── Cámara y pintado en pantalla ─────────
 // colores provisorios de lo recién pintado, hasta que el motor lo dibuja
-const COLOR_TERRENO = [null, '#2b5d6c', '#c95213', '#050406', '#5f8a24', '#5a4029', '#a5cfe0', '#465230', '#7a1418', '#6a3fc0'];
-const COLOR_PISO = { losas: '#8f8a84', roca: '#6f6a64', madera: '#7d5533', parquet: '#8a5832', pasto: '#55702f', tierra: '#6d5640', arena: '#c9a972', adoquin: '#7b7672', ladrillo: '#8f5a42', marmol: '#c9c2b8', damero: '#8a847c', alfombra: '#7c1f27', alfombraAzul: '#2b3c74', mosaico: '#8c7a5a', obsidiana: '#332a42', nieve: '#dbe5ef', hielo: '#9fcbe0', basalto: '#3f3638', micelio: '#4f6170', carne: '#6a2c42', metal: '#62666e', paja: '#b6954c', hojas: '#83552a' };
+const COLOR_TERRENO = [null, '#2b5d6c', '#c95213', '#050406', '#5f8a24', '#5a4029', '#a5cfe0', '#465230', '#7a1418', '#6a3fc0', '#e4e8f2', '#1b161c', '#2fb3b0'];
+const COLOR_PISO = { losas: '#8f8a84', roca: '#6f6a64', madera: '#7d5533', parquet: '#8a5832', pasto: '#55702f', tierra: '#6d5640', arena: '#c9a972', adoquin: '#7b7672', ladrillo: '#8f5a42', marmol: '#c9c2b8', damero: '#8a847c', alfombra: '#7c1f27', alfombraAzul: '#2b3c74', mosaico: '#8c7a5a', obsidiana: '#332a42', nieve: '#dbe5ef', hielo: '#9fcbe0', basalto: '#3f3638', micelio: '#4f6170', carne: '#6a2c42', metal: '#62666e', paja: '#b6954c', hojas: '#83552a', granito: '#767a84', cubierta: '#a88558', huesera: '#b5a784', nube: '#e6eaf4', estelar: '#3c3a78', hexagonos: '#8b8782', ceniza: '#6d6866', musgo: '#5f8038', terracota: '#b8693f', petalos: '#dd9cb8' };
 const cam = { x: 0, y: 0, z: 30 }; // z = píxeles de pantalla por casilla
 function encuadrar() {
   const { width: w, height: h } = lienzo.getBoundingClientRect();
-  cam.z = Math.max(6, Math.min(w / (plan.cols + 1), h / (plan.filas + 1)));
+  cam.z = Math.max(2, Math.min(w / (plan.cols + 1), h / (plan.filas + 1)));
   cam.x = (w - plan.cols * cam.z) / 2; cam.y = (h - plan.filas * cam.z) / 2;
 }
 function medir() {
@@ -125,11 +178,13 @@ function pintar() {
   ctx.save(); ctx.translate(cam.x, cam.y); ctx.scale(cam.z, cam.z);
   const px = 1 / cam.z;
   ctx.fillStyle = '#17141a'; ctx.fillRect(0, 0, plan.cols, plan.filas);
-  if (base && hecho && hecho.cols === plan.cols && hecho.filas === plan.filas) {
-    ctx.drawImage(base, 0, 0, plan.cols, plan.filas);
-    // lo que cambió y todavía no se dibujó
+  if (base && hecho) {
+    const igual = hecho.cols === plan.cols && hecho.filas === plan.filas, f = igual && lupa.foto;
+    if (igual) ctx.drawImage(base, 0, 0, plan.cols, plan.filas);
+    if (f) ctx.drawImage(f.lienzo, f.x, f.y, f.w, f.h);
+    // lo que cambió y todavía no se dibujó (todo, si el plano es de otro tamaño)
     plan.grilla.forEach((v, n) => {
-      if (v === hecho.grilla[n] && plan.terreno[n] === hecho.terreno[n] && plan.piso[n] === hecho.piso[n]) return;
+      if (igual ? v === hecho.grilla[n] && plan.terreno[n] === hecho.terreno[n] && plan.piso[n] === hecho.piso[n] : !v) return;
       ctx.fillStyle = !v ? '#17141a' : COLOR_TERRENO[plan.terreno[n]] || COLOR_PISO[pisos.find((p) => p.n === plan.piso[n])?.id] || (v === 2 ? '#6d5a46' : '#77726c');
       ctx.fillRect(n % plan.cols, n / plan.cols | 0, 1, 1);
     });
@@ -249,6 +304,7 @@ function objetoEn(p) {
   }
   return null;
 }
+const PASOS = { arrowleft: [-.5, 0], arrowright: [.5, 0], arrowup: [0, -.5], arrowdown: [0, .5] };
 function accion(a) {
   if (!elegido) return;
   recordar();
@@ -256,6 +312,8 @@ function accion(a) {
   if (a === 'mas') elegido.esc = Math.min(2.5, +((elegido.esc || 1) + .2).toFixed(1));
   if (a === 'menos') elegido.esc = Math.max(.4, +((elegido.esc || 1) - .2).toFixed(1));
   if (a === 'oculto') elegido.oculto = !elegido.oculto;
+  if (a === 'duplicar') { const o = { ...elegido, x: Math.min(plan.cols - .5, elegido.x + 1) }; plan.objetos.push(o); elegir(o); }
+  if (a in PASOS) { const [x, y] = PASOS[a]; elegido.x = Math.max(0, Math.min(plan.cols, elegido.x + x)); elegido.y = Math.max(0, Math.min(plan.filas, elegido.y + y)); }
   if (a === 'borrar') { plan.objetos.splice(plan.objetos.indexOf(elegido), 1); elegir(null); }
   cambiado();
 }
@@ -316,7 +374,7 @@ lienzo.addEventListener('pointermove', (e) => {
 });
 function soltar(e) {
   dedos.delete(e.pointerId);
-  const g = gesto; gesto = null;
+  const g = gesto; gesto = null; if (g?.mover || g?.pinza) afinar();
   if (!g || e.type === 'pointercancel') { pintar(); return; }
   if (g.rect) {
     const r = rectangulo(g.rect, aMapa(e));
@@ -330,271 +388,34 @@ lienzo.addEventListener('pointerup', soltar);
 lienzo.addEventListener('pointercancel', soltar);
 lienzo.addEventListener('pointerleave', () => { if (!gesto) { puntero = null; pintar(); } });
 function zoom(f, cx, cy) {
-  const r = lienzo.getBoundingClientRect(), z = Math.max(6, Math.min(140, cam.z * f)), k = z / cam.z;
+  const r = lienzo.getBoundingClientRect(), z = Math.max(2, Math.min(140, cam.z * f)), k = z / cam.z;
   cam.x = cx - r.left - (cx - r.left - cam.x) * k; cam.y = cy - r.top - (cy - r.top - cam.y) * k; cam.z = z;
-  pintar();
+  pintar(); afinar();
 }
 lienzo.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
 
 let espacio = false;
 addEventListener('keyup', (e) => { if (e.code === 'Space') espacio = false; });
 addEventListener('keydown', (e) => {
-  if (e.target.matches('input, select')) return;
+  if (e.target.matches('input, select, textarea')) return;
   const t = e.key.toLowerCase();
   if (e.code === 'Space') { espacio = true; e.preventDefault(); }
   else if ((e.ctrlKey || e.metaKey) && t === 'z') { e.preventDefault(); e.shiftKey ? viajar(futuro, pasado) : viajar(pasado, futuro); }
   else if ((e.ctrlKey || e.metaKey) && t === 'y') { e.preventDefault(); viajar(futuro, pasado); }
   else if (t === 'r') { if (herramienta === 'objeto') { giroSello = (giroSello + 45) % 360; pintar(); } else accion('girar'); }
+  else if (t === 'd' && !e.ctrlKey && !e.metaKey) accion('duplicar');
+  else if (t in PASOS && elegido) { e.preventDefault(); accion(t); }
   else if (t === '+') accion('mas');
   else if (t === '-') accion('menos');
   else if (t === 'delete' || t === 'backspace') accion('borrar');
   else if (t === 'escape') elegir(null);
 });
 
-// ───────── Generador ─────────
-const azar = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const suerte = (p) => Math.random() < p;
-const mezclar = (l) => l.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
-const objeto = (id, x, y, giro = 0, esc = 1) => plan.objetos.push({ id, x, y, giro, esc, oculto: !!catalogo.find((c) => c.id === id)?.oculto });
-const pisoN = (id) => pisos.find((p) => p.id === id)?.n || 0;
-function embaldosar([x, y, w, h], id) { const n = pisoN(id); for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (dentroMapa(i, j)) plan.piso[j * plan.cols + i] = n; }
-function inundar([x, y, w, h], tipo) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (dentroMapa(i, j) && plan.grilla[j * plan.cols + i]) plan.terreno[j * plan.cols + i] = tipo; }
-const esPiso = (i, j) => dentroMapa(i, j) && plan.grilla[j * plan.cols + i] > 0;
-
-/** Cómo se amuebla cada sala: s = { x, y, w, h }, p(objeto, x, y, giro, escala) redondea a media casilla. */
-const RECETAS = {
-  cripta: ['Cripta', (s, p) => { for (let x = s.x + 1.5; x <= s.x + s.w - 1.5; x += 2) p(suerte(.75) ? 'sarcofago' : 'ataud', x, s.y + s.h / 2); p('huesos', s.x + .8, s.y + s.h - .8); p('velas', s.x + s.w - .5, s.y + .5); }],
-  tesoro: ['Tesoro', (s, p) => { p('cofreA', s.x + s.w / 2, s.y + 1); p('tesoro', s.x + s.w / 2 + 1, s.y + 1); p('tesoro', s.x + s.w / 2 - 1, s.y + 1.5); p('jarron', s.x + .5, s.y + .5); p('estatua', s.x + s.w - 1, s.y + s.h - 1); p('placa', s.x + s.w / 2, s.y + 2.5); }],
-  deposito: ['Depósito', (s, p) => { p('barril', s.x + .5, s.y + .5); p('barril', s.x + 1.5, s.y + .5); p('cajones', s.x + s.w - 1, s.y + 1); p('cajon', s.x + .5, s.y + 1.5, 20); p('bolsas', s.x + 1, s.y + s.h - .5); p('barrilA', s.x + s.w - 1, s.y + s.h - .5); }],
-  comedor: ['Comedor', (s, p) => { const x = s.x + s.w / 2, y = s.y + s.h / 2; p('mesa', x, y); for (const a of [-.5, .5]) { p('silla', x + a, y - 1); p('silla', x + a, y + 1, 180); } p('candelabro', s.x + .5, s.y + s.h - .5); }],
-  santuario: ['Santuario', (s, p) => { embaldosar([s.x + (s.w >> 1) - 1, s.y + 1, s.w & 1 ? 3 : 2, s.h - 1], 'alfombra'); p('altar', s.x + s.w / 2, s.y + 1); p('candelabro', s.x + .5, s.y + .5); p('candelabro', s.x + s.w - .5, s.y + .5); }],
-  derrumbe: ['Derrumbe', (s, p) => { p('escombros', s.x + s.w - 1, s.y + 1); p('roca', s.x + s.w - 1, s.y + 1); p('columnaRota', s.x + s.w / 2, s.y + s.h / 2, 45); p('huesos', s.x + 1, s.y + s.h - 1, 90); p('telarana', s.x + .5, s.y + .5); }],
-  biblioteca: ['Biblioteca', (s, p) => { embaldosar([s.x, s.y, s.w, s.h], 'madera'); for (let x = s.x + 1; x <= s.x + s.w - 1; x += 2) p('estante', x, s.y + .25); p('escritorio', s.x + s.w / 2, s.y + s.h - 1.5); p('silla', s.x + s.w / 2, s.y + s.h - .5, 180); p('atril', s.x + .5, s.y + s.h - 1); }],
-  trono: ['Salón del trono', (s, p) => { embaldosar([s.x, s.y, s.w, s.h], 'damero'); embaldosar([s.x + (s.w >> 1) - 1, s.y, s.w & 1 ? 3 : 2, s.h], 'alfombra'); p('trono', s.x + s.w / 2, s.y + 1); p('brasero', s.x + .5, s.y + 1); p('brasero', s.x + s.w - .5, s.y + 1); }],
-  prision: ['Prisión', (s, p) => { for (let x = s.x + 1; x <= s.x + s.w - 1; x += 1.5) p('reja', x, s.y + 1); p('cadenas', s.x + s.w - 1, s.y + s.h - .5, 180); p('potro', s.x + 1, s.y + s.h - 1.5, 90); p('sangre', s.x + s.w / 2, s.y + s.h / 2); }],
-  armeria: ['Armería', (s, p) => { p('armero', s.x + 1, s.y + .5); p('maniqui', s.x + s.w - .5, s.y + .5); p('maniqui', s.x + s.w - 1.5, s.y + .5); p('yunque', s.x + s.w / 2, s.y + s.h / 2); p('cajon', s.x + .5, s.y + s.h - .5); }],
-  forja: ['Fragua', (s, p) => { p('forja', s.x + s.w / 2, s.y + 1); p('yunque', s.x + s.w / 2, s.y + 2.5); p('carbon', s.x + .5, s.y + .5); p('armero', s.x + 1, s.y + s.h - .5); p('barril', s.x + s.w - .5, s.y + s.h - .5); }],
-  laboratorio: ['Laboratorio', (s, p) => { p('alquimia', s.x + 1.5, s.y + .5); p('caldero', s.x + s.w / 2, s.y + s.h / 2); p('estante', s.x + s.w - 1, s.y + .25); p('baba', s.x + s.w - 1, s.y + s.h - 1); }],
-  ritual: ['Ritual', (s, p) => { const x = s.x + s.w / 2, y = s.y + s.h / 2; p('circulo', x, y); for (const [a, b] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) p('velas', x + a, y + b, 0, .8); p('gargola', s.x + 1, s.y + .5); }],
-  fuente: ['Fuente', (s, p) => { embaldosar([s.x, s.y, s.w, s.h], 'marmol'); p('fuente', s.x + s.w / 2, s.y + s.h / 2); p('banco', s.x + 1, s.y + .5); p('banco', s.x + s.w - 1, s.y + .5); }],
-  estanque: ['Estanque', (s, p) => { inundar([s.x + 1, s.y + 1, s.w - 2, s.h - 2], 1); p('nenufares', s.x + s.w / 2, s.y + s.h / 2); p('estatua', s.x + .5, s.y + .5); }],
-  foso: ['Foso', (s, p) => { const y = s.y + (s.h >> 1) - 1; inundar([s.x, y, s.w, 2], plan.estilo === 'volcan' ? 2 : 3); p('puente', s.x + s.w / 2, y + 1); }],
-  lava: ['Pozo de lava', (s, p) => { inundar([s.x + 1, s.y + 1, s.w - 2, s.h - 3], 2); p('obelisco', s.x + .5, s.y + .5); p('cadenas', s.x + s.w - 1, s.y + s.h - .5); }],
-  dormitorio: ['Dormitorio', (s, p) => { embaldosar([s.x, s.y, s.w, s.h], 'madera'); for (let x = s.x + 1; x <= s.x + s.w - 1; x += 2) p('cama', x, s.y + 1); p('cofre', s.x + .5, s.y + s.h - .5); p('alfombraA', s.x + s.w / 2, s.y + s.h - 1, 90, .5); }],
-  nido: ['Nido', (s, p) => { p('nido', s.x + s.w / 2, s.y + s.h / 2); p('telarana', s.x + 1, s.y + 1); p('telarana', s.x + s.w - 1, s.y + s.h - 1); p('huesos', s.x + s.w - 1, s.y + 1); p('huesos', s.x + 1, s.y + s.h - 1, 60); }],
-  profano: ['Altar profano', (s, p) => { p('altarSangre', s.x + s.w / 2, s.y + 1); p('sangre', s.x + s.w / 2, s.y + 2.5); p('ojo', s.x + 1, s.y + s.h - 1); p('tentaculos', s.x + s.w - 1, s.y + s.h - 1, 0, .8); }],
-  portal: ['Portal', (s, p) => { p('portal', s.x + s.w / 2, s.y + s.h / 2); p('obelisco', s.x + .5, s.y + .5); p('obelisco', s.x + s.w - .5, s.y + .5); }],
-  jardin: ['Jardín', (s, p) => { embaldosar([s.x + 1, s.y + 1, s.w - 2, s.h - 2], 'pasto'); p('arbol', s.x + s.w / 2, s.y + s.h / 2, 0, .8); p('flores', s.x + 1.5, s.y + 1.5); p('arbustoF', s.x + s.w - 1.5, s.y + s.h - 1.5); p('enredadera', s.x + 1, s.y + s.h - .5); }],
-  veta: ['Veta', (s, p) => { p('veta', s.x + .5, s.y + .5); p('veta', s.x + s.w - .5, s.y + 1, 60); p('pico', s.x + 1.5, s.y + 1.5); p('carbon', s.x + s.w - 1, s.y + s.h - 1); p('farol', s.x + s.w / 2, s.y + .5); }],
-  campamento: ['Campamento', (s, p) => { p('fogata', s.x + s.w / 2, s.y + s.h / 2); p('bolsa', s.x + 1, s.y + 1.5); p('bolsa', s.x + s.w - 1, s.y + 1.5, 15); p('troncos', s.x + 1, s.y + s.h - .5); }]
-};
-/** estilo: con qué se dibuja · arma: función que reparte las salas · ancho de pasillo, canal y rieles solo para arma 'salas' */
-Object.assign(RECETAS, {
-  observatorio: ['Observatorio', (s, p) => { embaldosar([s.x, s.y, s.w, s.h], 'mosaico'); p('telescopio', s.x + s.w / 2, s.y + 1.5); p('globo', s.x + .7, s.y + s.h - .7); p('lamparaA', s.x + s.w - .6, s.y + .6); p('escritorio', s.x + s.w - 1.5, s.y + s.h - 1); }],
-  aposentos: ['Aposentos', (s, p) => { embaldosar([s.x, s.y, s.w, s.h], 'parquet'); p('camaReal', s.x + s.w / 2, s.y + 1.3); p('piano', s.x + .9, s.y + s.h - 1.1, 90); p('candelabro', s.x + s.w - .5, s.y + .5); p('monedas', s.x + s.w - 1, s.y + s.h - .8); }],
-  verdugo: ['Patíbulo', (s, p) => { p('guillotina', s.x + s.w / 2, s.y + 1.3); p('jaula', s.x + .7, s.y + .7); p('jaula', s.x + s.w - .7, s.y + .7); p('sangre', s.x + s.w / 2, s.y + s.h - 1.2); p('cadenas', s.x + .6, s.y + s.h - .6); }],
-  osario: ['Osario', (s, p) => { for (let x = s.x + 1.2; x <= s.x + s.w - 1.2; x += 2.2) { p('osario', x, s.y + .6); p('velas', x, s.y + s.h - .6); } p('pentagrama', s.x + s.w / 2, s.y + s.h / 2, 0, .8); }],
-  maquinas: ['Sala de máquinas', (s, p) => { embaldosar([s.x, s.y, s.w, s.h], 'metal'); p('engranaje', s.x + 1, s.y + 1); p('engranaje', s.x + 2.3, s.y + 1.4, 20, .7); p('engranaje', s.x + s.w - 1, s.y + s.h - 1, 0, 1.2); p('palanca', s.x + s.w - .6, s.y + .6); p('cajon', s.x + .6, s.y + s.h - .6); }],
-  coloso: ['Sala del coloso', (s, p) => { embaldosar([s.x, s.y, s.w, s.h], 'obsidiana'); p('estatuaG', s.x + s.w / 2, s.y + 1.4); p('pebetero', s.x + .6, s.y + s.h - .6); p('pebetero', s.x + s.w - .6, s.y + s.h - .6); }]
-});
-const TEMAS = [
-  ['vampiro', 'Castillo vampírico', { estilo: 'sombras', arma: 'salas', salas: ['aposentos', 'comedor', 'biblioteca', 'cripta', 'verdugo', 'osario', 'santuario', 'profano'] }],
-  ['palacio', 'Palacio dorado', { estilo: 'oro', arma: 'salas', salas: ['trono', 'aposentos', 'tesoro', 'jardin', 'fuente', 'observatorio', 'comedor', 'coloso'] }],
-  ['sumergido', 'Templo sumergido', { estilo: 'coral', arma: 'salas', salas: ['estanque', 'santuario', 'coloso', 'estanque', 'tesoro', 'portal', 'derrumbe'] }],
-  ['relojero', 'Torre del artífice', { estilo: 'taberna', arma: 'salas', salas: ['maquinas', 'maquinas', 'observatorio', 'laboratorio', 'biblioteca', 'deposito', 'forja'] }],
-  ['libre', 'Mazmorra (estilo elegido)', { arma: 'salas', salas: ['cripta', 'tesoro', 'deposito', 'comedor', 'santuario', 'derrumbe', 'biblioteca', 'armeria', 'prision'] }],
-  ['cripta', 'Cripta', { estilo: 'cripta', arma: 'salas', salas: ['cripta', 'cripta', 'ritual', 'santuario', 'derrumbe', 'nido', 'foso', 'tesoro', 'biblioteca'] }],
-  ['caverna', 'Caverna', { estilo: 'cripta', arma: 'caverna', charco: 1, cosas: ['estalagmita', 'estalagmita', 'roca', 'rocas', 'cristales', 'hongos', 'huesos', 'charco', 'escombros'], luces: ['cristales', 'fogata'] }],
-  ['mina', 'Mina', { estilo: 'mina', arma: 'salas', ancho: 3, rieles: true, salas: ['veta', 'veta', 'deposito', 'campamento', 'forja', 'derrumbe'] }],
-  ['templo', 'Templo', { estilo: 'templo', arma: 'templo' }],
-  ['taberna', 'Taberna', { estilo: 'taberna', arma: 'taberna' }],
-  ['bosque', 'Ruinas en el bosque', { estilo: 'bosque', arma: 'bosque' }],
-  ['selva', 'Templo en la selva', { estilo: 'selva', arma: 'salas', salas: ['jardin', 'estanque', 'derrumbe', 'santuario', 'tesoro', 'nido', 'jardin', 'foso'] }],
-  ['volcan', 'Forja volcánica', { estilo: 'volcan', arma: 'salas', salas: ['forja', 'lava', 'foso', 'armeria', 'prision', 'tesoro', 'lava', 'trono'] }],
-  ['cloaca', 'Alcantarilla', { estilo: 'cloaca', arma: 'salas', ancho: 3, canal: 1, salas: ['laboratorio', 'deposito', 'nido', 'estanque', 'prision'] }],
-  ['hongos', 'Gruta de hongos', { estilo: 'hongos', arma: 'caverna', charco: 9, cosas: ['hongoG', 'hongoG', 'hongos', 'hongosL', 'hongosL', 'helecho', 'estalagmita', 'nido', 'raices'], luces: ['hongosL', 'cristalesR'] }],
-  ['hielo', 'Caverna de hielo', { estilo: 'hielo', arma: 'caverna', charco: 6, cosas: ['roca', 'estalagmita', 'cristales', 'huesos', 'costillar', 'rocas'], luces: ['cristales', 'fogata'] }],
-  ['abismo', 'Santuario abismal', { estilo: 'abismo', arma: 'salas', salas: ['profano', 'ritual', 'portal', 'nido', 'foso', 'prision', 'trono'] }],
-  ['desierto', 'Tumba del desierto', { estilo: 'desierto', arma: 'salas', salas: ['cripta', 'tesoro', 'trono', 'derrumbe', 'foso', 'fuente', 'cripta'] }]
-];
-const redondo = (id, x, y, giro = 0, esc = 1) => objeto(id, Math.round(x * 2) / 2, Math.round(y * 2) / 2, giro, esc);
-const nota = (x, y, texto) => plan.notas.push({ x, y, texto });
-
-const ARMADORES = {
-  salas(t) {
-    const ancho = t.ancho || 1, aire = ancho > 1 ? 3 : 1, salas = [], meta = Math.max(3, Math.round(plan.cols * plan.filas / (ancho > 1 ? 125 : 90)));
-    for (let i = 0; i < 600 && salas.length < meta; i++) {
-      const w = azar(ancho > 1 ? 5 : 4, 8), h = azar(ancho > 1 ? 5 : 4, 6), x = azar(1, plan.cols - w - 1), y = azar(1, plan.filas - h - 1);
-      if (salas.every((s) => x > s.x + s.w + aire || s.x > x + w + aire || y > s.y + s.h + aire || s.y > y + h + aire)) salas.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
-    }
-    for (const s of salas) rellenar([s.x, s.y, s.w, s.h], 1);
-    const deSala = (i, j) => salas.some((s) => i >= s.x && i < s.x + s.w && j >= s.y && j < s.y + s.h);
-    const unidas = [salas[0]], canal = new Set(), via = new Map();
-    for (const s of salas.slice(1)) { // pasillo hasta la sala ya unida más cercana
-      const o = unidas.reduce((a, b) => Math.hypot(b.cx - s.cx, b.cy - s.cy) < Math.hypot(a.cx - s.cx, a.cy - s.cy) ? b : a);
-      let i = s.cx, j = s.cy; const camino = [[i, j]];
-      for (const eje of suerte(.5) ? [0, 1] : [1, 0]) {
-        if (eje === 0) while (i !== o.cx) { i += Math.sign(o.cx - i); camino.push([i, j]); }
-        else while (j !== o.cy) { j += Math.sign(o.cy - j); camino.push([i, j]); }
-      }
-      const m = ancho >> 1;
-      for (const [a, b] of camino) for (let q = -m; q <= m; q++) for (let r = -m; r <= m; r++) { const x = a + r, y = b + q; if (x > 0 && y > 0 && x < plan.cols - 1 && y < plan.filas - 1) plan.grilla[y * plan.cols + x] = 1; }
-      if (ancho === 1) for (let n = 1; n < camino.length; n++) { // puertas donde el pasillo entra a una sala
-        const [a, b] = camino[n - 1], [c, d] = camino[n];
-        if (deSala(a, b) === deSala(c, d)) continue;
-        const puerta = a !== c ? { x: Math.max(a, c), y: b, v: true } : { x: a, y: Math.max(b, d), v: false };
-        const [px, py] = deSala(a, b) ? [c, d] : [a, b];
-        const angosto = puerta.v ? !esPiso(px, py - 1) && !esPiso(px, py + 1) : !esPiso(px - 1, py) && !esPiso(px + 1, py);
-        if (angosto && !plan.puertas.some((q) => misma(q, puerta))) plan.puertas.push({ ...puerta, tipo: suerte(.1) ? 'secreta' : suerte(.08) ? 'reja' : 'normal' });
-      }
-      if (t.canal) for (const [a, b] of camino) if (!deSala(a, b)) canal.add(b * plan.cols + a);
-      if (t.rieles) camino.forEach(([a, b], n) => { // riel recto o en curva según de dónde viene y adónde va
-        const clave = b * plan.cols + a; if (via.has(clave)) return;
-        const ant = camino[n - 1] || [2 * a - camino[n + 1][0], 2 * b - camino[n + 1][1]], sig = camino[n + 1] || [2 * a - ant[0], 2 * b - ant[1]];
-        if (ant[0] === sig[0]) via.set(clave, ['rieles', 0]);
-        else if (ant[1] === sig[1]) via.set(clave, ['rieles', 90]);
-        else { const der = ant[0] > a || sig[0] > a, abajo = ant[1] > b || sig[1] > b; via.set(clave, ['rielesC', der ? abajo ? 0 : 270 : abajo ? 90 : 180]); }
-      });
-      unidas.push(s);
-    }
-    for (const n of canal) plan.terreno[n] = t.canal;
-    for (const [n, [id, giro]] of via) objeto(id, n % plan.cols + .5, (n / plan.cols | 0) + .5, giro);
-    const temas = mezclar(t.salas);
-    salas.forEach((s, n) => {
-      const [nombre, amoblar] = n === 0 ? ['Entrada', (a, p) => p('escalera', a.x + a.w - 1, a.y + 1)] : RECETAS[temas[(n - 1) % temas.length]];
-      amoblar(s, redondo);
-      // antorchas pegadas a la pared de arriba y de abajo
-      const luz = t.rieles ? 'farol' : 'antorcha';
-      objeto(luz, s.x + 1, s.y + .15); objeto(luz, s.x + s.w - 1, s.y + s.h - .15);
-      if (s.w >= 7 && s.h >= 6 && n && ancho === 1) for (const [x, y] of [[1.5, 1.5], [s.w - 1.5, 1.5], [1.5, s.h - 1.5], [s.w - 1.5, s.h - 1.5]]) if (!plan.objetos.some((o) => Math.hypot(o.x - s.x - x, o.y - s.y - y) < 1.2)) redondo('columna', s.x + x, s.y + y);
-      nota(s.x + s.w / 2, s.y + s.h / 2, nombre);
-    });
-    const pasillos = plan.grilla.map((v, n) => [v, n % plan.cols, n / plan.cols | 0]).filter(([v, i, j]) => v && !deSala(i, j));
-    if (ancho === 1) for (const [, i, j] of mezclar(pasillos).slice(0, 1 + plan.cols / 30)) objeto('trampa', i + .5, j + .5);
-    else {
-      const rectos = pasillos.filter(([, i, j]) => (esPiso(i - 1, j) && esPiso(i + 1, j) && !esPiso(i - 2, j) && !esPiso(i + 2, j)) || (esPiso(i, j - 1) && esPiso(i, j + 1) && !esPiso(i, j - 2) && !esPiso(i, j + 2)));
-      let ultimos = [];
-      for (const [, i, j] of mezclar(rectos)) {
-        if (ultimos.length > 8 || ultimos.some(([a, b]) => Math.hypot(a - i, b - j) < 4)) continue;
-        ultimos.push([i, j]);
-        const vertical = esPiso(i, j - 1) && esPiso(i, j + 1) && !esPiso(i - 2, j);
-        if (t.rieles) { objeto('puntal', i + .5, j + .5, vertical ? 0 : 90); if (suerte(.4) && via.get(j * plan.cols + i)?.[0] === 'rieles') objeto('vagoneta', i + .5 + (vertical ? 0 : 1), j + .5 + (vertical ? 1 : 0), vertical ? 0 : 90); }
-        else if (suerte(.5)) objeto('tablones', i + .5, j + .5, vertical ? 90 : 0);
-        else objeto('antorcha', i + .5 + (vertical ? -1.35 : 0), j + .5 + (vertical ? 0 : -1.35));
-      }
-    }
-  },
-
-  caverna(t) {
-    const { cols, filas } = plan; let g = plan.grilla.map((_, n) => { const i = n % cols, j = n / cols | 0; return i < 2 || j < 2 || i > cols - 3 || j > filas - 3 || suerte(.43) ? 0 : 1; });
-    for (let v = 0; v < 5; v++) g = g.map((_, n) => { const i = n % cols, j = n / cols | 0; let s = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += i + a >= 0 && i + a < cols && j + b >= 0 && j + b < filas ? g[(j + b) * cols + i + a] : 0; return i < 1 || j < 1 || i > cols - 2 || j > filas - 2 ? 0 : s >= 5 ? 1 : 0; });
-    // queda la cueva más grande; las demás se unen con un túnel
-    const grupo = new Int32Array(g.length).fill(-1), grupos = [];
-    g.forEach((v, n) => { if (!v || grupo[n] >= 0) return; const l = [n]; grupo[n] = grupos.length; for (const q of l) for (const d of [1, -1, cols, -cols]) if (g[q + d] && grupo[q + d] < 0) { grupo[q + d] = grupos.length; l.push(q + d); } grupos.push(l); });
-    grupos.sort((a, b) => b.length - a.length);
-    if (!grupos.length) grupos.push([(filas >> 1) * cols + (cols >> 1)]);
-    const abierta = [...grupos[0]];
-    for (const l of grupos.slice(1)) {
-      if (l.length < 9) continue;
-      const a = l[azar(0, l.length - 1)], b = abierta.reduce((m, q) => { const d = Math.hypot(q % cols - a % cols, (q / cols | 0) - (a / cols | 0)); return d < m[0] ? [d, q] : m; }, [1e9, 0])[1];
-      let i = a % cols, j = a / cols | 0; const bi = b % cols, bj = b / cols | 0;
-      while (i !== bi || j !== bj) { if (i !== bi && (j === bj || suerte(.5))) i += Math.sign(bi - i); else j += Math.sign(bj - j); abierta.push(j * cols + i); if (i + 1 < cols - 1) abierta.push(j * cols + i + 1); }
-      abierta.push(...l);
-    }
-    for (const n of abierta) plan.grilla[n] = 2;
-    const lejos = (i, j) => { let r = 0; while (r < 4) { for (let b = -r - 1; b <= r + 1; b++) for (let a = -r - 1; a <= r + 1; a++) if (!esPiso(i + a, j + b)) return r; r++; } return r; };
-    const libres = mezclar([...new Set(abierta)].map((n) => [n % cols, n / cols | 0, 0])).map(([i, j]) => [i, j, lejos(i, j)]);
-    for (const [ci, cj] of [...libres].sort((a, b) => b[2] - a[2]).slice(0, 1)) for (const [i, j] of libres) if (Math.hypot((i - ci) / 1.5, j - cj) < 2.2 + Math.sin(i * 2.1 + j) * .7) plan.terreno[j * cols + i] = t.charco;
-    const usados = [], cabe = (i, j, d) => !plan.terreno[j * cols + i] && usados.every(([a, b]) => Math.hypot(a - i, b - j) > d);
-    const lugar = (id, minimo, d, esc = 1) => { const q = libres.find(([i, j, l]) => l >= minimo && cabe(i, j, d)); if (!q) return null; usados.push(q); objeto(id, q[0] + .5, q[1] + .5, azar(0, 7) * 45, esc); return q; };
-    const entrada = lugar('escalera', 1, 3); if (entrada) { plan.objetos.at(-1).giro = 0; nota(entrada[0] + 1.5, entrada[1] + .5, 'Entrada'); }
-    for (let n = 0; n < cols * filas / 75; n++) { const q = lugar(t.luces[n % t.luces.length === 1 && n > 2 ? 0 : n % t.luces.length], 1, 4); if (q && n === 1) nota(q[0] + 1.5, q[1] + .5, 'Campamento abandonado'); }
-    const cofre = lugar('cofre', 0, 4); if (cofre) nota(cofre[0] + 1.5, cofre[1] + .5, 'Botín escondido');
-    for (let n = 0; n < cols * filas / 20; n++) { const id = t.cosas[azar(0, t.cosas.length - 1)], r = Math.max(...catalogo.find((c) => c.id === id).r); lugar(id, r > .9 ? 1 : 0, r > .9 ? 2.5 : 1.5, id === 'costillar' ? 1 : azar(7, 11) / 10); }
-  },
-
-  templo() {
-    const cx = plan.cols >> 1, nw = plan.cols >= 28 ? 10 : 8, x0 = cx - nw / 2, y0 = plan.filas >= 20 ? 5 : 3, y1 = plan.filas - 4, h = y1 - y0;
-    rellenar([x0, y0, nw, h], 1); rellenar([x0 + 1, y0 - 2, nw - 2, 2], 1); rellenar([cx - 2, y1 + 1, 4, 2], 1); rellenar([cx - 1, y1, 2, 1], 1);
-    embaldosar([x0, y0 - 2, nw, h + 2], 'marmol'); embaldosar([cx - 1, y0 + 1, 2, h + 2], 'alfombra');
-    for (const x of [cx - 1, cx]) plan.puertas.push({ x, y: y1, v: false, tipo: 'normal' });
-    redondo('altar', cx, y0 - 1); redondo('candelabro', cx - 2, y0 - 1); redondo('candelabro', cx + 2, y0 - 1);
-    nota(cx, y0 + .5, 'Altar mayor'); nota(cx, y1 + 2, 'Atrio'); redondo('escalera', cx - 1.5, y1 + 2, 0, .8);
-    for (let y = y0 + 1.5, n = 0; y < y1 - .5; y += 3, n++) for (const l of [-1, 1]) { redondo(n % 2 ? 'estatua' : 'columna', cx + l * (nw / 2 - 1), y); objeto('antorcha', cx + l * (nw / 2 - .15), y + 1.5); }
-    for (let y = y0 + 3; y < y1 - 1; y += 1.5) for (const l of [-1, 1]) objeto('banco', cx + l * 2.25, y, 0, .9);
-    const cw = Math.min(7, x0 - 3), capillas = mezclar(['cripta', 'biblioteca', 'fuente', 'dormitorio', 'tesoro', 'ritual', 'estanque', 'comedor', 'armeria', 'deposito']);
-    if (cw >= 4) for (let y = y0, n = 0; y + 4 <= y1 + 1; y += 5) for (const l of [-1, 1]) {
-      const s = { x: l < 0 ? x0 - 1 - cw : x0 + nw + 1, y, w: cw, h: 4 }, paso = l < 0 ? x0 - 1 : x0 + nw, [nombre, amoblar] = RECETAS[capillas[n++ % capillas.length]];
-      rellenar([s.x, s.y, s.w, s.h], 1); rellenar([paso, y + 1, 1, 1], 1);
-      plan.puertas.push({ x: l < 0 ? x0 : x0 + nw, y: y + 1, v: true, tipo: suerte(.12) ? 'secreta' : 'normal' });
-      plan.objetos = plan.objetos.filter((o) => !(o.id === 'antorcha' && Math.abs(o.x - (l < 0 ? x0 : x0 + nw)) < .5 && Math.abs(o.y - y - 1.5) < .8));
-      amoblar(s, redondo); objeto('antorcha', s.x + 1, s.y + .15); objeto('antorcha', s.x + s.w - 1, s.y + 3.85); nota(s.x + s.w / 2, s.y + 2, nombre);
-    }
-  },
-
-  taberna() {
-    const w = Math.min(26, plan.cols - 4), h = Math.min(18, plan.filas - 4), x = plan.cols - w >> 1, y = plan.filas - h >> 1, sx = x + Math.round(w * .6), dw = x + w - sx;
-    rellenar([x, y, w, h], 1);
-    const lineaV = (X, a, b) => { for (let j = a; j < b; j++) plan.tabiques.push({ x: X, y: j, v: true }); }, lineaH = (Y, a, b) => { for (let i = a; i < b; i++) plan.tabiques.push({ x: i, y: Y, v: false }); };
-    const puerta = (X, Y, v, tipo = 'normal') => { const a = { x: X, y: Y, v }; plan.tabiques = plan.tabiques.filter((q) => !misma(q, a)); plan.puertas.push({ ...a, tipo }); };
-    lineaV(sx, y, y + h);
-    const tramos = h >= 14 ? 4 : 3, alto = Math.floor(h / tramos), cuartos = [['Cocina', 'cocina'], ['Despensa', 'despensa'], ['Habitación', 'cuarto'], ['Habitación', 'cuarto']];
-    for (let n = 0; n < tramos; n++) {
-      const a = y + n * alto, b = n === tramos - 1 ? y + h : a + alto, alt = b - a, der = x + w; if (n) lineaH(a, sx, der);
-      const [nombre, tipo] = cuartos[n]; puerta(sx, a + (alt >> 1), true); nota(sx + dw / 2, a + alt / 2 + .5, nombre);
-      if (tipo === 'cocina') { embaldosar([sx, a, dw, alt], 'ladrillo'); redondo('cocina', sx + 2, a + .5); redondo('mesa', sx + dw / 2 + 1, a + alt - 1); redondo('barril', der - .5, a + .5); redondo('bolsas', der - 1, a + 1.5); }
-      if (tipo === 'despensa') { embaldosar([sx, a, dw, alt], 'adoquin'); redondo('cajones', der - 1, a + 1); for (let i = 0; i < 3; i++) redondo('barrilA', sx + 1.5 + i * 1.5, a + .5, 90); redondo('jarron', der - .5, a + alt - .5); objeto('farol', sx + 1, a + alt - .5); plan.objetos.push({ id: 'cofre', x: der - 2, y: a + alt - .5, giro: 180, esc: 1, oculto: true }); }
-      if (tipo === 'cuarto') { redondo(n === 2 ? 'camaDoble' : 'cama', der - 1, a + 1.2); redondo('alfombraA', sx + dw / 2, a + alt / 2, 90, .6); redondo('armario', sx + 1.5, a + .35); redondo('cofre', der - .5, a + alt - .5, 180); objeto('velas', sx + .5, a + alt - .5); }
-    }
-    const ex = x + Math.round(w * .3); puerta(ex, y + h, false); puerta(ex + 1, y + h, false); nota(ex + 1, y + h - 1, 'Entrada');
-    redondo('barra', x + w * .3, y + 2.5); redondo('estante', x + w * .3 - 1, y + .25); redondo('estante', x + w * .3 + 1, y + .25); redondo('barrilA', x + 1, y + .5, 90); redondo('barrilA', x + 2, y + .5, 90); nota(x + w * .3, y + 1.3, 'Barra');
-    for (let i = -1; i <= 1; i++) redondo('banqueta', x + w * .3 + i, y + 3.5);
-    objeto('chimenea', x + .45, y + h / 2, 270); redondo('piel', x + 2, y + h / 2, 90);
-    const hx = sx - x; let n = 0;
-    for (let b = y + 5.5; b <= y + h - 2.5; b += 3) for (let a = x + 4; a <= x + hx - 1.5; a += 3.5) {
-      if (Math.abs(b - y - h / 2) < 1 && a < x + 4) continue;
-      if (n++ % 4 === 2 && a + 1.5 < x + hx - 1) { redondo('mesa', a, b); for (const q of [-.5, .5]) { redondo('silla', a + q, b - 1); redondo('silla', a + q, b + 1, 180); } }
-      else { redondo('mesaRedonda', a, b); for (const g of mezclar([0, 90, 180, 270]).slice(0, 3)) redondo('banqueta', a + Math.cos(g / 57.3), b + Math.sin(g / 57.3)); }
-    }
-    for (const [a, b] of [[x + .15, y + 4], [x + .15, y + h - 2], [sx - .25, y + 4.5], [sx - .25, y + h - 2.5]]) objeto('antorcha', a, b);
-    objeto('candelabro', x + hx / 2, y + h / 2 + .5);
-  },
-
-  bosque() {
-    const { cols, filas } = plan, cx = cols / 2, cy = filas / 2, f = [Math.random() * 6, Math.random() * 6, Math.random() * 6];
-    const sendero = (i) => cy + Math.sin(i * .22 + f[0]) * filas * .14, arroyo = (j) => cols * .68 + Math.sin(j * .35 + f[1]) * 2;
-    for (let j = 0; j < filas; j++) for (let i = 0; i < cols; i++) {
-      const a = Math.atan2((j - cy) / filas, (i - cx) / cols), r = Math.hypot((i + .5 - cx) / cols, (j + .5 - cy) / filas) * 2, borde = .8 + Math.sin(a * 3 + f[0]) * .08 + Math.sin(a * 5 + f[1]) * .07;
-      const n = j * cols + i, camino = Math.abs(j + .5 - sendero(i)) < 1.1, agua = Math.abs(i + .5 - arroyo(j)) < 1.1;
-      if (r < borde || Math.abs(j + .5 - sendero(i)) < 1.6 || Math.abs(i + .5 - arroyo(j)) < 1.6) plan.grilla[n] = 2;
-      if (camino) plan.piso[n] = pisoN('tierra');
-      if (agua && plan.grilla[n]) plan.terreno[n] = 1;
-    }
-    const bi = Math.round(arroyo(Math.round(sendero(cols * .68)))), bj = sendero(bi); redondo('puente', bi, bj, 90); nota(bi, bj - 1.5, 'Puente');
-    // ruina de piedra, con paredes a medio caer
-    const rw = azar(6, 8), rh = azar(5, 6), rx = Math.round(cols * .2), ry = Math.max(2, Math.round(Math.min(sendero(rx), sendero(rx + rw)) - rh - 2));
-    for (let j = ry; j < ry + rh; j++) for (let i = rx; i < rx + rw; i++) { plan.grilla[j * cols + i] = 2; plan.terreno[j * cols + i] = 0; if (suerte(.9)) plan.piso[j * cols + i] = pisoN('losas'); }
-    for (let i = rx; i < rx + rw; i++) { if (suerte(.8)) plan.tabiques.push({ x: i, y: ry, v: false }); if (suerte(.5) && i !== rx + (rw >> 1)) plan.tabiques.push({ x: i, y: ry + rh, v: false }); }
-    for (let j = ry; j < ry + rh; j++) { if (suerte(.8)) plan.tabiques.push({ x: rx, y: j, v: true }); if (suerte(.45)) plan.tabiques.push({ x: rx + rw, y: j, v: true }); }
-    redondo('altar', rx + rw / 2, ry + 1); redondo('columnaRota', rx + rw - 1.5, ry + rh - 1.5, 30); redondo('columna', rx + 1, ry + rh - 1); redondo('enredadera', rx + 1, ry + 1); redondo('escombros', rx + rw - 1, ry + 1, 0, .7); nota(rx + rw / 2, ry + rh / 2, 'Ruinas');
-    // campamento del otro lado del sendero
-    const ax = Math.round(cols * .38), ay = Math.min(filas - 5, Math.round(sendero(ax) + 4.5));
-    embaldosar([ax - 1, ay - 1, 2, 2], 'tierra'); redondo('fogata', ax, ay); redondo('carpa', ax - 3, ay - .5, 270); redondo('carpaV', ax + 3, ay, 100); redondo('tronco', ax, ay + 2, 0, .8); redondo('bolsa', ax - 1, ay - 1.5, 80); redondo('troncos', ax + 1.5, ay - 1.5); nota(ax + 1, ay + 1, 'Campamento');
-    for (let j = ay - 2; j <= ay + 2; j++) for (let i = ax - 4; i <= ax + 4; i++) if (dentroMapa(i, j) && !plan.grilla[j * cols + i]) plan.grilla[j * cols + i] = 2;
-    const libre = (i, j, r) => esPiso(i, j) && plan.piso[j * cols + i] !== pisoN('losas') && !plan.terreno[j * cols + i] && Math.abs(j + .5 - sendero(i)) > 1.2 + r * .7 && plan.objetos.every((o) => Math.hypot(o.x - i - .5, o.y - j - .5) > r + 1);
-    const todas = mezclar(plan.grilla.map((_, n) => [n % cols, n / cols | 0]));
-    const sembrar = (ids, cuantos, r) => { let n = 0; for (const [i, j] of todas) { if (n >= cuantos) break; if (!libre(i, j, r)) continue; objeto(ids[n++ % ids.length], i + .5, j + .5, azar(0, 7) * 45, azar(8, 12) / 10); } }, area = cols * filas;
-    sembrar(['arbol', 'arbol', 'pino', 'arbolO', 'arbolS'], area / 70, 1.3);
-    sembrar(['arbusto', 'flores', 'roca', 'helecho', 'pastizal', 'arbustoF', 'tocon', 'hongos', 'rocas'], area / 24, .3);
-    for (let j = 2; j < filas - 1; j += 5) if (Math.abs(j - sendero(Math.round(arroyo(j)))) > 2.5) objeto('nenufares', arroyo(j) - .2, j + .5, azar(0, 3) * 90);
-  }
-};
+// ───────── Generador (las recetas y los armadores están en generador.js) ─────────
 function generar() {
   const [, , t] = TEMAS.find((q) => q[0] === $('tema').value) || TEMAS[0];
   recordar();
-  const estilo = t.estilo || plan.estilo;
-  plan = vacio(plan.cols, plan.filas); plan.estilo = estilo; plan.semilla = azar(1, 9999);
-  ARMADORES[t.arma](t);
+  armar(t);
   $('estilo').value = plan.estilo;
   elegir(null); cambiado();
 }
@@ -619,15 +440,39 @@ function paredes() {
   for (const t of plan.tabiques) poner(t.x, t.y, t.v);
   return out;
 }
+/** Dibuja el plano en alta calidad. Los grandes se arman por partes, en varios hilos, para no agotar la memoria. */
+async function enAlta(p, op) {
+  const area = p.cols * p.filas, estado = (t) => { $('estado').textContent = t; };
+  // hasta 80 px por casilla sin pasar de 9 millones de píxeles; los planos grandes llegan a 16, que es lo que aguantan los celulares
+  for (let px = Math.min(80, Math.floor(Math.sqrt((area > 1900 ? 16e6 : 9e6) / area))); px >= 12; px = Math.floor(px * .7)) {
+    const hilos = []; estado('Exportando en alta calidad…');
+    try {
+      if (area * px * px <= 9.01e6) { const r = await render(p, px, op); if (await seVe(r.lienzo)) return { lienzo: r.lienzo, px }; continue; }
+      const c = document.createElement('canvas'); c.width = p.cols * px; c.height = p.filas * px; const g = c.getContext('2d'), partes = [], lado = Math.max(12, Math.floor(1700 / px) - ALCANCE);
+      for (let y = 0; y < p.filas; y += lado) for (let x = 0; x < p.cols; x += lado) partes.push([x, y, Math.min(lado, p.cols - x), Math.min(lado, p.filas - y)]);
+      const total = partes.length; let van = 0; estado(`Exportando en alta calidad… 0 de ${total}`);
+      for (let n = Math.min(total, 3, (navigator.deviceMemory || 4) < 4 ? 1 : Math.max(1, (navigator.hardwareConcurrency || 2) >> 1)); n > 0; n--) hilos.push(taller());
+      await Promise.all(hilos.map(async (hilo) => {
+        for (let q; (q = partes.shift());) {
+          const zona = agrandar(q, ALCANCE, p), r = await render(p, px, { ...op, zona }, hilo);
+          g.drawImage(r.lienzo, (q[0] - zona[0]) * px, (q[1] - zona[1]) * px, q[2] * px, q[3] * px, q[0] * px, q[1] * px, q[2] * px, q[3] * px);
+          estado(`Exportando en alta calidad… ${++van} de ${total}`);
+        }
+      }));
+      if (await seVe(c)) return { lienzo: c, px };
+    } catch { /* faltó memoria: se prueba más chico */ } finally { hilos.forEach((h) => h.cerrar()); }
+  }
+  estado('No pude exportar: el navegador se quedó sin memoria.'); return null;
+}
+/** Si el lienzo pasa el límite del navegador queda vacío: se mira un píxel. */
+const seVe = (c) => { try { return c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 255; } catch { return false; } };
 async function exportar(que) {
   const dm = que === 'dm';
-  const p = JSON.parse(JSON.stringify(plan));
+  const p = copiar(plan);
   if (que === 'imprimir') p.estilo = 'tinta';
   if (!dm) p.objetos = p.objetos.filter((o) => !o.oculto); // lo del DM no sale del editor
-  // hasta 80 px por casilla sin pasar de 9 millones de píxeles
-  const px = Math.min(80, Math.floor(Math.sqrt(9e6 / (p.cols * p.filas))));
-  $('estado').textContent = 'Exportando en alta calidad…';
-  const { lienzo: c } = await render(p, px, { antorchas: vista.antorchas, dm });
+  const c0 = await enAlta(p, { antorchas: vista.antorchas, dm }); if (!c0) return;
+  const { lienzo: c, px } = c0;
   if (dm) {
     const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `bold ${px * .45}px system-ui`;
     p.notas.forEach((n, i) => { g.fillStyle = '#7a1f6b'; g.beginPath(); g.arc(n.x * px, n.y * px, px * .38, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText(i + 1, n.x * px, n.y * px); });
@@ -645,8 +490,8 @@ async function exportar(que) {
       image: c.toDataURL('image/png').split(',')[1]
     };
     bajar('mazmorra.dd2vtt', new Blob([JSON.stringify(datos)], { type: 'application/json' }));
-  } else bajar(`mazmorra-${que}.png`, await aBlob(c));
-  $('estado').textContent = 'Exportado.';
+  } else { const b = await aBlob(c); if (!b) { $('estado').textContent = 'No pude exportar: la imagen es demasiado grande para este navegador.'; return; } bajar(`mazmorra-${que}.png`, b); }
+  $('estado').textContent = `Exportado: ${c.width} × ${c.height} px, ${px} px por casilla.`;
 }
 
 // ───────── Interfaz ─────────
@@ -664,8 +509,36 @@ function usar(id) {
 }
 function sincronizar() {
   $('estilo').value = plan.estilo;
-  $('tamano').value = `${plan.cols}x${plan.filas}`;
+  mostrarTamano();
   elegir(null);
+}
+function mostrarTamano() {
+  const s = $('tamano'), v = `${plan.cols}x${plan.filas}`; s.querySelector('[data-propio]')?.remove();
+  if (![...s.options].some((o) => o.value === v)) { const o = new Option(`${plan.cols} × ${plan.filas}`, v); o.dataset.propio = ''; s.querySelector('[value="otro"]').before(o); }
+  s.value = v; $('medidas').hidden = true;
+}
+/** Habilita «Aplicar» solo si las medidas entran en los límites. */
+function revisarMedidas() {
+  const a = +$('ancho').value, b = +$('alto').value, bien = (v) => Number.isInteger(v) && v >= LADO_MIN && v <= LADO_MAX;
+  const mal = !bien(a) || !bien(b) ? `De ${LADO_MIN} a ${LADO_MAX} casillas por lado.` : a * b > CASILLAS_MAX ? `Son ${a * b} casillas; el máximo es ${CASILLAS_MAX}.` : '';
+  $('medidas-nota').textContent = mal || `${a * b} casillas.`; $('aplicar').disabled = !!mal; return !mal;
+}
+function avisar(texto, deshacer = false) { $('aviso-texto').textContent = texto; $('aviso-deshacer').hidden = !deshacer; $('aviso').hidden = false; clearTimeout(avisar.reloj); avisar.reloj = setTimeout(() => { $('aviso').hidden = true; }, 12000); }
+/** Cambia el tamaño sin perder lo dibujado. corre = [dx, dy] en casillas; si no viene, según el anclaje elegido. */
+function cambiarTamano(cols, filas, corre) {
+  if (cols === plan.cols && filas === plan.filas && !(corre?.[0] || corre?.[1])) { mostrarTamano(); return; }
+  const [dx, dy] = corre || ($('ancla').value === 'centro' ? [cols - plan.cols >> 1, filas - plan.filas >> 1] : [0, 0]), viejo = plan, n = vacio(cols, filas); let perdidas = 0;
+  recordar();
+  viejo.grilla.forEach((v, q) => {
+    const i = q % viejo.cols + dx, j = (q / viejo.cols | 0) + dy;
+    if (i < 0 || j < 0 || i >= cols || j >= filas) { if (v) perdidas++; return; }
+    const m = j * cols + i; n.grilla[m] = v; n.terreno[m] = viejo.terreno[q]; n.piso[m] = viejo.piso[q];
+  });
+  const mover = (l) => l.map((o) => ({ ...o, x: o.x + dx, y: o.y + dy })), cabe = (o) => o.x >= 0 && o.y >= 0 && o.x <= cols && o.y <= filas, linea = (o) => cabe(o) && (o.v ? o.y < filas : o.x < cols);
+  plan = { ...viejo, ...n, estilo: viejo.estilo, semilla: viejo.semilla, tabiques: mover(viejo.tabiques).filter(linea), puertas: mover(viejo.puertas).filter(linea), objetos: mover(viejo.objetos).filter(cabe), notas: mover(viejo.notas).filter(cabe) };
+  const cosas = viejo.objetos.length - plan.objetos.length + viejo.notas.length - plan.notas.length;
+  sincronizar(); encuadrar(); cambiado();
+  if (perdidas || cosas) avisar(`Al achicar quedaron afuera ${perdidas} ${perdidas === 1 ? 'casilla dibujada' : 'casillas dibujadas'} y ${cosas} ${cosas === 1 ? 'objeto o nota' : 'objetos o notas'}.`, true); else $('aviso').hidden = true;
 }
 function listarNotas() {
   const caja = $('notas');
@@ -695,7 +568,7 @@ function armarControles() {
 function completar(sel, lista) { for (const [v, n] of lista) if (![...sel.options].some((o) => o.value === String(v))) sel.append(new Option(n, v)); }
 
 async function prepararCatalogo() {
-  const r = await alMotor({ tipo: 'catalogo' });
+  const r = await motor.pedir({ tipo: 'catalogo' });
   ({ catalogo, estilos, pisos } = r);
   completar($('estilo'), estilos.map((e) => [e.id, e.n])); $('estilo').append($('estilo').querySelector('[value="tinta"]'));
   const quitar = $('tipoTerreno').querySelector('[value="0"]');
@@ -714,7 +587,7 @@ async function prepararCatalogo() {
 }
 /** Las miniaturas se dibujan en otro worker para no demorar el mapa. */
 function miniaturas() {
-  const taller = new Worker('motor.js'), fondo = { 'Vegetación': 'pasto', 'Campamento': 'pasto', 'Mina y forja': 'tierra', 'Muebles': 'madera' };
+  const taller = new Worker('motor.js'), fondo = { 'Vegetación': 'pasto', 'Campamento': 'pasto', 'Mina y forja': 'tierra', 'Muebles': 'madera', 'Barco': 'cubierta', 'Máquinas': 'metal' };
   let faltan = catalogo.length;
   taller.onerror = () => taller.terminate();
   taller.onmessage = ({ data }) => {
@@ -746,14 +619,19 @@ for (const [id, clave] of [['luz', 'antorchas'], ['cuad', 'cuad'], ['dm', 'dm']]
 };
 $('generar').onclick = generar;
 $('tamano').onchange = (e) => {
-  const [cols, filas] = e.target.value.split('x').map(Number);
-  recordar();
-  const n = vacio(cols, filas);
-  for (let j = 0; j < Math.min(filas, plan.filas); j++) for (let i = 0; i < Math.min(cols, plan.cols); i++) { n.grilla[j * cols + i] = plan.grilla[j * plan.cols + i]; n.terreno[j * cols + i] = plan.terreno[j * plan.cols + i]; n.piso[j * cols + i] = plan.piso[j * plan.cols + i]; }
-  const cabe = (o) => o.x <= cols && o.y <= filas;
-  plan = { ...n, estilo: plan.estilo, semilla: plan.semilla, tabiques: plan.tabiques.filter(cabe), puertas: plan.puertas.filter(cabe), objetos: plan.objetos.filter(cabe), notas: plan.notas.filter(cabe) };
-  elegir(null); encuadrar(); cambiado();
+  if (e.target.value === 'otro') { $('medidas').hidden = false; $('ancho').value = plan.cols; $('alto').value = plan.filas; revisarMedidas(); $('ancho').focus(); $('ancho').select(); return; }
+  cambiarTamano(...e.target.value.split('x').map(Number));
 };
+$('aplicar').onclick = () => cambiarTamano(Math.round(+$('ancho').value), Math.round(+$('alto').value));
+for (const id of ['ancho', 'alto']) { $(id).oninput = revisarMedidas; $(id).onkeydown = (e) => { if (e.key === 'Enter' && revisarMedidas()) $('aplicar').click(); }; }
+$('ajustar').onclick = () => {
+  let x1 = 1e9, y1 = 1e9, x2 = -1, y2 = -1; plan.grilla.forEach((v, n) => { if (v) { const i = n % plan.cols, j = n / plan.cols | 0; x1 = Math.min(x1, i); y1 = Math.min(y1, j); x2 = Math.max(x2, i); y2 = Math.max(y2, j); } });
+  if (x2 < 0) { avisar('El plano está vacío: no hay nada que ajustar.'); return; }
+  const cols = Math.min(LADO_MAX, Math.max(LADO_MIN, x2 - x1 + 3)), filas = Math.min(LADO_MAX, Math.max(LADO_MIN, y2 - y1 + 3));
+  cambiarTamano(cols, filas, [1 - x1, 1 - y1]);
+};
+$('aviso-deshacer').onclick = () => { $('aviso').hidden = true; viajar(pasado, futuro); };
+$('aviso-cerrar').onclick = () => { $('aviso').hidden = true; };
 $('nuevo').onclick = () => { recordar(); plan = { ...vacio(plan.cols, plan.filas), estilo: plan.estilo }; elegir(null); cambiado(); };
 $('guardar').onclick = () => bajar('plano-mazmorra.json', new Blob([JSON.stringify(plan)], { type: 'application/json' }));
 $('abrir').onclick = () => $('archivo').click();

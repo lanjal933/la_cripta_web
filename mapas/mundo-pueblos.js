@@ -20,13 +20,18 @@ const Pueblos = (() => {
     nordico: { suelo: '#b9bdb6', calle: '#8f8675', techos: ['#6b4a30', '#7a5636', '#55402c', '#dfe5e8', '#cfd8dc'], muro: '#7d5a3a', torre: '#dfe5e8', paso: 1.35 },
     mediterraneo: { suelo: '#d9c9a6', calle: '#efe4c8', techos: ['#c8643c', '#d57a48', '#f3ede0', '#f7f2e8', '#b9532f'], muro: '#efe8d8', torre: '#2f6fa8', paso: 1.1 },
     oriental: { suelo: '#a7a583', calle: '#d6ccab', techos: ['#9c2f28', '#b33b2e', '#2f6b5c', '#35474f'], muro: '#d9d2c0', torre: '#2f6b5c', paso: 1.35 },
-    ruinas: { suelo: '#8d8a6c', calle: '#a8a287', techos: ['#7c7466', '#8a8272', '#6b6a5c', '#7a6450'], muro: '#9b9684', torre: '#6f6a58', paso: 1.15 }
+    ruinas: { suelo: '#8d8a6c', calle: '#a8a287', techos: ['#7c7466', '#8a8272', '#6b6a5c', '#7a6450'], muro: '#9b9684', torre: '#6f6a58', paso: 1.15 },
+    imperial: { suelo: '#cfc3a6', calle: '#efe8d6', techos: ['#c06a45', '#b85c3c', '#c97a52', '#e4dac4'], muro: '#efe9da', torre: '#b84a3a', paso: 1.25 },
+    infernal: { suelo: '#3a2a2b', calle: '#c2501e', techos: ['#2c1e24', '#3c2228', '#4e2622', '#261e28'], muro: '#564246', torre: '#9a2018', paso: 1.1 },
+    helada: { suelo: '#cbdde8', calle: '#eff7fb', techos: ['#8fc0dc', '#b4d9ea', '#74abd0', '#dceef6'], muro: '#b6d8ea', torre: '#4f90c4', paso: 1.15 },
+    tribal: { suelo: '#a98f62', calle: '#cdb488', techos: ['#b08d4f', '#9a7a40', '#8a6a38', '#c4a05c'], muro: '#7a5a36', torre: '#9a4a2c', paso: 1.35 },
+    arcana: { suelo: '#6d6894', calle: '#bdb6e4', techos: ['#4a4a9a', '#6a4ab0', '#3a6aa8', '#8a5ac0'], muro: '#d0cce6', torre: '#4a2f9a', paso: 1.15 }
   };
   const TAU = Math.PI * 2;
   const azar = (s) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   const es = (l) => !!RADIO[l.tipo] && l.vista !== 'icono';
-  const radio = (l) => Math.max(3, Math.min(20, l.tam || RADIO[l.tipo] || 6));
+  const radio = (l) => Math.max(3, Math.min(30, l.tam || RADIO[l.tipo] || 6));
 
   const enAgua = (p, x, y) => {
     const i = Math.floor(x), j = Math.floor(y);
@@ -105,9 +110,11 @@ const Pueblos = (() => {
   }
 
   // ───────── Formas ─────────
-  const FORMAS = ['redonda', 'irregular', 'alargada', 'cuadrada', 'estrella', 'doble', 'triangular'];
+  const FORMAS = ['redonda', 'irregular', 'alargada', 'cuadrada', 'estrella', 'doble', 'triangular', 'hexagonal', 'ovalada', 'cruz', 'trebol', 'medialuna'];
+  /** Al azar salen solo las siete primeras: si se agranda esta lista, cambian las ciudades ya guardadas sin forma. */
+  const AL_AZAR = 7;
   /** La elegida o, si no, una que sale de la semilla: «Otro trazado» también la cambia. */
-  const formaDe = (l, semilla) => FORMAS.includes(l.forma) ? l.forma : FORMAS[Math.floor(azar(semilla * 7 + 5)() * FORMAS.length)];
+  const formaDe = (l, semilla) => FORMAS.includes(l.forma) ? l.forma : FORMAS[Math.floor(azar(semilla * 7 + 5)() * AL_AZAR)];
   /** Puntos de la muralla alrededor del centro. */
   function contorno(F, T, R, fase, r) {
     const polar = (n, d) => Array.from({ length: n }, (_, k) => { const a = fase + k / n * TAU, q = R * d(k, a); return [Math.cos(a) * q, Math.sin(a) * q]; });
@@ -118,6 +125,11 @@ const Pueblos = (() => {
     if (F === 'cuadrada') return lados([[.9, .9], [-.9, .9], [-.9, -.9], [.9, -.9]], 3, .02);
     if (F === 'alargada') return lados([[1.45, .34], [.9, .66], [-.9, .66], [-1.45, .34], [-1.45, -.34], [-.9, -.66], [.9, -.66], [1.45, -.34]], 1, .08);
     if (F === 'triangular') return lados([[1.35, 0], [-.68, 1.17], [-.68, -1.17]], 3, .06);
+    if (F === 'hexagonal') return lados(Array.from({ length: 6 }, (_, k) => [Math.cos(k / 6 * TAU) * 1.12, Math.sin(k / 6 * TAU) * 1.12]), 2, .02);
+    if (F === 'ovalada') return polar(14, (k) => { const a = k / 14 * TAU; return 1 / Math.hypot(Math.cos(a) / 1.38, Math.sin(a) / .76) * (.97 + r() * .06); });
+    if (F === 'cruz') return lados([[1.35, .5], [.5, .5], [.5, 1.35], [-.5, 1.35], [-.5, .5], [-1.35, .5], [-1.35, -.5], [-.5, -.5], [-.5, -1.35], [.5, -1.35], [.5, -.5], [1.35, -.5]], 1, .02);
+    if (F === 'trebol') return polar(24, (k) => .66 + .62 * Math.abs(Math.cos(k / 24 * TAU * 1.5)));
+    if (F === 'medialuna') return girar([...Array.from({ length: 10 }, (_, k) => { const a = -Math.PI / 2 + k / 9 * Math.PI; return [(Math.cos(a) * 1.5 - .5) * R, Math.sin(a) * 1.28 * R]; }), [-.5 * R, .62 * R], [-.34 * R, 0], [-.5 * R, -.62 * R]]);
     if (F === 'estrella') { const n = T === 'enana' ? 5 : 5 + Math.floor(r() * 2); return polar(n * 2, (k) => k % 2 ? .8 : 1.32); }
     if (F === 'doble') return polar(22, (k) => { const a = k / 22 * TAU; return Math.max(...[-.66, .66].map((c) => { const u = c * Math.cos(a); return u + Math.sqrt(Math.max(0, u * u - c * c + .74 * .74)); })); });
     return polar(T === 'enana' ? 8 : T === 'castillo' ? 7 : 11, () => T === 'enana' ? 1 : .9 + r() * .18);
@@ -192,23 +204,71 @@ const Pueblos = (() => {
     disco(g, a * (k - .5) * .6, b * .1, .1, '#8d8776'); g.restore();
   }
 
+  /** Casa romana: techo en anillo alrededor de un patio con estanque. */
+  function domus(g, x, y, a, giro, color) {
+    techo(g, x, y, a, a * .84, giro, color);
+    g.save(); g.translate(x, y); g.rotate(giro); g.fillStyle = '#e9dfc6'; g.fillRect(-a * .2, -a * .17, a * .4, a * .34); g.fillStyle = '#5fa3b4'; g.fillRect(-a * .09, -a * .07, a * .18, a * .14); g.restore();
+  }
+  /** Choza redonda con techo de paja. */
+  function choza(g, x, y, r, color) {
+    disco(g, x + r * .4, y + r * .45, r, 'rgba(20,12,5,.38)'); disco(g, x, y, r, tono(color, -.2)); disco(g, x - r * .12, y - r * .14, r * .8, tono(color, .14));
+    g.strokeStyle = tono(color, -.45); g.lineWidth = .05; g.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; g.moveTo(x + Math.cos(a) * r * .22, y + Math.sin(a) * r * .22); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); disco(g, x, y, r * .17, '#3c2814');
+  }
+  /** Prisma de hielo visto desde arriba. */
+  function prisma(g, x, y, r, giro, color) {
+    const p = Array.from({ length: 6 }, (_, k) => [x + Math.cos(giro + k / 6 * TAU) * r, y + Math.sin(giro + k / 6 * TAU) * r]);
+    poli(g, p.map(([u, v]) => [u + r * .5, v + r * .6]), 'rgba(20,50,80,.3)');
+    p.forEach((q, i) => poli(g, [[x, y], q, p[(i + 1) % 6]], tono(color, [.45, -.05, -.25, -.12, .2, .6][i])));
+  }
+  /** Edificio principal de los estilos imperial, infernal, helada, tribal y arcana. */
+  function principal(g, G, plaza, fase, E) {
+    const vuelta = (n, fn) => { for (let k = 0; k < n; k++) { const a = fase + k / n * TAU; fn(Math.cos(a), Math.sin(a), a, k); } };
+    if (G === 'imperial') { // anfiteatro con gradas
+      g.save(); g.rotate(fase); for (const [k, c] of [[1, 'rgba(20,12,5,.35)'], [1, '#d9cfb8'], [.86, '#b7a98a'], [.76, '#e8dfca'], [.64, '#b7a98a'], [.54, '#dcc48c']]) { const s = c[0] === 'r' ? .35 : 0; g.beginPath(); g.ellipse(s, s, plaza * k, plaza * k * .78, 0, 0, TAU); g.fillStyle = c; g.fill(); }
+      g.strokeStyle = '#8f8062'; g.lineWidth = .06; g.beginPath(); for (let k = 0; k < 28; k++) { const a = k / 28 * TAU; g.moveTo(Math.cos(a) * plaza * .56, Math.sin(a) * plaza * .44); g.lineTo(Math.cos(a) * plaza, Math.sin(a) * plaza * .78); } g.stroke(); g.restore();
+    } else if (G === 'infernal') { // pozo de lava con púas
+      const l = g.createRadialGradient(0, 0, 0, 0, 0, plaza); l.addColorStop(0, '#fff0a0'); l.addColorStop(.35, '#ffb02c'); l.addColorStop(.75, '#e2481a'); l.addColorStop(1, '#4a1a14'); disco(g, 0, 0, plaza * .95, '#1c1216'); disco(g, 0, 0, plaza * .78, l);
+      vuelta(8, (c, s) => aguja(g, c * plaza * .95, s * plaza * .95, plaza * .24, E));
+    } else if (G === 'helada') { // palacio de cristal
+      vuelta(6, (c, s, a) => prisma(g, c * plaza * .68, s * plaza * .68, plaza * .27, a, '#8fc8e6')); prisma(g, 0, 0, plaza * .55, fase, '#5fa8d8'); disco(g, 0, 0, plaza * .09, '#ffffff');
+    } else if (G === 'tribal') { // fogata, tótems y casa larga
+      techo(g, 0, -plaza * .62, plaza * 1.5, plaza * .5, 0, '#9a7a40'); vuelta(7, (c, s, a, k) => { const x = c * plaza * .62, y = plaza * .3 + s * plaza * .5; disco(g, x + .1, y + .12, .2, 'rgba(20,12,5,.4)'); disco(g, x, y, .18, ['#b8402c', '#e0b040', '#3f8a7a'][k % 3]); });
+      const f = g.createRadialGradient(0, plaza * .3, 0, 0, plaza * .3, plaza * .42); f.addColorStop(0, '#fff2b0'); f.addColorStop(.35, '#ff9a30'); f.addColorStop(1, 'rgba(255,90,20,0)'); disco(g, 0, plaza * .3, plaza * .42, f);
+    } else { // círculo mágico y torre
+      const h = g.createRadialGradient(0, 0, 0, 0, 0, plaza); h.addColorStop(0, 'rgba(160,240,255,.85)'); h.addColorStop(1, 'rgba(120,90,230,.25)'); disco(g, 0, 0, plaza * .98, '#3a3270'); disco(g, 0, 0, plaza * .95, h);
+      g.strokeStyle = '#e8dcff'; g.lineWidth = .1; for (const k of [.92, .74]) { g.beginPath(); g.arc(0, 0, plaza * k, 0, TAU); g.stroke(); }
+      g.beginPath(); for (let k = 0; k <= 5; k++) { const a = fase + k * 2 / 5 * TAU; g.lineTo(Math.cos(a) * plaza * .74, Math.sin(a) * plaza * .74); } g.stroke(); vuelta(5, (c, s) => cupula(g, c * plaza * .83, s * plaza * .83, plaza * .13, '#8fe0f0')); torre(g, 0, 0, plaza * .32, E.muro, E.torre);
+    }
+  }
+
   // ───────── Una población entera, centrada en (0,0) ─────────
   function armar(g, l, p, R, semilla) {
+    // opciones de cada ciudad (l.op): lo que no está puesto queda como lo decide el tipo y el estilo
+    const op = l.op || {}, cuantas = op.casas == null ? 1 : Math.max(0, Math.min(200, op.casas)) / 100;
+    const extra = azar(semilla * 17 + 5); // azar aparte, para que un cambio no desordene todo lo demás
+    const oculto = (si, dibujo) => { g.save(); if (si) g.globalAlpha = 0; dibujo(); g.restore(); };
     const r = azar(semilla * 31 + l.tipo.length), G = ASPECTOS[l.estilo] ? l.estilo : '', E = ASPECTOS[G] || ESTILO[l.tipo], T = l.tipo;
     const mar = T === 'flotante' ? null : rumboAlMar(p, l, R);
     const mojado = (x, y) => T !== 'flotante' && enAgua(p, l.x + x, l.y + y);
     const F = formaDe(l, semilla), fase = r() * TAU, borde = contorno(F, T, R, fase, r), rad = radial(borde);
-    const damero = F === 'cuadrada' || F === 'alargada';
+    const damero = op.calles === 'damero' || op.calles !== 'radial' && (F === 'cuadrada' || F === 'alargada' || F === 'cruz');
     const calles = damero ? [0, 1, 2, 3].map((k) => fase + k * TAU / 4) : Array.from({ length: 4 + Math.floor(r() * 2) }, (_, k) => fase + k / 5 * TAU + (r() - .5) * .35);
 
-    // chacras alrededor de los pueblos chicos
-    if (T === 'pueblo' || T === 'ciudad') for (let k = 0; k < 14; k++) {
-      const a = r() * TAU, d = Math.min(R * 1.72, rad(a) + R * (.18 + r() * .4)), x = Math.cos(a) * d, y = Math.sin(a) * d, w = 2 + r() * 1.8, h = 1.4 + r() * 1.2;
-      if (mojado(x, y) || mojado(x + w / 2, y + h / 2) || mojado(x - w / 2, y - h / 2)) continue;
-      const c = ['#c9b04e', '#a8a244', '#8f7a3c', '#b9c060'][Math.floor(r() * 4)];
+    // chacras alrededor: por defecto solo en pueblos y ciudades
+    const chacra = (az, pintar) => {
+      const a = az() * TAU, d = Math.min(R * 1.72, rad(a) + R * (.18 + az() * .4)), x = Math.cos(a) * d, y = Math.sin(a) * d, w = 2 + az() * 1.8, h = 1.4 + az() * 1.2;
+      if (mojado(x, y) || mojado(x + w / 2, y + h / 2) || mojado(x - w / 2, y - h / 2)) return;
+      const c = ['#c9b04e', '#a8a244', '#8f7a3c', '#b9c060'][Math.floor(az() * 4)];
+      if (!pintar) return;
       g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = tono(c, -.3); g.lineWidth = .09;
       for (let s = -h / 2 + .25; s < h / 2; s += .32) { g.beginPath(); g.moveTo(-w / 2, s); g.lineTo(w / 2, s); g.stroke(); }
       g.strokeStyle = '#6a5428'; g.strokeRect(-w / 2, -h / 2, w, h); g.restore();
+    };
+    const deCampo = T === 'pueblo' || T === 'ciudad';
+    if (deCampo) for (let k = 0; k < 14; k++) chacra(r, op.campos !== 'no');
+    if (T !== 'flotante' && op.campos && op.campos !== 'no') {
+      const mas = op.campos === 'muchos' ? Math.round(R * 4) : deCampo ? 0 : 14;
+      for (let k = 0; k < mas; k++) chacra(extra, true);
     }
 
     if (T === 'flotante') {
@@ -233,7 +293,7 @@ const Pueblos = (() => {
       g.lineWidth = .7; g.beginPath(); g.moveTo(0, 0);
       if (!mojado(Math.cos(a) * fin, Math.sin(a) * fin)) { g.lineTo(Math.cos(a) * fin, Math.sin(a) * fin); g.stroke(); }
     }
-    const paso = E.paso, cf = Math.cos(fase), sf = Math.sin(fase), manzana = paso * 3;
+    const paso = E.paso / Math.sqrt(Math.max(1, cuantas)), cf = Math.cos(fase), sf = Math.sin(fase), manzana = paso * 3;
     const dentro = (x, y, k) => Math.hypot(x, y) < rad(Math.atan2(y, x)) * k;
     if (damero) {
       g.lineWidth = .4;
@@ -245,7 +305,7 @@ const Pueblos = (() => {
     }
     disco(g, 0, 0, plaza, E.calle);
     // foso de la ciudad gótica
-    if (G === 'gotico' && T !== 'flotante') {
+    if ((op.foso ? op.foso === 'si' : G === 'gotico') && T !== 'flotante') {
       g.lineJoin = 'round'; g.beginPath(); borde.forEach(([x, y], i) => i ? g.lineTo(x * 1.1, y * 1.1) : g.moveTo(x * 1.1, y * 1.1)); g.closePath();
       g.strokeStyle = 'rgba(18,22,34,.75)'; g.lineWidth = .9; g.stroke();
       for (const a of calles) { g.strokeStyle = E.calle; g.lineWidth = .7; g.beginPath(); g.moveTo(Math.cos(a) * rad(a) * .9, Math.sin(a) * rad(a) * .9); const fin = rad(a) * 1.22; if (!mojado(Math.cos(a) * fin, Math.sin(a) * fin)) { g.lineTo(Math.cos(a) * fin, Math.sin(a) * fin); g.stroke(); } }
@@ -254,17 +314,27 @@ const Pueblos = (() => {
     // casas
     const poner = (x, y, orientacion) => {
         if (mojado(x, y)) return;
-        if (r() < (T === 'pueblo' ? .45 : T === 'elfica' ? .3 : .06)) { if (T === 'elfica' || r() < .35) copa(g, x, y, .35 + r() * .35, T === 'elfica' ? ['#5f9a54', '#7fae62', '#a8bc6a'][Math.floor(r() * 3)] : '#5c8a3e'); return; }
+        // las casas que sobran se dibujan invisibles: las que quedan no cambian de lugar ni de color
+        const falta = cuantas < 1 && extra() >= cuantas;
+        g.globalAlpha = falta ? 0 : 1;
+        if (r() < (T === 'pueblo' ? .45 : T === 'elfica' ? .3 : .06) / Math.max(1, cuantas)) {
+          if (op.arboles === 'no') g.globalAlpha = 0; if (T === 'elfica' || r() < .35) copa(g, x, y, .35 + r() * .35, T === 'elfica' ? ['#5f9a54', '#7fae62', '#a8bc6a'][Math.floor(r() * 3)] : '#5c8a3e'); return; }
         const color = E.techos[Math.floor(r() * E.techos.length)], giro = orientacion + (r() - .5) * .2;
         if (G === 'gotico') { if (r() < .05) aguja(g, x, y, .42, E); else empinado(g, x, y, .85 + r() * .35, .46 + r() * .12, giro + (r() < .3 ? Math.PI / 2 : 0), color); }
         else if (G === 'nordico') techo(g, x, y, 1.15 + r() * .35, .55, giro, color);
         else if (G === 'mediterraneo') { if (r() < .14) cupula(g, x, y, .34 + r() * .18, '#2f6fa8'); else techo(g, x, y, .75 + r() * .35, .6 + r() * .2, giro, color); }
         else if (G === 'oriental') pagoda(g, x, y, .82 + r() * .25, giro, color, 1);
+        else if (G === 'imperial') { if (r() < .5) domus(g, x, y, 1 + r() * .2, giro, color); else techo(g, x, y, .8 + r() * .3, .55 + r() * .15, giro, color); }
+        else if (G === 'infernal') { if (r() < .1) aguja(g, x, y, .5, E); else empinado(g, x, y, .8 + r() * .35, .55 + r() * .15, giro + (r() < .3 ? Math.PI / 2 : 0), color); }
+        else if (G === 'helada') { if (r() < .4) prisma(g, x, y, .42 + r() * .2, r() * 3, color); else cupula(g, x, y, .36 + r() * .18, '#eaf5fa'); }
+        else if (G === 'tribal') choza(g, x, y, .42 + r() * .2, color);
+        else if (G === 'arcana') { if (r() < .3) cupula(g, x, y, .36 + r() * .2, color); else if (r() < .15) torre(g, x, y, .38, E.muro, color); else techo(g, x, y, .75 + r() * .3, .55 + r() * .15, giro, color); }
         else if (G === 'ruinas') { if (r() < .25) copa(g, x, y, .3 + r() * .35, '#5f7a42'); else derruida(g, x, y, .75 + r() * .3, .55 + r() * .2, giro, color, r()); }
         else if (T === 'elfica') { if (r() < .55) cupula(g, x, y, .38 + r() * .22, color); else techo(g, x, y, .95, .5, giro, color); }
         else if (T === 'desierto') { if (r() < .22) cupula(g, x, y, .36 + r() * .2, color); else techo(g, x, y, .75 + r() * .3, .65 + r() * .2, giro, color); }
         else techo(g, x, y, .7 + r() * .35, .52 + r() * .2, giro, color);
     };
+    g.save();
     if (damero) {
       // manzanas: casas alineadas, dejando libres las calles y la plaza
       const libre = (v) => Math.abs((((v - manzana / 2) % manzana) + manzana) % manzana - manzana / 2) > manzana / 2 - .4;
@@ -286,12 +356,20 @@ const Pueblos = (() => {
       }
     }
 
+    g.restore();
+    if (op.arboles === 'muchos') for (let k = 0; k < R * R * .9; k++) {
+      const a = extra() * TAU, d = Math.sqrt(extra()) * R * 1.25, x = Math.cos(a) * d, y = Math.sin(a) * d;
+      if (d > plaza + .6 && !mojado(x, y)) copa(g, x, y, .25 + extra() * .4, ['#4f8a48', '#6fa055', '#8aa84e'][k % 3]);
+    }
+
     // el edificio principal
-    if (G === 'gotico') gotica(g, r, R, plaza, E, rad);
+    if (op.centro === 'no') { /* solo la plaza */ }
+    else if (G === 'gotico') gotica(g, r, R, plaza, E, rad);
     else if (G === 'oriental') { disco(g, 0, 0, plaza * .95, E.calle); pagoda(g, 0, 0, plaza * 1.15, 0, '#9c2f28', 3); for (let k = 0; k < 6; k++) { const a = fase + k / 6 * TAU; copa(g, Math.cos(a) * plaza, Math.sin(a) * plaza, .4, '#d98aa6'); } }
     else if (G === 'nordico') { techo(g, 0, 0, plaza * 1.9, plaza * .8, .15, '#6b4a30'); techo(g, 0, 0, plaza * 1.7, plaza * .18, .15, '#dfe5e8'); disco(g, plaza * .2, plaza * .75, .35, 'rgba(255,150,50,.9)'); }
     else if (G === 'mediterraneo') { g.fillStyle = '#f3ede0'; g.fillRect(-plaza * .55, -plaza * .45, plaza * 1.1, plaza * .9); cupula(g, 0, 0, plaza * .42, '#2f6fa8'); torre(g, plaza * .65, -plaza * .5, .5, '#f3ede0', '#2f6fa8'); }
     else if (G === 'ruinas') { for (let k = 0; k < 9; k++) { const a = fase + k / 9 * TAU; if (r() < .75) torre(g, Math.cos(a) * plaza * .8, Math.sin(a) * plaza * .8, .3, '#b0ab98', '#8d8a78'); } copa(g, 0, 0, plaza * .35, '#55703c'); }
+    else if (['imperial', 'infernal', 'helada', 'tribal', 'arcana'].includes(G)) principal(g, G, plaza, fase, E);
     else if (T === 'castillo' || T === 'enana') {
       const s = R * .26;
       g.fillStyle = 'rgba(20,12,5,.4)'; g.fillRect(-s + .5, -s + .6, s * 2, s * 2);
@@ -317,17 +395,19 @@ const Pueblos = (() => {
       for (let k = 0; k < 4; k++) { const a = fase + k / 4 * TAU, x = Math.cos(a) * plaza, y = Math.sin(a) * plaza; cupula(g, x, y, .55, '#8fd8e8'); }
     }
 
-    if (E.muro && T !== 'flotante') {
+    const conMuro = op.muralla === 'no' ? false : op.muralla === 'si' || !!E.muro;
+    const M = E.muro ? E : { ...E, muro: '#cfc8b8', torre: E.torre || '#8d5a3c' };
+    if (conMuro && T !== 'flotante') {
       const pts = borde.map(([x, y]) => (mojado(x, y) || G === 'ruinas' && r() < .3 ? null : [x, y])), puertas = new Set();
       for (const a of calles) { let mejor = 0, dif = 9; borde.forEach((q, i) => { const s = borde[(i + 1) % borde.length], m = Math.atan2(q[1] + s[1], q[0] + s[0]), d = Math.abs(Math.atan2(Math.sin(a - m), Math.cos(a - m))); if (d < dif) { dif = d; mejor = i; } }); puertas.add(mejor); }
-      muralla(g, pts, E, T === 'enana' || G === 'gotico' ? .95 : .7, puertas);
-      if (G === 'gotico') for (const q of pts) if (q) aguja(g, q[0], q[1], 1.05, E);
-    } else if (E.muro) muralla(g, borde, E, .55, new Set());
+      muralla(g, pts, M, T === 'enana' || G === 'gotico' ? .95 : .7, puertas);
+      if (G === 'gotico') for (const q of pts) if (q) aguja(g, q[0], q[1], 1.05, M);
+    } else if (conMuro) muralla(g, borde, M, .55, new Set());
 
     // muelles y barcos hacia el mar
-    if (mar !== null && (T === 'puerto' || T === 'ciudad' && R > 6)) {
+    if (mar !== null && op.muelles !== 'no' && (op.muelles === 'si' || T === 'puerto' || T === 'ciudad' && R > 6)) {
       for (const [lado, n] of [[-.32, 0], [0, 1], [.32, 2]]) {
-        if (T === 'ciudad' && n !== 1) continue;
+        if (T !== 'puerto' && n !== 1) continue;
         const a = mar + lado, ux = Math.cos(a), uy = Math.sin(a);
         let d = R * .45; while (d < R * 1.9 && !mojado(ux * d, uy * d)) d += .25;
         if (d >= R * 1.9) continue;
@@ -343,7 +423,7 @@ const Pueblos = (() => {
 
   const hechos = new Map(), FINO = 24;
   function sello(l, p, semilla) {
-    const R = radio(l), clave = [l.tipo, l.estilo || '', l.forma || '', semilla, R, p.estilo, huella(p, l, R), Math.round(l.x), Math.round(l.y)].join('|');
+    const R = radio(l), clave = [l.tipo, l.estilo || '', l.forma || '', semilla, R, JSON.stringify(l.op || ''), p.estilo, huella(p, l, R), Math.round(l.x), Math.round(l.y)].join('|');
     let c = hechos.get(clave);
     if (c) return c;
     const lado = Math.ceil(R * 3.6 + 6), q = Math.min(FINO, 1100 / lado);
@@ -353,6 +433,14 @@ const Pueblos = (() => {
     if (p.estilo === 'pergamino') {
       const s = document.createElement('canvas'); s.width = s.height = c.width;
       const d = s.getContext('2d'); d.filter = 'sepia(.75) saturate(.85) brightness(1.04)'; d.drawImage(c, 0, 0); c = s;
+    } else Tono.virar(c, p.estilo === 'invierno' ? 'nevada' : p.estilo);
+    if (p.estilo === 'nocturno') { // ventanas encendidas, solo donde hay algo construido
+      const r = azar(semilla + 9); g.globalCompositeOperation = 'source-atop';
+      for (let k = 0; k < R * R * .9; k++) {
+        const a = r() * TAU, d = Math.sqrt(r()) * R * .95, x = Math.cos(a) * d, y = Math.sin(a) * d, t = .45 + r() * .5;
+        if (l.tipo !== 'flotante' && enAgua(p, l.x + x, l.y + y)) continue;
+        const h = g.createRadialGradient(x, y, 0, x, y, t); h.addColorStop(0, 'rgba(255,226,150,.95)'); h.addColorStop(.3, 'rgba(255,176,84,.5)'); h.addColorStop(1, 'rgba(255,140,50,0)'); disco(g, x, y, t, h);
+      }
     }
     c.lado = lado;
     if (hechos.size > 80) hechos.delete(hechos.keys().next().value);

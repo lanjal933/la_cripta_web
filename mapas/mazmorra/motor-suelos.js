@@ -25,6 +25,7 @@ const ESTILOS = {
 
 // ───────── Materiales de piso: f(x, y, c) → [color, altura, brillo] ─────────
 // c: { e estilo, d distancia a la pared (negativa), grano, manchas, orla: distancia al borde de la zona pintada }
+const HIERBA = [[42, 60, 30], [100, 116, 54], [132, 116, 62]], COPAS = [[18, 32, 18], [34, 52, 24], [70, 104, 44], [122, 130, 56]]; // un estilo puede traer los suyos: hierba, copas
 const MATERIALES = {
   losas: { n: 'Losas', piedra: true, f(x, y, c) {
     const wx = x + (fbm(x * 2.5, y * 2.5, 2) - .5) * .1, wy = y + (fbm(x * 2.5 + 9, y * 2.5, 2) - .5) * .1, { e, grano, manchas } = c;
@@ -62,8 +63,8 @@ const MATERIALES = {
   } },
   pasto: { n: 'Pasto', blando: true, f(x, y, c) {
     const mata = fbm(x * 3.2, y * 3.2), hoja = ruido(x * 30 + mata * 9, y * 13), fino = ruido(x * 15, y * 38 + mata * 9);
-    let col = mezcla([42, 60, 30], [100, 116, 54], lim(mata * .55 + hoja * .3 + fino * .25 + (c.manchas - .5) * .9));
-    const seco = paso(.56, .74, fbm(x * .8 + 50, y * .8 + 20)); col = mezcla(col, [132, 116, 62], seco * .55);
+    const hierba = c.e.hierba || HIERBA; let col = mezcla(hierba[0], hierba[1], lim(mata * .55 + hoja * .3 + fino * .25 + (c.manchas - .5) * .9));
+    const seco = paso(.56, .74, fbm(x * .8 + 50, y * .8 + 20)); col = mezcla(col, hierba[2], seco * .55);
     const [b, id] = puntos(x * 2.4, y * 2.4);
     if (id > .93 && b < .13) return [b < .045 ? [222, 176, 70] : id > .965 ? [226, 218, 190] : [196, 128, 172], 12, 0]; // florcitas
     return [tono(col, .8 + hoja * .35), mata * 9 + hoja * 5 + fino * 4, 0];
@@ -242,7 +243,7 @@ function follaje(x, y, d, c) {
     if (q > 0) { const h = Math.sqrt(q) * (.7 + hash(b, a + 3) * .3); if (h > alto) { alto = h; id = hash(a + 31, b + 57); } }
   }
   const [hoja, h, n] = hojitas(x * 6, y * 6), v = lim((alto - .35) * 1.15 + h * .3);
-  let col = mezcla(mezcla([18, 32, 18], [34, 52, 24], id), mezcla([70, 104, 44], [122, 130, 56], id), v);
+  const q = c.e.copas || COPAS; let col = mezcla(mezcla(q[0], q[1], id), mezcla(q[2], q[3], id), v);
   return [tono(col, hoja ? .78 + hoja * .18 + (n < .09 ? .14 : 0) : .42), 22 + alto * 62 + hoja * 3 + h * 5, 0, alto];
 }
 const AFUERA = {

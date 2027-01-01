@@ -6,6 +6,7 @@
 <title>Editor de mazmorras · Cripta20</title>
 <script>(function () { document.documentElement.dataset.theme = localStorage.getItem('criptaTheme') === 'light' ? 'light' : 'dark'; })();</script>
 <link rel="stylesheet" href="../panel.css">
+<link rel="stylesheet" href="mazmorra.css">
 </head>
 <body class="app">
 <header class="barra">
@@ -46,8 +47,22 @@
       </select></div>
     <div class="fila"><label for="tamano">Casillas</label>
       <select id="tamano">
-        <option value="20x15">20 × 15</option><option value="30x22" selected>30 × 22</option><option value="40x30">40 × 30</option><option value="50x38">50 × 38</option>
+        <optgroup label="Chicas"><option value="10x8">10 × 8 · un encuentro</option><option value="15x11">15 × 11 · guarida</option><option value="20x15">20 × 15</option></optgroup>
+        <optgroup label="Medianas"><option value="30x22" selected>30 × 22</option><option value="40x30">40 × 30</option><option value="50x38">50 × 38</option></optgroup>
+        <optgroup label="Grandes"><option value="60x45">60 × 45</option><option value="80x60">80 × 60</option><option value="100x75">100 × 75 · megamazmorra</option></optgroup>
+        <optgroup label="Alargadas"><option value="22x40">22 × 40 · vertical</option><option value="80x24">80 × 24 · apaisada</option><option value="40x40">40 × 40 · cuadrada</option></optgroup>
+        <option value="otro">Personalizado…</option>
       </select></div>
+    <div class="medidas" id="medidas" hidden>
+      <label for="ancho">Ancho</label><input id="ancho" type="number" min="8" max="120" inputmode="numeric" aria-describedby="medidas-nota">
+      <label for="alto">Alto</label><input id="alto" type="number" min="8" max="120" inputmode="numeric" aria-describedby="medidas-nota">
+      <p class="vacio" id="medidas-nota" role="status"></p><button id="aplicar">Aplicar</button>
+    </div>
+    <div class="fila"><label for="ancla">Al cambiar</label>
+      <select id="ancla" title="Dónde queda lo dibujado cuando cambiás el tamaño"><option value="esquina">Dejar arriba a la izquierda</option><option value="centro">Dejar en el centro</option></select></div>
+    <div class="fila"><label for="densidad">Salas</label>
+      <select id="densidad"><option value="0.6">Pocas</option><option value="1" selected>Lo normal</option><option value="1.5">Muchas</option></select></div>
+    <button id="ajustar" title="Recorta el borde vacío alrededor de lo dibujado. Podés deshacerlo.">Ajustar al dibujo</button>
   </details>
   <div class="herramientas" id="herramientas" role="group" aria-label="Herramientas"></div>
   <div class="seccion" id="op-pincel" hidden>
@@ -61,13 +76,15 @@
     <div class="grupo">
       <button data-a="girar" title="Tecla R">Girar</button><button data-a="oculto" title="Los jugadores no lo ven">Solo DM</button>
       <button data-a="menos" title="Tecla −">Achicar</button><button data-a="mas" title="Tecla +">Agrandar</button>
-      <button data-a="borrar" class="peligro" title="Tecla Supr">Borrar</button>
+      <button data-a="duplicar" title="Tecla D">Duplicar</button><button data-a="borrar" class="peligro" title="Tecla Supr">Borrar</button>
     </div>
   </div>
   <div class="seccion" id="op-notas"><h2>Notas del DM</h2><div id="notas"></div><p class="vacio">Todavía no hay notas. Elegí Nota y tocá el mapa para dejar una.</p></div>
 </aside>
-<main><canvas id="lienzo"></canvas></main>
+<main><canvas id="lienzo"></canvas>
+  <div class="aviso" id="aviso" role="status" hidden><span id="aviso-texto"></span><button id="aviso-deshacer">Deshacer</button><button id="aviso-cerrar" aria-label="Cerrar el aviso">×</button></div></main>
 <footer class="pie"><span id="ayuda"></span><span id="estado" role="status"></span></footer>
+<script src="generador.js"></script>
 <script src="editor.js"></script>
 <script src="ui.js"></script>
 </body>
